@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">QuitLock</string>
+    <string name="status_not_owner">QuitLock is installed but is not set up. Nothing is being enforced.</string>
+</resources>

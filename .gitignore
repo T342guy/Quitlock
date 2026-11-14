@@ -1,0 +1,28 @@
+# Rust
+/cli/target/
+
+# Gradle / Android
+/android/.gradle/
+/android/.kotlin/
+/android/build/
+/android/*/build/
+/android/local.properties
+/android/captures/
+*.apk
+*.aab
+
+# IDE
+.idea/
+*.iml
+.vscode/
+
+# Keys and secrets: never commit these
+*.jks
+*.keystore
+*.p12
+*.pem
+*.qlkey
+keystore.properties
+
+# Bundles produced while working
+*.qlb

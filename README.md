@@ -1,2 +1,48 @@
-# Quitlock
- An android device management system to restrict 18+ content
+# QuitLock
+
+QuitLock is an open-source commitment tool for people quitting porn. An Android app, set up as device owner, blocks most adult content and makes its own removal slow. A desktop command-line tool (Linux and Windows) sets it up and authorises changes over a USB cable.
+
+**Status: early development. Nothing here is usable yet.** See [docs/PROGRESS.md](docs/PROGRESS.md) for what exists.
+
+## What it is and is not
+
+QuitLock is for someone restricting their own phone. The person it guards against is you, during an urge, holding both the phone and the PC. It does not try to be unbreakable; it tries to make every way out slow, visible and deliberate.
+
+- No server, no account, no network protocol. The Android app does not have the internet permission.
+- No monitoring. It never records what you browse or which apps you use.
+- No stealth. The app is always visible and always shows whether it is armed.
+- You can always get out. A keyless exit, started on the phone and subject to a delay, exists in every mode.
+
+## Known limits
+
+- A factory reset from recovery mode removes QuitLock and wipes the phone.
+- While a session with the PC is open, adb is on. Sessions are short, logged and followed by a self-check, but they are a window.
+- Content inside apps that are not suspended (social and messaging apps) is not filtered.
+- Domain lists apply inside Chrome only, and an allowlist entry cannot unblock a domain the DNS provider blocks.
+- Other devices are unaffected.
+- Becoming device owner requires temporarily removing accounts, and permanently removing extra users and profiles such as Samsung Secure Folder.
+- DNS filtering fails closed: on a network that blocks DNS over TLS, the phone has no internet until it leaves that network.
+
+## Repository
+
+| Path | Contents |
+|---|---|
+| `QUITLOCK_SPEC.md` | The build specification |
+| `android/` | The Android app (Kotlin). `core/` is plain Kotlin logic; `app/` is the application. |
+| `cli/` | The `quitlock` command-line tool (Rust) |
+| `protocol/` | The bundle and session formats, and test vectors shared by both test suites |
+| `docs/` | Progress log, verified platform facts, threat model, uninstall guide |
+| `scripts/` | Repository checks used by CI |
+
+## Building and testing
+
+```
+cd cli && cargo test                 # CLI and shared test vectors
+cd android && ./gradlew :core:test   # Kotlin logic; needs only a JDK (17 or newer)
+cd android && ./gradlew :app:assembleDebug   # needs the Android SDK
+scripts/check-invariants.sh
+```
+
+## Licence
+
+GPLv3. See [LICENSE](LICENSE).

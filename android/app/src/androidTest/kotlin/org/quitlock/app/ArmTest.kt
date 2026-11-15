@@ -25,6 +25,7 @@ class ArmTest {
 
     @After
     fun tearDown() {
+        Device.setOffline(false)
         if (Device.isOwner) Device.resetToUnarmed()
     }
 
@@ -86,5 +87,30 @@ class ArmTest {
         assertEquals(1, enforcer.selfCheck().size)
         assertEquals("hostname", Device.dnsMode)
         assertEquals(Defaults.DNS_HOST, Device.dnsHost)
+    }
+
+    @Test
+    fun armIsRefusedWhenTheResolverCannotBeReached() {
+        Device.setOffline(true)
+        val result = enforcer.arm()
+        assertEquals(Enforcer.Result.Failed(Enforcer.Reason.DNS_NOT_SERVING), result)
+        // A failed arm leaves nothing behind.
+        assertEquals(Lifecycle.UNARMED, enforcer.lifecycle)
+        assertFalse(Device.dnsLocked)
+        assertEquals("opportunistic", Device.dnsMode)
+    }
+
+    @Test
+    fun selfCheckRestoresDnsEvenWhenOffline() {
+        assertEquals(Enforcer.Result.Ok, enforcer.arm())
+        Device.setOffline(true)
+        Device.dpm.setGlobalSetting(Device.admin, "private_dns_mode", "opportunistic")
+        assertEquals("opportunistic", Device.dnsMode)
+
+        // The resolver cannot be tested now, and the filter must come back anyway.
+        assertEquals(1, enforcer.selfCheck().size)
+        assertEquals("hostname", Device.dnsMode)
+        assertEquals(Defaults.DNS_HOST, Device.dnsHost)
+        assertTrue(Device.dnsLocked)
     }
 }

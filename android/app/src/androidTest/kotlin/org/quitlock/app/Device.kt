@@ -41,5 +41,24 @@ object Device {
         dpm.setGlobalSetting(admin, "private_dns_specifier", "")
     }
 
+    private fun shell(command: String): String {
+        val descriptor = InstrumentationRegistry.getInstrumentation().uiAutomation.executeShellCommand(command)
+        return android.os.ParcelFileDescriptor.AutoCloseInputStream(descriptor).use { it.readBytes().decodeToString() }
+    }
+
+    /**
+     * Airplane mode, through the shell (the app itself has no permission to
+     * look at or change connectivity). Waits until the change has taken effect.
+     */
+    fun setOffline(offline: Boolean) {
+        shell("cmd connectivity airplane-mode " + if (offline) "enable" else "disable")
+        repeat(40) {
+            val reachable = " 0% packet loss" in shell("ping -c 1 -W 1 185.228.168.168")
+            if (reachable != offline) return
+            Thread.sleep(500)
+        }
+        error("network did not go " + if (offline) "offline" else "online")
+    }
+
     const val NOT_OWNER = "The app under test must be device owner. Use scripts/emulator-test.sh."
 }

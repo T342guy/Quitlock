@@ -12,9 +12,9 @@ Each item is checked in the milestone that first depends on it. Details for chec
 | 4 | Package visibility for listing apps and resolving browser intents | 6 | Not yet checked |
 | 5 | Installer-source API per API level; Play and F-Droid package names; adb installs | 6 | Not yet checked |
 | 6 | Device owner can install an APK without a user prompt | 9 | Not yet checked |
-| 7 | `DISALLOW_CONFIG_VPN` stops installed VPN apps connecting | 4 | Not yet checked |
+| 7 | `DISALLOW_CONFIG_VPN` stops installed VPN apps connecting | 4 | Documentation read; see below. Not yet tested |
 | 8 | Automatic-time API at API 29 versus 30 and later | 4 | Not yet checked |
-| 9 | API level of the Private Space restriction | 4 | Not yet checked |
+| 9 | API level of the Private Space restriction | 4 | **API 35**; see below |
 | 10 | Ed25519 verification library for Android API 29 and later | 2 | **Chosen: Bouncy Castle**; see below |
 | 11 | Output formats of `dumpsys account`, `pm list users`, `dumpsys device_policy` | 7 | Not yet checked |
 | 12 | Private DNS call with unaffiliated users or profiles; result codes | 1 | **The call named in the spec cannot be used**; see below |
@@ -40,7 +40,7 @@ The spec (section 5.1) says to call `setGlobalPrivateDnsModeSpecifiedHost` and c
 - What the reference does not say: the "connectivity check to the resolver" runs inside the calling app's own process (`android.net.PrivateDnsConnectivityChecker`, called from `DevicePolicyManager`, seen in the stack trace). An app without the INTERNET permission cannot open a socket, so the check fails with `EPERM` and the call returns `HOST_NOT_SERVING` every time, without ever reaching the system service. Observed on the API 36 emulator.
 - QuitLock must never hold INTERNET (invariant 4), so the call is unusable.
 
-What the code does instead: the device owner writes the two global settings `private_dns_specifier` and `private_dns_mode` with `DevicePolicyManager.setGlobalSetting`, then reads them back to confirm. Both names are on the device owner's allowlist for that method. Observed on the API 36 emulator: with these two settings in place a domain in the blocked category stops resolving and an ordinary domain still resolves.
+What the code does instead: the device owner writes the two global settings `private_dns_specifier` and `private_dns_mode` with `DevicePolicyManager.setGlobalSetting`, then reads them back to confirm. The system accepted both names on the API 29 and API 36 emulators. **This is undocumented behaviour:** the reference for `setGlobalSetting` lists the settings it supports and these two are not among them, so a future Android version or a manufacturer's build could refuse them. The code handles a refusal (it reports that arming failed and arms nothing), but on such a device QuitLock could not lock DNS at all without the INTERNET permission. Observed on the API 36 emulator: with these two settings in place a domain in the blocked category stops resolving and an ordinary domain still resolves.
 
 Consequences:
 
@@ -49,6 +49,14 @@ Consequences:
 - Extra users do not block this route. With an unaffiliated secondary user present (created with `pm create-user` after provisioning, API 36 emulator), arming, self-check and teardown all succeeded through `setGlobalSetting`.
 - The dedicated call for returning to automatic, `setGlobalPrivateDnsModeOpportunistic`, is not used either. With an unaffiliated user present it throws `SecurityException` ("operation not allowed when device has unaffiliated users") instead of returning an error code as documented, and teardown must not be blockable. Teardown writes `private_dns_mode = opportunistic` through `setGlobalSetting`.
 - Checked on API 36 and API 29 emulators. Not checked on real devices.
+
+### 7. `DISALLOW_CONFIG_VPN` (documentation read 2026-11-14)
+
+The [UserManager reference](https://developer.android.com/reference/android/os/UserManager#DISALLOW_CONFIG_VPN) says the restriction "also prevents VPNs from starting", and that from Android 12 (API 31) enforcing it "clears currently active VPN if it was configured by the user". So on API 29 and 30 a VPN that is already connected when QuitLock arms may stay up until it next restarts. To be tested with a real VPN app in milestone 4.
+
+### 9. Private Space restriction (documentation read 2026-11-14)
+
+`UserManager.DISALLOW_ADD_PRIVATE_PROFILE` was added in API 35. The reference says that on a device with a device owner the default is already `true` "and the device owner currently cannot change it to false". So Private Space is blocked on any QuitLock phone from provisioning on, not only once armed, and teardown has nothing to undo for it beyond clearing device owner.
 
 ### 10. Ed25519 verification on Android (checked 2026-11-14)
 

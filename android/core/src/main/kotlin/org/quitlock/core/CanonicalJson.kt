@@ -30,6 +30,58 @@ object CanonicalJson {
         override fun fillInStackTrace(): Throwable = this
     }
 
+    /**
+     * The one canonical encoding of [value]. Throws IllegalArgumentException
+     * for a value that has none (bad key, control character, integer out of range).
+     */
+    fun encode(value: Json): ByteArray {
+        val out = StringBuilder()
+        write(value, out, 0)
+        return out.toString().toByteArray(Charsets.UTF_8)
+    }
+
+    private fun write(value: Json, out: StringBuilder, depth: Int) {
+        when (value) {
+            is Json.Obj -> {
+                require(depth < MAX_DEPTH) { "nested too deeply" }
+                out.append('{')
+                // Keys are ASCII, so sorting Strings sorts bytes.
+                value.fields.keys.sorted().forEachIndexed { i, key ->
+                    require(key.isNotEmpty() && key.length <= MAX_KEY_LENGTH && key.all(::isKeyChar)) { "bad key" }
+                    if (i > 0) out.append(',')
+                    out.append('"').append(key).append("\":")
+                    write(value.fields.getValue(key), out, depth + 1)
+                }
+                out.append('}')
+            }
+            is Json.Arr -> {
+                require(depth < MAX_DEPTH) { "nested too deeply" }
+                out.append('[')
+                value.items.forEachIndexed { i, item ->
+                    if (i > 0) out.append(',')
+                    write(item, out, depth + 1)
+                }
+                out.append(']')
+            }
+            is Json.Str -> {
+                out.append('"')
+                for (c in value.value) {
+                    require(c >= ' ') { "control character in string" }
+                    if (c == '"' || c == '\\') out.append('\\')
+                    out.append(c)
+                }
+                out.append('"')
+            }
+            is Json.Num -> {
+                require(value.value in 0..MAX_INT) { "integer out of range" }
+                out.append(value.value)
+            }
+            is Json.Bool -> out.append(value.value)
+        }
+    }
+
+    private fun isKeyChar(c: Char) = c in 'a'..'z' || c in '0'..'9' || c == '_'
+
     /** The parsed value, or null if [bytes] is not canonical JSON. */
     fun parse(bytes: ByteArray): Json? {
         val text = try {
@@ -88,7 +140,7 @@ object CanonicalJson {
             while (true) {
                 val key = string()
                 if (key.isEmpty() || key.length > MAX_KEY_LENGTH) throw Invalid()
-                if (!key.all { it in 'a'..'z' || it in '0'..'9' || it == '_' }) throw Invalid()
+                if (!key.all(::isKeyChar)) throw Invalid()
                 // Keys are ASCII, so String order is byte order. Strictly
                 // ascending also rules out duplicates.
                 if (last != null && last >= key) throw Invalid()

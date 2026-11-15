@@ -20,7 +20,15 @@ enum class ResultCode(val wire: String) {
     NOT_PERMITTED("not_permitted"),
     INSUFFICIENT_SIGNATURES("insufficient_signatures"),
     INVALID_CONFIG("invalid_config"),
-    PENDING_ACTION_EXISTS("pending_action_exists");
+    PENDING_ACTION_EXISTS("pending_action_exists"),
+
+    /**
+     * Development only, not in the protocol: the bundle passed every check
+     * but this build cannot apply its type yet. Nothing is changed and the
+     * sequence number is not consumed. To be removed once every type is
+     * applied (milestones 4, 5, 8 and 9).
+     */
+    NOT_IMPLEMENTED("not_implemented");
 
     companion object {
         fun fromWire(wire: String): ResultCode? = entries.firstOrNull { it.wire == wire }

@@ -108,6 +108,20 @@ Lists are sets: order and repetition carry no meaning. The CLI SHOULD write them
 
 A config that has an unknown key anywhere is still valid, but the classifier treats the whole change as loosening. A config that is missing a known key, or has a known key with a value of the wrong type or an unknown enum value, is invalid.
 
+Value rules, schema 1:
+
+| Key | Rule |
+|---|---|
+| `schema` | The integer `1`. |
+| `dns.provider_host` | A host name of at least two labels (letters, digits, inner hyphens; 253 characters at most). Not an IP address, no port. |
+| `delay.tier` | `short`, `medium`, `long` or `very_long`. |
+| `apps.install_policy` | `open`, `trusted_installers` or `approval_required`. |
+| `apps.trusted_installers`, `apps.blocklist`, `apps.allowlist`, `apps.browser_allowlist` | Lists of package names: two or more dot-separated parts, each starting with a letter and continuing with letters, digits or underscores. |
+| `chrome.force_safesearch`, `chrome.disable_incognito` | Booleans. |
+| `chrome.url_blocklist`, `chrome.url_allowlist` | Lists of non-empty strings without whitespace. |
+
+A list holds at most 1000 entries, each at most 2048 bytes. The four sections `dns`, `delay`, `apps` and `chrome` and every key above are required.
+
 ### 4.3 `update`
 
 | Key | Type | Meaning |
@@ -207,6 +221,8 @@ Further rules:
 | `device` | Device state before the bundle arrives: `state` (`unarmed` or `armed`), `device_id` (or null), `owner_keys`, `partner_key` (or null), `last_seq`, `pending_action`, `config` (or null). |
 | `now_ms` | The device's clock. |
 | `expect` | `{"result":"accept"}` or `{"result":"reject","code":"<code from section 5>"}`. An accept may carry `"effect"`: `immediate` or `delayed`. It is present wherever the timing does not depend on the tightening classifier. |
+
+`vectors/classifier.json` holds cases for step 8 and for the tightening classifier: `changes` (a `current` and a `proposed` config, and `expect`: `tightening` or `loosening`) and `configs` (a `config` and whether it is `valid`).
 
 `vectors/keys.json` lists the public keys and key IDs of the test keys. See `vectors/README.md` for how the vectors are generated and how to regenerate them.
 

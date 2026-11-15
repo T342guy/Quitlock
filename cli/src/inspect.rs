@@ -73,6 +73,19 @@ fn flag(config: &Value, section: &str, key: &str) -> &'static str {
 }
 
 fn describe_config(out: &mut String, config: &Value) {
+    match crate::config::Config::from_value(config) {
+        Err(why) => {
+            let _ = writeln!(
+                out,
+                "    WARNING: this config is not valid and the phone will refuse it: {why}"
+            );
+        }
+        Ok(parsed) => {
+            for key in &parsed.unknown_keys {
+                let _ = writeln!(out, "    WARNING: unknown setting '{key}'. The phone will treat this change as loosening.");
+            }
+        }
+    }
     let _ = writeln!(
         out,
         "    DNS filter host:    {}",

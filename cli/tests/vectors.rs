@@ -238,7 +238,7 @@ fn build() -> (Json, Json) {
         "Solo mode. Adds one app to the blocklist (tightening), signed by the owner.",
         solo(),
         good.encode(),
-        "accept",
+        "accept:immediate",
     ));
 
     // Same length as the signed payload, so only the signature check can catch it.
@@ -429,6 +429,66 @@ fn build() -> (Json, Json) {
         solo(),
         malleated.encode(),
         "bad_signature",
+    ));
+
+    // --- config validity (step 8) ------------------------------------------
+    let mut bad_tier = config(&[]);
+    if let Value::Object(map) = &mut bad_tier {
+        map.insert(
+            "delay".into(),
+            Value::object([("tier", Value::string("never"))]),
+        );
+    }
+    vectors.push(vector(
+        "config_invalid",
+        "Validly signed config whose delay tier is not a known tier.",
+        solo(),
+        signed(
+            &payload(
+                BundleType::Config,
+                Value::object([("config", bad_tier.clone())]),
+            ),
+            &[&keys.owner],
+        )
+        .encode(),
+        "invalid_config",
+    ));
+    vectors.push(vector(
+        "config_invalid_partner_mode_owner_only",
+        "Partner mode, invalid config, owner signature only. The signature requirement (step 7) is reported before config validity (step 8).",
+        partnered(),
+        signed(
+            &payload(BundleType::Config, Value::object([("config", bad_tier.clone())])),
+            &[&keys.owner],
+        )
+        .encode(),
+        "insufficient_signatures",
+    ));
+    let mut bad_enrol_body = enrol_body(&[&keys.owner]);
+    if let Value::Object(map) = &mut bad_enrol_body {
+        map.insert("config".into(), bad_tier);
+    }
+    vectors.push(vector(
+        "enrol_invalid_config",
+        "Enrolment whose config is invalid. Nothing is enrolled.",
+        fresh_device(),
+        signed(&payload(BundleType::Enrol, bad_enrol_body), &[&keys.owner]).encode(),
+        "invalid_config",
+    ));
+    let mut future_config = config(&["com.example.one"]);
+    if let Value::Object(map) = &mut future_config {
+        map.insert("future_setting".into(), Value::Bool(true));
+    }
+    vectors.push(vector(
+        "config_unknown_key_is_loosening",
+        "Adds a blocklist entry (tightening) but also carries a setting this version does not know. Valid, but treated as loosening: delayed.",
+        solo(),
+        signed(
+            &payload(BundleType::Config, Value::object([("config", future_config)])),
+            &[&keys.owner],
+        )
+        .encode(),
+        "accept:delayed",
     ));
 
     // --- more signer and ordering cases ----------------------------------

@@ -59,6 +59,9 @@ enum Command {
         #[arg(long, value_name = "PATH")]
         to_file: Option<PathBuf>,
     },
+    /// Create and check config files
+    #[command(subcommand)]
+    Config(ConfigCommand),
     /// Send an already signed bundle to the phone
     Send {
         /// Bundle file
@@ -68,6 +71,24 @@ enum Command {
     Inspect {
         /// Bundle file
         bundle: PathBuf,
+    },
+}
+
+#[derive(Subcommand)]
+enum ConfigCommand {
+    /// Write a config file with the default settings, to edit
+    ///
+    /// Domain lists apply inside Chrome only. An allowlist entry cannot
+    /// unblock a domain that the DNS provider blocks.
+    Init {
+        /// File to write; must not exist
+        #[arg(default_value = "quitlock.toml")]
+        file: PathBuf,
+    },
+    /// Check a config file and show what it says
+    Validate {
+        #[arg(default_value = "quitlock.toml")]
+        file: PathBuf,
     },
 }
 
@@ -405,7 +426,10 @@ fn run(cli: Cli) -> Result<(), AnyError> {
                     "owner_keys",
                     Value::strings([hex::encode(owner.public_key)]),
                 ),
-                ("config", quitlock::config::default_config()),
+                (
+                    "config",
+                    quitlock::config::Config::default_config().to_value(),
+                ),
             ];
             if let Some(partner_key) = partner_key {
                 body.push(("partner_key", Value::string(hex::encode(partner_key))));
@@ -452,6 +476,52 @@ fn run(cli: Cli) -> Result<(), AnyError> {
                 }
                 (None, None) => unreachable!("a session is opened whenever --to-file is absent"),
             }
+        }
+        Command::Config(ConfigCommand::Init { file }) => {
+            let text = quitlock::config::Config::default_config().to_toml();
+            std::fs::OpenOptions::new()
+                .write(true)
+                .create_new(true)
+                .open(&file)
+                .and_then(|mut f| std::io::Write::write_all(&mut f, text.as_bytes()))
+                .map_err(|e| format!("{}: {e}", file.display()))?;
+            println!(
+                "Wrote the default config to {}. Edit it, then check it with:",
+                file.display()
+            );
+            println!("  quitlock config validate {}", file.display());
+        }
+        Command::Config(ConfigCommand::Validate { file }) => {
+            let text =
+                std::fs::read_to_string(&file).map_err(|e| format!("{}: {e}", file.display()))?;
+            let config = quitlock::config::Config::from_toml(&text)
+                .map_err(|e| format!("{}: {e}", file.display()))?;
+            println!("{} is a valid config.", file.display());
+            println!("  DNS filter host:    {}", config.dns_host);
+            println!(
+                "  Delay:              {} ({})",
+                config.tier_name(),
+                config.tier_duration()
+            );
+            println!("  App install policy: {}", config.policy_name());
+            println!(
+                "  App lists:          {} blocked, {} allowed, {} allowed browsers, {} trusted installers",
+                config.app_blocklist.len(),
+                config.app_allowlist.len(),
+                config.browser_allowlist.len(),
+                config.trusted_installers.len()
+            );
+            println!(
+                "  Chrome:             SafeSearch {}, incognito blocking {}, {} blocked URLs, {} allowed URLs",
+                if config.force_safesearch { "on" } else { "OFF" },
+                if config.disable_incognito { "on" } else { "OFF" },
+                config.url_blocklist.len(),
+                config.url_allowlist.len()
+            );
+            println!(
+                "Domain lists apply inside Chrome only, and an allowlist entry cannot unblock a"
+            );
+            println!("domain that the DNS provider blocks.");
         }
         Command::Send { bundle } => {
             let bytes = std::fs::read(&bundle).map_err(|e| format!("{}: {e}", bundle.display()))?;

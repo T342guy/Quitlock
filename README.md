@@ -8,7 +8,7 @@ QuitLock is an open-source commitment tool for people quitting porn. An Android 
 
 QuitLock is for someone restricting their own phone. The person it guards against is you, during an urge, holding both the phone and the PC. It does not try to be unbreakable; it tries to make every way out slow, visible and deliberate.
 
-- No server, no account, no network protocol. The app's own code never opens a network connection. It does hold the internet permission, because Android's call for setting Private DNS tests the DNS server from inside the app and fails without it; the build checks that no networking code is added.
+- No server, no account, no network protocol. The app's own code never opens a network connection. It does hold the internet permission, because Android's call for setting Private DNS tests the DNS server from inside the app and fails without it; the build checks that no networking code is added. The only network use anywhere is on the computer, when you ask the CLI to download an app update from GitHub.
 - No monitoring. It never records what you browse or which apps you use.
 - No stealth. The app is always visible and always shows whether it is armed.
 - You can always get out. A keyless exit, started on the phone and subject to a delay, exists in every mode.
@@ -32,7 +32,7 @@ QuitLock is for someone restricting their own phone. The person it guards agains
 | `cli/` | The `quitlock` command-line tool (Rust) |
 | `protocol/` | The bundle and session formats, and test vectors shared by both test suites |
 | `docs/` | Progress log, verified platform facts, threat model, uninstall guide |
-| `scripts/` | Repository checks used by CI |
+| `scripts/` | Build script, repository checks used by CI, emulator test runner |
 
 ## The command-line tool so far
 
@@ -51,11 +51,17 @@ quitlock config push <file>        show what would change, sign it, send it
 quitlock status                    state, mode and self-check result of the phone
 quitlock enrol --key <name>        enrol your key and the default config (before arming)
 quitlock send <bundle>             send an already signed bundle
+
+quitlock update <apk>              sign and send a new version of the app
+quitlock update --github           the same, with the APK downloaded from the latest GitHub release
+                [--tag <tag>]      a specific release instead of the latest
 ```
 
 `status`, `enrol`, `send`, `config pull` and `config push` talk to the phone over USB. On the phone, open QuitLock and tap Connect to PC; the command waits until you do. `enrol --to-file <path>` writes the bundle to a file instead, to be copied to the phone and opened with Import bundle from file.
 
 A config change that only tightens applies at once. Anything else waits out the delay on the phone (3 to 72 hours, set in the config), where it is shown with a countdown and can be cancelled with one tap. Only one such change can wait at a time. Shortening the delay is itself a loosening change and waits out the old delay. Domain lists in the config apply inside Chrome only, and an allowlist entry cannot unblock a domain the DNS provider blocks.
+
+An app update is a loosening change too: while armed it waits out the delay and can be cancelled on the phone. The phone installs it only if it is the same app, signed with the same key as the installed one, and not an older version; it then installs without asking and restarts. `update --github` checks the download against the release's `SHA256SUMS`; for a private repository, set `GH_TOKEN` or `GITHUB_TOKEN`. A dev build cannot update itself (Android refuses to update a test-only app that way); reinstall it with `adb install -t -r`.
 
 While a session is open, adb is on and anyone at the computer has an adb shell. Sessions are opened only by hand on the phone and end after five minutes at most.
 
@@ -70,8 +76,23 @@ Both use the config's delay; in partner mode, at least 72 hours. Either can be c
 
 ## Building and testing
 
+`scripts/build.sh` builds the CLI and the app and puts them in `dist/`, with a `SHA256SUMS` file:
+
+```
+scripts/build.sh                  # CLI and dev APK
+scripts/build.sh cli              # CLI only
+scripts/build.sh apk              # dev APK only
+scripts/build.sh apk --release    # release APK, unsigned (signed releases come from CI)
+scripts/build.sh --help           # all options: --version-code, --version-name, --target
+```
+
+It needs Rust for the CLI, and a JDK (17 or newer) and the Android SDK for the app. The SDK is found through `ANDROID_HOME`, `ANDROID_SDK_ROOT`, `android/local.properties` or `~/Android/Sdk`.
+
+Tests:
+
 ```
 cd cli && cargo test                 # CLI and shared test vectors
+cd cli && cargo test -- --ignored    # also the test that talks to GitHub
 cd android && ./gradlew :core:test   # Kotlin logic; needs only a JDK (17 or newer)
 cd android && ./gradlew :app:assembleDebug   # needs the Android SDK
 scripts/check-invariants.sh

@@ -259,3 +259,28 @@ Decisions made in this milestone:
 4. **A tightening change is still accepted while something is pending;** only a second loosening action is refused.
 5. **A delayed action that cannot be fully enforced when it completes** (for example a new DNS host that cannot be tested) is applied anyway in the fail-closed way, and the self-check reports whatever is wrong.
 6. **`RECEIVE_BOOT_COMPLETED` permission added,** for the boot receiver. The permission allowlist in `scripts/check-invariants.sh` was extended to match.
+
+## Between milestones 5 and 6: build script and app updates (2026-11-15)
+
+Asked for by the project owner after milestone 5 was merged: a build script, and a way for the CLI to update the app from GitHub. Updates were milestone 9 work; the update path is now done, the rest of milestone 9 is not.
+
+Done:
+
+- `scripts/build.sh [cli|apk|all] [--release] [--version-code N] [--version-name X] [--target TRIPLE]` builds into `dist/` with a `SHA256SUMS`. A `--release` APK is left unsigned, since the release key exists only in CI. The APK version can now be set with the Gradle properties `quitlock.versionCode` and `quitlock.versionName`.
+- The phone applies `update` bundles (protocol section 4.3, new acceptance step 10): checks the APK's size and hash, then that it is the same app with the same signer and not an older version; keeps it through the delay; installs it silently as device owner when the delay ends (at once when not armed). The install waits for the session to close so the CLI gets its result first. A cancelled update's APK is deleted. A failed install is shown on the status screen.
+- New result codes `apk_mismatch` and `apk_rejected`. The development-only `not_implemented` is gone: every bundle type is now applied.
+- `quitlock update <apk>` and `quitlock update --github [--tag T] [--repo owner/name]`. The CLI shows the APK's size, hash and signer certificate (read from the APK Signing Block, `cli/src/apk.rs`, checked against `apksigner` output on two fixtures), and compares the signer with the release certificate when the CLI was built with one (`QUITLOCK_RELEASE_CERT_SHA256` at build time).
+- `--github` uses the GitHub API (`cli/src/github.rs`, `ureq` with rustls). It expects a release with exactly one `quitlock-<version>.apk` and a `SHA256SUMS`, checks the download against `SHA256SUMS`, then continues as for a file. A token in `GH_TOKEN` or `GITHUB_TOKEN` is used if set (needed while the repository is private) and is sent only to api.github.com, not to the download host GitHub redirects to.
+- `QUITLOCK_SPEC.md` sections 1, 11 and 17 amended for the download; it is the only network code in the project, it is in the CLI, and the phone stays offline.
+
+Tests: 52 Rust tests (plus one that talks to GitHub, run with `--ignored`), 46 Kotlin unit tests (four new for updates), device tests now 33 per image with `UpdateTest`, all passing on API 36 and API 29. By hand on both images, see `docs/VERIFIED.md` item 18.
+
+Decisions to review:
+
+1. **The GitHub download trusts nothing it fetches.** `SHA256SUMS` comes from the same release, so it only catches a damaged download. What protects the phone is the signer check (in the CLI against the compiled-in release certificate, and on the phone against the installed app), the owner's signature on the bundle, and the delay. Someone who controls the GitHub release but not the release key cannot get an APK installed.
+2. **The default repository is compiled in** (`T342guy/Quitlock`, overridable with `QUITLOCK_GITHUB_REPO` at build time or `--repo`).
+3. **A failed install drops the update.** The pending action is cleared before installing, because a successful install restarts the app and must not repeat. The owner sends the update again.
+4. **`update` still needs a session to learn the device ID**, as `config push` does, even with `--to-file`.
+5. **Partner mode:** an update while armed needs the partner's signature, and that flow is milestone 8. Until then the CLI refuses an armed partner-mode update.
+
+Not done: the release workflow that publishes `quitlock-<version>.apk` and `SHA256SUMS` (milestone 10), so `--github` has nothing to fetch yet and was tested only against parsed sample responses, not against GitHub.

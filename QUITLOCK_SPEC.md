@@ -26,7 +26,7 @@ This document is the brief for building it. It records decisions already made, t
 | Session | Live USB link | The normal way the CLI talks to an armed phone. Opened from the phone, carried over adb. |
 | Bundle | Signed command | Every change is a signed bundle, whether it arrives over a session or as an imported file. |
 
-There is no server and no network protocol. Everything goes over the USB cable.
+There is no server and no network protocol. Everything goes over the USB cable. The one exception is on the computer: `quitlock update --github` downloads a release APK from the project's GitHub releases. The phone never contacts anything, and a downloaded APK goes through the same signed, delayed update path as any other. *(Amended 2026-11-15 at the owner's request; this line originally ruled out any network use.)*
 
 The user should never have to think about bundles. They run a command, tap Connect on the phone, and the change is sent. Files are a fallback.
 
@@ -338,6 +338,7 @@ quitlock config init | validate
 quitlock config pull             fetch the active config from the phone
 quitlock config push <file>      show the diff, sign, send
 quitlock update <apk>            sign and send an app update
+quitlock update --github [--tag] download a release APK from GitHub, then as above
 quitlock exit request            signed exit (partner mode)
 
 quitlock key new | export | import | list
@@ -485,7 +486,7 @@ These are assumptions. Confirm each against current documentation.
 - Managed browsers other than Chrome
 - Android Open Accessory as a transport (USB without adb)
 - iOS
-- Any network feature
+- Any network feature, except the CLI's release download for `update --github` (section 1, amended 2026-11-15)
 
 ---
 

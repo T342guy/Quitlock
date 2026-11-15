@@ -120,6 +120,19 @@ Not yet examined: everything else a shell can do (other global and secure settin
 
 A file pushed with `adb push <file> /sdcard/Download/` appears under Downloads in the system file picker opened by `ACTION_OPEN_DOCUMENT`, and importing it worked. It did not appear under Recent. Checked on API 36 only.
 
+### 18. A device owner updating itself (checked 2026-11-15)
+
+Pulled forward from milestone 9 at the project owner's request.
+
+- **Silent self-update works** on the API 36 and API 29 emulators: a `PackageInstaller` session created and committed by the device owner app installs a newer version of the same app with no prompt. No extra permission was needed (no `REQUEST_INSTALL_PACKAGES`). The app stays device owner, its stored state survives, and the process restarts. Checked by hand with release-variant builds signed with a throwaway key, versions 1 to 2 (API 36) and 1 to 3 (API 29).
+- **A dev build cannot update itself.** It is marked `testOnly`, and the installer then fails with `INSTALL_FAILED_TEST_ONLY`. Setting the hidden `INSTALL_ALLOW_TEST` flag by reflection was allowed by the hidden-API check but had no effect (API 36): the platform evidently honours it only for installs from the shell. Dev builds are updated with `adb install -t -r`; the CLI warns.
+- **Reading an archive's signer:** on API 29, `getPackageArchiveInfo(path, GET_SIGNING_CERTIFICATES)` returns `signingInfo == null`. Adding `GET_SIGNATURES` to the flags fills it. On API 36 the `PackageInfoFlags` form works with `GET_SIGNING_CERTIFICATES` alone. The app passes both flags below API 33; API 30 to 32 were not tested. `UpdateTest` covers this on both test images.
+- Refused, on both images, with `apk_rejected` before anything was consumed: an older version code, the same package signed by another key, and another package. A bundle whose APK was changed after signing was refused with `apk_mismatch`.
+- On API 36 the delayed path was run with a dev build: the APK was kept through the countdown, a cancel deleted it, and when the countdown was made to finish (by editing the dev build's stored state) the install ran and its result (`INSTALL_FAILED_TEST_ONLY`, as expected for a dev build) was shown on the status screen.
+- A side note from testing: `adb uninstall` of a device owner app on API 29 left the device-owner record in place with no active admin, and installs then needed user confirmation (`STATUS_PENDING_USER_ACTION`). That emulator had to be wiped. Normal use never uninstalls a device owner app this way.
+
+Not checked: a real phone; a delayed update reaching a real install (needs a release build armed, which the test images cannot do without Chrome); updates across an Android version upgrade.
+
 ## Other findings
 
 - **`DISALLOW_ADD_MANAGED_PROFILE` is always in force on a device with a device owner,** armed or not, and clearing it as device owner has no effect (API 36 and API 29 emulators). The app still applies it at arm, which is harmless, and it goes away when device owner is cleared.

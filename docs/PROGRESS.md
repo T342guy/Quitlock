@@ -273,7 +273,7 @@ Done:
 - `--github` uses the GitHub API (`cli/src/github.rs`, `ureq` with rustls). It expects a release with exactly one `quitlock-<version>.apk` and a `SHA256SUMS`, checks the download against `SHA256SUMS`, then continues as for a file. A token in `GH_TOKEN` or `GITHUB_TOKEN` is used if set (needed while the repository is private) and is sent only to api.github.com, not to the download host GitHub redirects to.
 - `QUITLOCK_SPEC.md` sections 1, 11 and 17 amended for the download; it is the only network code in the project, it is in the CLI, and the phone stays offline.
 
-Tests: 52 Rust tests (plus one that talks to GitHub, run with `--ignored`), 46 Kotlin unit tests (four new for updates), device tests now 33 per image with `UpdateTest`, all passing on API 36 and API 29. By hand on both images, see `docs/VERIFIED.md` item 18.
+Tests: 52 Rust tests (plus one that talks to GitHub, run with `--ignored`), 46 Kotlin unit tests (four new for updates), device tests now 33 per image with `UpdateTest`, all passing on API 36 and API 29. By hand on both images, see `docs/VERIFIED.md` item 6.
 
 Decisions to review:
 

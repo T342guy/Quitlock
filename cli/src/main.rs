@@ -15,6 +15,7 @@ use quitlock::ui::{self, paint, Paint};
 use sha2::Digest;
 use zeroize::Zeroizing;
 
+mod provision;
 
 #[derive(Parser)]
 #[command(
@@ -44,6 +45,34 @@ enum Command {
     /// Manage the signing keys kept on this computer
     #[command(subcommand)]
     Key(KeyCommand),
+    /// Get a phone ready: check it, install QuitLock, make it device owner, enrol your key
+    ///
+    /// With --check, only reads the phone and lists what stops setup. Without
+    /// it, helps clear those things (asking before removing anything),
+    /// installs the APK, makes QuitLock the device owner and enrols your key.
+    /// Nothing is enforced until you arm QuitLock on the phone.
+    Provision {
+        /// Only check the phone; change nothing
+        #[arg(long, conflicts_with_all = ["apk", "github", "tag", "repo", "key", "partner"])]
+        check: bool,
+        /// The QuitLock APK to install
+        apk: Option<PathBuf>,
+        /// Download the APK from the project's GitHub releases instead
+        #[arg(long, conflicts_with = "apk")]
+        github: bool,
+        /// With --github: this release tag instead of the latest release
+        #[arg(long, value_name = "TAG")]
+        tag: Option<String>,
+        /// With --github: the repository, as owner/name [default: the QuitLock repository]
+        #[arg(long, value_name = "OWNER/NAME")]
+        repo: Option<String>,
+        /// Name of your owner key (default: your only key)
+        #[arg(long, value_name = "NAME")]
+        key: Option<String>,
+        /// Partner's public key, 64 hex characters. Turns on partner mode.
+        #[arg(long, value_name = "HEX")]
+        partner: Option<String>,
+    },
     /// Show the phone's state, mode, countdown and self-check result
     Status,
     /// Interactive view of the phone: status, countdown, history and config
@@ -962,6 +991,44 @@ fn run(cli: Cli) -> Result<(), AnyError> {
                 entry.name,
                 hex::encode(entry.key_id)
             ));
+        }
+        Command::Provision { check: true, .. } => provision::check(adb)?,
+        Command::Provision {
+            check: false,
+            apk,
+            github,
+            tag,
+            repo,
+            key,
+            partner,
+        } => {
+            if !github && (tag.is_some() || repo.is_some()) {
+                return Err("--tag and --repo go with --github".into());
+            }
+            // Before touching the phone: the key must exist.
+            let owner = pick_key(&store, key.as_deref())?;
+            let mut source = || -> Result<ApkSource, AnyError> {
+                match (&apk, github) {
+                    (Some(path), _) => Ok(ApkSource {
+                        apk: std::fs::read(path).map_err(|e| format!("{}: {e}", path.display()))?,
+                        label: format!("file {}", path.display()),
+                    }),
+                    (None, true) => fetch_from_github(
+                        repo.as_deref().unwrap_or(quitlock::github::DEFAULT_REPO),
+                        tag.as_deref(),
+                    ),
+                    (None, false) => Err("give the QuitLock APK to install, or --github".into()),
+                }
+            };
+            provision::run(
+                adb,
+                &store,
+                provision::Options {
+                    key: owner.name,
+                    partner,
+                },
+                &mut source,
+            )?;
         }
         Command::Status => with_link(connect(adb)?, status)?,
         Command::Dash => quitlock::tui::run(cli.adb.clone())?,

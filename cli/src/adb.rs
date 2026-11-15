@@ -129,6 +129,44 @@ impl Adb {
             .map_err(|_| Error::Unexpected(output.trim().to_string()))
     }
 
+    /// Run a shell command on the phone. Returns whether it succeeded and
+    /// everything it printed (stdout, then stderr): error messages from
+    /// `dpm` and `pm` matter as much as their output. `command` is passed to
+    /// the phone's shell as is, so callers pass only fixed text and numbers.
+    pub fn shell(&self, command: &str) -> Result<(bool, String), Error> {
+        let mut process = Command::new(&self.program);
+        if let Some(serial) = &self.serial {
+            process.args(["-s", serial]);
+        }
+        let output = process
+            .args(["shell", command])
+            .output()
+            .map_err(|e| Error::NotFound(self.program.clone(), e))?;
+        let mut text = String::from_utf8_lossy(&output.stdout).replace("\r\n", "\n");
+        text.push_str(&String::from_utf8_lossy(&output.stderr).replace("\r\n", "\n"));
+        Ok((output.status.success(), text))
+    }
+
+    /// Install an APK, replacing an installed copy. `test_only` allows a dev
+    /// build, which is marked test-only. Returns adb's output on failure.
+    pub fn install(&self, apk: &Path, test_only: bool) -> Result<(), Error> {
+        let path = apk.to_string_lossy();
+        let mut args = vec!["install", "-r"];
+        if test_only {
+            args.push("-t");
+        }
+        args.push(&path);
+        let out = self.run(&args)?;
+        if out.contains("Success") {
+            Ok(())
+        } else {
+            Err(Error::Failed {
+                command: args.join(" "),
+                output: out.trim().to_string(),
+            })
+        }
+    }
+
     pub fn remove_forward(&self, port: u16) {
         // Best effort: the forward also disappears when adb goes off.
         let _ = self.run(&["forward", "--remove", &format!("tcp:{port}")]);

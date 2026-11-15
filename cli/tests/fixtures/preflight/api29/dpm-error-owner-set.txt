@@ -1,0 +1,18 @@
+java.lang.IllegalStateException: Trying to set the device owner, but device owner is already set.
+	at android.os.Parcel.createException(Parcel.java:2079)
+	at android.os.Parcel.readException(Parcel.java:2039)
+	at android.os.Parcel.readException(Parcel.java:1987)
+	at android.app.admin.IDevicePolicyManager$Stub$Proxy.setDeviceOwner(IDevicePolicyManager.java:8392)
+	at com.android.commands.dpm.Dpm.runSetDeviceOwner(Dpm.java:203)
+	at com.android.commands.dpm.Dpm.onRun(Dpm.java:115)
+	at com.android.internal.os.BaseCommand.run(BaseCommand.java:56)
+	at com.android.commands.dpm.Dpm.main(Dpm.java:41)
+	at com.android.internal.os.RuntimeInit.nativeFinishInit(Native Method)
+	at com.android.internal.os.RuntimeInit.main(RuntimeInit.java:338)
+Caused by: android.os.RemoteException: Remote stack trace:
+	at com.android.server.devicepolicy.DevicePolicyManagerService.enforceCanSetDeviceOwnerLocked(DevicePolicyManagerService.java:8631)
+	at com.android.server.devicepolicy.DevicePolicyManagerService.setDeviceOwner(DevicePolicyManagerService.java:7809)
+	at android.app.admin.IDevicePolicyManager$Stub.onTransact(IDevicePolicyManager.java:3270)
+	at android.os.Binder.execTransactInternal(Binder.java:1021)
+	at android.os.Binder.execTransact(Binder.java:994)
+

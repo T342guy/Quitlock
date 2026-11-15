@@ -11,6 +11,7 @@ pub mod inspect;
 pub mod keyfile;
 pub mod keystore;
 pub mod link;
+pub mod preflight;
 pub mod session;
 pub mod tui;
 pub mod ui;

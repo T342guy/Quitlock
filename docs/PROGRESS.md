@@ -171,3 +171,49 @@ The conflict reported under milestone 1 was put to the project owner, who chose 
 Tests after the change: 15 instrumented tests pass on the API 36 and API 29 emulators; `./gradlew :core:test` (15) and `cargo test` (38) pass; invariant checks pass against built debug and release APKs.
 
 What this costs, stated plainly: "no monitoring" used to be visible in the manifest alone. It now rests on the source containing no networking code, which the build checks by pattern and a reader can confirm, but which is a weaker guarantee than the absence of the permission.
+
+## Milestone 4: config, restrictions, Chrome configuration, teardown
+
+Done:
+
+- **Config rules** in `android/core`: the config model, validation, and the tightening classifier (`Config.isTightening`), now used by the verifier in place of the stand-in. The CLI has its own copy for previews.
+- **Arming applies the whole of section 5.2**: the listed user restrictions, the uninstall block on QuitLock, and automatic time. `DISALLOW_INSTALL_UNKNOWN_SOURCES` and `DISALLOW_USB_FILE_TRANSFER` are not set, as specified.
+- **Chrome** (section 5.3): managed configuration for incognito, SafeSearch, Chrome's own DNS-over-HTTPS (always off) and the two URL lists. A release build refuses to arm without Chrome.
+- **Config bundles are applied** when the phone is not armed, or when armed and every change tightens. Chrome's configuration follows at once. If a new config cannot be enforced, the old one is put back.
+- **Self-check** (section 5.5) now covers every policy above, re-applies whatever drifted, clears a global HTTP proxy, and reports each problem.
+- **Teardown** follows section 5.6: Chrome's configuration, Private DNS, every restriction, the uninstall block, then device owner.
+- **CLI:** `quitlock config init | validate | pull | push`. `push` fetches the phone's config, lists each difference marked as tightening or loosening, says whether the change is immediate or delayed and for how long, then signs and sends. `inspect` warns about an invalid config or unknown settings.
+- The status screen shows mode, delay tier and DNS host; the Arm dialog lists what will be enforced and the delay.
+
+Tests:
+
+- **Classifier:** 43 change cases and 41 validity cases in `protocol/vectors/classifier.json`, each with a hand-stated answer. The Kotlin classifier and the CLI's copy, written separately, both agree with all of them. Kotlin also checks that every tightening case reversed is loosening, and that an unreadable config on either side is never tightening.
+- Bundle vectors: 48. New: a tightening config is immediate; an invalid config is refused (`invalid_config`), also inside an enrolment; an unknown setting makes a change delayed.
+- `./gradlew :core:test`: 22 pass. `cargo test`: 45 pass; clippy and fmt clean.
+- Instrumented, API 36 and API 29 emulators: 23 pass. New in `PolicyTest`: nothing is applied before arming; arming applies every restriction, the uninstall block, automatic time and the Chrome values; the enrolled config is the one used; the self-check restores each restriction one by one, the uninstall block, Chrome's configuration and clears a proxy; a config change while armed reaches Chrome; removal leaves no restriction behind.
+- By hand on the API 36 emulator with the real CLI: enrol, `config pull`, a tightening push while unarmed, an identical push (nothing sent), arm, a tightening push while armed (applied), a loosening push while armed (correctly described as delayed by 72 hours, then refused with `not_implemented`).
+
+Not verified:
+
+- **Chrome obeying its configuration.** No Chrome on the test images. Only the stored values were checked.
+- **`DISALLOW_CONFIG_VPN` against a real VPN app**, including the API 29/30 case of a VPN already connected when arming (see `docs/VERIFIED.md`, item 7).
+- Real phones, Windows, CI, a signed release build: as before.
+- The throwaway Python verifier does not model config validity or the classifier, so the four new bundle vectors that depend on them are checked by the Kotlin verifier only.
+
+Known gaps, by milestone order:
+
+1. **Loosening changes while armed are refused with `not_implemented`.** They need the delay engine (milestone 5). Until then an armed phone can only be tightened.
+2. **App rules** (install policy, lists, browser detection) are stored and classified but not enforced until milestone 6.
+3. **A DNS host change** can only arrive as a delayed change, so applying one is also milestone 5.
+
+Decisions made in this milestone:
+
+1. **A dev build arms without Chrome.** The test images have none. It still stores Chrome's configuration. A release build refuses, as section 18 says.
+2. **An unknown key in a config file is an error** in the CLI (most likely a typo), although on the wire it is valid and merely loosening.
+3. **Value rules for config fields** (host names, package names, list sizes) are written into `protocol/SPEC.md` section 4.2. The spec did not give them.
+4. **`ForceYouTubeRestrict` is not set.** Section 16 mentions it, section 5.3 and the config do not.
+5. **`config push` signs with your only key by default**; with several, `--key` is required.
+6. **No resolver test in the CLI.** Planned earlier as a stand-in for the phone's check; unnecessary now that arming uses the documented call.
+7. **Teardown leaves automatic time and adb as they are** and lifts only the locks on them.
+
+Correction to an earlier commit: the rewrite of item 12 in `docs/VERIFIED.md` (commit 64a5e8d) accidentally deleted the findings for items 7, 9 and 10. They were restored unchanged in this milestone's docs commit.

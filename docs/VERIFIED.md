@@ -7,13 +7,13 @@ Each item is checked in the milestone that first depends on it. Details for chec
 | # | Assumption | Needed by milestone | Status |
 |---|---|---|---|
 | 1 | `clearDeviceOwnerApp` still works for a non-test device owner | 1 | **Confirmed** on API 36 and API 29 emulators; see below |
-| 2 | Chrome policy names, types and Android support | 4 | Not yet checked |
+| 2 | Chrome policy names, types and Android support | 4 | **Confirmed** from the Chromium source; behaviour in real Chrome not tested; see below |
 | 3 | How to learn about new installs reliably | 6 | Not yet checked |
 | 4 | Package visibility for listing apps and resolving browser intents | 6 | Not yet checked |
 | 5 | Installer-source API per API level; Play and F-Droid package names; adb installs | 6 | Not yet checked |
 | 6 | Device owner can install an APK without a user prompt | 9 | Not yet checked |
 | 7 | `DISALLOW_CONFIG_VPN` stops installed VPN apps connecting | 4 | Documentation read; see below. Not yet tested |
-| 8 | Automatic-time API at API 29 versus 30 and later | 4 | Not yet checked |
+| 8 | Automatic-time API at API 29 versus 30 and later | 4 | **Confirmed** from documentation and by test; see below |
 | 9 | API level of the Private Space restriction | 4 | **API 35**; see below |
 | 10 | Ed25519 verification library for Android API 29 and later | 2 | **Chosen: Bouncy Castle**; see below |
 | 11 | Output formats of `dumpsys account`, `pm list users`, `dumpsys device_policy` | 7 | Not yet checked |
@@ -21,7 +21,7 @@ Each item is checked in the milestone that first depends on it. Details for chec
 | 13 | Device owner can toggle adb with no developer-options step | 3 | **Confirmed** on API 36 and API 29 emulators; see below |
 | 14 | adb authorisation survives adb being switched off and on | 3 | Cannot be checked on an emulator; on the manual checklist |
 | 15 | App-local socket reachable through adb forwarding; peer is checkable as shell | 3 | **Confirmed** on the API 36 emulator, partly on API 29; see below |
-| 16 | What an adb shell can change against a device owner | 3, 9 | Not yet checked |
+| 16 | What an adb shell can change against a device owner | 3, 9 | Partly examined (global proxy, force-stop); see below. Full review in milestone 9 |
 | 17 | Where adb can push a file the system file picker can see | 3 | **Confirmed** on the API 36 emulator; see below |
 
 ## Findings
@@ -31,6 +31,40 @@ Each item is checked in the milestone that first depends on it. Details for chec
 - Documentation ([DevicePolicyManager reference](https://developer.android.com/reference/android/app/admin/DevicePolicyManager#clearDeviceOwnerApp(java.lang.String))): deprecated since API 26, described as "expected to be used for testing purposes only". It is still present and no restriction to test-only apps is stated. The reference also says clearing policies afterwards is "a best-effort process and some other policies will still remain in place", which is why teardown undoes every policy itself before calling it (invariant 11).
 - Experiment: a debug-signed build **without** `android:testOnly` was made device owner on AOSP emulators and `RemovalTest` was run. The call succeeded and `dpm list-owners` reported no owners afterwards.
 - Not checked: real devices from any manufacturer. This goes on the manual checklist.
+
+### 2. Chrome policies (checked 2026-11-14)
+
+Source: the policy definitions in the Chromium repository (`components/policy/resources/templates/policy_definitions/Miscellaneous/<name>.yaml`, branch `main`).
+
+| Policy | Type | Android support | Value used |
+|---|---|---|---|
+| `IncognitoModeAvailability` | integer enum | from Chrome 30 | `1` (disabled) when `disable_incognito` is on, else `0`. Value `2` (forced) is not supported on Android. |
+| `ForceGoogleSafeSearch` | boolean | from Chrome 41 | as `force_safesearch` |
+| `DnsOverHttpsMode` | string enum: `off`, `automatic`, `secure` | from Chrome 85 | always `off` |
+| `URLBlocklist` | list of strings | from Chrome 86 | `chrome.url_blocklist` |
+| `URLAllowlist` | list of strings | from Chrome 86 | `chrome.url_allowlist` |
+| `ForceYouTubeRestrict` | integer enum 0, 1, 2 | from Chrome 55 | not set; it is not in spec section 5.3 and there is no config field for it |
+
+The app passes these to `setApplicationRestrictions` for `com.android.chrome` as an int, a boolean, a string and two string arrays, which are among the value types that method documents. Checked by test: the stored restrictions read back with these keys and values (`PolicyTest`). **Not checked: that Chrome obeys them.** The AOSP emulator images have no Chrome; this is on the manual checklist. Setting restrictions for a package that is not installed works.
+
+### 7. `DISALLOW_CONFIG_VPN` (documentation read 2026-11-14)
+
+The [UserManager reference](https://developer.android.com/reference/android/os/UserManager#DISALLOW_CONFIG_VPN) says the restriction "also prevents VPNs from starting", and that from Android 12 (API 31) enforcing it "clears currently active VPN if it was configured by the user". So on API 29 and 30 a VPN that is already connected when QuitLock arms may stay up until it next restarts. To be tested with a real VPN app in milestone 4.
+
+### 8. Automatic time (checked 2026-11-14)
+
+`setAutoTimeEnabled` was added in API 30; `setAutoTimeRequired` is deprecated from API 30 in its favour. The app calls `setAutoTimeEnabled(true)` on API 30 and later and `setAutoTimeRequired(true)` on API 29, with `DISALLOW_CONFIG_DATE_TIME` on both. `PolicyTest` confirms the `auto_time` setting is 1 after arming on the API 36 and API 29 emulators.
+
+### 9. Private Space restriction (documentation read 2026-11-14)
+
+`UserManager.DISALLOW_ADD_PRIVATE_PROFILE` was added in API 35. The reference says that on a device with a device owner the default is already `true` "and the device owner currently cannot change it to false". So Private Space is blocked on any QuitLock phone from provisioning on, not only once armed, and teardown has nothing to undo for it beyond clearing device owner.
+
+### 10. Ed25519 verification on Android (checked 2026-11-14)
+
+- The platform's own Ed25519 support is not available across the supported range: it arrived in the Android 13 (API 33) crypto provider, and the minimum here is API 29. This is from memory of the platform release notes and was not re-read; it does not matter for the choice below, which avoids the platform provider entirely.
+- Chosen: Bouncy Castle `bcprov-jdk18on` 1.87, using the low-level `org.bouncycastle.math.ec.rfc8032.Ed25519.verify`. It is pure Java with no dependence on the Android version or on any security provider being registered, so the same code runs in JVM unit tests and on the phone.
+- Checked by test: all shared vectors pass in `android/core` on the JVM, including a signature with the group order added to S, which it rejects, as does the Rust side (`verify_strict`).
+- Not checked: the verifier running on a device. Nothing on the phone calls it until milestone 3. The dependency makes the unshrunk release APK about 8 MB; code shrinking for the release build is a milestone 10 matter.
 
 ### 12. Setting Private DNS (checked 2026-11-14)
 
@@ -73,12 +107,21 @@ The AOSP emulator images have `ro.adb.secure=0`, so there is no authorisation to
 - On API 29 the full path through adb was not exercised with the CLI; only the listening socket, the refusal of a non-shell peer, and that `adb shell` runs as UID 2000 there.
 - Closing a `LocalServerSocket` does not wake a thread blocked in `accept()`; the app wakes it with a throwaway connection.
 
+### 16. What an adb shell can change (partly examined 2026-11-14)
+
+Examined so far, on the API 36 emulator:
+
+- **Global HTTP proxy.** `settings put global http_proxy host:port` from a shell takes effect: the system copies it into `global_http_proxy_host` and `global_http_proxy_port`. The self-check looks at `global_http_proxy_host` and clears the proxy with `setRecommendedGlobalProxy(null)`, which empties those two settings. The device owner cannot write or clear the `http_proxy` setting itself (`SecurityException: device owners cannot update http_proxy`), so that string stays behind. Whether the system re-applies it from that string after a reboot was not tested; the self-check would clear it again, but it only runs at boot from milestone 9 on.
+- **`am force-stop`** does not stop a device owner app.
+
+Not yet examined: everything else a shell can do (other global and secure settings, `pm` commands such as disabling or suspending packages, `appops`, `device_config`, `cmd` services). This is milestone 9 work.
+
 ### 17. Getting a bundle file to the file picker (checked 2026-11-14)
 
 A file pushed with `adb push <file> /sdcard/Download/` appears under Downloads in the system file picker opened by `ACTION_OPEN_DOCUMENT`, and importing it worked. It did not appear under Recent. Checked on API 36 only.
 
 ## Other findings
 
-- **`am force-stop` does not stop a device owner app.** Seen on the API 36 emulator. Relevant to item 16.
+- **`DISALLOW_ADD_MANAGED_PROFILE` is always in force on a device with a device owner,** armed or not, and clearing it as device owner has no effect (API 36 and API 29 emulators). The app still applies it at arm, which is harmless, and it goes away when device owner is cleared.
 - **`ACTION_DELETE` for the app's own package needs `REQUEST_DELETE_PACKAGES`.** Without it the system uninstaller refuses silently. The app declares it; the user still confirms in the system prompt.
 - **The API 37.0 AOSP emulator image (revision 6) does not boot:** `system_server` crashes in a loop in `AdvancedProtectionService`. Device tests run on API 36 and API 29 instead.

@@ -43,12 +43,19 @@ quitlock key export <name> <file>  copy the encrypted key file out, for backup
 quitlock key import <name> <file>  copy an encrypted key file in
 quitlock inspect <bundle>          show what a bundle would change, in plain words
 
+quitlock config init [file]        write a config file with the defaults, to edit
+quitlock config validate [file]    check a config file
+quitlock config pull [file]        fetch the config the phone is using
+quitlock config push <file>        show what would change, sign it, send it
+
 quitlock status                    state, mode and self-check result of the phone
 quitlock enrol --key <name>        enrol your key and the default config (before arming)
 quitlock send <bundle>             send an already signed bundle
 ```
 
-`status`, `enrol` and `send` talk to the phone over USB. On the phone, open QuitLock and tap Connect to PC; the command waits until you do. `enrol --to-file <path>` writes the bundle to a file instead, to be copied to the phone and opened with Import bundle from file.
+`status`, `enrol`, `send`, `config pull` and `config push` talk to the phone over USB. On the phone, open QuitLock and tap Connect to PC; the command waits until you do. `enrol --to-file <path>` writes the bundle to a file instead, to be copied to the phone and opened with Import bundle from file.
+
+A config change that only tightens applies at once. Anything else is meant to wait out the delay on the phone; that part is not built yet, so for now an armed phone refuses loosening changes. Domain lists in the config apply inside Chrome only, and an allowlist entry cannot unblock a domain the DNS provider blocks.
 
 While a session is open, adb is on and anyone at the computer has an adb shell. Sessions are opened only by hand on the phone and end after five minutes at most.
 

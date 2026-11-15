@@ -402,7 +402,25 @@ fn run(cli: Cli) -> Result<(), AnyError> {
                 }
                 _ => println!("Self-check: (not reported)"),
             }
-            println!("Pending:    none (delayed actions are not built yet)");
+            match status.get("pending") {
+                None => println!("Pending:    nothing"),
+                Some(pending) => {
+                    let what = match text_of(pending, "kind") {
+                        "config" => "a config change that loosens protection",
+                        "key_add" => "adding an owner key",
+                        "key_remove" => "removing a key",
+                        "exit" | "keyless_exit" => "removing QuitLock",
+                        "key_replacement" => "replacing all keys",
+                        other => other,
+                    };
+                    let when = match pending.get("deadline") {
+                        Some(Value::Int(deadline)) => inspect::format_time(*deadline),
+                        _ => "(not reported)".to_string(),
+                    };
+                    println!("Pending:    {what}; takes effect at about {when}");
+                    println!("            It can be cancelled on the phone until then.");
+                }
+            }
         }
         Command::Enrol {
             key,
@@ -439,15 +457,19 @@ fn run(cli: Cli) -> Result<(), AnyError> {
                     let hello = &link.session.hello;
                     if hello.mode != "none" {
                         link.finish();
-                        return Err("this phone already has keys enrolled".into());
+                        return Err("this phone already has keys enrolled. If the key is lost, use Request key replacement on the phone.".into());
                     }
-                    if hello.state != "unarmed" {
-                        let state = hello.state.clone();
+                    if hello.state == "not_owner" {
                         link.finish();
-                        return Err(format!(
-                            "the phone must be set up as device owner and not armed (it reports '{state}')"
-                        )
-                        .into());
+                        return Err(
+                            "QuitLock is installed on the phone but is not the device owner yet"
+                                .into(),
+                        );
+                    }
+                    // Armed with no keys: a key replacement has completed and
+                    // the phone is waiting for exactly this.
+                    if hello.state == "armed" {
+                        println!("This phone has completed a key replacement and is waiting for a new enrolment.");
                     }
                     Some(link)
                 }
@@ -493,7 +515,14 @@ fn run(cli: Cli) -> Result<(), AnyError> {
                 Some(_) => println!("It also enrols a partner key: loosening changes will then need both signatures."),
                 None => println!("Solo mode: no partner key."),
             }
-            println!("Nothing is enforced until you arm QuitLock on the phone.");
+            let rearming = link
+                .as_ref()
+                .is_some_and(|l| l.session.hello.state == "armed");
+            if rearming {
+                println!("The phone stays armed. The config in this enrolment (the defaults) replaces its current one.");
+            } else {
+                println!("Nothing is enforced until you arm QuitLock on the phone.");
+            }
             let signing_key = store.load(&key, passphrase(false)?.as_bytes())?;
             let mut envelope = Envelope::new(payload.encode()?);
             envelope.sign(&signing_key);
@@ -514,7 +543,11 @@ fn run(cli: Cli) -> Result<(), AnyError> {
                     let result = link.session.send_bundle(&bytes, None);
                     link.finish();
                     report(&result?)?;
-                    println!("Next: on the phone, open QuitLock and tap Arm when you are ready.");
+                    if !rearming {
+                        println!(
+                            "Next: on the phone, open QuitLock and tap Arm when you are ready."
+                        );
+                    }
                 }
                 (None, None) => unreachable!("a session is opened whenever --to-file is absent"),
             }

@@ -1,0 +1,298 @@
+//! The CLI side of a session (protocol/SPEC.md section 8).
+//!
+//! Nothing received here is trusted for security. The hello is used for
+//! display and to address new bundles; the phone checks every bundle itself.
+
+use std::fmt;
+use std::io::{Read, Write};
+
+use crate::cjson::Value;
+
+pub const PROTOCOL_VERSION: u64 = 1;
+pub const MAX_FRAME: usize = 1 << 20;
+const APK_CHUNK: usize = 64 * 1024;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum FrameType {
+    Hello = 0x01,
+    Request = 0x02,
+    Response = 0x03,
+    Bundle = 0x04,
+    ApkData = 0x05,
+    ApkEnd = 0x06,
+    Result = 0x07,
+    Bye = 0x08,
+}
+
+#[derive(Debug)]
+pub enum Error {
+    Io(std::io::Error),
+    /// The stream ended where a frame was expected.
+    Closed,
+    Protocol(String),
+}
+
+impl fmt::Display for Error {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Error::Io(e) => write!(f, "connection to the phone failed: {e}"),
+            Error::Closed => f.write_str("the phone closed the session"),
+            Error::Protocol(what) => write!(f, "unexpected reply from the phone: {what}"),
+        }
+    }
+}
+
+impl std::error::Error for Error {}
+
+impl From<std::io::Error> for Error {
+    fn from(e: std::io::Error) -> Error {
+        match e.kind() {
+            std::io::ErrorKind::UnexpectedEof => Error::Closed,
+            _ => Error::Io(e),
+        }
+    }
+}
+
+fn write_frame(out: &mut impl Write, frame_type: FrameType, body: &[u8]) -> Result<(), Error> {
+    assert!(body.len() <= MAX_FRAME);
+    let mut frame = Vec::with_capacity(5 + body.len());
+    frame.push(frame_type as u8);
+    frame.extend_from_slice(&(body.len() as u32).to_be_bytes());
+    frame.extend_from_slice(body);
+    out.write_all(&frame)?;
+    out.flush()?;
+    Ok(())
+}
+
+fn read_frame(input: &mut impl Read, expect: FrameType) -> Result<Vec<u8>, Error> {
+    let mut header = [0u8; 5];
+    input.read_exact(&mut header)?;
+    if header[0] != expect as u8 {
+        return Err(Error::Protocol(format!(
+            "frame type {:#04x}, expected {expect:?}",
+            header[0]
+        )));
+    }
+    let len = u32::from_be_bytes(header[1..5].try_into().unwrap()) as usize;
+    if len > MAX_FRAME {
+        return Err(Error::Protocol("oversized frame".into()));
+    }
+    let mut body = vec![0u8; len];
+    input.read_exact(&mut body)?;
+    Ok(body)
+}
+
+fn text(value: &Value, key: &str) -> Result<String, Error> {
+    match value.get(key) {
+        Some(Value::String(s)) => Ok(s.clone()),
+        _ => Err(Error::Protocol(format!("missing '{key}'"))),
+    }
+}
+
+fn number(value: &Value, key: &str) -> Result<u64, Error> {
+    match value.get(key) {
+        Some(Value::Int(n)) => Ok(*n),
+        _ => Err(Error::Protocol(format!("missing '{key}'"))),
+    }
+}
+
+fn parse_json(body: &[u8]) -> Result<Value, Error> {
+    Value::parse(body).map_err(|e| Error::Protocol(e.to_string()))
+}
+
+/// What the app says about itself when a session starts. Unsigned; for display.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Hello {
+    pub app_version: String,
+    /// `release` or `dev`.
+    pub build: String,
+    /// Empty before enrolment.
+    pub device_id: String,
+    pub state: String,
+    pub mode: String,
+    pub last_seq: u64,
+}
+
+/// The phone's answer to a bundle.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct BundleResult {
+    /// `ok`, or a failure code from protocol section 5.
+    pub code: String,
+    /// `immediate` or `delayed`, when the code is `ok`.
+    pub effect: Option<String>,
+    pub deadline_ms: Option<u64>,
+}
+
+impl BundleResult {
+    pub fn accepted(&self) -> bool {
+        self.code == "ok"
+    }
+}
+
+pub struct Session<S: Read + Write> {
+    stream: S,
+    pub hello: Hello,
+}
+
+impl<S: Read + Write> Session<S> {
+    /// Read the hello the app sends first.
+    pub fn start(mut stream: S) -> Result<Session<S>, Error> {
+        let value = parse_json(&read_frame(&mut stream, FrameType::Hello)?)?;
+        let protocol = number(&value, "protocol")?;
+        if protocol != PROTOCOL_VERSION {
+            return Err(Error::Protocol(format!(
+                "the app speaks session protocol {protocol}, this tool speaks {PROTOCOL_VERSION}; update whichever is older"
+            )));
+        }
+        let hello = Hello {
+            app_version: text(&value, "app_version")?,
+            build: text(&value, "build")?,
+            device_id: text(&value, "device_id")?,
+            state: text(&value, "state")?,
+            mode: text(&value, "mode")?,
+            last_seq: number(&value, "last_seq")?,
+        };
+        Ok(Session { stream, hello })
+    }
+
+    /// A read-only request: `status`, `config` or `log`.
+    pub fn request(&mut self, op: &str) -> Result<Value, Error> {
+        let body = Value::object([("op", Value::string(op))])
+            .encode()
+            .map_err(|e| Error::Protocol(e.to_string()))?;
+        write_frame(&mut self.stream, FrameType::Request, &body)?;
+        parse_json(&read_frame(&mut self.stream, FrameType::Response)?)
+    }
+
+    /// Send a signed bundle; for an update, `apk` is the APK that goes with it.
+    pub fn send_bundle(
+        &mut self,
+        bundle: &[u8],
+        apk: Option<&[u8]>,
+    ) -> Result<BundleResult, Error> {
+        write_frame(&mut self.stream, FrameType::Bundle, bundle)?;
+        if let Some(apk) = apk {
+            for chunk in apk.chunks(APK_CHUNK) {
+                write_frame(&mut self.stream, FrameType::ApkData, chunk)?;
+            }
+            write_frame(&mut self.stream, FrameType::ApkEnd, &[])?;
+        }
+        let value = parse_json(&read_frame(&mut self.stream, FrameType::Result)?)?;
+        Ok(BundleResult {
+            code: text(&value, "code")?,
+            effect: text(&value, "effect").ok(),
+            deadline_ms: number(&value, "deadline").ok(),
+        })
+    }
+
+    /// Tell the app we are done, which ends the session on the phone.
+    pub fn finish(mut self) {
+        let _ = write_frame(&mut self.stream, FrameType::Bye, &[]);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::io::Cursor;
+
+    /// A canned phone: replies are queued up front, requests are recorded.
+    struct Fake {
+        replies: Cursor<Vec<u8>>,
+        sent: Vec<u8>,
+    }
+
+    impl Fake {
+        fn new(frames: &[(FrameType, &str)]) -> Fake {
+            let mut replies = Vec::new();
+            for (frame_type, body) in frames {
+                write_frame(&mut replies, *frame_type, body.as_bytes()).unwrap();
+            }
+            Fake {
+                replies: Cursor::new(replies),
+                sent: Vec::new(),
+            }
+        }
+    }
+
+    impl Read for Fake {
+        fn read(&mut self, buf: &mut [u8]) -> std::io::Result<usize> {
+            self.replies.read(buf)
+        }
+    }
+
+    impl Write for Fake {
+        fn write(&mut self, buf: &[u8]) -> std::io::Result<usize> {
+            self.sent.extend_from_slice(buf);
+            Ok(buf.len())
+        }
+        fn flush(&mut self) -> std::io::Result<()> {
+            Ok(())
+        }
+    }
+
+    const HELLO: &str = r#"{"app_version":"0.1.0","build":"dev","device_id":"","last_seq":0,"mode":"none","protocol":1,"state":"unarmed"}"#;
+
+    #[test]
+    fn reads_hello_and_talks() {
+        let fake = Fake::new(&[
+            (FrameType::Hello, HELLO),
+            (FrameType::Response, r#"{"state":"unarmed"}"#),
+            (
+                FrameType::Result,
+                r#"{"code":"ok","deadline":1800000000000,"effect":"delayed"}"#,
+            ),
+            (FrameType::Result, r#"{"code":"expired"}"#),
+        ]);
+        let mut session = Session::start(fake).unwrap();
+        assert_eq!(session.hello.build, "dev");
+        assert_eq!(session.hello.device_id, "");
+
+        let status = session.request("status").unwrap();
+        assert_eq!(status.get("state"), Some(&Value::string("unarmed")));
+
+        let ok = session
+            .send_bundle(b"bundle", Some(&[7u8; APK_CHUNK + 1]))
+            .unwrap();
+        assert!(ok.accepted());
+        assert_eq!(ok.effect.as_deref(), Some("delayed"));
+        assert_eq!(ok.deadline_ms, Some(1_800_000_000_000));
+
+        let refused = session.send_bundle(b"bundle", None).unwrap();
+        assert!(!refused.accepted());
+        assert_eq!(refused.code, "expired");
+
+        // What went out: request, bundle, two APK chunks, end, bundle.
+        let sent = std::mem::take(&mut session.stream.sent);
+        let mut types = Vec::new();
+        let mut at = 0;
+        while at < sent.len() {
+            types.push(sent[at]);
+            at += 5 + u32::from_be_bytes(sent[at + 1..at + 5].try_into().unwrap()) as usize;
+        }
+        assert_eq!(types, [0x02, 0x04, 0x05, 0x05, 0x06, 0x04]);
+        assert!(sent.starts_with(b"\x02\x00\x00\x00\x0f{\"op\":\"status\"}"));
+    }
+
+    #[test]
+    fn rejects_bad_openings() {
+        assert!(matches!(Session::start(Fake::new(&[])), Err(Error::Closed)));
+        assert!(matches!(
+            Session::start(Fake::new(&[(FrameType::Result, "{}")])),
+            Err(Error::Protocol(_))
+        ));
+        let newer = HELLO.replace(r#""protocol":1"#, r#""protocol":2"#);
+        let Err(e) = Session::start(Fake::new(&[(FrameType::Hello, &newer)])) else {
+            panic!("accepted protocol 2")
+        };
+        assert!(e.to_string().contains("update"));
+        // Non-canonical JSON from the phone is refused too.
+        assert!(Session::start(Fake::new(&[(FrameType::Hello, "{ }")])).is_err());
+    }
+
+    #[test]
+    fn a_session_that_ends_early_is_reported_as_closed() {
+        let mut session = Session::start(Fake::new(&[(FrameType::Hello, HELLO)])).unwrap();
+        assert!(matches!(session.request("status"), Err(Error::Closed)));
+    }
+}

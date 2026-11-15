@@ -18,6 +18,11 @@ DNS filter: %3$s</string>
     <string name="arm_needs_enrolment">Arming needs an owner key and a config. Enrol them from your computer first.</string>
     <string name="check_ok">Self-check: all policies in place.</string>
     <string name="check_failed">Self-check found problems:</string>
+    <string name="apps_suspended">Apps suspended by QuitLock. To allow one, add it to the config and push it from your computer:</string>
+    <string name="why_app_blocklist">on the blocklist</string>
+    <string name="why_app_browser">a browser other than Chrome; add it to browser_allowlist to allow it</string>
+    <string name="why_app_source">not installed from a trusted app store; add it to allowlist to allow it</string>
+    <string name="why_app_approval">new apps need approval; add it to allowlist to allow it</string>
 
     <string name="button_arm">Arm</string>
     <string name="button_remove">Remove now</string>

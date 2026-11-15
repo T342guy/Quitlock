@@ -48,11 +48,14 @@ class SessionManager internal constructor(
     fun open() {
         synchronized(lock) {
             if (server != null) return
+            // Before adb comes on: from here an install may come through adb.
+            enforcer.apps.sessionOpened(System.currentTimeMillis())
             enforcer.openAdbForSession()
             val listening = try {
                 LocalServerSocket(socketName)
             } catch (e: IOException) {
                 enforcer.closeAdbAfterSession()
+                enforcer.apps.sessionsClosed(System.currentTimeMillis())
                 throw e
             }
             server = listening
@@ -87,6 +90,7 @@ class SessionManager internal constructor(
             closeQuietly { LocalSocket().use { it.connect(listening.localSocketAddress) } }
             closeQuietly { listening.close() }
             enforcer.closeAdbAfterSession()
+            enforcer.apps.sessionsClosed(System.currentTimeMillis())
         }
         core.upkeep()
     }

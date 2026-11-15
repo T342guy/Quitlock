@@ -63,11 +63,38 @@ class Core internal constructor(
      * to end. Called on app open, on a timer while the screen shows, at boot,
      * after an update and when a session ends. Returns the action applied, if any.
      */
+    @Synchronized
     fun upkeep(): Pending? {
         val applied = processor.runDue()
         enforcer.selfCheck()
         updater.commitIfFree()
         return applied
+    }
+
+    /**
+     * Run [upkeep] off the caller's thread. Requests that arrive while one is
+     * waiting to run are folded into it, so a burst of broadcasts costs one run.
+     */
+    fun upkeepSoon() {
+        if (!queued.compareAndSet(false, true)) return
+        background.execute {
+            queued.set(false)
+            upkeep()
+        }
+    }
+
+    private val background = java.util.concurrent.Executors.newSingleThreadExecutor()
+    private val queued = java.util.concurrent.atomic.AtomicBoolean(false)
+
+    /**
+     * Things only the one long-lived instance does: close a session window
+     * left open by a process that died mid-session, listen for installs
+     * while the process lives, and make sure the periodic job is scheduled.
+     */
+    private fun startWatching(context: Context) {
+        if (!SessionManager.isOpen) enforcer.apps.sessionsClosed(System.currentTimeMillis())
+        PackageWatcher.register(context.applicationContext, this)
+        UpkeepJob.schedule(context.applicationContext)
     }
 
     companion object {
@@ -76,7 +103,10 @@ class Core internal constructor(
 
         fun get(context: Context): Core =
             instance ?: synchronized(this) {
-                instance ?: Core(context, Enforcer(context), DeviceClock(context.applicationContext)).also { instance = it }
+                instance ?: Core(context, Enforcer(context), DeviceClock(context.applicationContext)).also {
+                    instance = it
+                    it.startWatching(context)
+                }
             }
     }
 }

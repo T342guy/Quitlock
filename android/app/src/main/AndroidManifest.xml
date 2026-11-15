@@ -21,10 +21,14 @@
     <!-- So countdowns and the self-check resume after a reboot without the app being opened. -->
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
-    <!-- Lets the app see whether Chrome, the one managed browser, is installed. -->
-    <queries>
-        <package android:name="com.android.chrome" />
-    </queries>
+    <!--
+      App rules (spec section 5.4) must see every installed app, including
+      ones with no launcher icon. A device owner gets no exemption from
+      package visibility (docs/VERIFIED.md, item 4). Only package names,
+      their installer and whether they are browsers are looked at; nothing
+      about how apps are used.
+    -->
+    <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES" />
 
     <application
         android:allowBackup="false"
@@ -64,6 +68,12 @@
                 <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
             </intent-filter>
         </receiver>
+
+        <!-- The periodic upkeep job; only the job scheduler may bind to it. -->
+        <service
+            android:name=".UpkeepJob"
+            android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
 
         <!-- Receives the installer's report on an update; only the system sends to it. -->
         <receiver

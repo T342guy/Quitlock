@@ -229,16 +229,33 @@ class MainActivity : Activity() {
         if (enforcer.lifecycle != Lifecycle.ARMED || busy) return
         worker.execute {
             val problems = enforcer.selfCheck()
+            val suspended = enforcer.apps.suspendedApps()
             main.post {
                 if (isDestroyed || enforcer.lifecycle != Lifecycle.ARMED) return@post
                 checkView.visibility = View.VISIBLE
-                checkView.text = if (problems.isEmpty()) getString(R.string.check_ok)
-                else getString(R.string.check_failed) + problems.joinToString("") { "\n• $it" }
+                checkView.text = (if (problems.isEmpty()) getString(R.string.check_ok)
+                else getString(R.string.check_failed) + problems.joinToString("") { "\n• $it" }) +
+                    describeSuspended(suspended)
             }
         }
     }
 
     private val sessions: SessionManager get() = SessionManager.get(this)
+
+    /** The apps QuitLock has suspended and why, so the user knows what to allow in the config. */
+    private fun describeSuspended(suspended: Map<String, org.quitlock.core.AppRules.Reason>): String {
+        if (suspended.isEmpty()) return ""
+        return "\n\n" + getString(R.string.apps_suspended) + suspended.entries.sortedBy { it.key }.joinToString("") { (name, why) ->
+            "\n• $name (" + getString(
+                when (why) {
+                    org.quitlock.core.AppRules.Reason.BLOCKLIST -> R.string.why_app_blocklist
+                    org.quitlock.core.AppRules.Reason.BROWSER -> R.string.why_app_browser
+                    org.quitlock.core.AppRules.Reason.UNTRUSTED_SOURCE -> R.string.why_app_source
+                    org.quitlock.core.AppRules.Reason.NEEDS_APPROVAL -> R.string.why_app_approval
+                }
+            ) + ")"
+        }
+    }
 
     /** "2 d 3 h", "23 h 59 min", "4 min 10 s": two units, rounded up so it never shows zero early. */
     private fun duration(ms: Long): String {

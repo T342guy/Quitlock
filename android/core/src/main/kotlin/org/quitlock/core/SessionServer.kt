@@ -8,8 +8,12 @@ interface SessionBackend {
     /** Fields of the hello frame (SPEC section 8.3). */
     fun hello(): Json.Obj
 
-    /** Answer a read-only request, or null if the operation is unknown. */
-    fun request(op: String): Json.Obj?
+    /**
+     * Answer a read-only request, or null if the operation is unknown.
+     * [request] is the whole request object, for operations that take
+     * arguments. Nothing in it is trusted.
+     */
+    fun request(op: String, request: Json.Obj): Json.Obj?
 
     /**
      * Offer a bundle to the single acceptance path. [apk] is the data that
@@ -45,8 +49,9 @@ class SessionServer(private val backend: SessionBackend) {
                 val frame = Frame.read(input) ?: return
                 when (frame.type) {
                     FrameType.REQUEST -> {
-                        val op = ((CanonicalJson.parse(frame.body) as? Json.Obj)?.get("op") as? Json.Str)?.value
-                        val answer = op?.let(backend::request) ?: return
+                        val request = CanonicalJson.parse(frame.body) as? Json.Obj ?: return
+                        val op = (request["op"] as? Json.Str)?.value ?: return
+                        val answer = backend.request(op, request) ?: return
                         Frame.write(output, FrameType.RESPONSE, CanonicalJson.encode(answer))
                     }
                     FrameType.BUNDLE -> {

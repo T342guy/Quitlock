@@ -125,4 +125,19 @@ class AppRulesTest {
         assertTrue(AppRules.duringSession(8_000_000, sessions, nowMs = 9_000_000))
         assertFalse(AppRules.duringSession(8_000_000, emptyList(), nowMs = 9_000_000))
     }
+
+    @Test
+    fun theSessionWindowCountsOnlyWhereTheInstallerCanBeFaked() {
+        val play = "com.android.vending"
+        val open = listOf(1_000_000L to null)
+        val now = 2_000_000L
+        // The shell is adb on every API level, session or not.
+        assertTrue(AppRules.viaAdb(AppRules.SHELL, installerSpoofable = false, 5, emptyList(), now))
+        // API 29: a store name during a session may be `adb install -i`.
+        assertTrue(AppRules.viaAdb(play, installerSpoofable = true, 1_500_000, open, now))
+        assertFalse(AppRules.viaAdb(play, installerSpoofable = true, 500_000, open, now))
+        // API 30 and later: the initiating package cannot be faked, so a Play
+        // install that finishes during a session is not held against it.
+        assertFalse(AppRules.viaAdb(play, installerSpoofable = false, 1_500_000, open, now))
+    }
 }

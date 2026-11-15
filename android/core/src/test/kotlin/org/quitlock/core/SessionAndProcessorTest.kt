@@ -15,6 +15,7 @@ import java.io.ByteArrayOutputStream
 import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
@@ -88,10 +89,11 @@ class SessionAndProcessorTest {
         val engine = DelayEngine(pending, clock)
         val effects = FakeEffects()
         var lifecycle = v.lifecycle
-        val processor = BundleProcessor(store, { lifecycle }, { clock.wall }, engine, effects)
+        val events = mutableListOf<Pair<String, Map<String, Json>>>()
+        val processor = BundleProcessor(store, { lifecycle }, { clock.wall }, engine, effects, log = { kind, data -> events += kind to data })
 
         init {
-            if (v.pending) engine.start(PendingKind.KEYLESS_EXIT, Json.Obj(emptyMap()), HOUR)
+            if (v.pending) engine.start(PendingKind.EXIT, Json.Obj(emptyMap()), HOUR)
         }
     }
 
@@ -125,6 +127,7 @@ class SessionAndProcessorTest {
                         partnerKey = device.getValue("partner_key").orNull()?.let { Bytes(unhex(it.jsonPrimitive.content)) },
                         lastSeq = device.getValue("last_seq").jsonPrimitive.long,
                         config = device.getValue("config").orNull()?.let { convert(it) as Json.Obj },
+                        awaitingReEnrolment = device["awaiting_re_enrolment"]?.jsonPrimitive?.boolean ?: false,
                     ),
                     lifecycle = if (device.getValue("state").jsonPrimitive.content == "armed") Lifecycle.ARMED else Lifecycle.UNARMED,
                     pending = device.getValue("pending_action").jsonPrimitive.boolean,
@@ -159,7 +162,7 @@ class SessionAndProcessorTest {
         val output = ByteArrayOutputStream()
         val backend = object : SessionBackend {
             override fun hello() = Json.Obj(mapOf("protocol" to Json.Num(1)))
-            override fun request(op: String): Json.Obj? = null
+            override fun request(op: String, request: Json.Obj): Json.Obj? = null
             override fun bundle(bytes: ByteArray, apk: ByteArray?) = processor.process(bytes, apk)
         }
         SessionServer(backend).serve(ByteArrayInputStream(input.toByteArray()), output)
@@ -198,7 +201,7 @@ class SessionAndProcessorTest {
 
     @Test
     fun rejectedBundlesChangeNothing() {
-        for (name in listOf("config_bad_signature", "config_expired", "exit_solo_mode", "key_remove_last_owner")) {
+        for (name in listOf("config_bad_signature", "config_expired", "enrol_after_re_pair_loosening", "key_remove_last_owner")) {
             val v = vector(name)
             val rig = Rig(v)
             assertTrue(rig.processor.process(v.bytes).code != ResultCode.OK, name)
@@ -314,7 +317,7 @@ class SessionAndProcessorTest {
     fun serverAnswersRequestsAndEndsOnGarbage() {
         val backend = object : SessionBackend {
             override fun hello() = Json.Obj(mapOf("protocol" to Json.Num(1)))
-            override fun request(op: String) = if (op == "status") Json.Obj(mapOf("state" to Json.Str("armed"))) else null
+            override fun request(op: String, request: Json.Obj) = if (op == "status") Json.Obj(mapOf("state" to Json.Str("armed"))) else null
             override fun bundle(bytes: ByteArray, apk: ByteArray?) = error("no bundle expected")
         }
         fun run(build: (ByteArrayOutputStream) -> Unit): List<Frame> {
@@ -418,9 +421,9 @@ class SessionAndProcessorTest {
         val rig = Rig(v)
         assertTrue(rig.processor.process(v.bytes).delayed)
 
-        // A second loosening action is refused, including the keyless ones.
-        assertNull(rig.processor.requestKeylessExit())
-        assertNull(rig.processor.requestKeyReplacement())
+        // A solo re-pair is not a pending action, so it still works.
+        assertEquals(RePair.Ready, rig.processor.requestRePair())
+        rig.processor.cancelRePair()
         // A tightening change is still accepted at once while something is pending.
         val tighten = vector("config_valid")
         rig.store.value = rig.store.value.copy(lastSeq = v.enrolment.lastSeq)
@@ -447,58 +450,116 @@ class SessionAndProcessorTest {
     }
 
     @Test
-    fun keylessExitUsesTheKeylessDelay() {
-        // Solo, tier long: 24 hours.
-        val solo = Rig(vector("config_valid"))
-        val pending = solo.processor.requestKeylessExit()!!
-        assertEquals(24 * HOUR, pending.totalMs)
-        solo.clock.advance(24 * HOUR)
-        assertEquals(PendingKind.KEYLESS_EXIT, solo.processor.runDue()?.kind)
-        assertEquals(1, solo.effects.exits)
-
-        // Partner mode, tier long: the longer of 24 and 72 hours.
-        val partnered = Rig(vector("exit_partner_mode_valid"))
-        assertEquals(72 * HOUR, partnered.processor.requestKeylessExit()!!.totalMs)
-        partnered.clock.advance(72 * HOUR - 1)
-        assertNull(partnered.processor.runDue())
-        assertEquals(0, partnered.effects.exits)
+    fun signedExitInSoloModeRunsAfterTheDelay() {
+        val v = vector("exit_solo_mode")
+        val rig = Rig(v)
+        val result = rig.processor.process(v.bytes)
+        assertTrue(result.delayed)
+        rig.clock.advance(24 * HOUR - 1)
+        assertNull(rig.processor.runDue())
+        assertEquals(0, rig.effects.exits)
+        rig.clock.advance(1)
+        assertEquals(PendingKind.EXIT, rig.processor.runDue()?.kind)
+        assertEquals(1, rig.effects.exits)
     }
 
     @Test
-    fun keylessDelayPerTierAndMode() {
-        fun hours(tier: DelayTier, partner: Boolean) = DelayEngine.keylessDelayMs(tier, partner) / HOUR
-        assertEquals(listOf(3L, 12L, 24L, 72L), DelayTier.entries.map { hours(it, false) })
-        assertEquals(listOf(72L, 72L, 72L, 72L), DelayTier.entries.map { hours(it, true) })
-    }
-
-    @Test
-    fun keyReplacementClearsKeysThenAllowsOneEnrolment() {
+    fun soloRePairIsImmediateAndKeepsTheOldKeysUntilTheNewOneArrives() {
         val armed = vector("config_valid")
         val rig = Rig(armed)
-        assertNotNull(rig.processor.requestKeyReplacement())
-        rig.clock.advance(24 * HOUR)
-        assertEquals(PendingKind.KEY_REPLACEMENT, rig.processor.runDue()?.kind)
-
-        // Keys are gone, the config and device ID stay, nothing was torn down.
-        assertTrue(rig.store.value.ownerKeys.isEmpty())
+        assertEquals(RePair.Ready, rig.processor.requestRePair())
         assertTrue(rig.store.value.awaitingReEnrolment)
-        assertEquals(armed.enrolment.config, rig.store.value.config)
-        assertEquals(armed.enrolment.deviceId, rig.store.value.deviceId)
-        assertEquals(0, rig.effects.exits)
-        // The old key no longer authorises anything.
-        assertEquals(ResultCode.UNKNOWN_KEY, rig.processor.process(armed.bytes).code)
-
-        // One enrolment is accepted, although the phone is armed. (The sample
-        // bundles are dated around the vectors' "now", so step the clock back.)
-        rig.clock.wall = armed.nowMs
-        val enrol = vector("enrol_when_armed")
-        assertEquals(BundleResult(ResultCode.OK), rig.processor.process(enrol.bytes))
-        assertEquals(1, rig.store.value.ownerKeys.size)
+        assertNull(rig.pending.value)
+        assertEquals(armed.enrolment.ownerKeys, rig.store.value.ownerKeys)
+        // The old key still works meanwhile.
+        assertEquals(BundleResult(ResultCode.OK), rig.processor.process(armed.bytes))
+        // Asking again changes nothing; cancelling closes the window.
+        assertEquals(RePair.Ready, rig.processor.requestRePair())
+        rig.processor.cancelRePair()
         assertFalse(rig.store.value.awaitingReEnrolment)
+        assertEquals(0, rig.effects.exits)
+    }
+
+    @Test
+    fun aRePairEnrolmentReplacesTheKeysOnce() {
+        val v = vector("enrol_after_re_pair_valid")
+        val rig = Rig(v)
+        assertEquals(BundleResult(ResultCode.OK), rig.processor.process(v.bytes))
+        val enrolment = rig.store.value
+        assertFalse(enrolment.awaitingReEnrolment)
+        assertEquals(1, enrolment.ownerKeys.size)
+        assertNotEquals(v.enrolment.ownerKeys, enrolment.ownerKeys)
+        assertEquals(v.enrolment.deviceId, enrolment.deviceId)
+        assertEquals(v.enrolment.config, enrolment.config)
         assertEquals(1, rig.effects.enforced)
-        // And only one.
-        rig.store.value = rig.store.value.copy(lastSeq = 0)
-        assertEquals(ResultCode.WRONG_STATE, rig.processor.process(enrol.bytes).code)
+        assertEquals(0, rig.effects.exits)
+        // Only one: the window has closed.
+        rig.store.value = enrolment.copy(lastSeq = 0)
+        assertEquals(ResultCode.WRONG_STATE, rig.processor.process(v.bytes).code)
+    }
+
+    @Test
+    fun aRePairCannotLoosenTheConfigWhileArmed() {
+        val v = vector("enrol_after_re_pair_loosening")
+        val rig = Rig(v)
+        assertEquals(ResultCode.NOT_PERMITTED, rig.processor.process(v.bytes).code)
+        assertEquals(v.enrolment, rig.store.value)
+        // Before arming nothing is enforced, so the same bundle is fine.
+        val unarmed = Rig(v).apply { lifecycle = Lifecycle.UNARMED }
+        assertEquals(BundleResult(ResultCode.OK), unarmed.processor.process(v.bytes))
+    }
+
+    @Test
+    fun partnerRePairWaitsThenKeepsTheKeysUntilTheEnrolment() {
+        val v = vector("exit_partner_mode_valid")
+        val rig = Rig(v)
+        val started = rig.processor.requestRePair()
+        assertTrue(started is RePair.Waiting)
+        assertEquals(72 * HOUR, started.pending.totalMs)
+        assertFalse(rig.store.value.awaitingReEnrolment)
+        // One pending action at a time.
+        assertEquals(ResultCode.PENDING_ACTION_EXISTS, rig.processor.process(v.bytes).code)
+
+        rig.clock.advance(72 * HOUR - 1)
+        assertNull(rig.processor.runDue())
+        rig.clock.advance(1)
+        assertEquals(PendingKind.KEY_REPLACEMENT, rig.processor.runDue()?.kind)
+        assertTrue(rig.store.value.awaitingReEnrolment)
+        assertEquals(v.enrolment.partnerKey, rig.store.value.partnerKey)
+        assertEquals(0, rig.effects.exits)
+    }
+
+    @Test
+    fun theEventLogHearsAboutEveryBundleAndChange() {
+        val v = vector("config_loosening_solo_valid")
+        val rig = Rig(v)
+        rig.processor.process(v.bytes, via = BundleProcessor.Via.SESSION)
+        rig.processor.process(v.bytes)
+        rig.clock.advance(24 * HOUR)
+        rig.processor.runDue()
+        assertEquals(listOf("bundle", "pending_start", "bundle", "pending_done", "config"), rig.events.map { it.first })
+        val (_, first) = rig.events[0]
+        assertEquals(Json.Str("config"), first["type"])
+        assertEquals(Json.Str("session"), first["via"])
+        assertEquals(Json.Str("delayed"), first["effect"])
+        assertEquals(Json.Str("stale_sequence"), rig.events[2].second["code"])
+        assertEquals(Json.Str("file"), rig.events[2].second["via"])
+        assertEquals(rig.store.value.config, rig.events[4].second["config"])
+
+        val cancel = Rig(v)
+        cancel.processor.process(v.bytes)
+        assertTrue(cancel.processor.cancelPending())
+        assertFalse(cancel.processor.cancelPending())
+        assertEquals("pending_cancel", cancel.events.last().first)
+
+        val garbage = Rig(v)
+        garbage.processor.process(byteArrayOf(1, 2, 3))
+        assertEquals(Json.Str("unreadable"), garbage.events.single().second["type"])
+    }
+
+    @Test
+    fun partnerRePairDelayPerTier() {
+        assertEquals(listOf(72L, 72L, 72L, 72L), DelayTier.entries.map { DelayEngine.partnerRePairDelayMs(it) / HOUR })
     }
 
     @Test

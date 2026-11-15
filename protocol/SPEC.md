@@ -171,14 +171,14 @@ The inputs are the received bytes and the device state: lifecycle state, device 
 | 6a | `seq` > last accepted sequence number. | `stale_sequence` |
 | 6b | `seq` ≤ now + 24 hours. | `sequence_in_future` |
 | 7a | The type is allowed in the current lifecycle state (section 6). | `wrong_state` |
-| 7b | The action exists in the current mode (section 6). | `not_permitted` |
+| 7b | The action exists in the current mode (section 6). For `enrol` on an ARMED device (a re-pair): its config equals the config in force or is tightening. | `not_permitted` |
 | 7c | The signatures present include every role the action requires (section 6). | `insufficient_signatures` |
 | 8 | For `enrol` and `config`: the config is valid. | `invalid_config` |
 | 9 | If the action is delayed: no other loosening action is pending. | `pending_action_exists` |
 | 10a | For `update`: the APK is present, is `apk_size` bytes long and has SHA-256 `apk_sha256`. A session must not also carry bytes after the envelope. | `apk_mismatch` (`malformed` for the second sentence) |
 | 10b | For `update`: the APK may replace the installed app (section 4.3). | `apk_rejected` |
 
-**Known keys** in step 3c are the enrolled owner and partner keys. For an `enrol` bundle they are instead the keys listed in its own body, since nothing is enrolled yet; an enrolment is trusted on first use, which is safe because it is only accepted when nothing is enforced or after the keyless key-replacement delay.
+**Known keys** in step 3c are the enrolled owner and partner keys. For an `enrol` bundle they are instead the keys listed in its own body, since nothing is enrolled yet; an enrolment is trusted on first use, which is safe because it is only accepted when nothing is enforced, or after the user started a re-pair on the phone itself; and a re-pair while armed cannot loosen the config (step 7b), so the new keys gain nothing that skips the delay.
 
 Step 6b exists because the sequence number is a timestamp. Without it, one bundle with a far-future `seq` would make the phone refuse every later bundle.
 
@@ -190,7 +190,7 @@ The time used in steps 5 and 6 is the phone's wall clock. While armed, the user 
 
 ## 6. Who may do what
 
-**Lifecycle states.** `enrol` is accepted only when the device is UNARMED with no keys enrolled, or during the window that follows a completed keyless key replacement. Every other type requires keys to be enrolled.
+**Lifecycle states.** `enrol` is accepted only when the device is UNARMED with no keys enrolled, or while it waits for a re-pair (the user tapped "Pair a new key"; in partner mode, after that action's delay). An accepted enrolment replaces every key and ends the wait. Every other type requires keys to be enrolled.
 
 **Modes.** Solo mode has one or more owner keys and no partner key. Partner mode has a partner key.
 
@@ -205,14 +205,17 @@ The time used in steps 5 and 6 is the phone's wall clock. While armed, the user 
 | `key_add`, role `partner` | Owner | `not_permitted` (one partner at most) | Immediate |
 | `key_remove`, role `partner` | `not_permitted` | Owner and partner | Delayed |
 | `key_remove`, role `owner` | Owner | Owner and partner | Delayed |
-| `exit` | `not_permitted` | Owner and partner | Delayed |
+| `exit` | Owner | Owner and partner | Delayed |
 
 Further rules:
 
 - `key_add` is `not_permitted` if the key is already enrolled in either role. `key_remove` is `not_permitted` if the key is not enrolled in the stated role, or if it is the last owner key.
 - "Delayed" means the action waits out the config delay tier in force when the bundle is accepted. Whether a `config` bundle is tightening or loosening is decided by the classifier in the main specification; when in doubt it is loosening.
 - While UNARMED nothing is enforced, so every accepted bundle applies immediately.
-- The keyless actions (exit, key replacement, cancel, open a session) are started on the phone and involve no bundle.
+- The actions started on the phone (pair a new key, cancel a pending action, open a session) involve no bundle. Pairing a new key is immediate in solo mode; in partner mode it is a pending action (`key_replacement`) that waits the longer of the tier and 72 hours.
+- A re-pair `enrol` on an ARMED device must carry the config in force or a tightening of it; otherwise `not_permitted` (step 7b). Before arming nothing is enforced, so any valid config is accepted.
+
+*(Amended 2026-11-15: `exit` was `not_permitted` in solo mode, and the phone had a keyless exit and a keyless key replacement instead of re-pairing. See the main specification, invariant 2.)*
 
 ---
 
@@ -224,7 +227,7 @@ Further rules:
 |---|---|
 | `name`, `description` | What the vector exercises. |
 | `bundle_hex` | The bytes as received. |
-| `device` | Device state before the bundle arrives: `state` (`unarmed` or `armed`), `device_id` (or null), `owner_keys`, `partner_key` (or null), `last_seq`, `pending_action`, `config` (or null). |
+| `device` | Device state before the bundle arrives: `state` (`unarmed` or `armed`), `device_id` (or null), `owner_keys`, `partner_key` (or null), `last_seq`, `pending_action`, `config` (or null), `awaiting_re_enrolment` (true while waiting for a re-pair). |
 | `now_ms` | The device's clock. |
 | `expect` | `{"result":"accept"}` or `{"result":"reject","code":"<code from section 5>"}`. An accept may carry `"effect"`: `immediate` or `delayed`. It is present wherever the timing does not depend on the tightening classifier. |
 
@@ -255,7 +258,7 @@ Each frame is a 1-byte type, a 4-byte length, then that many bytes of body. The 
 | Type | Name | Direction | Body |
 |---|---|---|---|
 | `0x01` | `HELLO` | app → CLI | JSON, see 8.3. Sent once, first. |
-| `0x02` | `REQUEST` | CLI → app | JSON `{"op":"status"}`, `{"op":"config"}` or `{"op":"log"}`. Read-only; no signature. |
+| `0x02` | `REQUEST` | CLI → app | JSON `{"op":"status"}`, `{"op":"config"}` or `{"op":"log","from":<n>}` (section 8.5). Read-only; no signature. |
 | `0x03` | `RESPONSE` | app → CLI | JSON answer to a `REQUEST`. |
 | `0x04` | `BUNDLE` | CLI → app | One envelope (section 2), with nothing after it. |
 | `0x05` | `APK_DATA` | CLI → app | A chunk of the APK for the preceding `update` bundle. At most 64 KiB per frame. |
@@ -268,7 +271,7 @@ An unknown frame type, an oversized frame or a frame out of order ends the sessi
 ### 8.3 Hello
 
 ```
-{"app_version":"0.1.0","build":"release","device_id":"514c…0d","last_seq":1799913600000,"mode":"solo","protocol":1,"state":"armed"}
+{"app_version":"0.1.0","build":"release","device_id":"514c…0d","last_seq":1799913600000,"mode":"solo","pairing":false,"protocol":1,"state":"armed"}
 ```
 
 | Key | Values |
@@ -280,8 +283,9 @@ An unknown frame type, an oversized frame or a frame out of order ends the sessi
 | `state` | `not_owner` (installed, not yet device owner), `unarmed` or `armed`. |
 | `mode` | `none` (no keys), `solo` or `partner`. |
 | `last_seq` | Last accepted sequence number; `0` if none. |
+| `pairing` | `true` while the phone waits for a re-pair enrolment. Added 2026-11-15; a CLI treats a missing key as `false`. |
 
-A phone that reports `armed` with mode `none` has completed a keyless key replacement and is waiting for one new enrolment. That enrolment must carry the device ID the phone already has.
+A phone that reports `pairing` accepts one enrolment, which must carry the device ID the phone already has. While armed, its config must be the one in force or tighter, so the CLI sends the config it reads with `{"op":"config"}`.
 
 The hello is not signed and proves nothing. The CLI uses it for display and to pick the device ID for new bundles.
 
@@ -294,7 +298,7 @@ The answer to `{"op":"status"}`:
 | `state`, `mode` | As in the hello. |
 | `dns_host`, `delay_tier` | From the config in force. |
 | `self_check` | A list of strings, one per problem the self-check found just now; empty if every policy was in place. |
-| `pending` | Present only while an action is counting down: `kind` (`config`, `key_add`, `key_remove`, `exit`, `keyless_exit`, `key_replacement` or `update`), `remaining_ms`, and `deadline` (Unix milliseconds, an estimate). |
+| `pending` | Present only while an action is counting down: `kind` (`config`, `key_add`, `key_remove`, `exit`, `key_replacement` or `update`), `remaining_ms`, and `deadline` (Unix milliseconds, an estimate). |
 
 ### 8.4 Result
 
@@ -303,6 +307,45 @@ The answer to `{"op":"status"}`:
 ```
 
 `code` is `ok` or a failure code from section 5. On `ok`, `effect` is `immediate` or `delayed`, and `deadline` (Unix milliseconds, an estimate for display) is present when delayed.
+
+### 8.5 Event log
+
+The answer to `{"op":"log","from":<n>}` is `{"entries":[<line>,...],"next":<n>}`: entries whose `i` is at least `from`, oldest first, each the exact stored line as a JSON string. `next` is present when there is more; ask again with `from` set to it. A missing `from` means 0. A page is at most about 256 KiB.
+
+Each line is canonical JSON (section 3):
+
+```
+{"data":{"code":"ok","effect":"delayed","type":"config","via":"session"},"i":41,"kind":"bundle","prev":"9f2c…","t":1800000000000}
+```
+
+| Key | Meaning |
+|---|---|
+| `i` | Entry number, from 0, never reused. The phone keeps the newest 5000 entries, so the first line received may not be entry 0. |
+| `t` | The phone's wall clock, Unix milliseconds. |
+| `kind` | What happened; see below. |
+| `prev` | SHA-256, as 64 hex characters, of the previous entry's line exactly as stored; 64 zeros for entry 0. |
+| `data` | An object, by kind. |
+
+A reader checks that each line's `prev` is the SHA-256 of the line before it and that `i` goes up by one; for entry 0, that `prev` is all zeros. It hashes the received string, never a re-encoding. The chain makes later edits, removals and reordering visible; it is not signed, and is read over an unsigned session.
+
+| `kind` | `data` |
+|---|---|
+| `arm` | `dns_host`, `delay_tier` |
+| `disarm` | `how`: `exit` or `dev_removal` |
+| `teardown` | (empty) |
+| `session_open` | `limit_ms` |
+| `session_close` | `reason` (`time_limit`, `computer_finished`, `connection_lost`, `disconnected`), `open_ms` |
+| `bundle` | `type` (as the bundle claims, or `unreadable`), `via` (`session` or `file`), `code` (section 5), `effect` when `ok` |
+| `pending_start` | `kind` (as in 8.3.1), `delay_ms` |
+| `pending_cancel`, `pending_done` | `kind` |
+| `config` | `config`: the whole config now in force |
+| `keys` | `reason` (`enrolment`, `re_pair`, `key_add`, `key_remove`), `owner_key_ids`, `partner_key_id` if any |
+| `re_pair` | `step`: `ready` or `cancelled` |
+| `self_check` | `problems`: a list of strings, empty when problems found earlier have cleared. Written only when the list changes. |
+| `app` | `package`, `step` (`suspended`, `resuspended`, `released`), `reason` (`blocklist`, `browser`, `untrusted_source`, `needs_approval`) unless released |
+| `update` | `step` (`installing`, `installed`, `failed`), `version`, `error` when failed |
+
+Entries that follow from a bundle (`pending_start`, `config`, `keys`) come after its `bundle` entry. A reader shows kinds it does not know rather than rejecting the log.
 
 ---
 

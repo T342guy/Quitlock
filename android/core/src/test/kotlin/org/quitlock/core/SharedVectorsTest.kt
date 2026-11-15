@@ -53,6 +53,7 @@ class SharedVectorsTest {
         lastSeq = device.getValue("last_seq").jsonPrimitive.long,
         pendingAction = device.getValue("pending_action").jsonPrimitive.boolean,
         config = device.getValue("config").orNull()?.let { convert(it) as Json.Obj },
+        awaitingReEnrolment = device.getValue("awaiting_re_enrolment").jsonPrimitive.boolean,
     )
 
     @Test

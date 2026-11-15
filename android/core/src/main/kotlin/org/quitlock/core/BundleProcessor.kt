@@ -7,7 +7,11 @@ data class Enrolment(
     val partnerKey: Bytes? = null,
     val lastSeq: Long = 0,
     val config: Json.Obj? = null,
-    /** True after a completed keyless key replacement, until the next enrolment. */
+    /**
+     * True while the phone waits to pair a new key: from a re-pair started on
+     * the phone until the next enrolment, or until the re-pair is cancelled.
+     * The old keys keep working meanwhile.
+     */
     val awaitingReEnrolment: Boolean = false,
 ) {
     /** An owner key and a config are what the Arm button needs (spec section 4). */
@@ -60,9 +64,8 @@ interface Effects {
 /**
  * The one acceptance path, and the one place actions are applied. A session
  * and a file import both end up in [process] with the bytes they received,
- * so a bundle is treated the same however it arrived (invariant 12). Actions
- * started on the phone (keyless exit, key replacement) share the same delay
- * engine and the same [apply].
+ * so a bundle is treated the same however it arrived (invariant 12). A
+ * re-pair started on the phone shares the same delay engine and [apply].
  */
 class BundleProcessor(
     private val store: EnrolmentStore,
@@ -71,16 +74,55 @@ class BundleProcessor(
     private val engine: DelayEngine,
     private val effects: Effects,
     private val verifier: Verifier = Verifier(),
+    private val log: EventSink = EventSink.NONE,
 ) {
     private fun tier(enrolment: Enrolment): DelayTier =
         (enrolment.config?.let(Config::parse) ?: Config.DEFAULT).delayTier
 
+    /** How a bundle arrived, for the event log. */
+    enum class Via(val wire: String) { SESSION("session"), FILE("file") }
+
     /**
      * [received] is everything that arrived: the envelope, and for an update
      * in a file, the APK after it. A session passes the APK separately in [apk].
+     * Every bundle offered is written to the event log with its result.
      */
     @Synchronized
-    fun process(received: ByteArray, apk: ByteArray? = null): BundleResult {
+    fun process(received: ByteArray, apk: ByteArray? = null, via: Via = Via.FILE): BundleResult {
+        // What the bundle caused is logged after the bundle itself.
+        val caused = mutableListOf<Pair<String, Map<String, Json>>>()
+        buffer = caused
+        val result = try {
+            accept(received, apk)
+        } finally {
+            buffer = null
+        }
+        val fields = linkedMapOf<String, Json>(
+            "type" to Json.Str(typeOf(received)),
+            "via" to Json.Str(via.wire),
+            "code" to Json.Str(result.code.wire),
+        )
+        if (result.code == ResultCode.OK) fields["effect"] = Json.Str(if (result.delayed) "delayed" else "immediate")
+        log.record("bundle", fields)
+        caused.forEach { (kind, data) -> log.record(kind, data) }
+        return result
+    }
+
+    private var buffer: MutableList<Pair<String, Map<String, Json>>>? = null
+
+    private fun emit(kind: String, data: Map<String, Json>) {
+        buffer?.add(kind to data) ?: log.record(kind, data)
+    }
+
+    /** The bundle's type as it claims, for the log only; nothing is trusted from it. */
+    private fun typeOf(received: ByteArray): String {
+        val envelope = Envelope.decode(received) ?: return "unreadable"
+        val root = CanonicalJson.parse(envelope.payload) as? Json.Obj ?: return "unreadable"
+        val type = (root["type"] as? Json.Str)?.value ?: return "unreadable"
+        return type.takeIf { it.length <= 32 && it.all { c -> c in 'a'..'z' || c == '_' } } ?: "unknown"
+    }
+
+    private fun accept(received: ByteArray, apk: ByteArray?): BundleResult {
         val enrolment = store.load()
         val state = DeviceState(
             lifecycle = lifecycle(),
@@ -100,8 +142,9 @@ class BundleProcessor(
 
         val (kind, data) = when (val body = accepted.payload.body) {
             is Body.Enrol -> {
-                // First enrolment, or the one that follows a key replacement.
-                // The device ID is adopted the first time and kept after that.
+                // First enrolment, or a re-pair. The device ID is adopted the
+                // first time and kept after that. A re-pair while armed carries
+                // the config in force or a tighter one (the verifier checks).
                 store.save(
                     Enrolment(
                         deviceId = accepted.payload.deviceId,
@@ -111,6 +154,8 @@ class BundleProcessor(
                         config = body.config,
                     )
                 )
+                logKeys(if (enrolment.ownerKeys.isEmpty()) "enrolment" else "re_pair")
+                if (body.config != enrolment.config) logConfig(body.config)
                 effects.enforce()
                 return BundleResult(ResultCode.OK)
             }
@@ -126,6 +171,7 @@ class BundleProcessor(
             val pending = engine.start(kind, data, tier(enrolment).millis)
                 ?: return BundleResult(ResultCode.PENDING_ACTION_EXISTS)
             store.save(enrolment.copy(lastSeq = seq))
+            logStarted(pending)
             return BundleResult(ResultCode.OK, delayed = true, deadlineMs = engine.deadlineMs(pending))
         }
 
@@ -176,9 +222,11 @@ class BundleProcessor(
                 return BundleResult(ResultCode.PENDING_ACTION_EXISTS)
             }
             store.save(enrolment.copy(lastSeq = seq))
+            logStarted(pending)
             return BundleResult(ResultCode.OK, delayed = true, deadlineMs = engine.deadlineMs(pending))
         }
         store.save(enrolment.copy(lastSeq = seq))
+        emit("update", mapOf("version" to Json.Str(version), "step" to Json.Str("installing")))
         if (!effects.installUpdate(body.apkSha256)) return BundleResult(ResultCode.APK_REJECTED)
         return BundleResult(ResultCode.OK)
     }
@@ -193,6 +241,7 @@ class BundleProcessor(
         // A staged APK lives only as long as its pending update; a cancel leaves it behind.
         if (current?.kind != PendingKind.UPDATE) effects.discardUpdate()
         val due = current?.takeIf { it.countdown.done } ?: return null
+        emit("pending_done", mapOf("kind" to Json.Str(due.kind.wire)))
         if (due.kind == PendingKind.UPDATE) {
             // Forgotten before installing: installing restarts the app, and a
             // pending update that survived that would install again and again.
@@ -206,19 +255,65 @@ class BundleProcessor(
         return due
     }
 
-    /** Keyless exit, started on the phone. Returns null if another action is pending. */
+    /** Cancel the pending action, from the phone: instant, no key. Returns whether there was one. */
     @Synchronized
-    fun requestKeylessExit(): Pending? = startKeyless(PendingKind.KEYLESS_EXIT)
-
-    /** Keyless replacement of all keys, started on the phone. */
-    @Synchronized
-    fun requestKeyReplacement(): Pending? = startKeyless(PendingKind.KEY_REPLACEMENT)
-
-    private fun startKeyless(kind: PendingKind): Pending? {
-        val enrolment = store.load()
-        val delay = DelayEngine.keylessDelayMs(tier(enrolment), partnerMode = enrolment.partnerKey != null)
-        return engine.start(kind, Json.Obj(emptyMap()), delay)
+    fun cancelPending(): Boolean {
+        val current = engine.current() ?: return false
+        if (!engine.cancel()) return false
+        emit("pending_cancel", mapOf("kind" to Json.Str(current.kind.wire)))
+        return true
     }
+
+    /**
+     * Pair a new key, started on the phone: after this the phone accepts one
+     * enrolment, which replaces every key. In solo mode (and with no keys)
+     * that is immediate, since a new key can do nothing a lost one could not:
+     * every loosening change it signs still waits out the delay. In partner
+     * mode it would let the owner drop the partner at once, so there it waits
+     * [DelayEngine.partnerRePairDelayMs] as a pending action.
+     */
+    @Synchronized
+    fun requestRePair(): RePair {
+        val enrolment = store.load()
+        if (enrolment.awaitingReEnrolment) return RePair.Ready
+        if (enrolment.partnerKey == null || lifecycle() != Lifecycle.ARMED) {
+            store.save(enrolment.copy(awaitingReEnrolment = true))
+            emit("re_pair", mapOf("step" to Json.Str("ready")))
+            return RePair.Ready
+        }
+        val pending = engine.start(PendingKind.KEY_REPLACEMENT, Json.Obj(emptyMap()), DelayEngine.partnerRePairDelayMs(tier(enrolment)))
+            ?: return RePair.Busy
+        logStarted(pending)
+        return RePair.Waiting(pending)
+    }
+
+    /** Stop waiting for a new key. The current keys stay as they are. */
+    @Synchronized
+    fun cancelRePair() {
+        val enrolment = store.load()
+        if (!enrolment.awaitingReEnrolment) return
+        store.save(enrolment.copy(awaitingReEnrolment = false))
+        emit("re_pair", mapOf("step" to Json.Str("cancelled")))
+    }
+
+    private fun logStarted(pending: Pending) = emit(
+        "pending_start",
+        mapOf("kind" to Json.Str(pending.kind.wire), "delay_ms" to Json.Num(pending.totalMs)),
+    )
+
+    /** The keys now enrolled, by key ID (not secret, and not personal). */
+    private fun logKeys(reason: String) {
+        val enrolment = store.load()
+        val fields = linkedMapOf<String, Json>(
+            "reason" to Json.Str(reason),
+            "owner_key_ids" to Json.Arr(enrolment.ownerKeys.map { Json.Str(keyId(it).toHex()) }),
+        )
+        enrolment.partnerKey?.let { fields["partner_key_id"] = Json.Str(keyId(it).toHex()) }
+        emit("keys", fields)
+    }
+
+    /** The whole config now in force, so the log shows exactly what changed and when. */
+    private fun logConfig(config: Json.Obj) = emit("config", mapOf("config" to config))
 
     private fun keyData(key: Bytes, role: Role) =
         Json.Obj(mapOf("public_key" to Json.Str(key.toHex()), "role" to Json.Str(role.wire)))
@@ -230,8 +325,11 @@ class BundleProcessor(
         fun role() = (data["role"] as Json.Str).value
         when (kind) {
             PendingKind.CONFIG -> {
-                store.save(enrolment.copy(config = data["config"] as Json.Obj))
-                return effects.enforce()
+                val config = data["config"] as Json.Obj
+                store.save(enrolment.copy(config = config))
+                val enforced = effects.enforce()
+                if (enforced) logConfig(config)
+                return enforced
             }
             PendingKind.KEY_ADD -> store.save(
                 if (role() == Role.PARTNER.wire) enrolment.copy(partnerKey = key())
@@ -246,13 +344,30 @@ class BundleProcessor(
                     if (left.isEmpty()) enrolment else enrolment.copy(ownerKeys = left)
                 }
             )
-            PendingKind.EXIT, PendingKind.KEYLESS_EXIT -> effects.exit()
-            // Policies stay enforced; only the keys go, and one enrolment is allowed.
-            PendingKind.KEY_REPLACEMENT -> store.save(
-                enrolment.copy(ownerKeys = emptyList(), partnerKey = null, awaitingReEnrolment = true)
-            )
-            PendingKind.UPDATE -> return effects.installUpdate(Bytes.fromHex((data["apk_sha256"] as Json.Str).value, 32)!!)
+            PendingKind.EXIT -> effects.exit()
+            // Policies stay enforced and the keys stay until the new enrolment replaces them.
+            PendingKind.KEY_REPLACEMENT -> {
+                store.save(enrolment.copy(awaitingReEnrolment = true))
+                emit("re_pair", mapOf("step" to Json.Str("ready")))
+            }
+            PendingKind.UPDATE -> {
+                emit("update", mapOf("version" to (data["version"] ?: Json.Str("?")), "step" to Json.Str("installing")))
+                return effects.installUpdate(Bytes.fromHex((data["apk_sha256"] as Json.Str).value, 32)!!)
+            }
         }
+        if (kind == PendingKind.KEY_ADD || kind == PendingKind.KEY_REMOVE) logKeys(kind.wire)
         return true
     }
+}
+
+/** What [BundleProcessor.requestRePair] did. */
+sealed interface RePair {
+    /** The phone now accepts one enrolment. */
+    data object Ready : RePair
+
+    /** Partner mode: the re-pair is counting down. */
+    data class Waiting(val pending: Pending) : RePair
+
+    /** Another action is already counting down. */
+    data object Busy : RePair
 }

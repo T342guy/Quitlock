@@ -34,6 +34,10 @@ fn public_hex(key: &SigningKey) -> String {
 }
 
 fn config(blocklist: &[&str]) -> Value {
+    config_with_tier(blocklist, "long")
+}
+
+fn config_with_tier(blocklist: &[&str], tier: &str) -> Value {
     Value::object([
         ("schema", Value::Int(1)),
         (
@@ -43,7 +47,7 @@ fn config(blocklist: &[&str]) -> Value {
                 Value::string("family-filter-dns.cleanbrowsing.org"),
             )]),
         ),
-        ("delay", Value::object([("tier", Value::string("long"))])),
+        ("delay", Value::object([("tier", Value::string(tier))])),
         (
             "apps",
             Value::object([
@@ -109,6 +113,7 @@ fn device(keys: &Keys, state: &str, partner: bool) -> Json {
         "last_seq": NOW_MS - DAY_MS,
         "pending_action": false,
         "config": to_json(&config(&[])),
+        "awaiting_re_enrolment": false,
     })
 }
 
@@ -121,6 +126,7 @@ fn fresh_device() -> Json {
         "last_seq": 0,
         "pending_action": false,
         "config": Json::Null,
+        "awaiting_re_enrolment": false,
     })
 }
 
@@ -226,6 +232,59 @@ fn build() -> (Json, Json) {
         solo(),
         signed(&enrol, &[&keys.owner]).encode(),
         "wrong_state",
+    ));
+
+    // A re-pair started on the phone: it keeps its keys until one new
+    // enrolment replaces them, and while armed that enrolment must not loosen.
+    let re_pairing = || {
+        let mut device = solo();
+        device["awaiting_re_enrolment"] = json!(true);
+        device
+    };
+    let re_enrol = |config: Value| {
+        payload(
+            BundleType::Enrol,
+            Value::object([
+                ("device_id", Value::string(hex::encode(DEVICE_ID))),
+                ("owner_keys", Value::strings([public_hex(&keys.owner2)])),
+                ("config", config),
+            ]),
+        )
+    };
+    vectors.push(vector(
+        "enrol_after_re_pair_valid",
+        "Armed phone waiting for a re-pair. Enrolment of a new owner key with the config in force.",
+        re_pairing(),
+        signed(&re_enrol(config(&[])), &[&keys.owner2]).encode(),
+        "accept:immediate",
+    ));
+    vectors.push(vector(
+        "enrol_after_re_pair_tightening",
+        "Armed phone waiting for a re-pair. Enrolment whose config only adds a blocklist entry.",
+        re_pairing(),
+        signed(&re_enrol(config(&["com.example.one"])), &[&keys.owner2]).encode(),
+        "accept:immediate",
+    ));
+    vectors.push(vector(
+        "enrol_after_re_pair_loosening",
+        "Armed phone waiting for a re-pair. Enrolment whose config shortens the delay, which would skip it.",
+        re_pairing(),
+        signed(&re_enrol(config_with_tier(&[], "short")), &[&keys.owner2]).encode(),
+        "not_permitted",
+    ));
+    let mut other_device = re_enrol(config(&[]));
+    other_device.device_id = OTHER_DEVICE_ID;
+    other_device.body = Value::object([
+        ("device_id", Value::string(hex::encode(OTHER_DEVICE_ID))),
+        ("owner_keys", Value::strings([public_hex(&keys.owner2)])),
+        ("config", config(&[])),
+    ]);
+    vectors.push(vector(
+        "enrol_after_re_pair_wrong_device",
+        "Armed phone waiting for a re-pair. Enrolment made for another device ID.",
+        re_pairing(),
+        signed(&other_device, &[&keys.owner2]).encode(),
+        "wrong_device",
     ));
 
     // --- config --------------------------------------------------------
@@ -403,10 +462,10 @@ fn build() -> (Json, Json) {
     ));
     vectors.push(vector(
         "exit_solo_mode",
-        "Solo mode has no signed exit; the keyless exit on the phone is the only way out.",
+        "Solo mode. Signed exit with the owner signature; it waits out the delay.",
         solo(),
         signed(&exit, &[&keys.owner]).encode(),
-        "not_permitted",
+        "accept:delayed",
     ));
 
     // Signature malleability: S replaced by S + L, where L is the group

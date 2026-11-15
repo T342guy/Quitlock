@@ -25,8 +25,7 @@ object AppRules {
      * What was found when an app installed after arming was first seen.
      * [installer] is the package that asked for the install, or null if the
      * system did not say. [duringSession] is true if the install may have
-     * come through adb: it was initiated by the shell, or it happened while a
-     * session with the computer was open.
+     * come through adb (see [viaAdb]).
      */
     data class PackageFacts(val installer: String?, val duringSession: Boolean, val browser: Boolean)
 
@@ -58,6 +57,17 @@ object AppRules {
     fun trusted(facts: PackageFacts, config: Config): Boolean =
         !facts.duringSession && facts.installer != null && facts.installer != SHELL &&
             facts.installer in config.trustedInstallers
+
+    /**
+     * Whether an install may have come through adb. An install the shell
+     * initiated always did. Beyond that, the session window counts only where
+     * the installer name can be faked ([installerSpoofable]: API 29, where
+     * `adb install -i` sets it). From API 30 the system records the initiating
+     * package, which adb cannot make anything but the shell, so a Play Store
+     * install that happens to finish during a session is judged normally.
+     */
+    fun viaAdb(installer: String?, installerSpoofable: Boolean, installedAtMs: Long, sessions: List<Pair<Long, Long?>>, nowMs: Long): Boolean =
+        installer == SHELL || (installerSpoofable && duringSession(installedAtMs, sessions, nowMs))
 
     /**
      * Whether an install at [installedAtMs] (wall clock) may have come

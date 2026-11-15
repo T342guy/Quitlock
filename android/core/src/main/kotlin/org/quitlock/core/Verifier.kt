@@ -9,7 +9,7 @@ data class DeviceState(
     val lastSeq: Long,
     val pendingAction: Boolean,
     val config: Json.Obj?,
-    /** True in the window after a completed keyless key replacement. */
+    /** True while the phone waits to pair a new key (a re-pair was started on the phone). */
     val awaitingReEnrolment: Boolean = false,
 )
 
@@ -89,9 +89,8 @@ class Verifier(private val rules: ConfigRules = ConfigRulesV1) {
         // Step 7: state, mode, and who has to sign.
         val hasKeys = device.ownerKeys.isNotEmpty()
         val partnerMode = device.partnerKey != null
-        val both = setOf(Role.OWNER, Role.PARTNER)
         val ownerOnly = setOf(Role.OWNER)
-        val ifPartnered = if (partnerMode) both else ownerOnly
+        val ifPartnered = if (partnerMode) setOf(Role.OWNER, Role.PARTNER) else ownerOnly
 
         val required: Set<Role>
         val loosening: Boolean
@@ -99,6 +98,15 @@ class Verifier(private val rules: ConfigRules = ConfigRulesV1) {
             is Body.Enrol -> {
                 val fresh = device.lifecycle == Lifecycle.UNARMED && !hasKeys
                 if (!fresh && !device.awaitingReEnrolment) return reject(ResultCode.WRONG_STATE)
+                // A re-pair replaces the keys at once, so while armed it must
+                // not loosen the config: that would skip the delay. The new
+                // keys can then send a loosening change, which waits as usual.
+                val current = device.config
+                if (device.lifecycle == Lifecycle.ARMED && current != null &&
+                    body.config != current && !rules.isTightening(current, body.config)
+                ) {
+                    return reject(ResultCode.NOT_PERMITTED)
+                }
                 required = ownerOnly
                 loosening = false
             }
@@ -137,8 +145,7 @@ class Verifier(private val rules: ConfigRules = ConfigRulesV1) {
                         loosening = true
                     }
                     Body.Exit -> {
-                        if (!partnerMode) return reject(ResultCode.NOT_PERMITTED)
-                        required = both
+                        required = ifPartnered
                         loosening = true
                     }
                     is Body.Enrol -> error("handled above")

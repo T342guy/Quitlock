@@ -55,9 +55,18 @@ quitlock send <bundle>             send an already signed bundle
 
 `status`, `enrol`, `send`, `config pull` and `config push` talk to the phone over USB. On the phone, open QuitLock and tap Connect to PC; the command waits until you do. `enrol --to-file <path>` writes the bundle to a file instead, to be copied to the phone and opened with Import bundle from file.
 
-A config change that only tightens applies at once. Anything else is meant to wait out the delay on the phone; that part is not built yet, so for now an armed phone refuses loosening changes. Domain lists in the config apply inside Chrome only, and an allowlist entry cannot unblock a domain the DNS provider blocks.
+A config change that only tightens applies at once. Anything else waits out the delay on the phone (3 to 72 hours, set in the config), where it is shown with a countdown and can be cancelled with one tap. Only one such change can wait at a time. Shortening the delay is itself a loosening change and waits out the old delay. Domain lists in the config apply inside Chrome only, and an allowlist entry cannot unblock a domain the DNS provider blocks.
 
 While a session is open, adb is on and anyone at the computer has an adb shell. Sessions are opened only by hand on the phone and end after five minutes at most.
+
+## Getting out
+
+While armed, the phone always offers two ways out that need no key:
+
+- **Request exit** removes all of QuitLock's protection after the delay.
+- **Request key replacement**, for a lost key, makes the phone forget its keys after the delay and accept one new enrolment. Protection stays on throughout.
+
+Both use the config's delay; in partner mode, at least 72 hours. Either can be cancelled at any time before it completes. Countdowns survive a reboot, and changing the phone's clock does not speed them up.
 
 ## Building and testing
 

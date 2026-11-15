@@ -275,7 +275,20 @@ An unknown frame type, an oversized frame or a frame out of order ends the sessi
 | `mode` | `none` (no keys), `solo` or `partner`. |
 | `last_seq` | Last accepted sequence number; `0` if none. |
 
+A phone that reports `armed` with mode `none` has completed a keyless key replacement and is waiting for one new enrolment. That enrolment must carry the device ID the phone already has.
+
 The hello is not signed and proves nothing. The CLI uses it for display and to pick the device ID for new bundles.
+
+### 8.3.1 Status response
+
+The answer to `{"op":"status"}`:
+
+| Key | Meaning |
+|---|---|
+| `state`, `mode` | As in the hello. |
+| `dns_host`, `delay_tier` | From the config in force. |
+| `self_check` | A list of strings, one per problem the self-check found just now; empty if every policy was in place. |
+| `pending` | Present only while an action is counting down: `kind` (`config`, `key_add`, `key_remove`, `exit`, `keyless_exit` or `key_replacement`), `remaining_ms`, and `deadline` (Unix milliseconds, an estimate). |
 
 ### 8.4 Result
 
@@ -283,7 +296,7 @@ The hello is not signed and proves nothing. The CLI uses it for display and to p
 {"code":"ok","effect":"delayed","deadline":1800086400000}
 ```
 
-`code` is `ok` or a failure code from section 5. During development the app may also answer `not_implemented`: the bundle passed every check but this build cannot apply its type yet. Nothing changes and the sequence number is not consumed. This code will be removed before the first release. On `ok`, `effect` is `immediate` or `delayed`, and `deadline` (Unix milliseconds, an estimate for display) is present when delayed.
+`code` is `ok` or a failure code from section 5. During development the app may also answer `not_implemented`: the bundle passed every check but this build cannot apply its type yet (at present only `update`). Nothing changes and the sequence number is not consumed. This code will be removed before the first release. On `ok`, `effect` is `immediate` or `delayed`, and `deadline` (Unix milliseconds, an estimate for display) is present when delayed.
 
 ---
 

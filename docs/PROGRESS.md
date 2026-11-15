@@ -217,3 +217,45 @@ Decisions made in this milestone:
 7. **Teardown leaves automatic time and adb as they are** and lifts only the locks on them.
 
 Correction to an earlier commit: the rewrite of item 12 in `docs/VERIFIED.md` (commit 64a5e8d) accidentally deleted the findings for items 7, 9 and 10. They were restored unchanged in this milestone's docs commit.
+
+## Milestone 5: delay engine, pending actions, keyless exit and key replacement
+
+Done:
+
+- **Delay engine** (`android/core`, `DelayEngine`): one pending loosening action at a time, with a countdown that follows the clock rules of section 7. Within one boot only the monotonic clock earns progress; across a reboot the wall-clock difference is credited, never less than zero. A pending action keeps the delay it started with when the tier later changes.
+- **Loosening bundles while armed** now start a countdown instead of being refused: config changes, adding an owner key, removing a key, and the signed exit. When the delay has passed the action is applied.
+- **Keyless exit and keyless key replacement**, started on the phone, in every mode. Delay: the config tier in solo mode, the longer of the tier and 72 hours in partner mode. After a completed key replacement the phone keeps enforcing, forgets all keys and accepts one enrolment.
+- **Cancel** on the phone, instant, no key.
+- **Phone screen:** the pending action with a live countdown and a cancel button; Request exit; Request key replacement. Both keyless buttons are disabled while something is pending.
+- **After a reboot** a receiver credits the time spent off, applies anything that came due and runs the self-check, before the first unlock.
+- Key bundles (`key_add`, `key_remove`) are applied. A delayed DNS host change is applied when it completes, even offline (it is then set without the resolver test, which fails closed).
+- **CLI:** `status` shows the pending action and when it takes effect; `enrol` works on a phone waiting for re-enrolment after a key replacement.
+
+Tests:
+
+- `./gradlew :core:test`: 42 pass. New in `DelayTest` (fake clock): counting down within a boot; a wall-clock jump forward earns nothing, also not after a following reboot; a jump back loses and gains nothing; time powered off is credited; a wall clock that went backwards across a reboot credits zero; a restarted monotonic clock is treated as a reboot even with an unchanged boot counter; time before the last checkpoint is not lost; one action at a time; a due action stays until completed. New processor tests: a loosening config waits exactly its delay, then applies; cancel; the signed exit; keyless delays per tier and mode; key replacement then exactly one enrolment; key bundles; a tier change does not move a running deadline; every shared vector's immediate/delayed expectation.
+- `cargo test`: 45 pass; clippy and fmt clean.
+- Instrumented, API 36 and API 29 emulators: 30 pass. New: a pending action survives a restart of the app's core; cancel; key replacement keeps protection on; a delayed DNS change moves Private DNS when it completes, also offline; and `ExitTest`, the keyless exit from a phone with no keys at all, which removes nothing one millisecond early and everything on time.
+- By hand on the API 36 emulator with the real CLI: a loosening push (shortening the delay) was accepted as delayed by 24 hours and shown on the phone; `status` reported it; a second loosening push was refused with `pending_action_exists`; **the emulator was rebooted with the countdown running** and came back armed, self-check clean, countdown intact; cancel and Request exit through the screen.
+
+Not verified:
+
+- A countdown running to its end in real time (the shortest tier is 3 hours). Completion was tested only with a test clock.
+- The reboot test covered a short reboot; that hours spent powered off are credited was tested with the fake clock only.
+- Real phones, Windows, CI, a signed release build: as before.
+
+Known gaps:
+
+1. **The countdown is only brought up to date when something looks:** while the screen is showing, at boot, and when a session ends. There is no periodic background job yet (milestone 9), so an action that comes due while the app is closed is applied the next time the app is opened or the phone boots.
+2. **`update` bundles** are still refused with `not_implemented` (milestone 9).
+3. **Partner-mode commands** (`exit request`, `partner sign`, `key add`, `key remove`) are milestone 8. The phone side of those bundles works and is tested with the shared vectors.
+4. Nothing of this is in an event log yet (milestone 9).
+
+Decisions made in this milestone:
+
+1. **The wall-clock credit across a reboot counts from the last checkpoint.** A checkpoint is saved whenever the countdown is looked at. So a wall-clock jump is only ever credited if the phone loses power after the jump and before anything looks at the countdown, and changing the clock is itself locked while armed.
+2. **The enrolment that follows a key replacement replaces the config as well** and takes effect at once, since an enrolment carries a config. The keyless delay has been waited by then. Worth a second look: it means key replacement can also loosen the config.
+3. **Cancel asks for confirmation** (one extra tap), although the spec calls it instant. It needs no key and no delay.
+4. **A tightening change is still accepted while something is pending;** only a second loosening action is refused.
+5. **A delayed action that cannot be fully enforced when it completes** (for example a new DNS host that cannot be tested) is applied anyway in the fail-closed way, and the self-check reports whatever is wrong.
+6. **`RECEIVE_BOOT_COMPLETED` permission added,** for the boot receiver. The permission allowlist in `scripts/check-invariants.sh` was extended to match.

@@ -12,7 +12,7 @@ This document is the brief for building it. It records decisions already made, t
 - Section 2 lists invariants. If a task seems to require breaking one, stop and ask instead of working around it.
 - Section 16 lists platform facts this spec assumes but has not verified. Check each against current Android and Chrome documentation before relying on it, and record what you found in `docs/VERIFIED.md`.
 - Section 18 lists decisions still open. Use the stated default and flag it; do not silently pick something else.
-- Never commit keys, keystores or secrets. Never add a network permission to the Android app.
+- Never commit keys, keystores or secrets. The Android app holds the `INTERNET` permission for one platform call only (see invariant 4); never add networking code or another network permission.
 - Prefer small commits, one concern each.
 
 ---
@@ -41,7 +41,7 @@ These hold in every mode and every build that is not a dev build.
 1. **Loosening is always delayed; tightening is immediate.** Any change that weakens protection waits out the current delay tier on the phone. The delay starts when the phone accepts the bundle, not when the bundle was created.
 2. **The holder of the phone can always get out.** A keyless exit, started on the phone and subject to the keyless delay, exists in every mode including partner mode. Nothing may remove it.
 3. **No stealth.** The app is always visible in the launcher, always shows whether it is armed, and always shows any running countdown.
-4. **No monitoring.** The app never records, stores or transmits what the user browses or which apps they use. The Android manifest must not request `INTERNET`.
+4. **No monitoring.** The app never records, stores or transmits what the user browses or which apps they use. The manifest requests `INTERNET` for one reason only: the platform's Private DNS call (section 5.1) tests the resolver from inside the app and fails without it. The app's own code opens no network connection. CI enforces this with an exact list of allowed permissions and a check that no networking code is present. *(Amended 2026-11-14: this invariant originally forbade `INTERNET` outright, which made the section 5.1 call impossible; see `docs/VERIFIED.md`, item 12.)*
 5. **Release builds contain no instant-removal code.** That code lives only in the debug source set.
 6. **Nothing is enforced until the user arms it.** Before arming, removal is instant.
 7. **Shortening the delay is itself a loosening change** and waits out the old delay.
@@ -102,6 +102,8 @@ Minimum SDK 29 (Android 10). Target the current SDK.
 - Set Private DNS with `DevicePolicyManager.setGlobalPrivateDnsModeSpecifiedHost`. Call it off the main thread and check the result code.
 - Lock it with `UserManager.DISALLOW_CONFIG_PRIVATE_DNS`.
 - Default host: `family-filter-dns.cleanbrowsing.org` (adult content blocked, SafeSearch enforced). The host is a config field. Changing it is a loosening change.
+- The call tests the resolver before accepting the host, so arming needs the phone to be online and refuses a host that does not serve DNS over TLS.
+- When the self-check has to restore a DNS setting that drifted and that test fails (no network, DNS over TLS blocked), write the Private DNS settings directly with `setGlobalSetting` instead, without the test. The filter must come back even offline.
 - This fails closed. On a network that blocks DNS over TLS the phone has no name resolution. Document this in the README; do not add a fallback to unfiltered DNS.
 
 ### 5.2 User restrictions applied at arm

@@ -33,6 +33,11 @@ class BundleProcessor(
     private val lifecycle: () -> Lifecycle,
     private val nowMs: () -> Long,
     private val verifier: Verifier = Verifier(),
+    /**
+     * Called after a new config has been stored and must take effect now.
+     * Returns false if it could not be enforced; the old config is then put back.
+     */
+    private val enforce: () -> Boolean = { true },
 ) {
     /**
      * [received] is everything that arrived: the envelope, and for an update
@@ -66,6 +71,23 @@ class BundleProcessor(
                     )
                 )
                 BundleResult(ResultCode.OK)
+            }
+            is Body.Config -> when {
+                // Waiting out the delay needs the delay engine (milestone 5).
+                accepted.delayed -> BundleResult(ResultCode.NOT_IMPLEMENTED)
+                else -> {
+                    store.save(enrolment.copy(config = body.config, lastSeq = accepted.payload.seq))
+                    if (enforce()) {
+                        BundleResult(ResultCode.OK)
+                    } else {
+                        // Could not be enforced: keep the old config. The
+                        // sequence number stays consumed, so the same bundle
+                        // cannot be replayed later at a better moment.
+                        store.save(enrolment.copy(lastSeq = accepted.payload.seq))
+                        enforce()
+                        BundleResult(ResultCode.INVALID_CONFIG)
+                    }
+                }
             }
             // Applying these is built in later milestones. Until then they
             // are refused outright rather than accepted and ignored.

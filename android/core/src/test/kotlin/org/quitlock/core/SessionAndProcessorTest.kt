@@ -31,7 +31,7 @@ class SessionAndProcessorTest {
     }
 
     private class Vector(val name: String, val bytes: ByteArray, val enrolment: Enrolment, val lifecycle: Lifecycle,
-                         val pending: Boolean, val nowMs: Long, val expected: String)
+                         val pending: Boolean, val nowMs: Long, val expected: String, val effect: String?)
 
     private fun unhex(text: String) = ByteArray(text.length / 2) { text.substring(it * 2, it * 2 + 2).toInt(16).toByte() }
     private fun JsonElement.orNull(): JsonElement? = if (this is JsonNull) null else this
@@ -65,6 +65,7 @@ class SessionAndProcessorTest {
                     pending = device.getValue("pending_action").jsonPrimitive.boolean,
                     nowMs = v.getValue("now_ms").jsonPrimitive.long,
                     expected = expect["code"]?.jsonPrimitive?.content ?: "accept",
+                    effect = expect["effect"]?.jsonPrimitive?.content,
                 )
             }
     }
@@ -133,7 +134,7 @@ class SessionAndProcessorTest {
 
     @Test
     fun rejectedAndUnimplementedBundlesChangeNothing() {
-        for (name in listOf("config_valid", "config_bad_signature", "exit_partner_mode_valid", "key_add_partner_valid")) {
+        for (name in listOf("config_loosening_solo_valid", "config_bad_signature", "exit_partner_mode_valid", "key_add_partner_valid")) {
             val v = vector(name)
             val store = MemoryStore(v.enrolment)
             processor(v, store).process(v.bytes)
@@ -154,10 +155,11 @@ class SessionAndProcessorTest {
             val bySession = overSession(processor(v), v.bytes)
             assertEquals(byFile, bySession, v.name)
 
-            val isEnrol = v.name.startsWith("enrol")
+            // Applied so far: enrolment, and config changes that take effect at once.
+            val applied = v.name.startsWith("enrol") || (v.name.startsWith("config") && v.effect == "immediate")
             val wanted = when {
                 v.expected != "accept" -> v.expected
-                isEnrol -> "ok"
+                applied -> "ok"
                 else -> "not_implemented"
             }
             assertEquals(wanted, byFile, v.name)
@@ -205,5 +207,33 @@ class SessionAndProcessorTest {
         val bytes = CanonicalJson.encode(value)
         assertEquals("""{"a":"x\"y\\z é","b":[7,true]}""", String(bytes))
         assertEquals(value, CanonicalJson.parse(bytes))
+    }
+
+    @Test
+    fun aTighteningConfigIsStoredAndEnforced() {
+        val v = vector("config_valid")
+        val store = MemoryStore(v.enrolment)
+        var enforced = 0
+        val processor = BundleProcessor(store, { v.lifecycle }, { v.nowMs }, enforce = { enforced++; true })
+
+        assertEquals(BundleResult(ResultCode.OK), processor.process(v.bytes))
+        assertEquals(1, enforced)
+        assertEquals(setOf("com.example.one"), Config.parse(store.value.config!!)!!.appBlocklist)
+        assertTrue(store.value.lastSeq > v.enrolment.lastSeq)
+        // Keys and device ID are untouched by a config change.
+        assertEquals(v.enrolment.ownerKeys, store.value.ownerKeys)
+        assertEquals(v.enrolment.deviceId, store.value.deviceId)
+    }
+
+    @Test
+    fun aConfigThatCannotBeEnforcedIsRolledBack() {
+        val v = vector("config_valid")
+        val store = MemoryStore(v.enrolment)
+        val processor = BundleProcessor(store, { v.lifecycle }, { v.nowMs }, enforce = { false })
+
+        assertEquals(ResultCode.INVALID_CONFIG, processor.process(v.bytes).code)
+        assertEquals(v.enrolment.config, store.value.config)
+        // The sequence number is consumed all the same: no replay later.
+        assertEquals(ResultCode.STALE_SEQUENCE, processor.process(v.bytes).code)
     }
 }

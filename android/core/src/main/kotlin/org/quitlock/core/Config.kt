@@ -40,6 +40,22 @@ data class Config(
     val hasUnknownKeys: Boolean,
 ) {
     companion object {
+        /** The defaults from spec section 12. */
+        val DEFAULT = Config(
+            dnsHost = Defaults.DNS_HOST,
+            delayTier = DelayTier.LONG,
+            installPolicy = InstallPolicy.TRUSTED_INSTALLERS,
+            trustedInstallers = setOf("com.android.vending", "org.fdroid.fdroid"),
+            appBlocklist = emptySet(),
+            appAllowlist = emptySet(),
+            browserAllowlist = emptySet(),
+            forceSafeSearch = true,
+            disableIncognito = true,
+            urlBlocklist = emptySet(),
+            urlAllowlist = emptySet(),
+            hasUnknownKeys = false,
+        )
+
         private const val MAX_LIST = 1000
         private const val MAX_ENTRY = 2048
         private val PACKAGE = Regex("[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z][A-Za-z0-9_]*)+")

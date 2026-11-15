@@ -216,7 +216,7 @@ fn describe_body(out: &mut String, body: &Body) {
             );
             let _ = writeln!(
                 out,
-                "    Partner mode only, needs both signatures, and waits out the delay."
+                "    Needs an owner signature (in partner mode, the partner's too) and waits out the delay."
             );
         }
     }

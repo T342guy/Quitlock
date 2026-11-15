@@ -11,6 +11,8 @@ use crate::cjson::Value;
 pub const PROTOCOL_VERSION: u64 = 1;
 pub const MAX_FRAME: usize = 1 << 20;
 const APK_CHUNK: usize = 64 * 1024;
+/// Far more than a phone keeps (5000), so a misbehaving phone cannot keep the CLI reading forever.
+const MAX_LOG_LINES: usize = 100_000;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum FrameType {
@@ -111,6 +113,9 @@ pub struct Hello {
     pub state: String,
     pub mode: String,
     pub last_seq: u64,
+    /// The phone is waiting to pair a new key (a re-pair was started on it).
+    /// Absent from apps before the re-pair existed, so false by default.
+    pub pairing: bool,
 }
 
 /// The phone's answer to a bundle.
@@ -151,17 +156,52 @@ impl<S: Read + Write> Session<S> {
             state: text(&value, "state")?,
             mode: text(&value, "mode")?,
             last_seq: number(&value, "last_seq")?,
+            pairing: matches!(value.get("pairing"), Some(Value::Bool(true))),
         };
         Ok(Session { stream, hello })
     }
 
     /// A read-only request: `status`, `config` or `log`.
     pub fn request(&mut self, op: &str) -> Result<Value, Error> {
-        let body = Value::object([("op", Value::string(op))])
+        self.request_with(op, Vec::new())
+    }
+
+    /// A read-only request with arguments beside `op`.
+    pub fn request_with(&mut self, op: &str, args: Vec<(&str, Value)>) -> Result<Value, Error> {
+        let mut fields = vec![("op", Value::string(op))];
+        fields.extend(args);
+        let body = Value::object(fields)
             .encode()
             .map_err(|e| Error::Protocol(e.to_string()))?;
         write_frame(&mut self.stream, FrameType::Request, &body)?;
         parse_json(&read_frame(&mut self.stream, FrameType::Response)?)
+    }
+
+    /// The whole event log, page by page (protocol/SPEC.md section 8.5), as
+    /// the exact lines the phone stored. Unverified: see `eventlog::verify`.
+    pub fn fetch_log(&mut self) -> Result<Vec<String>, Error> {
+        let mut lines = Vec::new();
+        let mut from = 0u64;
+        loop {
+            let page = self.request_with("log", vec![("from", Value::Int(from))])?;
+            let Some(Value::Array(entries)) = page.get("entries") else {
+                return Err(Error::Protocol("log without entries".into()));
+            };
+            for entry in entries {
+                match entry {
+                    Value::String(line) => lines.push(line.clone()),
+                    _ => return Err(Error::Protocol("log entry is not a string".into())),
+                }
+            }
+            match page.get("next") {
+                Some(Value::Int(next)) if *next > from && !entries.is_empty() => from = *next,
+                Some(_) => return Err(Error::Protocol("log page does not move forward".into())),
+                None => return Ok(lines),
+            }
+            if lines.len() > MAX_LOG_LINES {
+                return Err(Error::Protocol("log is longer than any phone keeps".into()));
+            }
+        }
     }
 
     /// Send a signed bundle; for an update, `apk` is the APK that goes with it.

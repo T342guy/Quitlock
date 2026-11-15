@@ -1,20 +1,20 @@
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::process::ExitCode;
-use std::time::{SystemTime, UNIX_EPOCH};
-
-use std::net::TcpStream;
-use std::time::{Duration, Instant};
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use clap::{Parser, Subcommand};
-use quitlock::adb::{Adb, DeviceState};
 use quitlock::bundle::{self, Body, BundleType, Envelope, Payload};
 use quitlock::cjson::Value;
+use quitlock::eventlog::{self, Chain, Tone};
 use quitlock::inspect::{self, KnownKey};
 use quitlock::keyfile::KdfParams;
 use quitlock::keystore::KeyStore;
-use quitlock::session::{BundleResult, Session};
+use quitlock::link::{self, Link};
+use quitlock::session::BundleResult;
+use quitlock::ui::{self, paint, Paint};
 use sha2::Digest;
 use zeroize::Zeroizing;
+
 
 #[derive(Parser)]
 #[command(
@@ -23,7 +23,8 @@ use zeroize::Zeroizing;
     about = "Set up a QuitLock phone and authorise changes to it over USB.",
     long_about = "Set up a QuitLock phone and authorise changes to it over USB.\n\n\
         Commands that reach the phone need a session: on the phone, open QuitLock and\n\
-        tap Connect to PC. Not every command exists yet; see docs/PROGRESS.md."
+        tap Connect to PC. `quitlock dash` shows the phone interactively.\n\n\
+        Colour is used on a terminal; set NO_COLOR=1 to turn it off."
 )]
 struct Cli {
     /// Directory holding encrypted key files [env: QUITLOCK_KEY_DIR]
@@ -43,12 +44,18 @@ enum Command {
     /// Manage the signing keys kept on this computer
     #[command(subcommand)]
     Key(KeyCommand),
-    /// Show the phone's state, mode and self-check result
+    /// Show the phone's state, mode, countdown and self-check result
     Status,
-    /// Enrol keys and the default config on a phone that has none
+    /// Interactive view of the phone: status, countdown, history and config
     ///
-    /// The phone must be set up as device owner and not armed. This is the
-    /// enrolment step of `provision`, usable on its own.
+    /// Read-only: nothing is signed or sent. Keeps the session open while it
+    /// runs and refreshes every few seconds; q quits and ends the session.
+    Dash,
+    /// Enrol your key on a new phone, or pair a new key with one that asks for it
+    ///
+    /// A new phone (device owner, not armed, no keys) gets your key and the
+    /// default config. A phone where "Pair a new key" was tapped gets your
+    /// key in place of all its keys, and keeps its config.
     Enrol {
         /// Name of your owner key (see `quitlock key list`)
         #[arg(long, value_name = "NAME")]
@@ -56,13 +63,19 @@ enum Command {
         /// Partner's public key, 64 hex characters. Turns on partner mode.
         #[arg(long, value_name = "HEX")]
         partner: Option<String>,
-        /// Write the signed bundle to a file instead of sending it
+        /// Write the signed bundle to a file instead of sending it (new phones only)
         #[arg(long, value_name = "PATH")]
         to_file: Option<PathBuf>,
     },
     /// Create and check config files
     #[command(subcommand)]
     Config(ConfigCommand),
+    /// Remove QuitLock from the phone, after the phone's delay
+    #[command(subcommand)]
+    Exit(ExitCommand),
+    /// The phone's history of changes
+    #[command(subcommand)]
+    Log(LogCommand),
     /// Send an already signed bundle to the phone
     Send {
         /// Bundle file
@@ -144,6 +157,43 @@ enum ConfigCommand {
 }
 
 #[derive(Subcommand)]
+enum ExitCommand {
+    /// Sign and send an exit: after the phone's delay, QuitLock undoes all of
+    /// its settings and stops being the device owner
+    ///
+    /// It can be cancelled on the phone until then. Lost your key? On the
+    /// phone, tap "Pair a new key", run `quitlock enrol` with a new key,
+    /// then this.
+    Request {
+        /// Name of your owner key (default: your only key)
+        #[arg(long, value_name = "NAME")]
+        key: Option<String>,
+        /// Write the signed bundle to a file instead of sending it
+        #[arg(long, value_name = "PATH")]
+        to_file: Option<PathBuf>,
+    },
+}
+
+#[derive(Subcommand)]
+enum LogCommand {
+    /// Fetch the phone's event log, check its hash chain and show it
+    ///
+    /// The log records changes to QuitLock (sessions, bundles, countdowns,
+    /// configs, keys, self-check problems, suspended apps), never browsing
+    /// or app use.
+    Pull {
+        /// Also save the raw log (one JSON entry per line) to this file; must not exist
+        #[arg(long, value_name = "FILE")]
+        out: Option<PathBuf>,
+        /// Show only the newest N entries [default: all]
+        #[arg(long, value_name = "N")]
+        last: Option<usize>,
+    },
+    /// Check the hash chain of a log saved with `log pull --out` and show it
+    Verify { file: PathBuf },
+}
+
+#[derive(Subcommand)]
 enum KeyCommand {
     /// Create a new key, encrypted with a passphrase
     New {
@@ -184,121 +234,58 @@ fn passphrase(confirm: bool) -> Result<Zeroizing<String>, AnyError> {
     Ok(first)
 }
 
-const RELEASE_SOCKET: &str = "org.quitlock.app.session";
-const DEV_SOCKET: &str = "org.quitlock.app.dev.session";
 /// How long to wait for the user to tap Connect to PC.
 const CONNECT_WAIT: Duration = Duration::from_secs(300);
+const DAY_MS: u64 = 24 * 60 * 60 * 1000;
 
 fn now_ms() -> Result<u64, AnyError> {
     Ok(SystemTime::now().duration_since(UNIX_EPOCH)?.as_millis() as u64)
 }
 
-/// An open session, with the adb port forward that carries it.
-struct Link {
-    session: Session<TcpStream>,
-    adb: Adb,
-    port: u16,
-}
-
-impl Link {
-    fn finish(self) {
-        self.session.finish();
-        self.adb.remove_forward(self.port);
-    }
-}
-
 /// Reach the app over adb. If no session is open yet, say what to do once and wait.
-fn connect(adb_path: Option<&std::path::Path>) -> Result<Link, AnyError> {
-    let mut adb = Adb::new(adb_path);
-    let started = Instant::now();
-    let mut told_connect = false;
-    let mut told_authorise = false;
-    loop {
-        let devices = adb.devices()?;
-        let ready: Vec<_> = devices
-            .iter()
-            .filter(|d| d.state == DeviceState::Device)
-            .collect();
-        if ready.len() > 1 {
-            return Err(
-                "more than one phone or emulator is connected; leave only one plugged in".into(),
-            );
-        }
-        if let Some(device) = ready.first() {
-            adb.select(&device.serial);
-            for name in [RELEASE_SOCKET, DEV_SOCKET] {
-                let Ok(port) = adb.forward_abstract(name) else {
-                    continue;
-                };
-                let attempt = TcpStream::connect(("127.0.0.1", port)).and_then(|stream| {
-                    stream.set_read_timeout(Some(Duration::from_secs(10)))?;
-                    stream.set_nodelay(true)?;
-                    Ok(stream)
-                });
-                match attempt
-                    .map_err(quitlock::session::Error::from)
-                    .and_then(Session::start)
-                {
-                    Ok(session) => return Ok(Link { session, adb, port }),
-                    // Nothing listening yet: no session is open on the phone.
-                    Err(quitlock::session::Error::Closed | quitlock::session::Error::Io(_)) => {
-                        adb.remove_forward(port)
-                    }
-                    Err(e) => {
-                        adb.remove_forward(port);
-                        return Err(e.into());
-                    }
-                }
-            }
-        } else if devices.iter().any(|d| d.state == DeviceState::Unauthorized) && !told_authorise {
-            eprintln!("The phone is asking whether to allow USB debugging from this computer.");
-            eprintln!(
-                "Accept the prompt on the phone and tick \"Always allow from this computer\"."
-            );
-            told_authorise = true;
-        }
-        if !told_connect {
-            eprintln!("On the phone, open QuitLock and tap Connect to PC. Waiting...");
-            told_connect = true;
-        }
-        if started.elapsed() > CONNECT_WAIT {
-            return Err("gave up waiting for a session. If adb will not work on this computer, use --to-file and import the file on the phone.".into());
-        }
-        std::thread::sleep(Duration::from_millis(700));
+fn connect(adb_path: Option<&Path>) -> Result<Link, AnyError> {
+    let link = link::connect(
+        adb_path,
+        CONNECT_WAIT,
+        &mut |w| ui::waiting(w.instruction()),
+        &|| false,
+    )?;
+    if link.session.hello.build == "dev" {
+        ui::warn("this phone runs a DEV build of QuitLock. It can be removed instantly and is");
+        eprintln!("         not for real use. Install the release build for that.");
     }
+    Ok(link)
 }
 
-fn warn_if_dev(link: &Link) {
-    if link.session.hello.build == "dev" {
-        eprintln!("warning: this phone runs a DEV build of QuitLock. It can be removed instantly");
-        eprintln!("         and is not for real use. Install the release build for that.");
-    }
+/// Run `body` with the link, and always end the session afterwards.
+fn with_link<T>(
+    link: Link,
+    body: impl FnOnce(&mut Link) -> Result<T, AnyError>,
+) -> Result<T, AnyError> {
+    let mut link = link;
+    let result = body(&mut link);
+    link.finish();
+    result
 }
 
 fn explain(code: &str) -> &'static str {
     match code {
         "malformed" => "the phone could not read it as a QuitLock bundle",
-        "unsupported_version" | "unsupported_type" => {
-            "it was made for a different version of QuitLock"
-        }
+        "unsupported_version" | "unsupported_type" => "it was made for a different version of QuitLock",
         "missing_signature" => "it carries no signature",
         "unknown_key" => "it is signed by a key this phone does not have enrolled",
         "bad_signature" => "a signature on it is not valid",
         "wrong_device" => "it was made for a different phone",
         "expired" => "it has expired; create it again",
         "stale_sequence" => "it is not newer than the last change this phone accepted",
-        "sequence_in_future" => {
-            "its date is more than a day ahead of the phone's clock; check this computer's clock"
-        }
+        "sequence_in_future" => "its date is more than a day ahead of the phone's clock; check this computer's clock",
         "wrong_state" => "the phone is not in a state where this is possible",
-        "not_permitted" => "this action does not exist in the phone's current mode",
-        "insufficient_signatures" => {
-            "it needs another signature (in partner mode, both owner and partner)"
+        "not_permitted" => {
+            "this is not allowed in the phone's current mode (a re-pair while armed cannot loosen the config)"
         }
+        "insufficient_signatures" => "it needs another signature (in partner mode, both owner and partner)",
         "invalid_config" => "the config in it is not valid",
-        "pending_action_exists" => {
-            "another change is already counting down on the phone; cancel it or wait"
-        }
+        "pending_action_exists" => "another change is already counting down on the phone; cancel it or wait",
         "apk_mismatch" => "the APK does not match the signed update; it was damaged on the way",
         "apk_rejected" => {
             "the phone will not install this APK: it is signed by someone else, is a different app, or is an older version"
@@ -317,17 +304,20 @@ fn report(result: &BundleResult) -> Result<(), AnyError> {
         .into());
     }
     match (result.effect.as_deref(), result.deadline_ms) {
-        (Some("delayed"), Some(deadline)) => println!(
-            "Accepted. It takes effect after the phone's delay, at about {}. It can be cancelled on the phone until then.",
-            inspect::format_time(deadline)
-        ),
-        (Some("delayed"), None) => println!("Accepted. It takes effect after the phone's delay."),
-        _ => println!("Accepted and applied."),
+        (Some("delayed"), Some(deadline)) => {
+            ui::ok(format!(
+                "Accepted. It takes effect after the phone's delay, at about {}.",
+                paint(Paint::Bold, inspect::format_time(deadline))
+            ));
+            println!("  It can be cancelled on the phone until then.");
+        }
+        (Some("delayed"), None) => ui::ok("Accepted. It takes effect after the phone's delay."),
+        _ => ui::ok("Accepted and applied."),
     }
     Ok(())
 }
 
-fn write_new(path: &std::path::Path, bytes: &[u8]) -> Result<(), AnyError> {
+fn write_new(path: &Path, bytes: &[u8]) -> Result<(), AnyError> {
     std::fs::OpenOptions::new()
         .write(true)
         .create_new(true)
@@ -362,6 +352,65 @@ fn pick_key(store: &KeyStore, name: Option<&str>) -> Result<quitlock::keystore::
     }
 }
 
+fn device_id_of(link: &Link) -> Result<[u8; bundle::DEVICE_ID_LEN], AnyError> {
+    let mut device_id = [0u8; bundle::DEVICE_ID_LEN];
+    hex::decode_to_slice(&link.session.hello.device_id, &mut device_id)
+        .map_err(|_| "the phone reported a malformed device ID")?;
+    Ok(device_id)
+}
+
+/// Sign a bundle of `bundle_type` for the connected phone with `owner`, then
+/// send it (with `apk` after it, for an update) or write it to `to_file`.
+fn sign_and_deliver(
+    link: &mut Link,
+    store: &KeyStore,
+    owner: &quitlock::keystore::Entry,
+    bundle_type: BundleType,
+    body: Value,
+    apk: Option<&[u8]>,
+    to_file: Option<&Path>,
+) -> Result<Option<BundleResult>, AnyError> {
+    let created = now_ms()?;
+    let payload = Payload {
+        bundle_type,
+        device_id: device_id_of(link)?,
+        seq: created,
+        expires: created + DAY_MS,
+        body,
+    };
+    println!(
+        "Signing with your key '{}'.",
+        paint(Paint::Bold, &owner.name)
+    );
+    let signing_key = store.load(&owner.name, passphrase(false)?.as_bytes())?;
+    let mut envelope = Envelope::new(payload.encode()?);
+    envelope.sign(&signing_key);
+    let bytes = envelope.encode();
+    match to_file {
+        Some(path) => {
+            let all = match apk {
+                Some(apk) => [bytes.as_slice(), apk].concat(),
+                None => bytes,
+            };
+            write_new(path, &all)?;
+            ui::ok(format!(
+                "Wrote the signed bundle to {}. It expires in 24 hours.",
+                path.display()
+            ));
+            println!("  Copy it to the phone and use Import bundle from file in QuitLock.");
+            Ok(None)
+        }
+        None => {
+            if let Some(apk) = apk {
+                ui::waiting(format!("Sending {} bytes...", apk.len()));
+            }
+            let result = link.session.send_bundle(&bytes, apk)?;
+            report(&result)?;
+            Ok(Some(result))
+        }
+    }
+}
+
 /// Where an update's APK came from, for display.
 struct ApkSource {
     apk: Vec<u8>,
@@ -374,18 +423,18 @@ fn fetch_from_github(repo: &str, tag: Option<&str>) -> Result<ApkSource, AnyErro
         .ok()
         .or_else(|| std::env::var("GITHUB_TOKEN").ok());
     let client = Client::new(repo, token)?;
-    eprintln!(
+    ui::waiting(format!(
         "Asking GitHub for {} of {repo}...",
         tag.map_or("the latest release".to_string(), |t| format!("release {t}"))
-    );
+    ));
     let release = client.release(tag)?;
     if release.prerelease {
-        eprintln!("note: {} is marked as a pre-release.", release.tag);
+        ui::warn(format!("{} is marked as a pre-release.", release.tag));
     }
-    eprintln!(
+    ui::waiting(format!(
         "Downloading {} ({} bytes)...",
         release.apk.name, release.apk.size
-    );
+    ));
     let sums = client.download(&release.sums)?;
     let apk = client.download(&release.apk)?;
     let listed =
@@ -403,6 +452,10 @@ fn fetch_from_github(repo: &str, tag: Option<&str>) -> Result<ApkSource, AnyErro
         )
         .into());
     }
+    ui::ok(format!(
+        "{} matches the release's SHA256SUMS.",
+        release.apk.name
+    ));
     Ok(ApkSource {
         apk,
         label: format!(
@@ -425,395 +478,557 @@ fn text_of<'a>(value: &'a Value, key: &str) -> &'a str {
     }
 }
 
+fn status(link: &mut Link) -> Result<(), AnyError> {
+    let status = link.session.request("status")?;
+    let hello = link.session.hello.clone();
+    let state = text_of(&status, "state");
+    println!();
+    println!("  {}", ui::state(state));
+    println!();
+    ui::field("Mode", text_of(&status, "mode"));
+    ui::field("Delay", text_of(&status, "delay_tier").replace('_', " "));
+    ui::field("DNS filter", text_of(&status, "dns_host"));
+    ui::field(
+        "Device ID",
+        if hello.device_id.is_empty() {
+            "(not enrolled)"
+        } else {
+            &hello.device_id
+        },
+    );
+    ui::field(
+        "App",
+        format!("{} ({} build)", hello.app_version, hello.build),
+    );
+    let check = match status.get("self_check") {
+        _ if state != "armed" => paint(Paint::Dim, "nothing is enforced (not armed)"),
+        Some(Value::Array(problems)) if problems.is_empty() => {
+            paint(Paint::Green, "✓ all policies in place")
+        }
+        Some(Value::Array(problems)) => {
+            let mut text = paint(Paint::Red, "⚠ problems found");
+            for problem in problems {
+                if let Value::String(p) = problem {
+                    text.push_str(&format!("\n                - {p}"));
+                }
+            }
+            text
+        }
+        _ => "(not reported)".to_string(),
+    };
+    ui::field("Self-check", check);
+    match status.get("pending") {
+        None => ui::field("Pending", paint(Paint::Dim, "nothing")),
+        Some(pending) => {
+            let when = match pending.get("deadline") {
+                Some(Value::Int(deadline)) => inspect::format_time(*deadline),
+                _ => "(not reported)".to_string(),
+            };
+            let left = match pending.get("remaining_ms") {
+                Some(Value::Int(ms)) => format!(" ({} left)", eventlog::duration(*ms)),
+                _ => String::new(),
+            };
+            ui::field(
+                "Pending",
+                paint(
+                    Paint::Magenta,
+                    eventlog::pending_kind(text_of(pending, "kind")),
+                ),
+            );
+            ui::field("", format!("takes effect at about {when}{left}"));
+            ui::field(
+                "",
+                paint(Paint::Dim, "It can be cancelled on the phone until then."),
+            );
+        }
+    }
+    if hello.pairing {
+        println!();
+        ui::info("The phone is waiting to pair a new key: run `quitlock enrol --key <name>`.");
+    }
+    println!();
+    Ok(())
+}
+
+fn enrol(
+    cli_adb: Option<&Path>,
+    store: &KeyStore,
+    key: &str,
+    partner: Option<&str>,
+    to_file: Option<PathBuf>,
+) -> Result<(), AnyError> {
+    let owner = store
+        .list()?
+        .into_iter()
+        .find(|e| e.name == key)
+        .ok_or_else(|| format!("no key named '{key}' (see `quitlock key list`)"))?;
+    let partner_key = match partner {
+        None => None,
+        Some(hex_text) => {
+            let bytes: [u8; 32] = hex::decode(hex_text)
+                .ok()
+                .and_then(|b| b.try_into().ok())
+                .ok_or("--partner must be a public key of 64 hex characters")?;
+            if bytes == owner.public_key {
+                return Err("the partner key must be a different key from the owner key".into());
+            }
+            Some(bytes)
+        }
+    };
+
+    // With a phone connected, check it can be enrolled before asking for a passphrase.
+    let mut link = match to_file {
+        Some(_) => None,
+        None => {
+            let link = connect(cli_adb)?;
+            let hello = &link.session.hello;
+            if hello.state == "not_owner" {
+                link.finish();
+                return Err(
+                    "QuitLock is installed on the phone but is not the device owner yet".into(),
+                );
+            }
+            if hello.mode != "none" && !hello.pairing {
+                link.finish();
+                return Err("this phone already has keys enrolled. To replace them (for example, a lost key), tap \"Pair a new key\" on the phone first.".into());
+            }
+            Some(link)
+        }
+    };
+    let re_pair = link.as_ref().is_some_and(|l| l.session.hello.pairing);
+    let armed = link
+        .as_ref()
+        .is_some_and(|l| l.session.hello.state == "armed");
+
+    // A re-pair keeps the phone's config: while armed, a different one that
+    // loosens would be refused, since the new keys must not skip the delay.
+    let config = match link.as_mut().filter(|_| re_pair).map(pull_config) {
+        Some(Ok(config)) => config,
+        Some(Err(e)) => {
+            if let Some(link) = link {
+                link.finish();
+            }
+            return Err(e);
+        }
+        None => quitlock::config::Config::default_config(),
+    };
+
+    let mut device_id = [0u8; bundle::DEVICE_ID_LEN];
+    match link.as_ref().map(|l| l.session.hello.device_id.as_str()) {
+        Some(existing) if !existing.is_empty() => hex::decode_to_slice(existing, &mut device_id)
+            .map_err(|_| "the phone reported a malformed device ID")?,
+        _ => getrandom::fill(&mut device_id).map_err(|_| "could not get random bytes")?,
+    }
+
+    let mut body = vec![
+        ("device_id", Value::string(hex::encode(device_id))),
+        (
+            "owner_keys",
+            Value::strings([hex::encode(owner.public_key)]),
+        ),
+        ("config", config.to_value()),
+    ];
+    if let Some(partner_key) = partner_key {
+        body.push(("partner_key", Value::string(hex::encode(partner_key))));
+    }
+    let created = now_ms()?;
+    let payload = Payload {
+        bundle_type: BundleType::Enrol,
+        device_id,
+        seq: created,
+        expires: created + DAY_MS,
+        body: Value::object(body),
+    };
+
+    if re_pair {
+        ui::heading("Pair a new key");
+        println!(
+            "Your key '{}' replaces every key on the phone. The phone keeps its config.",
+            paint(Paint::Bold, &owner.name)
+        );
+    } else {
+        ui::heading("Enrol");
+        println!(
+            "This enrols your key '{}' as the owner key, with the default config.",
+            paint(Paint::Bold, &owner.name)
+        );
+    }
+    match partner_key {
+        Some(_) => println!(
+            "It also enrols a partner key: loosening changes will then need both signatures."
+        ),
+        None => println!("Solo mode: no partner key."),
+    }
+    if armed {
+        println!("The phone stays armed; protection does not change.");
+    } else {
+        println!("Nothing is enforced until you arm QuitLock on the phone.");
+    }
+    let signing_key = match passphrase(false).and_then(|p| Ok(store.load(key, p.as_bytes())?)) {
+        Ok(k) => k,
+        Err(e) => {
+            if let Some(link) = link {
+                link.finish();
+            }
+            return Err(e);
+        }
+    };
+    let mut envelope = Envelope::new(payload.encode()?);
+    envelope.sign(&signing_key);
+    let bytes = envelope.encode();
+
+    match (to_file, link) {
+        (Some(path), _) => {
+            write_new(&path, &bytes)?;
+            ui::ok(format!("Wrote the signed bundle to {}.", path.display()));
+            println!("  Copy it to the phone and use Import bundle from file in QuitLock. It expires in 24 hours.");
+        }
+        (None, Some(link)) => {
+            with_link(link, |link| {
+                report(&link.session.send_bundle(&bytes, None)?)
+            })?;
+            if !armed && !re_pair {
+                ui::info("Next: on the phone, open QuitLock and tap Arm when you are ready.");
+            }
+        }
+        (None, None) => unreachable!("a session is opened whenever --to-file is absent"),
+    }
+    Ok(())
+}
+
+fn config_validate(file: &Path) -> Result<(), AnyError> {
+    let text = std::fs::read_to_string(file).map_err(|e| format!("{}: {e}", file.display()))?;
+    let config = quitlock::config::Config::from_toml(&text)
+        .map_err(|e| format!("{}: {e}", file.display()))?;
+    ui::ok(format!("{} is a valid config.", file.display()));
+    ui::field("DNS filter", &config.dns_host);
+    ui::field(
+        "Delay",
+        format!("{} ({})", config.tier_name(), config.tier_duration()),
+    );
+    ui::field("Installs", config.policy_name());
+    ui::field(
+        "App lists",
+        format!(
+            "{} blocked, {} allowed, {} allowed browsers, {} trusted installers",
+            config.app_blocklist.len(),
+            config.app_allowlist.len(),
+            config.browser_allowlist.len(),
+            config.trusted_installers.len()
+        ),
+    );
+    let flag = |on: bool| {
+        if on {
+            paint(Paint::Green, "on")
+        } else {
+            paint(Paint::Yellow, "OFF")
+        }
+    };
+    ui::field(
+        "Chrome",
+        format!(
+            "SafeSearch {}, incognito blocking {}, {} blocked URLs, {} allowed URLs",
+            flag(config.force_safesearch),
+            flag(config.disable_incognito),
+            config.url_blocklist.len(),
+            config.url_allowlist.len()
+        ),
+    );
+    println!(
+        "{}",
+        paint(
+            Paint::Dim,
+            "Domain lists apply inside Chrome only, and an allowlist entry cannot unblock a\ndomain that the DNS provider blocks."
+        )
+    );
+    Ok(())
+}
+
+fn config_push(
+    cli_adb: Option<&Path>,
+    store: &KeyStore,
+    file: &Path,
+    key: Option<&str>,
+    to_file: Option<PathBuf>,
+) -> Result<(), AnyError> {
+    let text = std::fs::read_to_string(file).map_err(|e| format!("{}: {e}", file.display()))?;
+    let proposed = quitlock::config::Config::from_toml(&text)
+        .map_err(|e| format!("{}: {e}", file.display()))?;
+    let owner = pick_key(store, key)?;
+
+    // The diff needs the phone's current config, so a session comes first.
+    with_link(connect(cli_adb)?, |link| {
+        let current = pull_config(link)?;
+        let hello = link.session.hello.clone();
+        let changes = quitlock::config::diff(&current, &proposed);
+        if changes.is_empty() {
+            ui::ok("The phone already has exactly this config. Nothing to send.");
+            return Ok(());
+        }
+        let tightening = changes.iter().all(|c| c.tightening);
+        ui::heading("Changes to the phone's config");
+        for change in &changes {
+            println!("  {}  {}", ui::change_tag(change.tightening), change.text);
+        }
+        let armed = hello.state == "armed";
+        if !armed {
+            ui::info(
+                "The phone is not armed, so nothing is enforced yet and this applies at once.",
+            );
+        } else if tightening {
+            ui::info("Every change tightens, so this applies at once.");
+        } else {
+            ui::info(format!(
+                "At least one change loosens, so the whole change waits out the phone's delay: {}.",
+                paint(
+                    Paint::Yellow,
+                    format!("{} ({})", current.tier_name(), current.tier_duration())
+                )
+            ));
+            println!("  It can be cancelled on the phone until then.");
+        }
+        if armed && !tightening && hello.mode == "partner" {
+            return Err("this phone is in partner mode, where a loosening change needs the partner's signature too. That flow (`quitlock partner sign`) is not built yet.".into());
+        }
+        sign_and_deliver(
+            link,
+            store,
+            &owner,
+            BundleType::Config,
+            Value::object([("config", proposed.to_value())]),
+            None,
+            to_file.as_deref(),
+        )?;
+        Ok(())
+    })
+}
+
+fn exit_request(
+    cli_adb: Option<&Path>,
+    store: &KeyStore,
+    key: Option<&str>,
+    to_file: Option<PathBuf>,
+) -> Result<(), AnyError> {
+    let owner = pick_key(store, key)?;
+    with_link(connect(cli_adb)?, |link| {
+        let hello = link.session.hello.clone();
+        if hello.state == "not_owner" || hello.mode == "none" {
+            return Err("this phone has no keys enrolled; there is nothing to sign an exit for. If it is not armed, use Remove now on the phone.".into());
+        }
+        if hello.state == "armed" && hello.mode == "partner" {
+            return Err("this phone is in partner mode, where an exit needs the partner's signature too. That flow (`quitlock partner sign`) is not built yet.".into());
+        }
+        ui::heading("Exit");
+        println!("QuitLock will undo all of its settings and stop being the device owner.");
+        if hello.state == "armed" {
+            let current = pull_config(link)?;
+            ui::info(format!(
+                "The phone is armed, so this waits out its delay: {}.",
+                paint(
+                    Paint::Yellow,
+                    format!("{} ({})", current.tier_name(), current.tier_duration())
+                )
+            ));
+            println!(
+                "  It can be cancelled on the phone until then, and protection stays on meanwhile."
+            );
+        } else {
+            ui::info("The phone is not armed, so this happens at once.");
+        }
+        sign_and_deliver(
+            link,
+            store,
+            &owner,
+            BundleType::Exit,
+            Value::object::<String>([]),
+            None,
+            to_file.as_deref(),
+        )?;
+        Ok(())
+    })
+}
+
+/// Show a log, newest last, with what each change did.
+fn show_log(lines: &[String], last: Option<usize>) -> Result<(), AnyError> {
+    let chain = eventlog::verify(lines);
+    let mut entries = Vec::new();
+    for line in lines {
+        entries.push(
+            eventlog::parse(line).map_err(|e| format!("the log has an unreadable entry: {e}"))?,
+        );
+    }
+    let described = eventlog::describe_all(&entries);
+    let skip = last.map_or(0, |n| described.len().saturating_sub(n));
+    for d in &described[skip..] {
+        let text = match d.tone {
+            Tone::Plain => d.text.clone(),
+            Tone::Good => paint(Paint::Green, &d.text),
+            Tone::Notice => paint(Paint::Yellow, &d.text),
+            Tone::Alert => paint(Paint::Red, &d.text),
+        };
+        println!(
+            "{}  {text}",
+            paint(Paint::Dim, inspect::format_time(d.entry.time_ms))
+        );
+        for detail in &d.details {
+            let detail = if let Some(rest) = detail.strip_prefix("LOOSENS ") {
+                format!("{} {rest}", ui::change_tag(false))
+            } else if let Some(rest) = detail.strip_prefix("tightens ") {
+                format!("{} {rest}", ui::change_tag(true))
+            } else {
+                paint(Paint::Dim, detail)
+            };
+            println!("                      {detail}");
+        }
+    }
+    println!();
+    match chain {
+        Chain::Empty => ui::info("The log is empty."),
+        Chain::Intact { from_start } => {
+            ui::ok(format!("{} entries; the hash chain is intact.", lines.len()));
+            if !from_start {
+                println!("  The phone keeps the newest 5000 entries, so older ones are gone and the first link cannot be checked.");
+            }
+            println!(
+                "  {}",
+                paint(Paint::Dim, "The chain shows entries were not edited or removed afterwards. It is read over an unsigned session, so it is a record, not proof.")
+            );
+        }
+        Chain::Broken { position, why } => {
+            return Err(format!(
+                "the hash chain is BROKEN at line {}: {why}. Entries were changed, removed or reordered after they were written.",
+                position + 1
+            )
+            .into())
+        }
+    }
+    Ok(())
+}
+
 fn run(cli: Cli) -> Result<(), AnyError> {
     let store = KeyStore::at(match cli.key_dir {
         Some(dir) => dir,
         None => KeyStore::default_dir()?,
     });
+    let adb = cli.adb.as_deref();
 
     match cli.command {
         Command::Key(KeyCommand::New { name }) => {
-            println!("Choose a passphrase for the new key '{name}'.");
-            println!("There is no way to recover a forgotten passphrase. If the key is lost, the");
-            println!("phone's keyless key replacement (after its delay) is the way back.");
+            println!(
+                "Choose a passphrase for the new key '{}'.",
+                paint(Paint::Bold, &name)
+            );
+            println!("There is no way to recover a forgotten passphrase. If the key is lost, tap");
+            println!("\"Pair a new key\" on the phone and enrol a new one.");
             let entry = store.create(&name, passphrase(true)?.as_bytes(), KdfParams::DEFAULT)?;
-            println!("Created key '{}' in {}", entry.name, store.dir().display());
-            println!("  Public key: {}", hex::encode(entry.public_key));
-            println!("  Key ID:     {}", hex::encode(entry.key_id));
-            println!("Back it up with: quitlock key export {name} <file>");
+            ui::ok(format!(
+                "Created key '{}' in {}",
+                entry.name,
+                store.dir().display()
+            ));
+            ui::field("Public key", hex::encode(entry.public_key));
+            ui::field("Key ID", hex::encode(entry.key_id));
+            ui::info(format!(
+                "Back it up with: quitlock key export {name} <file>"
+            ));
         }
         Command::Key(KeyCommand::List) => {
             let entries = store.list()?;
             if entries.is_empty() {
-                println!(
+                ui::info(format!(
                     "No keys in {}. Create one with: quitlock key new <name>",
                     store.dir().display()
-                );
+                ));
             }
             for entry in entries {
-                println!("{}", entry.name);
-                println!("  Public key: {}", hex::encode(entry.public_key));
-                println!("  Key ID:     {}", hex::encode(entry.key_id));
+                println!("{}", paint(Paint::Bold, &entry.name));
+                ui::field("Public key", hex::encode(entry.public_key));
+                ui::field("Key ID", hex::encode(entry.key_id));
             }
         }
         Command::Key(KeyCommand::Export { name, file }) => {
             store.export(&name, &file)?;
-            println!("Wrote the encrypted key '{name}' to {}", file.display());
+            ui::ok(format!(
+                "Wrote the encrypted key '{name}' to {}",
+                file.display()
+            ));
             println!("It is still protected by its passphrase. To share a key with a partner,");
             println!("send only the public key shown by `quitlock key list`, never this file.");
         }
         Command::Key(KeyCommand::Import { name, file }) => {
             let entry = store.import(&name, &file)?;
-            println!(
+            ui::ok(format!(
                 "Imported key '{}' (key ID {})",
                 entry.name,
                 hex::encode(entry.key_id)
-            );
+            ));
         }
-        Command::Status => {
-            let mut link = connect(cli.adb.as_deref())?;
-            warn_if_dev(&link);
-            let status = link.session.request("status")?;
-            let hello = link.session.hello.clone();
-            link.finish();
-            println!("State:      {}", text_of(&status, "state"));
-            println!("Mode:       {}", text_of(&status, "mode"));
-            println!("DNS filter: {}", text_of(&status, "dns_host"));
-            println!(
-                "Device ID:  {}",
-                if hello.device_id.is_empty() {
-                    "(not enrolled)"
-                } else {
-                    &hello.device_id
-                }
-            );
-            println!("App:        {} ({} build)", hello.app_version, hello.build);
-            match status.get("self_check") {
-                _ if text_of(&status, "state") != "armed" => {
-                    println!("Self-check: nothing is enforced (not armed)")
-                }
-                Some(Value::Array(problems)) if problems.is_empty() => {
-                    println!("Self-check: all policies in place")
-                }
-                Some(Value::Array(problems)) => {
-                    println!("Self-check: problems found");
-                    for problem in problems {
-                        if let Value::String(text) = problem {
-                            println!("  - {text}");
-                        }
-                    }
-                }
-                _ => println!("Self-check: (not reported)"),
-            }
-            match status.get("pending") {
-                None => println!("Pending:    nothing"),
-                Some(pending) => {
-                    let what = match text_of(pending, "kind") {
-                        "config" => "a config change that loosens protection",
-                        "key_add" => "adding an owner key",
-                        "key_remove" => "removing a key",
-                        "exit" | "keyless_exit" => "removing QuitLock",
-                        "key_replacement" => "replacing all keys",
-                        "update" => "installing an app update",
-                        other => other,
-                    };
-                    let when = match pending.get("deadline") {
-                        Some(Value::Int(deadline)) => inspect::format_time(*deadline),
-                        _ => "(not reported)".to_string(),
-                    };
-                    println!("Pending:    {what}; takes effect at about {when}");
-                    println!("            It can be cancelled on the phone until then.");
-                }
-            }
-        }
+        Command::Status => with_link(connect(adb)?, status)?,
+        Command::Dash => quitlock::tui::run(cli.adb.clone())?,
         Command::Enrol {
             key,
             partner,
             to_file,
-        } => {
-            let owner = store
-                .list()?
-                .into_iter()
-                .find(|e| e.name == key)
-                .ok_or_else(|| format!("no key named '{key}' (see `quitlock key list`)"))?;
-            let partner_key = match &partner {
-                None => None,
-                Some(hex_text) => {
-                    let bytes: [u8; 32] = hex::decode(hex_text)
-                        .ok()
-                        .and_then(|b| b.try_into().ok())
-                        .ok_or("--partner must be a public key of 64 hex characters")?;
-                    if bytes == owner.public_key {
-                        return Err(
-                            "the partner key must be a different key from the owner key".into()
-                        );
-                    }
-                    Some(bytes)
-                }
-            };
-
-            // With a phone connected, check it can be enrolled before asking for a passphrase.
-            let link = match to_file {
-                Some(_) => None,
-                None => {
-                    let link = connect(cli.adb.as_deref())?;
-                    warn_if_dev(&link);
-                    let hello = &link.session.hello;
-                    if hello.mode != "none" {
-                        link.finish();
-                        return Err("this phone already has keys enrolled. If the key is lost, use Request key replacement on the phone.".into());
-                    }
-                    if hello.state == "not_owner" {
-                        link.finish();
-                        return Err(
-                            "QuitLock is installed on the phone but is not the device owner yet"
-                                .into(),
-                        );
-                    }
-                    // Armed with no keys: a key replacement has completed and
-                    // the phone is waiting for exactly this.
-                    if hello.state == "armed" {
-                        println!("This phone has completed a key replacement and is waiting for a new enrolment.");
-                    }
-                    Some(link)
-                }
-            };
-
-            let mut device_id = [0u8; bundle::DEVICE_ID_LEN];
-            match link.as_ref().map(|l| l.session.hello.device_id.as_str()) {
-                Some(existing) if !existing.is_empty() => {
-                    hex::decode_to_slice(existing, &mut device_id)
-                        .map_err(|_| "the phone reported a malformed device ID")?
-                }
-                _ => getrandom::fill(&mut device_id).map_err(|_| "could not get random bytes")?,
-            }
-
-            let mut body = vec![
-                ("device_id", Value::string(hex::encode(device_id))),
-                (
-                    "owner_keys",
-                    Value::strings([hex::encode(owner.public_key)]),
-                ),
-                (
-                    "config",
-                    quitlock::config::Config::default_config().to_value(),
-                ),
-            ];
-            if let Some(partner_key) = partner_key {
-                body.push(("partner_key", Value::string(hex::encode(partner_key))));
-            }
-            let created = now_ms()?;
-            let payload = Payload {
-                bundle_type: BundleType::Enrol,
-                device_id,
-                seq: created,
-                expires: created + 24 * 60 * 60 * 1000,
-                body: Value::object(body),
-            };
-
-            println!(
-                "This enrols your key '{}' as the owner key, with the default config.",
-                owner.name
-            );
-            match partner_key {
-                Some(_) => println!("It also enrols a partner key: loosening changes will then need both signatures."),
-                None => println!("Solo mode: no partner key."),
-            }
-            let rearming = link
-                .as_ref()
-                .is_some_and(|l| l.session.hello.state == "armed");
-            if rearming {
-                println!("The phone stays armed. The config in this enrolment (the defaults) replaces its current one.");
-            } else {
-                println!("Nothing is enforced until you arm QuitLock on the phone.");
-            }
-            let signing_key = store.load(&key, passphrase(false)?.as_bytes())?;
-            let mut envelope = Envelope::new(payload.encode()?);
-            envelope.sign(&signing_key);
-            let bytes = envelope.encode();
-
-            match (to_file, link) {
-                (Some(path), _) => {
-                    std::fs::OpenOptions::new()
-                        .write(true)
-                        .create_new(true)
-                        .open(&path)
-                        .and_then(|mut f| std::io::Write::write_all(&mut f, &bytes))
-                        .map_err(|e| format!("{}: {e}", path.display()))?;
-                    println!("Wrote the signed bundle to {}.", path.display());
-                    println!("Copy it to the phone and use Import bundle from file in QuitLock. It expires in 24 hours.");
-                }
-                (None, Some(mut link)) => {
-                    let result = link.session.send_bundle(&bytes, None);
-                    link.finish();
-                    report(&result?)?;
-                    if !rearming {
-                        println!(
-                            "Next: on the phone, open QuitLock and tap Arm when you are ready."
-                        );
-                    }
-                }
-                (None, None) => unreachable!("a session is opened whenever --to-file is absent"),
-            }
-        }
+        } => enrol(adb, &store, &key, partner.as_deref(), to_file)?,
         Command::Config(ConfigCommand::Init { file }) => {
-            let text = quitlock::config::Config::default_config().to_toml();
-            std::fs::OpenOptions::new()
-                .write(true)
-                .create_new(true)
-                .open(&file)
-                .and_then(|mut f| std::io::Write::write_all(&mut f, text.as_bytes()))
-                .map_err(|e| format!("{}: {e}", file.display()))?;
-            println!(
+            write_new(
+                &file,
+                quitlock::config::Config::default_config()
+                    .to_toml()
+                    .as_bytes(),
+            )?;
+            ui::ok(format!(
                 "Wrote the default config to {}. Edit it, then check it with:",
                 file.display()
-            );
+            ));
             println!("  quitlock config validate {}", file.display());
         }
-        Command::Config(ConfigCommand::Validate { file }) => {
-            let text =
-                std::fs::read_to_string(&file).map_err(|e| format!("{}: {e}", file.display()))?;
-            let config = quitlock::config::Config::from_toml(&text)
-                .map_err(|e| format!("{}: {e}", file.display()))?;
-            println!("{} is a valid config.", file.display());
-            println!("  DNS filter host:    {}", config.dns_host);
-            println!(
-                "  Delay:              {} ({})",
-                config.tier_name(),
-                config.tier_duration()
-            );
-            println!("  App install policy: {}", config.policy_name());
-            println!(
-                "  App lists:          {} blocked, {} allowed, {} allowed browsers, {} trusted installers",
-                config.app_blocklist.len(),
-                config.app_allowlist.len(),
-                config.browser_allowlist.len(),
-                config.trusted_installers.len()
-            );
-            println!(
-                "  Chrome:             SafeSearch {}, incognito blocking {}, {} blocked URLs, {} allowed URLs",
-                if config.force_safesearch { "on" } else { "OFF" },
-                if config.disable_incognito { "on" } else { "OFF" },
-                config.url_blocklist.len(),
-                config.url_allowlist.len()
-            );
-            println!(
-                "Domain lists apply inside Chrome only, and an allowlist entry cannot unblock a"
-            );
-            println!("domain that the DNS provider blocks.");
-        }
+        Command::Config(ConfigCommand::Validate { file }) => config_validate(&file)?,
         Command::Config(ConfigCommand::Pull { file }) => {
-            let mut link = connect(cli.adb.as_deref())?;
-            warn_if_dev(&link);
-            let config = pull_config(&mut link);
-            link.finish();
-            let config = config?;
+            let config = with_link(connect(adb)?, pull_config)?;
             for key in &config.unknown_keys {
-                eprintln!("warning: the phone's config has a setting this tool does not know: {key}. It is not in the output.");
+                ui::warn(format!("the phone's config has a setting this tool does not know: {key}. It is not in the output."));
             }
             match file {
                 Some(path) => {
                     write_new(&path, config.to_toml().as_bytes())?;
-                    println!("Wrote the phone's config to {}.", path.display());
+                    ui::ok(format!("Wrote the phone's config to {}.", path.display()));
                 }
                 None => print!("{}", config.to_toml()),
             }
         }
         Command::Config(ConfigCommand::Push { file, key, to_file }) => {
+            config_push(adb, &store, &file, key.as_deref(), to_file)?
+        }
+        Command::Exit(ExitCommand::Request { key, to_file }) => {
+            exit_request(adb, &store, key.as_deref(), to_file)?
+        }
+        Command::Log(LogCommand::Pull { out, last }) => {
+            let lines = with_link(connect(adb)?, |link| Ok(link.session.fetch_log()?))?;
+            if let Some(path) = &out {
+                write_new(
+                    path,
+                    lines
+                        .iter()
+                        .map(|l| format!("{l}\n"))
+                        .collect::<String>()
+                        .as_bytes(),
+                )?;
+            }
+            show_log(&lines, last)?;
+            if let Some(path) = out {
+                ui::ok(format!("Saved the raw log to {}.", path.display()));
+            }
+        }
+        Command::Log(LogCommand::Verify { file }) => {
             let text =
                 std::fs::read_to_string(&file).map_err(|e| format!("{}: {e}", file.display()))?;
-            let proposed = quitlock::config::Config::from_toml(&text)
-                .map_err(|e| format!("{}: {e}", file.display()))?;
-            let owner = pick_key(&store, key.as_deref())?;
-
-            // The diff needs the phone's current config, so a session comes first.
-            let mut link = connect(cli.adb.as_deref())?;
-            warn_if_dev(&link);
-            let current = match pull_config(&mut link) {
-                Ok(current) => current,
-                Err(e) => {
-                    link.finish();
-                    return Err(e);
-                }
-            };
-            let hello = link.session.hello.clone();
-            let changes = quitlock::config::diff(&current, &proposed);
-            if changes.is_empty() {
-                link.finish();
-                println!("The phone already has exactly this config. Nothing to send.");
-                return Ok(());
-            }
-            let tightening = changes.iter().all(|c| c.tightening);
-            println!("Changes to the phone's config:");
-            for change in &changes {
-                println!(
-                    "  [{}] {}",
-                    if change.tightening {
-                        "tightens"
-                    } else {
-                        "LOOSENS "
-                    },
-                    change.text
-                );
-            }
-            let armed = hello.state == "armed";
-            if !armed {
-                println!(
-                    "The phone is not armed, so nothing is enforced yet and this applies at once."
-                );
-            } else if tightening {
-                println!("Every change tightens, so this applies at once.");
-            } else {
-                println!(
-                    "At least one change loosens, so the whole change waits out the phone's delay: {} ({}).",
-                    current.tier_name(),
-                    current.tier_duration()
-                );
-                println!("It can be cancelled on the phone until then.");
-            }
-            if armed && !tightening && hello.mode == "partner" {
-                link.finish();
-                return Err("this phone is in partner mode, where a loosening change needs the partner's signature too. That flow (`quitlock partner sign`) is not built yet.".into());
-            }
-
-            let mut device_id = [0u8; bundle::DEVICE_ID_LEN];
-            hex::decode_to_slice(&hello.device_id, &mut device_id)
-                .map_err(|_| "the phone reported a malformed device ID")?;
-            let created = now_ms()?;
-            let payload = Payload {
-                bundle_type: BundleType::Config,
-                device_id,
-                seq: created,
-                expires: created + 24 * 60 * 60 * 1000,
-                body: Value::object([("config", proposed.to_value())]),
-            };
-            println!("Signing with your key '{}'.", owner.name);
-            let signing_key =
-                match passphrase(false).and_then(|p| Ok(store.load(&owner.name, p.as_bytes())?)) {
-                    Ok(signing_key) => signing_key,
-                    Err(e) => {
-                        link.finish();
-                        return Err(e);
-                    }
-                };
-            let mut envelope = Envelope::new(payload.encode()?);
-            envelope.sign(&signing_key);
-            let bytes = envelope.encode();
-            match to_file {
-                Some(path) => {
-                    link.finish();
-                    write_new(&path, &bytes)?;
-                    println!(
-                        "Wrote the signed bundle to {}. It expires in 24 hours.",
-                        path.display()
-                    );
-                }
-                None => {
-                    let result = link.session.send_bundle(&bytes, None);
-                    link.finish();
-                    report(&result?)?;
-                }
-            }
+            let lines: Vec<String> = text
+                .lines()
+                .filter(|l| !l.is_empty())
+                .map(str::to_string)
+                .collect();
+            show_log(&lines, None)?;
         }
         Command::Send { bundle } => {
             let bytes = std::fs::read(&bundle).map_err(|e| format!("{}: {e}", bundle.display()))?;
@@ -824,14 +1039,14 @@ fn run(cli: Cli) -> Result<(), AnyError> {
             if !rest.is_empty() && !is_update {
                 return Err("the file has extra data after the bundle".into());
             }
-            let mut link = connect(cli.adb.as_deref())?;
-            warn_if_dev(&link);
             let envelope_bytes = &bytes[..bytes.len() - rest.len()];
-            let result = link
-                .session
-                .send_bundle(envelope_bytes, is_update.then_some(rest));
-            link.finish();
-            report(&result?)?;
+            with_link(connect(adb)?, |link| {
+                report(
+                    &link
+                        .session
+                        .send_bundle(envelope_bytes, is_update.then_some(rest))?,
+                )
+            })?;
         }
         Command::Inspect { bundle } => {
             let bytes = std::fs::read(&bundle).map_err(|e| format!("{}: {e}", bundle.display()))?;
@@ -869,14 +1084,14 @@ fn run(cli: Cli) -> Result<(), AnyError> {
                 )?,
                 None => unreachable!("clap requires an APK or --github"),
             };
-            update(&cli.adb, &store, &owner, source, to_file)?;
+            update(adb, &store, &owner, source, to_file)?;
         }
     }
     Ok(())
 }
 
 fn update(
-    adb: &Option<PathBuf>,
+    adb: Option<&Path>,
     store: &KeyStore,
     owner: &quitlock::keystore::Entry,
     source: ApkSource,
@@ -894,126 +1109,87 @@ fn update(
     let signer = quitlock::apk::signer_cert_sha256(&apk)?;
     let hash: [u8; 32] = sha2::Sha256::digest(&apk).into();
     let release_cert = quitlock::apk::release_cert_sha256();
-    println!("App update from {}", source.label);
-    println!("  Size:        {} bytes", apk.len());
-    println!("  SHA-256:     {}", hex::encode(hash));
-    println!("  Signed by:   certificate {}", hex::encode(signer));
+    ui::heading("App update");
+    ui::field("From", &source.label);
+    ui::field("Size", format!("{} bytes", apk.len()));
+    ui::field("SHA-256", hex::encode(hash));
+    ui::field("Signed by", format!("certificate {}", hex::encode(signer)));
     match release_cert {
-        Some(release) if release == signer => {
-            println!("               (the QuitLock release certificate)")
-        }
-        Some(_) => println!("               (NOT the QuitLock release certificate)"),
+        Some(release) if release == signer => ui::field(
+            "",
+            paint(Paint::Green, "✓ the QuitLock release certificate"),
+        ),
+        Some(_) => ui::field(
+            "",
+            paint(Paint::Red, "NOT the QuitLock release certificate"),
+        ),
         None => {
-            eprintln!(
-                "warning: this CLI was built without the release certificate, so it cannot tell"
-            );
-            eprintln!(
-                "         who signed the APK. The phone still refuses an APK not signed like the"
-            );
-            eprintln!("         app it has.");
+            ui::warn("this CLI was built without the release certificate, so it cannot tell who");
+            eprintln!("         signed the APK. The phone still refuses an APK not signed like the app it has.");
         }
     }
 
-    let mut link = connect(adb.as_deref())?;
-    warn_if_dev(&link);
-    let hello = link.session.hello.clone();
-    let refuse = |link: Link, text: &str| -> Result<(), AnyError> {
-        link.finish();
-        Err(text.to_string().into())
-    };
-    if hello.state == "not_owner" || hello.mode == "none" {
-        return refuse(link, "this phone has no keys enrolled; there is nothing to sign an update for. Enrol it first with `quitlock enrol`.");
-    }
-    if hello.build == "release" && release_cert.is_some_and(|r| r != signer) {
-        return refuse(link, "the phone runs the release build, and this APK is not signed with the release certificate. The phone would refuse it.");
-    }
-    if hello.build == "dev" {
-        eprintln!(
-            "warning: a dev build is marked test-only, and Android does not let a test-only app"
-        );
-        eprintln!(
-            "         update itself. The phone will accept this update, but the install will"
-        );
-        eprintln!(
-            "         fail when it runs. To update a dev build, use `adb install -t -r` instead."
-        );
-    }
-    let armed = hello.state == "armed";
-    if armed && hello.mode == "partner" {
-        return refuse(link, "this phone is in partner mode, where an update needs the partner's signature too. That flow (`quitlock partner sign`) is not built yet.");
-    }
-    if armed {
-        let current = match pull_config(&mut link) {
-            Ok(current) => current,
-            Err(e) => {
-                link.finish();
-                return Err(e);
-            }
-        };
-        println!(
-            "The phone is armed, so the update waits out its delay: {} ({}).",
-            current.tier_name(),
-            current.tier_duration()
-        );
-        println!("It can be cancelled on the phone until then.");
-    } else {
-        println!("The phone is not armed, so the update installs at once and the app restarts.");
-    }
-
-    let mut device_id = [0u8; bundle::DEVICE_ID_LEN];
-    hex::decode_to_slice(&hello.device_id, &mut device_id)
-        .map_err(|_| "the phone reported a malformed device ID")?;
-    let created = now_ms()?;
-    let payload = Payload {
-        bundle_type: BundleType::Update,
-        device_id,
-        seq: created,
-        expires: created + 24 * 60 * 60 * 1000,
-        body: Value::object([
+    with_link(connect(adb)?, |link| {
+        let hello = link.session.hello.clone();
+        if hello.state == "not_owner" || hello.mode == "none" {
+            return Err("this phone has no keys enrolled; there is nothing to sign an update for. Enrol it first with `quitlock enrol`.".into());
+        }
+        if hello.build == "release" && release_cert.is_some_and(|r| r != signer) {
+            return Err("the phone runs the release build, and this APK is not signed with the release certificate. The phone would refuse it.".into());
+        }
+        if hello.build == "dev" {
+            ui::warn("a dev build is marked test-only, and Android does not let a test-only app");
+            eprintln!(
+                "         update itself. The phone will accept this update, but the install will"
+            );
+            eprintln!("         fail when it runs. To update a dev build, use `adb install -t -r` instead.");
+        }
+        let armed = hello.state == "armed";
+        if armed && hello.mode == "partner" {
+            return Err("this phone is in partner mode, where an update needs the partner's signature too. That flow (`quitlock partner sign`) is not built yet.".into());
+        }
+        if armed {
+            let current = pull_config(link)?;
+            ui::info(format!(
+                "The phone is armed, so the update waits out its delay: {}.",
+                paint(
+                    Paint::Yellow,
+                    format!("{} ({})", current.tier_name(), current.tier_duration())
+                )
+            ));
+            println!("  It can be cancelled on the phone until then.");
+        } else {
+            ui::info(
+                "The phone is not armed, so the update installs at once and the app restarts.",
+            );
+        }
+        let body = Value::object([
             ("apk_sha256", Value::string(hex::encode(hash))),
             ("apk_size", Value::Int(apk.len() as u64)),
-        ]),
-    };
-    println!("Signing with your key '{}'.", owner.name);
-    let signing_key =
-        match passphrase(false).and_then(|p| Ok(store.load(&owner.name, p.as_bytes())?)) {
-            Ok(signing_key) => signing_key,
-            Err(e) => {
-                link.finish();
-                return Err(e);
-            }
-        };
-    let mut envelope = Envelope::new(payload.encode()?);
-    envelope.sign(&signing_key);
-    let bytes = envelope.encode();
-    match to_file {
-        Some(path) => {
-            link.finish();
-            write_new(&path, &[bytes.as_slice(), &apk].concat())?;
-            println!(
-                "Wrote the signed update, with the APK, to {}. It expires in 24 hours.",
-                path.display()
+        ]);
+        let result = sign_and_deliver(
+            link,
+            store,
+            owner,
+            BundleType::Update,
+            body,
+            Some(&apk),
+            to_file.as_deref(),
+        )?;
+        if result.is_some_and(|r| r.effect.as_deref() == Some("immediate")) {
+            ui::info(
+                "The phone is installing it now. QuitLock restarts on the phone when it is done.",
             );
         }
-        None => {
-            println!("Sending {} bytes...", apk.len());
-            let result = link.session.send_bundle(&bytes, Some(&apk));
-            link.finish();
-            let result = result?;
-            report(&result)?;
-            if result.effect.as_deref() == Some("immediate") {
-                println!("The phone is installing it now. QuitLock restarts on the phone when it is done.");
-            }
-        }
-    }
-    Ok(())
+        Ok(())
+    })
 }
 
 fn main() -> ExitCode {
     match run(Cli::parse()) {
         Ok(()) => ExitCode::SUCCESS,
         Err(e) => {
-            eprintln!("error: {e}");
+            ui::error(e);
             ExitCode::FAILURE
         }
     }

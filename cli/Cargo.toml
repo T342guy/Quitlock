@@ -20,6 +20,10 @@ toml = "1.2.1"
 # no system TLS library, and it builds on Windows without extra tools.
 ureq = { version = "3.5.2", default-features = false, features = ["rustls"] }
 serde_json = "1.0.154"
+# The interactive dashboard (`quitlock dash`). Its crossterm backend also
+# gives colour output on Windows consoles; crossterm is used through
+# ratatui::crossterm so the two always agree on a version.
+ratatui = { version = "0.30.2", default-features = false, features = ["crossterm"] }
 
 [dev-dependencies]
 tempfile = "3.27.0"

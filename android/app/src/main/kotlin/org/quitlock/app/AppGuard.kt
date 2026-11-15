@@ -21,6 +21,14 @@ import org.quitlock.core.Json
  * Only package names, their installer and whether they are browsers are
  * stored; nothing about when or how apps are used (invariant: no monitoring).
  */
+/**
+ * One lock for app rules in the whole process. Each [AppGuard] reads and
+ * writes the same stored state, and more than one can exist (the long-lived
+ * one in [Core], and any made for a single job), so locking each instance on
+ * its own would let two of them interleave a read and a write.
+ */
+private val APP_RULES_LOCK = Any()
+
 class AppGuard(context: Context, private val config: () -> Config) {
     private val appContext = context.applicationContext
     private val dpm = appContext.getSystemService(DevicePolicyManager::class.java)
@@ -34,8 +42,7 @@ class AppGuard(context: Context, private val config: () -> Config) {
      * disabled now are noted as dormant: if one is enabled later it is judged
      * as a new install, so a disabled browser cannot be switched back on.
      */
-    @Synchronized
-    fun takeBaseline() {
+    fun takeBaseline() = synchronized(APP_RULES_LOCK) {
         val all = installed()
         store.save(
             store.load().copy(
@@ -52,8 +59,7 @@ class AppGuard(context: Context, private val config: () -> Config) {
      * including re-suspending any that was unsuspended behind QuitLock's back.
      * Returns a description of each problem, empty if none.
      */
-    @Synchronized
-    fun enforce(): List<String> {
+    fun enforce(): List<String> = synchronized(APP_RULES_LOCK) {
         // Armed without a baseline: armed by a version without app rules.
         // Everything installed now is the baseline, as if just armed.
         if (!store.load().ready) takeBaseline()
@@ -106,8 +112,7 @@ class AppGuard(context: Context, private val config: () -> Config) {
     }
 
     /** Teardown, first step: unsuspend everything QuitLock suspended, then forget it all. */
-    @Synchronized
-    fun releaseAll() {
+    fun releaseAll() = synchronized(APP_RULES_LOCK) {
         val state = store.load()
         val present = installed().map { it.packageName }.toSet()
         suspend(state.suspended.filter { it in present }, false)
@@ -237,28 +242,28 @@ private class AppStateStore(context: Context) {
     private val prefs = context.createDeviceProtectedStorageContext()
         .getSharedPreferences("quitlock_apps", Context.MODE_PRIVATE)
 
-    @Synchronized
-    fun load() = AppState(
-        ready = prefs.getBoolean(READY, false),
-        baseline = prefs.getStringSet(BASELINE, null).orEmpty().toSet(),
-        dormant = prefs.getStringSet(DORMANT, null).orEmpty().toSet(),
-        facts = prefs.getString(FACTS, null).orEmpty().lineSequence().filter { it.isNotEmpty() }.mapNotNull { line ->
-            // name, installer (may be empty), duringSession, browser
-            val parts = line.split('\t')
-            if (parts.size != 4) return@mapNotNull null
-            parts[0] to PackageFacts(parts[1].ifEmpty { null }, parts[2] == "1", parts[3] == "1")
-        }.toMap(),
-        suspended = prefs.getStringSet(SUSPENDED, null).orEmpty().toSet(),
-        failed = prefs.getStringSet(FAILED, null).orEmpty().toSet(),
-        sessions = prefs.getString(SESSIONS, null).orEmpty().split(';').filter { it.isNotEmpty() }.mapNotNull { pair ->
-            val (start, end) = pair.split('-', limit = 2).takeIf { it.size == 2 } ?: return@mapNotNull null
-            (start.toLongOrNull() ?: return@mapNotNull null) to end.toLongOrNull()
-        },
-    )
+    fun load() = synchronized(APP_RULES_LOCK) {
+        AppState(
+            ready = prefs.getBoolean(READY, false),
+            baseline = prefs.getStringSet(BASELINE, null).orEmpty().toSet(),
+            dormant = prefs.getStringSet(DORMANT, null).orEmpty().toSet(),
+            facts = prefs.getString(FACTS, null).orEmpty().lineSequence().filter { it.isNotEmpty() }.mapNotNull { line ->
+                // name, installer (may be empty), duringSession, browser
+                val parts = line.split('\t')
+                if (parts.size != 4) return@mapNotNull null
+                parts[0] to PackageFacts(parts[1].ifEmpty { null }, parts[2] == "1", parts[3] == "1")
+            }.toMap(),
+            suspended = prefs.getStringSet(SUSPENDED, null).orEmpty().toSet(),
+            failed = prefs.getStringSet(FAILED, null).orEmpty().toSet(),
+            sessions = prefs.getString(SESSIONS, null).orEmpty().split(';').filter { it.isNotEmpty() }.mapNotNull { pair ->
+                val (start, end) = pair.split('-', limit = 2).takeIf { it.size == 2 } ?: return@mapNotNull null
+                (start.toLongOrNull() ?: return@mapNotNull null) to end.toLongOrNull()
+            },
+        )
+    }
 
     /** One commit for everything. */
-    @Synchronized
-    fun save(state: AppState) {
+    fun save(state: AppState) = synchronized(APP_RULES_LOCK) {
         val facts = state.facts.entries.sortedBy { it.key }.joinToString("\n") { (name, f) ->
             listOf(name, f.installer.orEmpty(), if (f.duringSession) "1" else "0", if (f.browser) "1" else "0").joinToString("\t")
         }
@@ -274,8 +279,7 @@ private class AppStateStore(context: Context) {
         check(ok) { "could not save app rules state" }
     }
 
-    @Synchronized
-    fun updateSessions(change: (List<Pair<Long, Long?>>) -> List<Pair<Long, Long?>>) {
+    fun updateSessions(change: (List<Pair<Long, Long?>>) -> List<Pair<Long, Long?>>) = synchronized(APP_RULES_LOCK) {
         val state = load()
         save(state.copy(sessions = change(state.sessions)))
     }

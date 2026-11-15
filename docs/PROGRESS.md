@@ -327,3 +327,59 @@ Decisions to review:
 5. **Facts are kept, the verdict is recomputed.** Removing a browser from `browser_allowlist` later suspends it again; adding an app to `allowlist` releases it.
 6. **The session window rule** applies on all API levels, not only 29: any app first installed during a session, plus two seconds either side, is untrusted. A legitimate Play install that happens to finish during a five-minute session is suspended; adding it to `allowlist` fixes that.
 7. **An app installed while QuitLock's process is dead may run for up to about 15 minutes**, the shortest period of a periodic job. The process is normally alive (the runtime receiver lives as long as it does), but Android may kill it.
+
+## Between milestones 6 and 7: the owner's requests (2026-11-15)
+
+Asked for by the project owner after milestone 6: drop the keyless exit in favour of pairing a new key with no wait, keep the signed exit from the CLI, make a Play install during a session not count as untrusted, add a history of changes the CLI can fetch, and make the app and the CLI look better.
+
+Done:
+
+- **"Pair a new key" replaces the keyless exit and keyless key replacement** (invariant 2 and spec section 6 amended, dated 2026-11-15, at the owner's request).
+  - Solo mode: tapping it on the phone takes effect at once. The phone stays armed, keeps its config, and the old keys stay valid until the new enrolment arrives (so tapping it by mistake costs nothing). `quitlock enrol --key <new>` then replaces every key, and the CLI pulls the phone's config to send with it.
+  - Partner mode: the re-pair waits the longer of the tier and 72 hours, as the keyless replacement did, so the owner cannot drop the partner on the spot.
+  - While armed, a re-pair enrolment may only keep or tighten the config (new result path: `not_permitted`), so a new key cannot skip the delay. Shared vectors `enrol_after_re_pair_*`.
+- **The signed exit works in solo mode:** `quitlock exit request` signs an exit with the owner key; while armed it waits out the delay and can be cancelled on the phone. In partner mode it needs both signatures (milestone 8).
+- **Session window only on API 29** (milestone 6 decision 6 changed). On API 30 and later the system records the shell as the initiating installer whatever adb claims, so an install from the Play Store during a session is now trusted there. On API 29 adb can claim any installer, so the window stays. `docs/VERIFIED.md` item 5.
+- **Event log** (brought forward from milestone 9; protocol section 8.5). An append-only, hash-chained log on the phone: sessions, every bundle with its result, countdowns started, cancelled and finished, configs put into force, keys enrolled, re-pairs, arming, removal, updates, self-check problems when they change, and apps suspended or released by the app rules. Entries caused by a bundle come after its entry. The newest 5000 are kept. The phone shows the latest eight; `quitlock log pull` fetches it in pages over the session, describes each entry (a config entry with what changed from the one before) and checks the chain; `log verify` checks a saved copy.
+- **The app restyled:** cards, a coloured status pill, a progress bar under the countdown, a dark theme, an adaptive launcher icon, no action bar, and margins kept clear of the system bars where API 35 and later draw the app under them. Still platform views only.
+- **The CLI restyled:** colour on terminals (honouring `NO_COLOR` and `CLICOLOR_FORCE`), aligned fields, and **`quitlock dash`** (ratatui): an interactive, read-only view with tabs for the overview (countdown as a gauge), the history and the config, refreshed every five seconds and reconnecting by itself.
+- `scripts/check-invariants.sh` now also catches a permission element written across several lines.
+- **Race fixed in the app rules:** every `AppGuard` in the process now shares one lock. Two instances (the long-lived one and one made for a job or a test) could interleave a read and a write of the stored state, which showed as an occasional device test failure on API 36.
+
+Tests: `./gradlew :core:test` 64 pass (re-pair, the solo exit, the event log and its chain, the session window per API level); `cargo test` passes (event log descriptions and chain checks); instrumented 42 per image on API 36 and API 29, with `ExitTest` now a re-pair followed by a signed exit, checked against the event log's order. The API 36 suite passed three times in a row after the lock fix.
+
+Decisions to review:
+
+1. **Partner mode keeps a 72-hour minimum on re-pairing.** Without it, the owner alone could replace the partner at once. Solo mode has no wait, as asked.
+2. **A re-pair while armed cannot loosen the config.** Otherwise "Pair a new key" would be an instant way round the delay.
+3. **App package names are logged** when QuitLock suspends or releases an app. That is QuitLock's own action, not monitoring of use, and the log never records launches or browsing.
+4. The event log is a record, not proof: it is read over an unsigned session, and someone with root could rewrite it whole. The chain only shows edits after the fact.
+
+## Milestone 7: provisioning assistant and preflight (2026-11-15)
+
+Done:
+
+- **`quitlock provision --check`** reads the phone over adb and changes nothing: Android version, users and profiles (`pm list users`), accounts by type and count only (`dumpsys account`; names are dropped as each line is read and never printed or kept), device and profile owners (`dumpsys device_policy`), which QuitLock builds are installed. It lists each blocker with what to do, adds notes for Samsung, Xiaomi and OnePlus and about SIM accounts, and exits non-zero when something blocks.
+- **`quitlock provision <apk> --key <name>`** (or `--github`): the preflight, then help with each blocker. It asks before removing each extra user or profile (`pm remove-user`), reminds the user to be able to sign back in before removing accounts and opens the accounts screen, then checks again. Then it checks the APK (package name read from the binary manifest; a release APK must be signed with the compiled-in release certificate, and a CLI without one refuses release APKs; a dev build gets a warning), installs it, runs `dpm set-device-owner`, confirms the owner from `dumpsys device_policy`, opens QuitLock on the phone and enrols the key (the same code as `enrol`). It ends by telling the user to sign back in and how arming works. If QuitLock is already the owner it goes straight to enrolment.
+- **`dpm` errors** are mapped to plain words (accounts, users, an owner already set, a profile owner, setup complete, unknown admin, Xiaomi's permission error), with Android's own text always printed below.
+- `cli/src/preflight.rs` (parsers and rules, no I/O but `read_facts`), `cli/src/provision.rs` (the assistant), `Adb::shell` and `Adb::install`.
+
+Tests:
+
+- `cargo test`: 66 pass (plus one `--ignored` network test); clippy and fmt clean. New: the parsers against output captured from both emulators (`cli/tests/fixtures/preflight`), account parsing that never keeps names, owner parsing with and without an owner, findings and their order, `dpm` errors as captured on both API levels, manufacturer notes.
+- By hand on the API 29 emulator: `provision --check` with an extra user (listed, exit 1); `provision` removed the user after a yes, installed the dev APK, set the device owner and, after Connect was tapped, enrolled the key; run again, it saw QuitLock as owner and went straight to enrolment; `log pull` showed the enrolment with an intact chain.
+- `docs/VERIFIED.md` item 11.
+
+Not verified:
+
+- **Accounts:** the emulator images have none and cannot add one, so the account line format is from the AOSP source and its test is synthesised. Removing accounts through the assistant was not tried.
+- Profile owners and work profiles, Samsung Secure Folder, Xiaomi and OnePlus phones: the notes and error mappings come from documentation and AOSP, not from a device.
+- A release APK through `provision` (there is no release build yet, milestone 10).
+- Windows.
+
+Decisions to review:
+
+1. **`provision` runs `pm remove-user` itself** after a yes for each user, as the spec allows. Accounts are left for the user to remove by hand on the phone.
+2. **One automatic retry** of `dpm set-device-owner` when it fails with `Not active admin`, seen on API 36 right after a refused attempt.
+3. **A dump that cannot be parsed does not block** provisioning: it is shown as a warning, and Android checks again when the owner is set.
+4. User names from `pm list users` are printed, so the user knows what they are agreeing to delete. They are names of users on the phone, not account names.

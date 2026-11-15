@@ -9,9 +9,9 @@ QuitLock is an open-source commitment tool for people quitting porn. An Android 
 QuitLock is for someone restricting their own phone. The person it guards against is you, during an urge, holding both the phone and the PC. It does not try to be unbreakable; it tries to make every way out slow, visible and deliberate.
 
 - No server, no account, no network protocol. The app's own code never opens a network connection. It does hold the internet permission, because Android's call for setting Private DNS tests the DNS server from inside the app and fails without it; the build checks that no networking code is added. The only network use anywhere is on the computer, when you ask the CLI to download an app update from GitHub.
-- No monitoring. It never records what you browse or which apps you use.
+- No monitoring. It never records what you browse or which apps you use. The phone keeps a history of changes to QuitLock itself (see below), and nothing else.
 - No stealth. The app is always visible and always shows whether it is armed.
-- You can always get out. A keyless exit, started on the phone and subject to a delay, exists in every mode.
+- You can always get out. With your key, `quitlock exit request` removes QuitLock after the delay. Without it, "Pair a new key" on the phone lets you enrol a new key, which can then do the same.
 
 ## Known limits
 
@@ -40,6 +40,13 @@ QuitLock is for someone restricting their own phone. The person it guards agains
 ## The command-line tool so far
 
 ```
+quitlock provision --check         what stops this phone from being set up; changes nothing
+quitlock provision <apk> --key <name>
+                                   set it up: clear what blocks setup (asking first), install
+                                   the app, make it device owner, enrol your key
+quitlock provision --github --key <name>
+                                   the same, with the APK from the latest GitHub release
+
 quitlock key new <name>            create a key, encrypted with a passphrase
 quitlock key list                  show keys with public keys and key IDs
 quitlock key export <name> <file>  copy the encrypted key file out, for backup
@@ -51,16 +58,21 @@ quitlock config validate [file]    check a config file
 quitlock config pull [file]        fetch the config the phone is using
 quitlock config push <file>        show what would change, sign it, send it
 
-quitlock status                    state, mode and self-check result of the phone
-quitlock enrol --key <name>        enrol your key and the default config (before arming)
+quitlock status                    state, mode, countdown and self-check result of the phone
+quitlock dash                      interactive view: status, countdown, history, config
+quitlock enrol --key <name>        enrol your key on a new phone, or pair a new key
 quitlock send <bundle>             send an already signed bundle
+quitlock exit request              remove QuitLock, after the delay
+
+quitlock log pull [--out <file>]   the phone's history of changes, with its hash chain checked
+quitlock log verify <file>         check a saved history
 
 quitlock update <apk>              sign and send a new version of the app
 quitlock update --github           the same, with the APK downloaded from the latest GitHub release
                 [--tag <tag>]      a specific release instead of the latest
 ```
 
-`status`, `enrol`, `send`, `config pull` and `config push` talk to the phone over USB. On the phone, open QuitLock and tap Connect to PC; the command waits until you do. `enrol --to-file <path>` writes the bundle to a file instead, to be copied to the phone and opened with Import bundle from file.
+Everything except `key`, `inspect` and `config init`/`validate` talks to the phone over USB. Apart from `provision`, they need a session: on the phone, open QuitLock and tap Connect to PC; the command waits until you do. `enrol --to-file <path>` writes the bundle to a file instead, to be copied to the phone and opened with Import bundle from file.
 
 A config change that only tightens applies at once. Anything else waits out the delay on the phone (3 to 72 hours, set in the config), where it is shown with a countdown and can be cancelled with one tap. Only one such change can wait at a time. Shortening the delay is itself a loosening change and waits out the old delay. Domain lists in the config apply inside Chrome only, and an allowlist entry cannot unblock a domain the DNS provider blocks.
 
@@ -70,14 +82,22 @@ An app update is a loosening change too: while armed it waits out the delay and 
 
 While a session is open, adb is on and anyone at the computer has an adb shell. Sessions are opened only by hand on the phone and end after five minutes at most.
 
+Output is in colour on a terminal; set `NO_COLOR=1` to turn that off. `quitlock dash` keeps a session open and refreshes every few seconds: tabs for an overview (with the countdown as a progress bar), the history and the config; `q` quits and ends the session.
+
+### Setting up a phone
+
+Android lets an app become device owner only on a phone with no accounts and no other users or profiles (a work profile, Samsung's Secure Folder, a guest). `quitlock provision --check` reads the phone over adb and lists what is in the way: accounts by type only (never their names), users and profiles, another device owner, an Android older than 10, plus notes for Samsung, Xiaomi and OnePlus phones. `quitlock provision` then walks through it: it asks before removing each user or profile (their contents are lost), opens the accounts screen for you to remove accounts by hand, checks the APK (a release APK must carry the release certificate; a dev build gets a warning), installs it, makes it device owner and enrols your key. If Android still refuses, the CLI says what the message means and shows Android's own words. Afterwards, sign back in to your accounts; nothing is enforced until you tap Arm.
+
+Before removing an account, make sure you can sign back in: password, and a backup code or second device for two-step verification.
+
+### History of changes
+
+The phone keeps an event log of every change to QuitLock: sessions, bundles accepted and refused, countdowns started, cancelled and finished, each config put into force, keys enrolled, self-check problems, apps the app rules suspended or released, updates, arming and removal. It records nothing about browsing or app use; an app appears only when QuitLock acts on it. `quitlock log pull` shows it with what each config change did, and checks that each entry carries the hash of the one before, so later edits or removals show. The phone's screen shows the latest entries. It keeps the newest 5000.
+
 ## Getting out
 
-While armed, the phone always offers two ways out that need no key:
-
-- **Request exit** removes all of QuitLock's protection after the delay.
-- **Request key replacement**, for a lost key, makes the phone forget its keys after the delay and accept one new enrolment. Protection stays on throughout.
-
-Both use the config's delay; in partner mode, at least 72 hours. Either can be cancelled at any time before it completes. Countdowns survive a reboot, and changing the phone's clock does not speed them up.
+- **`quitlock exit request`** signs an exit with your key. While armed it waits out the config's delay, shown on the phone with a countdown and a cancel button; then QuitLock undoes all of its settings and stops being the device owner. Countdowns survive a reboot, and changing the phone's clock does not speed them up.
+- **Lost your key?** On the phone, tap **Pair a new key**, then run `quitlock enrol --key <new key>`. The new key replaces every key on the phone at once (in partner mode, only after at least 72 hours, so a partner cannot be dropped instantly). The phone stays armed and keeps its config, so the new key can loosen nothing without waiting out the delay; it can then send `exit request` like any key.
 
 ## Building and testing
 

@@ -39,7 +39,7 @@ The threat model is the user themselves during an urge, holding both the phone a
 These hold in every mode and every build that is not a dev build.
 
 1. **Loosening is always delayed; tightening is immediate.** Any change that weakens protection waits out the current delay tier on the phone. The delay starts when the phone accepts the bundle, not when the bundle was created.
-2. **The holder of the phone can always get out.** A keyless exit, started on the phone and subject to the keyless delay, exists in every mode including partner mode. Nothing may remove it.
+2. **The holder of the phone can always get out.** "Pair a new key", started on the phone with no key, exists in every mode including partner mode, and a newly paired key can always send a signed exit, which waits out the config tier. Nothing may remove either. *(Amended 2026-11-15 at the owner's request: this invariant originally required a keyless exit started on the phone. The owner chose to drop it in favour of re-pairing plus the CLI's signed exit, which in solo mode gives the same total delay with one way out instead of two.)*
 3. **No stealth.** The app is always visible in the launcher, always shows whether it is armed, and always shows any running countdown.
 4. **No monitoring.** The app never records, stores or transmits what the user browses or which apps they use. The manifest requests `INTERNET` for one reason only: the platform's Private DNS call (section 5.1) tests the resolver from inside the app and fails without it. The app's own code opens no network connection. CI enforces this with an exact list of allowed permissions and a check that no networking code is present. *(Amended 2026-11-14: this invariant originally forbade `INTERNET` outright, which made the section 5.1 call impossible; see `docs/VERIFIED.md`, item 12.)*
 5. **Release builds contain no instant-removal code.** That code lives only in the debug source set.
@@ -192,15 +192,16 @@ Teardown must be safe to re-run if interrupted.
 | Add another owner key | Owner signature | Owner and partner signatures | Config tier |
 | Enrol a partner | Owner signature | n/a | None |
 | Remove the partner | n/a | Owner and partner signatures | Config tier |
-| Exit, signed | n/a | Owner and partner signatures | Config tier |
-| Exit, keyless (on phone) | No key | No key | Keyless delay |
-| Replace all keys, keyless (on phone) | No key | No key | Keyless delay |
+| Exit, signed | Owner signature | Owner and partner signatures | Config tier |
+| Pair a new key (on phone) | No key | No key | None in solo mode; partner mode: re-pair delay |
 | Cancel a pending action (on phone) | No key | No key | Instant |
 | Open a session (on phone) | No key | No key | Instant |
 
-Keyless delay: the config tier in solo mode; the longer of the config tier and 72 hours in partner mode.
+Re-pair delay (partner mode only): the longer of the config tier and 72 hours. Without it the owner could drop the partner at once.
 
-"Replace all keys" exists for a lost key. After the delay the phone accepts one new enrolment bundle. Policies stay enforced throughout.
+"Pair a new key" exists for a lost key, or to move to a new one. From then (after the re-pair delay, in partner mode) the phone accepts one new enrolment bundle, which replaces every key; the old keys keep working until it arrives, and the user can stop waiting at any time. Policies stay enforced throughout. While armed, that enrolment must carry the config in force or a tightening of it, so a new key gains nothing a lost one did not have: everything loosening it signs still waits out the delay. Re-pairing in solo mode needs no wait, so that making changes is never slowed by it.
+
+*(Amended 2026-11-15 at the owner's request: this section originally had a keyless exit and a keyless "replace all keys" that both waited a keyless delay, and no signed exit in solo mode.)*
 
 ### What counts as tightening
 
@@ -247,7 +248,7 @@ The normative format goes in `protocol/SPEC.md`. Requirements:
 
 | Type | Body |
 |---|---|
-| `enrol` | Device ID, owner public keys, optional partner public key, initial config. Accepted only when UNARMED with no keys, or in the window after a keyless key replacement. |
+| `enrol` | Device ID, owner public keys, optional partner public key, initial config. Accepted only when UNARMED with no keys, or after "Pair a new key" on the phone; while armed, a re-pair's config must not loosen. |
 | `config` | Full replacement config |
 | `update` | SHA-256 and size of the new APK. The APK follows the bundle and is checked against the hash. |
 | `key_add` / `key_remove` | Public key and role |
@@ -263,7 +264,7 @@ A bundle is handled identically whether it arrives over a session or by file imp
 
 ### Event log
 
-Append-only, each entry carrying the hash of the previous one. Records sessions (start, end, what was received, any tamper event), bundles accepted and rejected with reason, countdown start, cancel and completion, self-check failures, arm and teardown. It records nothing about browsing or app use.
+Append-only, each entry carrying the hash of the previous one. Records sessions (start, end, what was received, any tamper event), bundles accepted and rejected with reason, countdown start, cancel and completion, each config put into force (in full, so the history shows exactly what changed), enrolled keys by key ID, re-pairs, self-check failures, apps the app rules suspended or released (package name and rule), app updates, arm and teardown. It records nothing about browsing or app use: an app appears only when QuitLock itself acts on it. The phone keeps the newest 5000 entries. `quitlock log pull` fetches it and checks the chain; the phone's screen shows the latest entries. *(Extended 2026-11-15 at the owner's request, as a change history the CLI can fetch; brought forward from milestone 9.)*
 
 ---
 
@@ -317,8 +318,8 @@ Deliberately small:
 - Pending action with countdown and a Cancel button
 - Connect to PC, with a visible session timer and a Disconnect button
 - Arm (UNARMED only)
-- Request exit (keyless)
-- Request key replacement (keyless)
+- Pair a new key (no key needed; see section 6), and the instruction to use `quitlock exit request` to leave
+- Recent changes, from the event log
 - Import bundle from file (fallback)
 - Export status and event log to file (fallback)
 - Remove now (UNARMED only; and in dev builds)
@@ -334,12 +335,14 @@ quitlock provision --check       read-only preflight
 quitlock provision               verify APK, install, set device owner, enrol
 
 quitlock status                  state, mode, pending action, self-check result
+quitlock dash                    interactive view: status, countdown, history, config (read-only)
+quitlock enrol --key <name>      enrol a new phone, or pair a new key after "Pair a new key"
 quitlock config init | validate
 quitlock config pull             fetch the active config from the phone
 quitlock config push <file>      show the diff, sign, send
 quitlock update <apk>            sign and send an app update
 quitlock update --github [--tag] download a release APK from GitHub, then as above
-quitlock exit request            signed exit (partner mode)
+quitlock exit request            signed exit, after the delay
 
 quitlock key new | export | import | list
 quitlock key add | remove        enrol or remove a key on the phone
@@ -445,11 +448,11 @@ The config is not secret. The phone is the source of truth; `config pull` recove
 | 2 | CLI: keys, key file encryption, bundle create/sign/inspect; Kotlin verifier passes shared vectors |
 | 3 | Sessions: Connect to PC, hello, `status`, `send`; file import as the second transport |
 | 4 | Config apply, restrictions, Chrome configuration, teardown, `config push` and `config pull` |
-| 5 | Delay engine, pending actions, cancel, keyless exit and key replacement, clock rules |
+| 5 | Delay engine, pending actions, cancel, keyless exit and key replacement, clock rules (the keyless exit was later replaced by re-pairing, see section 6) |
 | 6 | App rules: install checks, browser detection, lists |
 | 7 | Provisioning assistant and preflight |
 | 8 | Partner mode: two signatures, `partner sign`, plain-language summaries |
-| 9 | Updates, event log and verification, session tamper watch and self-check hardening |
+| 9 | Updates, event log and verification, session tamper watch and self-check hardening (the event log was built early, with milestone 6) |
 | 10 | Release pipeline, checksums, README, threat model, uninstall guide |
 
 ---

@@ -16,7 +16,7 @@ Each item is checked in the milestone that first depends on it. Details for chec
 | 8 | Automatic-time API at API 29 versus 30 and later | 4 | **Confirmed** from documentation and by test; see below |
 | 9 | API level of the Private Space restriction | 4 | **API 35**; see below |
 | 10 | Ed25519 verification library for Android API 29 and later | 2 | **Chosen: Bouncy Castle**; see below |
-| 11 | Output formats of `dumpsys account`, `pm list users`, `dumpsys device_policy` | 7 | Not yet checked |
+| 11 | Output formats of `dumpsys account`, `pm list users`, `dumpsys device_policy` | 7 | **Captured** on API 36 and API 29 emulators, with the `dpm set-device-owner` errors; accounts only without any; see below |
 | 12 | Private DNS call with unaffiliated users or profiles; result codes | 1 | **Works only with the INTERNET permission**; see below |
 | 13 | Device owner can toggle adb with no developer-options step | 3 | **Confirmed** on API 36 and API 29 emulators; see below |
 | 14 | adb authorisation survives adb being switched off and on | 3 | Cannot be checked on an emulator; on the manual checklist |
@@ -69,7 +69,7 @@ The app passes these to `setApplicationRestrictions` for `com.android.chrome` as
 | 29 | `getInstallerPackageName` | not checked separately | **installer recorded as `com.android.vending`**: adb can claim any installer |
 
 - The initiating package is recorded by the system and cannot be claimed by the installer, so on API 30 and later an adb install is always recognised. The app treats `com.android.shell` as never trusted.
-- **On API 29 the installer name can be faked from adb.** Since adb is on only during a session, the app records when sessions are open and treats any app first installed during a session (with two seconds of slack either side) as coming through adb. Checked by test (`AppRulesTest.anInstallDuringASessionIsNeverTrusted`, which installs with `-i com.android.vending` during a session) on both images.
+- **On API 29 the installer name can be faked from adb.** Since adb is on only during a session, the app records when sessions are open and, on API 29, treats any app first installed during a session (with two seconds of slack either side) as coming through adb. Checked by test (`AppRulesTest.anInstallDuringASessionIsNeverTrusted`, which installs with `-i com.android.vending` during a session) on both images. From API 30 the window is not applied (changed 2026-11-15 at the owner's request): there the initiating package is recorded by the system and an adb install always shows `com.android.shell` whatever `-i` says, as checked on API 36, so a real Play Store install that happens to finish during a session is judged normally. API 30 to 35 were not run; that they behave like 36 rests on the documentation of `InstallSourceInfo.getInitiatingPackageName` (added in API 30). The decision itself is unit-tested (`AppRulesTest.theSessionWindowCountsOnlyWhereTheInstallerCanBeFaked`).
 - **Package names** of the default trusted installers: `com.android.vending` (Play Store) and `org.fdroid.fdroid` (F-Droid). From documentation only; the test images have neither. Not checked: what is recorded when F-Droid installs through its privileged extension (`org.fdroid.fdroid.privileged`), or by F-Droid forks and other stores. Those can be added to `trusted_installers`. On the manual checklist.
 
 ### 6. A device owner installing an APK without a prompt (checked 2026-11-15)
@@ -103,6 +103,18 @@ The [UserManager reference](https://developer.android.com/reference/android/os/U
 - Chosen: Bouncy Castle `bcprov-jdk18on` 1.87, using the low-level `org.bouncycastle.math.ec.rfc8032.Ed25519.verify`. It is pure Java with no dependence on the Android version or on any security provider being registered, so the same code runs in JVM unit tests and on the phone.
 - Checked by test: all shared vectors pass in `android/core` on the JVM, including a signature with the group order added to S, which it rejects, as does the Rust side (`verify_strict`).
 - Not checked: the verifier running on a device. Nothing on the phone calls it until milestone 3. The dependency makes the unshrunk release APK about 8 MB; code shrinking for the release build is a milestone 10 matter.
+
+### 11. Preflight command output (checked 2026-11-15)
+
+Captured on the API 36 and API 29 emulators into `cli/tests/fixtures/preflight/api36` and `api29`; the parsers in `cli/src/preflight.rs` are tested against them.
+
+- `pm list users`: the same on both, `Users:` then one `UserInfo{id:name:flags}` line per user, ` running` after it when running. A name given to `pm create-user` through `adb shell` is cut at the first space by the phone's shell (it is not quoted), so the test user is just "Preflight".
+- `dumpsys account`: a block per user (`User UserInfo{0:Owner:...}:`) with `Accounts: N`. **No account could be added on these images** (no Google services), so the line for an account, `Account {name=..., type=...}`, comes from the AOSP source (`AccountManagerService`) and the test using it is synthesised, not captured. The parser keeps the type and drops the name at once. Check against a real phone with accounts.
+- `dumpsys device_policy`: with a device owner, both show a `Device Owner:` heading with `admin=ComponentInfo{package/class}` under it; API 29 also has `package=`. Without one, API 36 still prints `Device Owner Type: -1`, so the parser matches the heading exactly. A profile owner's heading (`Profile Owner (User N):`) is from the AOSP source; not captured, since a work profile could not be made on these images.
+- `dpm set-device-owner` errors. API 36 prints `Exception occurred while executing 'set-device-owner':` and the exception with its stack; API 29 prints only the exception for some errors, and for an unknown component the whole `dpm` usage text, then `Error: Unknown admin: ...` (API 36 says `Invalid component ... for device owner`). The usage text mentions device and profile owners, so errors are matched on the `Error:` and `...Exception:` lines only. Captured: several users, already set, unknown admin.
+- **On API 36, the attempt after a refused one failed** with `Not active admin`, and the one after that worked. The refused attempt seems to leave an admin half set up. `quitlock provision` tries once more after two seconds when it sees that. On API 29 the next attempt simply worked.
+- `dpm list-owners` does not exist on API 29, so the CLI reads `dumpsys device_policy` for owners on every version.
+- The emulators report `ro.product.manufacturer` as `unknown`; the manufacturer notes were not seen on a real phone.
 
 ### 12. Setting Private DNS (checked 2026-11-14)
 

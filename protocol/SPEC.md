@@ -1,0 +1,324 @@
+# QuitLock protocol
+
+This document is normative for the bundle format (sections 1 to 7) and the session format (section 8). Section 9 describes the CLI's key file. The Rust CLI creates bundles and the Kotlin app verifies them; both are tested against the shared vectors in `vectors/`.
+
+The words MUST, MUST NOT, SHOULD and MAY are used as in RFC 2119.
+
+Status: bundle format version 1, session protocol version 1. Nothing has been released yet, so both may still change without a version bump until the first signed release. Section 8 in particular will be revisited when sessions are built (milestone 3).
+
+---
+
+## 1. Overview
+
+A **bundle** is one signed command for one phone. It has two layers:
+
+- The **payload**: canonical JSON (section 3) saying what to do, for which device, with a sequence number and an expiry time.
+- The **envelope**: a small binary frame holding the payload bytes and one or more Ed25519 signatures over them.
+
+The phone treats a bundle the same way whether it arrives over a session or from an imported file. All security comes from the checks in section 5, never from how the bundle arrived.
+
+Byte order is big-endian throughout. Hex strings are lowercase.
+
+---
+
+## 2. Envelope
+
+| Offset | Size | Field |
+|---|---|---|
+| 0 | 4 | Magic: ASCII `QLB1` (`51 4c 42 31`) |
+| 4 | 4 | `payload_len`, unsigned 32-bit. At most 1 048 576 (1 MiB). |
+| 8 | `payload_len` | Payload bytes |
+| 8 + `payload_len` | 1 | `sig_count`. At most 8. |
+| then, `sig_count` times | 32 | Key ID |
+| | 64 | Ed25519 signature |
+
+- A **key ID** is the SHA-256 of the 32-byte Ed25519 public key.
+- A signature covers the 19-byte prefix `QuitLock bundle v1` followed by one zero byte (`51 75 69 74 4c 6f 63 6b 20 62 75 6e 64 6c 65 20 76 31 00`), followed by the payload bytes exactly as they appear in the envelope.
+- A receiver MUST verify signatures over the payload bytes it received. It MUST NOT parse and re-encode the payload to obtain the bytes to verify.
+- A signature whose S value is not reduced (S ≥ L, the group order) MUST be rejected, as RFC 8032 requires. The vector `config_signature_s_not_reduced` checks this. The phone's verdict is the one that counts; signature results shown by the CLI are a preview.
+- The suggested file extension is `.qlb`.
+
+Nothing may follow the last signature, with one exception: an `update` bundle stored in a file is followed immediately by the APK (section 4.3).
+
+---
+
+## 3. Canonical JSON
+
+The payload is JSON restricted so that every value has exactly one encoding. A receiver MUST reject a payload that is not in this form. This removes any chance that the CLI (which shows a human what a bundle does) and the phone (which acts on it) read the same signed bytes differently.
+
+- Encoding is UTF-8 with no byte order mark.
+- No whitespace anywhere outside strings.
+- Value types are object, array, string, integer and boolean. There is no `null` and there are no fractional or exponent numbers.
+- **Integers** are non-negative, at most 2^53 − 1 (9007199254740991), written in decimal with no sign and no leading zeros (`0` itself is allowed).
+- **Strings** contain no character below U+0020. The only escapes are `\"` and `\\`, and both of those characters MUST be escaped. Every other character, including non-ASCII, appears literally. `\uXXXX`, `\n`, `\/` and the like are not allowed.
+- **Object keys** match `[a-z0-9_]{1,64}`, appear in ascending byte order, and are unique.
+- Objects and arrays nest at most 16 deep in total.
+
+A receiver checks canonical form by parsing with a parser that accepts only this grammar. This check is separate from signature verification and does not change which bytes are verified.
+
+---
+
+## 4. Payload
+
+The payload is an object with exactly these six keys:
+
+| Key | Type | Meaning |
+|---|---|---|
+| `v` | integer | Format version. `1`. |
+| `type` | string | One of `enrol`, `config`, `update`, `key_add`, `key_remove`, `exit`. |
+| `device_id` | string | 32 hex characters (16 bytes). The device this bundle is for. |
+| `seq` | integer | Sequence number: the creation time in Unix milliseconds. |
+| `expires` | integer | Expiry time in Unix milliseconds. MUST be greater than `seq`. |
+| `body` | object | Depends on `type`; see below. |
+
+Example (an `exit` bundle):
+
+```
+{"body":{},"device_id":"514c000102030405060708090a0b0c0d","expires":1800086400000,"seq":1799999940000,"type":"exit","v":1}
+```
+
+The CLI needs no saved state to produce a sequence number, so a restored key works from a fresh desktop. The CLI sets `expires` to 24 hours after creation by default.
+
+A body MUST contain exactly the keys listed for its type. The one exception is the config object (4.2), where unknown keys are allowed and handled by the classifier.
+
+### 4.1 `enrol`
+
+| Key | Type | Meaning |
+|---|---|---|
+| `device_id` | string | MUST equal the payload `device_id`. |
+| `owner_keys` | array of strings | One to eight owner public keys, each 64 hex characters. No duplicates. |
+| `partner_key` | string | Optional. The partner public key. MUST NOT also be an owner key. Omitted in solo mode. |
+| `config` | object | The initial config (4.2). |
+
+The device ID is 16 random bytes chosen by the CLI. The phone adopts it on first enrolment.
+
+### 4.2 `config`
+
+| Key | Type | Meaning |
+|---|---|---|
+| `config` | object | The full replacement config. |
+
+The config object mirrors the TOML config file:
+
+```
+{"apps":{"allowlist":[],"blocklist":[],"browser_allowlist":[],"install_policy":"trusted_installers","trusted_installers":["com.android.vending","org.fdroid.fdroid"]},"chrome":{"disable_incognito":true,"force_safesearch":true,"url_allowlist":[],"url_blocklist":[]},"delay":{"tier":"long"},"dns":{"provider_host":"family-filter-dns.cleanbrowsing.org"},"schema":1}
+```
+
+Lists are sets: order and repetition carry no meaning. The CLI SHOULD write them sorted and without duplicates.
+
+A config that has an unknown key anywhere is still valid, but the classifier treats the whole change as loosening. A config that is missing a known key, or has a known key with a value of the wrong type or an unknown enum value, is invalid.
+
+Value rules, schema 1:
+
+| Key | Rule |
+|---|---|
+| `schema` | The integer `1`. |
+| `dns.provider_host` | A host name of at least two labels (letters, digits, inner hyphens; 253 characters at most). Not an IP address, no port. |
+| `delay.tier` | `short`, `medium`, `long` or `very_long`. |
+| `apps.install_policy` | `open`, `trusted_installers` or `approval_required`. |
+| `apps.trusted_installers`, `apps.blocklist`, `apps.allowlist`, `apps.browser_allowlist` | Lists of package names: two or more dot-separated parts, each starting with a letter and continuing with letters, digits or underscores. |
+| `chrome.force_safesearch`, `chrome.disable_incognito` | Booleans. |
+| `chrome.url_blocklist`, `chrome.url_allowlist` | Lists of non-empty strings without whitespace. |
+
+A list holds at most 1000 entries, each at most 2048 bytes. The four sections `dns`, `delay`, `apps` and `chrome` and every key above are required.
+
+### 4.3 `update`
+
+| Key | Type | Meaning |
+|---|---|---|
+| `apk_sha256` | string | SHA-256 of the APK, 64 hex characters. |
+| `apk_size` | integer | Size of the APK in bytes. |
+
+The APK is not inside the signed payload. In a file it follows the envelope directly: the remaining bytes of the file are the APK and their count MUST equal `apk_size`. In a session it is sent in `APK_DATA` frames (section 8). In both cases the phone MUST check the size and hash before using the APK, and MUST also require that the APK is signed with the same certificate as the installed app.
+
+### 4.4 `key_add` and `key_remove`
+
+| Key | Type | Meaning |
+|---|---|---|
+| `public_key` | string | 64 hex characters. |
+| `role` | string | `owner` or `partner`. |
+
+### 4.5 `exit`
+
+The body is the empty object.
+
+---
+
+## 5. Acceptance
+
+The phone runs these steps in order and stops at the first failure. Each failure has a result code. The order is normative, because the shared vectors expect one specific code per input.
+
+The inputs are the received bytes and the device state: lifecycle state, device ID (if any), enrolled owner keys, enrolled partner key (if any), the last accepted sequence number, the active config, whether a loosening action is pending, and the current time.
+
+| Step | Check | Code on failure |
+|---|---|---|
+| 1 | The envelope decodes (section 2). | `malformed` |
+| 2a | The payload is canonical JSON and its root is an object with an integer `v`. | `malformed` |
+| 2b | `v` is 1. | `unsupported_version` |
+| 2c | The root has exactly the six keys of section 4, with the right types; `device_id` is 32 hex characters; `expires` > `seq`. | `malformed` |
+| 2d | `type` is a known type. | `unsupported_type` |
+| 2e | The body has the shape given in section 4 for its type (config contents are checked later, in step 8). | `malformed` |
+| 2f | No bytes follow the envelope, unless `type` is `update`. | `malformed` |
+| 3a | There is at least one signature. | `missing_signature` |
+| 3b | No key ID appears twice. | `malformed` |
+| 3c | Taking the signatures in order: the key ID belongs to a known key, then the signature verifies. **Every** signature must pass, not just enough of them. | `unknown_key`, `bad_signature` |
+| 4 | `device_id` equals the device's ID. Skipped only for an `enrol` on a device that has no ID yet. | `wrong_device` |
+| 5 | now < `expires`. | `expired` |
+| 6a | `seq` > last accepted sequence number. | `stale_sequence` |
+| 6b | `seq` ≤ now + 24 hours. | `sequence_in_future` |
+| 7a | The type is allowed in the current lifecycle state (section 6). | `wrong_state` |
+| 7b | The action exists in the current mode (section 6). | `not_permitted` |
+| 7c | The signatures present include every role the action requires (section 6). | `insufficient_signatures` |
+| 8 | For `enrol` and `config`: the config is valid. | `invalid_config` |
+| 9 | If the action is delayed: no other loosening action is pending. | `pending_action_exists` |
+
+**Known keys** in step 3c are the enrolled owner and partner keys. For an `enrol` bundle they are instead the keys listed in its own body, since nothing is enrolled yet; an enrolment is trusted on first use, which is safe because it is only accepted when nothing is enforced or after the keyless key-replacement delay.
+
+Step 6b exists because the sequence number is a timestamp. Without it, one bundle with a far-future `seq` would make the phone refuse every later bundle.
+
+On acceptance the phone stores `seq` as the last accepted sequence number, then applies the action at once or starts its countdown. The sequence number is consumed either way, including when the countdown is later cancelled. A rejected bundle changes nothing except the event log.
+
+The time used in steps 5 and 6 is the phone's wall clock. While armed, the user cannot change it (the date and time restriction, with automatic time forced on).
+
+---
+
+## 6. Who may do what
+
+**Lifecycle states.** `enrol` is accepted only when the device is UNARMED with no keys enrolled, or during the window that follows a completed keyless key replacement. Every other type requires keys to be enrolled.
+
+**Modes.** Solo mode has one or more owner keys and no partner key. Partner mode has a partner key.
+
+"Owner" below means a valid signature from any one enrolled owner key. "Partner" means a valid signature from the enrolled partner key.
+
+| Action | Solo | Partner mode | Timing while ARMED |
+|---|---|---|---|
+| `config`, tightening | Owner | Owner | Immediate |
+| `config`, loosening | Owner | Owner and partner | Delayed |
+| `update` | Owner | Owner and partner | Delayed |
+| `key_add`, role `owner` | Owner | Owner and partner | Delayed |
+| `key_add`, role `partner` | Owner | `not_permitted` (one partner at most) | Immediate |
+| `key_remove`, role `partner` | `not_permitted` | Owner and partner | Delayed |
+| `key_remove`, role `owner` | Owner | Owner and partner | Delayed |
+| `exit` | `not_permitted` | Owner and partner | Delayed |
+
+Further rules:
+
+- `key_add` is `not_permitted` if the key is already enrolled in either role. `key_remove` is `not_permitted` if the key is not enrolled in the stated role, or if it is the last owner key.
+- "Delayed" means the action waits out the config delay tier in force when the bundle is accepted. Whether a `config` bundle is tightening or loosening is decided by the classifier in the main specification; when in doubt it is loosening.
+- While UNARMED nothing is enforced, so every accepted bundle applies immediately.
+- The keyless actions (exit, key replacement, cancel, open a session) are started on the phone and involve no bundle.
+
+---
+
+## 7. Test vectors
+
+`vectors/bundles.json` holds the shared vectors. Each has:
+
+| Field | Meaning |
+|---|---|
+| `name`, `description` | What the vector exercises. |
+| `bundle_hex` | The bytes as received. |
+| `device` | Device state before the bundle arrives: `state` (`unarmed` or `armed`), `device_id` (or null), `owner_keys`, `partner_key` (or null), `last_seq`, `pending_action`, `config` (or null). |
+| `now_ms` | The device's clock. |
+| `expect` | `{"result":"accept"}` or `{"result":"reject","code":"<code from section 5>"}`. An accept may carry `"effect"`: `immediate` or `delayed`. It is present wherever the timing does not depend on the tightening classifier. |
+
+`vectors/classifier.json` holds cases for step 8 and for the tightening classifier: `changes` (a `current` and a `proposed` config, and `expect`: `tightening` or `loosening`) and `configs` (a `config` and whether it is `valid`).
+
+`vectors/keys.json` lists the public keys and key IDs of the test keys. See `vectors/README.md` for how the vectors are generated and how to regenerate them.
+
+Both test suites MUST run every vector and get the expected result. A vector is only ever changed together with this document.
+
+---
+
+## 8. Session
+
+A session carries bundles and read-only requests between the CLI and the app over adb. It adds convenience, not trust: the app treats everything it receives as untrusted input and runs section 5 on every bundle.
+
+### 8.1 Transport
+
+- The app listens on a Unix socket in the abstract namespace named `<application id>.session` (so `org.quitlock.app.session`, or `org.quitlock.app.dev.session` for a dev build). It listens only while a session is open.
+- The CLI reaches it with `adb forward tcp:<port> localabstract:<name>` and removes the forward when done.
+- The app checks the peer credentials of each connection and closes any whose UID is not the adb shell user (2000). A refused connection gets no hello and does not end the session. A dev build also accepts UID 0, because adbd runs as root on some emulator images.
+- The session ends when the accepted connection ends, for any reason.
+- One connection at a time.
+
+### 8.2 Frames
+
+Each frame is a 1-byte type, a 4-byte length, then that many bytes of body. The length is at most 1 MiB. JSON bodies are canonical JSON (section 3).
+
+| Type | Name | Direction | Body |
+|---|---|---|---|
+| `0x01` | `HELLO` | app → CLI | JSON, see 8.3. Sent once, first. |
+| `0x02` | `REQUEST` | CLI → app | JSON `{"op":"status"}`, `{"op":"config"}` or `{"op":"log"}`. Read-only; no signature. |
+| `0x03` | `RESPONSE` | app → CLI | JSON answer to a `REQUEST`. |
+| `0x04` | `BUNDLE` | CLI → app | One envelope (section 2), with nothing after it. |
+| `0x05` | `APK_DATA` | CLI → app | A chunk of the APK for the preceding `update` bundle. At most 64 KiB per frame. |
+| `0x06` | `APK_END` | CLI → app | Empty. All APK bytes have been sent. |
+| `0x07` | `RESULT` | app → CLI | JSON, see 8.4. One per `BUNDLE`; for an `update`, sent after `APK_END`. |
+| `0x08` | `BYE` | either | Empty. The sender is closing the session. |
+
+An unknown frame type, an oversized frame or a frame out of order ends the session.
+
+### 8.3 Hello
+
+```
+{"app_version":"0.1.0","build":"release","device_id":"514c…0d","last_seq":1799913600000,"mode":"solo","protocol":1,"state":"armed"}
+```
+
+| Key | Values |
+|---|---|
+| `protocol` | Session protocol version. `1`. |
+| `app_version` | The app's version name. |
+| `build` | `release` or `dev`. |
+| `device_id` | 32 hex characters, or the empty string before enrolment. |
+| `state` | `not_owner` (installed, not yet device owner), `unarmed` or `armed`. |
+| `mode` | `none` (no keys), `solo` or `partner`. |
+| `last_seq` | Last accepted sequence number; `0` if none. |
+
+A phone that reports `armed` with mode `none` has completed a keyless key replacement and is waiting for one new enrolment. That enrolment must carry the device ID the phone already has.
+
+The hello is not signed and proves nothing. The CLI uses it for display and to pick the device ID for new bundles.
+
+### 8.3.1 Status response
+
+The answer to `{"op":"status"}`:
+
+| Key | Meaning |
+|---|---|
+| `state`, `mode` | As in the hello. |
+| `dns_host`, `delay_tier` | From the config in force. |
+| `self_check` | A list of strings, one per problem the self-check found just now; empty if every policy was in place. |
+| `pending` | Present only while an action is counting down: `kind` (`config`, `key_add`, `key_remove`, `exit`, `keyless_exit` or `key_replacement`), `remaining_ms`, and `deadline` (Unix milliseconds, an estimate). |
+
+### 8.4 Result
+
+```
+{"code":"ok","effect":"delayed","deadline":1800086400000}
+```
+
+`code` is `ok` or a failure code from section 5. During development the app may also answer `not_implemented`: the bundle passed every check but this build cannot apply its type yet (at present only `update`). Nothing changes and the sequence number is not consumed. This code will be removed before the first release. On `ok`, `effect` is `immediate` or `delayed`, and `deadline` (Unix milliseconds, an estimate for display) is present when delayed.
+
+---
+
+## 9. CLI key file
+
+This format never leaves the computer it is on, except as a backup made with `quitlock key export`. The phone never sees it; the phone stores public keys only.
+
+A key file is exactly 136 bytes:
+
+| Offset | Size | Field |
+|---|---|---|
+| 0 | 4 | Magic: ASCII `QLK1` |
+| 4 | 4 | Argon2id memory cost in KiB |
+| 8 | 4 | Argon2id iterations |
+| 12 | 4 | Argon2id parallelism |
+| 16 | 16 | Salt |
+| 32 | 24 | XChaCha20-Poly1305 nonce |
+| 56 | 32 | Ed25519 public key |
+| 88 | 48 | Ciphertext: the 32-byte Ed25519 seed, encrypted, with its 16-byte tag |
+
+- The encryption key is 32 bytes from Argon2id (version 0x13) over the passphrase and salt, with the parameters in the header.
+- The first 88 bytes (the whole header) are the associated data, so changing any header field makes decryption fail.
+- New files use 64 MiB, 3 iterations, parallelism 1. Because the parameters are stored per file, they can be raised later without a format change. A reader refuses parameters above 4 GiB, 64 iterations or parallelism 16.
+- The public key is readable without the passphrase, so `quitlock key list` can show key IDs.
+- The default file extension is `.qlkey`.

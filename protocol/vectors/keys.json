@@ -1,0 +1,25 @@
+{
+  "keys": [
+    {
+      "key_id": "0dcedd6465adc3177ec1575989527a5711b704ab36a74a7a7e8626614a3afbef",
+      "name": "owner",
+      "public_key": "d078b041a435857563cd3924e06bb06d23548b7e5ffbc1e09c0a3beb190f836a"
+    },
+    {
+      "key_id": "91cbf3b0c72c8bcde5c6c85f8081068be5276fe8761eba2b9bc0ca8b1cb3f89a",
+      "name": "owner2",
+      "public_key": "e99af0d783512c90986358a30cac2447c39a60a0d98d7b7d61f0c552887a5397"
+    },
+    {
+      "key_id": "97784c298b490b3a403a1b2b78462d2ff90bf11c824be6f42e707c7d1437adb0",
+      "name": "partner",
+      "public_key": "28a9c8601a4f0f5b1460c44972ab7f4ffe02b23b7185dd8cefaa49cb6bb5b93a"
+    },
+    {
+      "key_id": "17028467b473d47e23bcc09ed3f1fad39417cdb8323a7b5316ef72f7230efa22",
+      "name": "stranger",
+      "public_key": "d2b2e3e67fb1ca18baeb53f13bef5905ed5fe1a16779077a0e5fa4d02e174dc1"
+    }
+  ],
+  "warning": "Test keys only. The private keys are derivable from public labels (see README.md). Never enrol them on a real device."
+}

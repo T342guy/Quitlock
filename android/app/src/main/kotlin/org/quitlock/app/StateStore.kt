@@ -1,0 +1,116 @@
+package org.quitlock.app
+
+import android.content.Context
+import org.quitlock.core.Bytes
+import org.quitlock.core.CanonicalJson
+import org.quitlock.core.Enrolment
+import org.quitlock.core.EnrolmentStore
+import org.quitlock.core.Countdown
+import org.quitlock.core.Json
+import org.quitlock.core.Pending
+import org.quitlock.core.PendingKind
+import org.quitlock.core.PendingStore
+
+/**
+ * Small persistent state. Kept in device-protected storage so it can be read
+ * after a reboot before the user unlocks the phone.
+ *
+ * Nothing about browsing or app use is ever stored here.
+ */
+class StateStore(context: Context) : EnrolmentStore, PendingStore {
+    private val prefs = context.createDeviceProtectedStorageContext()
+        .getSharedPreferences("quitlock_state", Context.MODE_PRIVATE)
+
+    var armed: Boolean
+        get() = prefs.getBoolean(KEY_ARMED, false)
+        set(value) {
+            // commit(), not apply(): the flag must be on disk before we report success.
+            check(prefs.edit().putBoolean(KEY_ARMED, value).commit()) { "could not save state" }
+        }
+
+    override fun load(): Enrolment {
+        fun key(text: String) = checkNotNull(Bytes.fromHex(text, 32)) { "corrupt stored key" }
+        return Enrolment(
+            deviceId = prefs.getString(KEY_DEVICE_ID, null)?.let { checkNotNull(Bytes.fromHex(it, 16)) },
+            ownerKeys = prefs.getString(KEY_OWNER_KEYS, null)?.split(',')?.filter { it.isNotEmpty() }?.map(::key).orEmpty(),
+            partnerKey = prefs.getString(KEY_PARTNER_KEY, null)?.let(::key),
+            lastSeq = prefs.getLong(KEY_LAST_SEQ, 0),
+            config = prefs.getString(KEY_CONFIG, null)?.let(::json),
+            awaitingReEnrolment = prefs.getBoolean(KEY_AWAITING, false),
+        )
+    }
+
+    /** One commit, so a crash cannot leave keys from one enrolment with the config of another. */
+    override fun save(enrolment: Enrolment) {
+        val editor = prefs.edit()
+        fun put(name: String, value: String?) = if (value == null) editor.remove(name) else editor.putString(name, value)
+        put(KEY_DEVICE_ID, enrolment.deviceId?.toHex())
+        put(KEY_OWNER_KEYS, enrolment.ownerKeys.joinToString(",") { it.toHex() }.ifEmpty { null })
+        put(KEY_PARTNER_KEY, enrolment.partnerKey?.toHex())
+        put(KEY_CONFIG, enrolment.config?.let { String(CanonicalJson.encode(it), Charsets.UTF_8) })
+        editor.putLong(KEY_LAST_SEQ, enrolment.lastSeq)
+        editor.putBoolean(KEY_AWAITING, enrolment.awaitingReEnrolment)
+        check(editor.commit()) { "could not save enrolment" }
+    }
+
+    /** Forget keys, config, sequence number and any pending action. Part of teardown. */
+    fun clearEnrolment() {
+        save(Enrolment())
+        savePending(null)
+    }
+
+    private fun json(text: String) = CanonicalJson.parse(text.toByteArray(Charsets.UTF_8)) as Json.Obj
+
+    override fun loadPending(): Pending? {
+        val kind = prefs.getString(KEY_PENDING_KIND, null)?.let(PendingKind::of) ?: return null
+        return Pending(
+            kind = kind,
+            data = json(prefs.getString(KEY_PENDING_DATA, null) ?: "{}"),
+            totalMs = prefs.getLong(KEY_PENDING_TOTAL, 0),
+            countdown = Countdown(
+                remainingMs = prefs.getLong(KEY_PENDING_REMAINING, 0),
+                wallMs = prefs.getLong(KEY_PENDING_WALL, 0),
+                elapsedMs = prefs.getLong(KEY_PENDING_ELAPSED, 0),
+                bootCount = prefs.getLong(KEY_PENDING_BOOT, 0),
+            ),
+        )
+    }
+
+    /** One commit: a countdown is never stored half-updated. */
+    override fun savePending(pending: Pending?) {
+        val editor = prefs.edit()
+        if (pending == null) {
+            PENDING_KEYS.forEach(editor::remove)
+        } else {
+            editor.putString(KEY_PENDING_KIND, pending.kind.wire)
+            editor.putString(KEY_PENDING_DATA, String(CanonicalJson.encode(pending.data), Charsets.UTF_8))
+            editor.putLong(KEY_PENDING_TOTAL, pending.totalMs)
+            editor.putLong(KEY_PENDING_REMAINING, pending.countdown.remainingMs)
+            editor.putLong(KEY_PENDING_WALL, pending.countdown.wallMs)
+            editor.putLong(KEY_PENDING_ELAPSED, pending.countdown.elapsedMs)
+            editor.putLong(KEY_PENDING_BOOT, pending.countdown.bootCount)
+        }
+        check(editor.commit()) { "could not save pending action" }
+    }
+
+    private companion object {
+        const val KEY_ARMED = "armed"
+        const val KEY_DEVICE_ID = "device_id"
+        const val KEY_OWNER_KEYS = "owner_keys"
+        const val KEY_PARTNER_KEY = "partner_key"
+        const val KEY_LAST_SEQ = "last_seq"
+        const val KEY_CONFIG = "config"
+        const val KEY_AWAITING = "awaiting_re_enrolment"
+        const val KEY_PENDING_KIND = "pending_kind"
+        const val KEY_PENDING_DATA = "pending_data"
+        const val KEY_PENDING_TOTAL = "pending_total_ms"
+        const val KEY_PENDING_REMAINING = "pending_remaining_ms"
+        const val KEY_PENDING_WALL = "pending_wall_ms"
+        const val KEY_PENDING_ELAPSED = "pending_elapsed_ms"
+        const val KEY_PENDING_BOOT = "pending_boot_count"
+        val PENDING_KEYS = listOf(
+            KEY_PENDING_KIND, KEY_PENDING_DATA, KEY_PENDING_TOTAL, KEY_PENDING_REMAINING,
+            KEY_PENDING_WALL, KEY_PENDING_ELAPSED, KEY_PENDING_BOOT,
+        )
+    }
+}

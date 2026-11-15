@@ -1,0 +1,67 @@
+#!/usr/bin/env bash
+# Mechanical checks for rules in QUITLOCK_SPEC.md that a grep can enforce.
+# Run from anywhere. Run it after a build as well, so merged manifests
+# (which include permissions pulled in by dependencies) are covered too.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+fail=0
+
+# Invariant 4 (as amended): the app holds INTERNET for one platform call
+# only. Two mechanical guards stand in for the old "no INTERNET" rule.
+#
+# (a) The permissions in every manifest, source or merged, are exactly the
+#     expected ones.
+allowed='android.permission.INTERNET android.permission.REQUEST_DELETE_PACKAGES android.permission.RECEIVE_BOOT_COMPLETED'
+while IFS= read -r manifest; do
+    for permission in $(grep -o 'uses-permission[^>]*android:name="[^"]*"' "$manifest" | sed 's/.*android:name="//; s/"$//' | grep -v 'DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION$'); do
+        case " $allowed " in
+            *" $permission "*) ;;
+            *) echo "FAIL: unexpected permission $permission in $manifest"; fail=1 ;;
+        esac
+    done
+done < <(find android -name AndroidManifest.xml -not -path '*/androidTest/*' -not -path '*/intermediates/*androidTest*' -not -path '*AndroidTest*')
+
+# (b) No networking code in the app or its core library. android.net.LocalSocket
+#     (the session socket, reachable only through adb) and the settings and Uri
+#     classes are the only android.net names allowed.
+if hits=$(grep -rnE 'java\.net\.|javax\.net\.|java\.nio\.channels\.(Socket|Datagram|ServerSocket)|okhttp|HttpURLConnection|URLConnection|android\.webkit|android\.net\.(http|ConnectivityManager|Network|wifi|VpnService|DnsResolver|TrafficStats)|WebView|DownloadManager' \
+        android/app/src/main android/app/src/debug android/app/src/release android/core/src/main 2>/dev/null); then
+    echo "FAIL: networking code found in the app:"
+    echo "$hits" | sed 's/^/  /'
+    fail=1
+fi
+
+# Section 0: no keys or keystores in the repository.
+if hits=$(git ls-files | grep -E '\.(jks|keystore|p12|pem|qlkey)$|(^|/)keystore\.properties$'); then
+    echo "FAIL: key material is tracked by git:"
+    echo "$hits" | sed 's/^/  /'
+    fail=1
+fi
+
+# Invariant 5: instant-removal code lives only in the debug source set.
+# The release stub must stay a stub with nothing but the AVAILABLE flag.
+stub=android/app/src/release/kotlin/org/quitlock/app/DevRemoval.kt
+if [ -f "$stub" ] && grep -q 'fun ' "$stub"; then
+    echo "FAIL: $stub contains code; the release stub must have no functions"
+    fail=1
+fi
+if [ -e android/app/src/main/kotlin/org/quitlock/app/DevRemoval.kt ]; then
+    echo "FAIL: DevRemoval must not exist in the main source set"
+    fail=1
+fi
+
+# If a release APK has been built, its code must not contain the debug
+# implementation (an anonymous class inside DevRemoval).
+for apk in android/app/build/outputs/apk/release/*.apk; do
+    [ -f "$apk" ] || continue
+    if unzip -p "$apk" 'classes*.dex' | grep -a -q 'DevRemoval\$'; then
+        echo "FAIL: $apk contains dev removal code"
+        fail=1
+    fi
+done
+
+if [ "$fail" -eq 0 ]; then
+    echo "Invariant checks passed."
+fi
+exit "$fail"

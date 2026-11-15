@@ -1,0 +1,261 @@
+# Progress
+
+One entry per milestone (see `QUITLOCK_SPEC.md` section 15), newest last.
+
+## Milestone 0: scaffold, protocol spec, first vectors
+
+Done:
+
+- Repository layout from section 3: `android/` (Gradle, modules `core` and `app`), `cli/` (Cargo), `protocol/`, `docs/`, CI workflow.
+- `protocol/SPEC.md`: bundle envelope, canonical JSON payload, acceptance steps with result codes, authorisation table, session framing.
+- `cli`: canonical JSON encoder and strict parser, bundle envelope encode/decode/sign. No commands yet.
+- `protocol/vectors/`: 22 vectors covering `enrol`, `config` and `exit`, valid and invalid (bad signature, unknown key, wrong device, stale sequence, expired, and others).
+- `android/core`: result codes, and a test that reads the shared vectors.
+- `scripts/check-invariants.sh`: fails if any manifest requests INTERNET, if key material is tracked, or if removal code appears outside the debug source set.
+
+Tests:
+
+- `cargo test`, `cargo clippy -D warnings`, `cargo fmt --check`: pass (12 tests).
+- `./gradlew :core:test`: passes (2 tests).
+- The vectors were also checked once against an independent throwaway verifier (Python, `cryptography` library) written from `protocol/SPEC.md` section 5; all 22 gave the expected result. That script is not in the repository.
+
+Not verified:
+
+- `:app` has not been compiled. This machine has no Android SDK. Gradle resolves the plugins and configures the project, but the first real build will be in CI or after an SDK is installed.
+- The CI workflow has not run; nothing has been pushed.
+
+Decisions made in this milestone that the spec did not fix. Each is a default to confirm:
+
+1. **Canonical JSON payloads.** The payload is a restricted JSON with exactly one encoding per value, and the phone rejects anything else. Reason: `inspect` and `partner sign` show a human what a bundle does, and the phone acts on it; two JSON parsers that disagree (duplicate keys, for example) would let a bundle show one thing and do another. Signatures are still verified over the received bytes (invariant 8).
+2. **Binary envelope** (`QLB1`, length-prefixed payload, then key ID and signature pairs) rather than a text format.
+3. **Every signature must be valid and from a known key.** A bundle with one good and one bad signature is rejected.
+4. **`sequence_in_future`:** a bundle whose sequence number is more than 24 hours ahead of the phone's clock is rejected. Since the sequence number is a timestamp, one far-future bundle would otherwise block all later ones.
+5. **Enrolment is self-signed:** an `enrol` bundle must be signed by an owner key it lists.
+6. **Bundles accepted while UNARMED apply immediately,** following invariant 6.
+7. **`key_remove` for an owner key** is not in the section 6 table. It is treated like other loosening actions (owner signature, plus partner in partner mode, delayed), and the last owner key cannot be removed.
+8. **A second partner cannot be added** while one is enrolled; remove the first one first.
+9. **Default bundle lifetime** is 24 hours from creation.
+10. **`android/core` module.** Logic with no Android dependency (verification, classifier, countdown) goes in a plain Kotlin module so it can be tested without an SDK or emulator. The section 3 layout shows only `app/`.
+11. **Test keys** are derived from public labels instead of being stored, so no private key file is committed. They are still public; see `protocol/vectors/README.md`.
+
+Open decisions from section 18: all defaults used as stated. The base package ID is the placeholder `org.quitlock.app`.
+
+## Milestone 1: device owner, lifecycle states, DNS lock, dev removal
+
+Done:
+
+- `QuitLockAdminReceiver`, and the three lifecycle states (`NOT_OWNER`, `UNARMED`, `ARMED`) resolved from device owner status plus a persisted armed flag.
+- Arming applies the DNS lock: Private DNS set to the filtering host, and `DISALLOW_CONFIG_PRIVATE_DNS`. Arm shows a summary and needs the word ARM typed.
+- Self-check on app open: verifies the DNS setting and the lock, re-applies either if it drifted, and shows the result.
+- Teardown (the milestone 1 subset of section 5.6): lift the lock, return Private DNS to automatic, clear device owner, then open the system uninstall prompt. Refused while armed. Safe to re-run.
+- Dev build: package ID suffix `.dev`, `testOnly`, a visible banner, and instant removal while armed. That code is only in `app/src/debug/`; the release APK contains an interface and a null stub, and `scripts/check-invariants.sh` now inspects a built release APK for it.
+- Status screen that refreshes every second, so it follows changes made from the computer.
+- `scripts/emulator-test.sh`: installs the dev build on a running emulator, makes it device owner and runs the instrumented tests.
+
+Tests:
+
+- `./gradlew :core:test`: passes (6 tests: lifecycle, host name validation, shared vectors).
+- Instrumented, by `scripts/emulator-test.sh`: 8 tests pass on AOSP emulators at API 36 and API 29 (arm, state survives restart of the enforcer, double arm refused, teardown refused while armed, self-check repairs a lifted lock and a changed DNS mode, dev removal leaves nothing behind and teardown re-runs cleanly).
+- The same 8 tests also pass with an unaffiliated extra user present (API 36), and with a build that is not `testOnly` (API 36 and API 29).
+- By hand on the API 36 emulator: the full screen flow (not owner, unarmed, arm dialog, armed with self-check, remove, uninstall prompt), and that a blocked-category domain stops resolving while an ordinary one still resolves.
+- `:app:assembleRelease` builds (unsigned). `scripts/check-invariants.sh` passes against the built APKs.
+
+Not verified:
+
+- Nothing has run on a real phone.
+- The CI workflow still has not run. CI does not run the instrumented tests; they need an emulator job, which is not set up.
+- The API 37 emulator image could not be used (it does not boot; see `docs/VERIFIED.md`), so the newest tested level is 36 although the app targets 37.
+
+**Spec conflict found, needs a decision.** Section 5.1 says to set Private DNS with `setGlobalPrivateDnsModeSpecifiedHost` and check the result code. That call tests the resolver from inside the app's process, which needs the INTERNET permission that invariant 4 forbids, so it fails every time. The invariant was kept. The app writes the two Private DNS settings through `DevicePolicyManager.setGlobalSetting` and reads them back instead. The cost is that the phone no longer checks that the host really serves DNS over TLS; a wrong host leaves the phone with no name resolution. Planned mitigation: the CLI tests the host from the computer before sending a config (milestone 4). Details in `docs/VERIFIED.md`, item 12. Section 5.1 of the spec should be updated to match once this is agreed.
+
+Other decisions made in this milestone:
+
+1. **Arming in a release build is not possible yet.** The Arm button needs an owner key and a config (section 4), and enrolment arrives in milestone 3. Until then only a dev build can arm, using the default DNS host. This is deliberate: a release build armed with no keys would have no way out before the keyless exit exists (milestone 5).
+2. **`REQUEST_DELETE_PACKAGES` permission added.** Without it the system refuses to show the uninstall prompt that section 5.6 asks for. It only lets the app ask; the user confirms.
+3. **No UI toolkit dependency.** The screen is built from plain platform views, so the app has no runtime dependencies beyond `:core`. This keeps the APK small and easier to reproduce and audit.
+4. **The typed confirmation is case-sensitive** (`ARM`); the field asks the keyboard for capitals.
+5. **Chrome is not checked at arm time yet.** That belongs with the Chrome configuration in milestone 4. Note for then: the AOSP emulator images have no Chrome, so device tests will need a way to supply it.
+
+Development machine notes (not part of the product): the emulator must be started with `-gpu host` here, because its software renderer crashes on this machine; and device tests use the `quitlock-36` and `quitlock-29` AVDs.
+
+## Milestone 2: CLI keys and bundles, Kotlin verifier
+
+Done:
+
+- `quitlock key new | list | export | import`. Keys are Ed25519; the private key is stored only in encrypted form (XChaCha20-Poly1305, key from Argon2id, parameters in the file header). `export` and `import` copy the encrypted file. Key files are created owner-only (`0600`) and are never overwritten. Format: `protocol/SPEC.md` section 9.
+- `quitlock inspect <bundle>`: says in plain words what a bundle does, who it is for, when it expires and whether each signature checks out. It reads the payload with the same strict rules as the phone and refuses anything the phone would call malformed.
+- CLI library: strict payload parsing (acceptance steps 2a to 2e) and signature checking, next to the bundle creation and signing from milestone 0.
+- `android/core`: canonical JSON parser, envelope decoder, payload parser, Ed25519 verification (Bouncy Castle), and `Verifier`, the single acceptance path of `protocol/SPEC.md` section 5.
+- Shared vectors extended from 22 to 44. Every bundle type now has valid and invalid vectors; new cases cover update, key add and remove, enrolment with a partner, a pending action, partner-mode signature requirements, check ordering, and a malleable signature.
+
+Tests:
+
+- `cargo test`: 32 pass. `cargo clippy -D warnings` and `cargo fmt --check` clean.
+- `./gradlew :core:test`: 10 pass, including all 44 vectors through `Verifier`.
+- The 44 vectors were again checked against the throwaway Python verifier: all agree. So three independent implementations give the same result for every vector.
+- Sanity check that the vector test has teeth: weakening one comparison in `Verifier` (expiry) made it fail; the change was reverted.
+- By hand: `key new`, a refused overwrite, `export`, `import`, `list`, and `inspect` on three sample bundles and on a file that is not a bundle.
+- `:app:assembleDebug` and `:app:assembleRelease` still build; invariant checks pass.
+
+Not verified:
+
+- Nothing on the phone uses the verifier yet (milestone 3), so it has only run on the JVM.
+- The CLI has not been built or run on Windows. CI is set up to do that but has not run.
+- The interactive passphrase prompt was not exercised; tests and the manual run used the `QUITLOCK_PASSPHRASE` environment variable.
+
+Left for later milestones, on purpose:
+
+- **The tightening classifier and config validation** (milestone 4). Until then `Verifier` uses a stand-in that calls every config valid and every config change loosening. No vector yet asserts that a tightening change is immediate; that is added with the classifier.
+- **Commands that create bundles** (`provision`, `config push`, `update`, `key add`, `exit request`, `partner sign`, `send`) arrive with their milestones. The library code they need exists.
+- `inspect` summarises a config but does not yet diff it against the phone's current one or point out unknown settings (milestone 4).
+
+Decisions made in this milestone:
+
+1. **`QUITLOCK_PASSPHRASE`** environment variable replaces the passphrase prompt, for scripts and tests.
+2. **Key location:** `QUITLOCK_KEY_DIR` or `--key-dir`; otherwise `~/.config/quitlock/keys` (or `$XDG_CONFIG_HOME`), and `%APPDATA%\quitlock\keys` on Windows.
+3. **Key names** are 1 to 32 characters from `a-z 0-9 _ -`.
+4. **A partner shares their public key** by reading it from `quitlock key list`. There is no separate export-public command.
+5. **Argon2id defaults:** 64 MiB, 3 iterations, 1 lane (about 2 seconds here in a debug build).
+6. **Protocol text change:** the requirement to reject small-order keys was dropped from `protocol/SPEC.md` section 2; rejecting unreduced S stays and has a vector. Reason: the two libraries do not promise identical behaviour on small-order points, and such a key can only be enrolled by the person it would fool.
+
+## Milestone 3: sessions and file import
+
+Done:
+
+- **Phone:** Connect to PC opens a session: the app listens on a local socket, shows the time left and a Disconnect button, and closes the session when the CLI finishes, the connection drops, Disconnect is tapped or five minutes pass. Only a connection from the adb shell user is served.
+- **adb control:** in a build that manages adb (release), arming turns adb off and applies `DISALLOW_DEBUGGING_FEATURES`; a session turns adb on for its duration only; closing reverses that and runs the self-check. The self-check also turns adb off if it finds it on with no session open, which covers the app being killed mid-session. A dev build leaves adb on, as section 13 says.
+- **One acceptance path** (`BundleProcessor` in `android/core`): a session and Import bundle from file both hand it the bytes they received. Enrolment is applied and stored (device ID, owner keys, optional partner key, config, sequence number). Once enrolled, a release build can be armed.
+- **CLI:** `quitlock status`, `quitlock send <bundle>`, and `quitlock enrol --key <name> [--partner <hex>] [--to-file <path>]`. When no session is open the CLI prints one instruction and waits. adb is found on `PATH` or given with `--adb`.
+- Teardown now also lifts the debugging restriction and forgets the enrolment.
+
+Tests:
+
+- `cargo test`: 38 pass (adds the adb output parser, the session client against a canned phone, and the default config matching the shared vectors). clippy and fmt clean.
+- `./gradlew :core:test`: 15 pass. New: every shared vector gives the same result code through a session as through file import (transport parity); enrolment is stored once and cannot be replayed; the session server ends on unknown frames, oversized or truncated frames, unknown or non-canonical requests.
+- Instrumented, on API 36 and API 29 emulators (`scripts/emulator-test.sh`, 13 tests): the earlier arm and removal tests; a session opens, closes, reopens; the time limit ends it; a peer that is not adb gets no hello and does not end the session; nothing listens once it is closed; and `AdbLockTest`, which checks adb is off once armed, on during a session, off after the time limit and after Disconnect, and that the self-check turns adb off when it was left on.
+- By hand on the API 36 emulator, with the real CLI over adb: `status`; `enrol` started before Connect was tapped (it waited, then went through); a second `enrol` refused; an enrolment for another device ID refused with `wrong_device`; `enrol --to-file`, the file pushed to Downloads and imported through the system file picker.
+
+Not verified:
+
+- No real phone. In particular: whether a PC's adb authorisation survives adb being switched off and on (assumption 14; the emulator has no adb authorisation), and whether developer options need enabling once.
+- The CLI against the API 29 emulator (the session socket and peer check were tested there, the CLI end to end was not).
+- A release build has not been installed anywhere: it is unsigned. The adb on/off behaviour was tested by running the same code in the dev build with adb management forced on.
+- Windows, and CI, as before.
+
+Known gaps, by design of the milestone order:
+
+1. **Only `enrol` is applied.** Config, update, key and exit bundles pass verification and are then refused with `not_implemented`, without consuming their sequence number. They are applied in milestones 4, 5, 8 and 9.
+2. **Sessions are not logged yet** and there is no tamper watch during a session (proxy changes, package installs). Both are milestone 9. Invariant 13 is therefore only partly met so far: the time limit and closing self-check exist, the log does not.
+3. **The self-check runs on app open and at session end only.** Boot and periodic runs come with the hardening in milestone 9. Until then, if the app is killed mid-session in an armed release build, adb stays on until the app is next opened.
+4. **The app is not kept alive during a session** by a foreground service. If Android kills it, the session ends and gap 3 applies.
+
+Decisions made in this milestone:
+
+1. **`quitlock enrol` is its own command.** The spec lists enrolment only as a step of `provision` (milestone 7), which will call the same code. It uses the default config; choosing a config file comes with `quitlock config` in milestone 4.
+2. **The hello reports `not_owner`** as a third state, so the CLI can talk to an app that is installed but not yet device owner. The spec lists two states.
+3. **A session ends when its one connection ends,** so each CLI command needs its own tap on Connect to PC. Keeping a session open across several commands would be more convenient and is easy to change; it also keeps adb on longer.
+4. **A dev build accepts a root peer** as well as the shell user, for emulator images whose adbd runs as root.
+5. **Teardown leaves adb switched as it found it** and only lifts the restriction.
+6. **`not_implemented` result code** during development; see `protocol/SPEC.md` section 8.4.
+
+## Decision after milestone 3: DNS lock and the INTERNET permission (2026-11-14)
+
+The conflict reported under milestone 1 was put to the project owner, who chose to allow the INTERNET permission for the one platform call that needs it. Changes made:
+
+- `QUITLOCK_SPEC.md`: invariant 4, the matching line in section 0, and section 5.1 were amended. The amendment is marked with its date.
+- The app declares `INTERNET` and arms through `setGlobalPrivateDnsModeSpecifiedHost`, checking the result code, as section 5.1 says. Arming now needs the phone to be online and refuses a host that does not work.
+- The direct settings write from milestone 1 is kept only as a fallback: for the self-check, so a drifted setting is restored even offline, and for teardown, so extra users cannot block removal.
+- `scripts/check-invariants.sh` no longer fails on `INTERNET`. In its place: the permissions in every manifest, source and merged, must be exactly `INTERNET` and `REQUEST_DELETE_PACKAGES`; and no networking code may appear in `android/app` or `android/core` (the session's `LocalSocket` is the only socket). Both checks were tried against a planted violation and failed as they should.
+- Two device tests added: arming is refused offline and leaves nothing applied; the self-check restores the filter offline.
+
+Tests after the change: 15 instrumented tests pass on the API 36 and API 29 emulators; `./gradlew :core:test` (15) and `cargo test` (38) pass; invariant checks pass against built debug and release APKs.
+
+What this costs, stated plainly: "no monitoring" used to be visible in the manifest alone. It now rests on the source containing no networking code, which the build checks by pattern and a reader can confirm, but which is a weaker guarantee than the absence of the permission.
+
+## Milestone 4: config, restrictions, Chrome configuration, teardown
+
+Done:
+
+- **Config rules** in `android/core`: the config model, validation, and the tightening classifier (`Config.isTightening`), now used by the verifier in place of the stand-in. The CLI has its own copy for previews.
+- **Arming applies the whole of section 5.2**: the listed user restrictions, the uninstall block on QuitLock, and automatic time. `DISALLOW_INSTALL_UNKNOWN_SOURCES` and `DISALLOW_USB_FILE_TRANSFER` are not set, as specified.
+- **Chrome** (section 5.3): managed configuration for incognito, SafeSearch, Chrome's own DNS-over-HTTPS (always off) and the two URL lists. A release build refuses to arm without Chrome.
+- **Config bundles are applied** when the phone is not armed, or when armed and every change tightens. Chrome's configuration follows at once. If a new config cannot be enforced, the old one is put back.
+- **Self-check** (section 5.5) now covers every policy above, re-applies whatever drifted, clears a global HTTP proxy, and reports each problem.
+- **Teardown** follows section 5.6: Chrome's configuration, Private DNS, every restriction, the uninstall block, then device owner.
+- **CLI:** `quitlock config init | validate | pull | push`. `push` fetches the phone's config, lists each difference marked as tightening or loosening, says whether the change is immediate or delayed and for how long, then signs and sends. `inspect` warns about an invalid config or unknown settings.
+- The status screen shows mode, delay tier and DNS host; the Arm dialog lists what will be enforced and the delay.
+
+Tests:
+
+- **Classifier:** 43 change cases and 41 validity cases in `protocol/vectors/classifier.json`, each with a hand-stated answer. The Kotlin classifier and the CLI's copy, written separately, both agree with all of them. Kotlin also checks that every tightening case reversed is loosening, and that an unreadable config on either side is never tightening.
+- Bundle vectors: 48. New: a tightening config is immediate; an invalid config is refused (`invalid_config`), also inside an enrolment; an unknown setting makes a change delayed.
+- `./gradlew :core:test`: 22 pass. `cargo test`: 45 pass; clippy and fmt clean.
+- Instrumented, API 36 and API 29 emulators: 23 pass. New in `PolicyTest`: nothing is applied before arming; arming applies every restriction, the uninstall block, automatic time and the Chrome values; the enrolled config is the one used; the self-check restores each restriction one by one, the uninstall block, Chrome's configuration and clears a proxy; a config change while armed reaches Chrome; removal leaves no restriction behind.
+- By hand on the API 36 emulator with the real CLI: enrol, `config pull`, a tightening push while unarmed, an identical push (nothing sent), arm, a tightening push while armed (applied), a loosening push while armed (correctly described as delayed by 72 hours, then refused with `not_implemented`).
+
+Not verified:
+
+- **Chrome obeying its configuration.** No Chrome on the test images. Only the stored values were checked.
+- **`DISALLOW_CONFIG_VPN` against a real VPN app**, including the API 29/30 case of a VPN already connected when arming (see `docs/VERIFIED.md`, item 7).
+- Real phones, Windows, CI, a signed release build: as before.
+- The throwaway Python verifier does not model config validity or the classifier, so the four new bundle vectors that depend on them are checked by the Kotlin verifier only.
+
+Known gaps, by milestone order:
+
+1. **Loosening changes while armed are refused with `not_implemented`.** They need the delay engine (milestone 5). Until then an armed phone can only be tightened.
+2. **App rules** (install policy, lists, browser detection) are stored and classified but not enforced until milestone 6.
+3. **A DNS host change** can only arrive as a delayed change, so applying one is also milestone 5.
+
+Decisions made in this milestone:
+
+1. **A dev build arms without Chrome.** The test images have none. It still stores Chrome's configuration. A release build refuses, as section 18 says.
+2. **An unknown key in a config file is an error** in the CLI (most likely a typo), although on the wire it is valid and merely loosening.
+3. **Value rules for config fields** (host names, package names, list sizes) are written into `protocol/SPEC.md` section 4.2. The spec did not give them.
+4. **`ForceYouTubeRestrict` is not set.** Section 16 mentions it, section 5.3 and the config do not.
+5. **`config push` signs with your only key by default**; with several, `--key` is required.
+6. **No resolver test in the CLI.** Planned earlier as a stand-in for the phone's check; unnecessary now that arming uses the documented call.
+7. **Teardown leaves automatic time and adb as they are** and lifts only the locks on them.
+
+Correction to an earlier commit: the rewrite of item 12 in `docs/VERIFIED.md` (commit 64a5e8d) accidentally deleted the findings for items 7, 9 and 10. They were restored unchanged in this milestone's docs commit.
+
+## Milestone 5: delay engine, pending actions, keyless exit and key replacement
+
+Done:
+
+- **Delay engine** (`android/core`, `DelayEngine`): one pending loosening action at a time, with a countdown that follows the clock rules of section 7. Within one boot only the monotonic clock earns progress; across a reboot the wall-clock difference is credited, never less than zero. A pending action keeps the delay it started with when the tier later changes.
+- **Loosening bundles while armed** now start a countdown instead of being refused: config changes, adding an owner key, removing a key, and the signed exit. When the delay has passed the action is applied.
+- **Keyless exit and keyless key replacement**, started on the phone, in every mode. Delay: the config tier in solo mode, the longer of the tier and 72 hours in partner mode. After a completed key replacement the phone keeps enforcing, forgets all keys and accepts one enrolment.
+- **Cancel** on the phone, instant, no key.
+- **Phone screen:** the pending action with a live countdown and a cancel button; Request exit; Request key replacement. Both keyless buttons are disabled while something is pending.
+- **After a reboot** a receiver credits the time spent off, applies anything that came due and runs the self-check, before the first unlock.
+- Key bundles (`key_add`, `key_remove`) are applied. A delayed DNS host change is applied when it completes, even offline (it is then set without the resolver test, which fails closed).
+- **CLI:** `status` shows the pending action and when it takes effect; `enrol` works on a phone waiting for re-enrolment after a key replacement.
+
+Tests:
+
+- `./gradlew :core:test`: 42 pass. New in `DelayTest` (fake clock): counting down within a boot; a wall-clock jump forward earns nothing, also not after a following reboot; a jump back loses and gains nothing; time powered off is credited; a wall clock that went backwards across a reboot credits zero; a restarted monotonic clock is treated as a reboot even with an unchanged boot counter; time before the last checkpoint is not lost; one action at a time; a due action stays until completed. New processor tests: a loosening config waits exactly its delay, then applies; cancel; the signed exit; keyless delays per tier and mode; key replacement then exactly one enrolment; key bundles; a tier change does not move a running deadline; every shared vector's immediate/delayed expectation.
+- `cargo test`: 45 pass; clippy and fmt clean.
+- Instrumented, API 36 and API 29 emulators: 30 pass. New: a pending action survives a restart of the app's core; cancel; key replacement keeps protection on; a delayed DNS change moves Private DNS when it completes, also offline; and `ExitTest`, the keyless exit from a phone with no keys at all, which removes nothing one millisecond early and everything on time.
+- By hand on the API 36 emulator with the real CLI: a loosening push (shortening the delay) was accepted as delayed by 24 hours and shown on the phone; `status` reported it; a second loosening push was refused with `pending_action_exists`; **the emulator was rebooted with the countdown running** and came back armed, self-check clean, countdown intact; cancel and Request exit through the screen.
+
+Not verified:
+
+- A countdown running to its end in real time (the shortest tier is 3 hours). Completion was tested only with a test clock.
+- The reboot test covered a short reboot; that hours spent powered off are credited was tested with the fake clock only.
+- Real phones, Windows, CI, a signed release build: as before.
+
+Known gaps:
+
+1. **The countdown is only brought up to date when something looks:** while the screen is showing, at boot, and when a session ends. There is no periodic background job yet (milestone 9), so an action that comes due while the app is closed is applied the next time the app is opened or the phone boots.
+2. **`update` bundles** are still refused with `not_implemented` (milestone 9).
+3. **Partner-mode commands** (`exit request`, `partner sign`, `key add`, `key remove`) are milestone 8. The phone side of those bundles works and is tested with the shared vectors.
+4. Nothing of this is in an event log yet (milestone 9).
+
+Decisions made in this milestone:
+
+1. **The wall-clock credit across a reboot counts from the last checkpoint.** A checkpoint is saved whenever the countdown is looked at. So a wall-clock jump is only ever credited if the phone loses power after the jump and before anything looks at the countdown, and changing the clock is itself locked while armed.
+2. **The enrolment that follows a key replacement replaces the config as well** and takes effect at once, since an enrolment carries a config. The keyless delay has been waited by then. Worth a second look: it means key replacement can also loosen the config.
+3. **Cancel asks for confirmation** (one extra tap), although the spec calls it instant. It needs no key and no delay.
+4. **A tightening change is still accepted while something is pending;** only a second loosening action is refused.
+5. **A delayed action that cannot be fully enforced when it completes** (for example a new DNS host that cannot be tested) is applied anyway in the fail-closed way, and the self-check reports whatever is wrong.
+6. **`RECEIVE_BOOT_COMPLETED` permission added,** for the boot receiver. The permission allowlist in `scripts/check-invariants.sh` was extended to match.

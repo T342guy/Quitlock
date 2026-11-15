@@ -1,0 +1,161 @@
+package org.quitlock.core
+
+/** Delay tiers (spec section 7). Declared shortest first: a higher ordinal is stricter. */
+enum class DelayTier(val wire: String, val millis: Long) {
+    SHORT("short", 3 * HOUR),
+    MEDIUM("medium", 12 * HOUR),
+    LONG("long", 24 * HOUR),
+    VERY_LONG("very_long", 72 * HOUR),
+}
+
+/** Install policies (spec section 5.4). Declared loosest first: a higher ordinal is stricter. */
+enum class InstallPolicy(val wire: String) {
+    OPEN("open"),
+    TRUSTED_INSTALLERS("trusted_installers"),
+    APPROVAL_REQUIRED("approval_required"),
+}
+
+private const val HOUR = 60L * 60 * 1000
+
+/**
+ * A config, schema 1 (spec section 12; wire form in protocol/SPEC.md 4.2).
+ * Lists are sets: order and repetition mean nothing.
+ */
+data class Config(
+    val dnsHost: String,
+    val delayTier: DelayTier,
+    val installPolicy: InstallPolicy,
+    val trustedInstallers: Set<String>,
+    val appBlocklist: Set<String>,
+    val appAllowlist: Set<String>,
+    val browserAllowlist: Set<String>,
+    val forceSafeSearch: Boolean,
+    val disableIncognito: Boolean,
+    val urlBlocklist: Set<String>,
+    val urlAllowlist: Set<String>,
+    /**
+     * True if the wire form had a key this version does not know. Such a
+     * config is valid, but any change involving it counts as loosening.
+     */
+    val hasUnknownKeys: Boolean,
+) {
+    companion object {
+        /** The defaults from spec section 12. */
+        val DEFAULT = Config(
+            dnsHost = Defaults.DNS_HOST,
+            delayTier = DelayTier.LONG,
+            installPolicy = InstallPolicy.TRUSTED_INSTALLERS,
+            trustedInstallers = setOf("com.android.vending", "org.fdroid.fdroid"),
+            appBlocklist = emptySet(),
+            appAllowlist = emptySet(),
+            browserAllowlist = emptySet(),
+            forceSafeSearch = true,
+            disableIncognito = true,
+            urlBlocklist = emptySet(),
+            urlAllowlist = emptySet(),
+            hasUnknownKeys = false,
+        )
+
+        private const val MAX_LIST = 1000
+        private const val MAX_ENTRY = 2048
+        private val PACKAGE = Regex("[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z][A-Za-z0-9_]*)+")
+
+        private val SECTIONS = mapOf(
+            "dns" to setOf("provider_host"),
+            "delay" to setOf("tier"),
+            "apps" to setOf("install_policy", "trusted_installers", "blocklist", "allowlist", "browser_allowlist"),
+            "chrome" to setOf("force_safesearch", "disable_incognito", "url_blocklist", "url_allowlist"),
+        )
+
+        /**
+         * The config, or null if it is invalid: a known key missing, of the
+         * wrong type, or holding a value that is not allowed.
+         */
+        fun parse(json: Json.Obj): Config? {
+            if ((json["schema"] as? Json.Num)?.value != 1L) return null
+            var unknown = json.fields.keys.any { it != "schema" && it !in SECTIONS }
+
+            fun section(name: String): Json.Obj? {
+                val obj = json[name] as? Json.Obj ?: return null
+                if (obj.fields.keys.any { it !in SECTIONS.getValue(name) }) unknown = true
+                return obj
+            }
+            fun text(obj: Json.Obj, key: String) = (obj[key] as? Json.Str)?.value
+            fun flag(obj: Json.Obj, key: String) = (obj[key] as? Json.Bool)?.value
+            fun list(obj: Json.Obj, key: String, entryOk: (String) -> Boolean): Set<String>? {
+                val items = (obj[key] as? Json.Arr)?.items ?: return null
+                if (items.size > MAX_LIST) return null
+                return items.map { item ->
+                    val value = (item as? Json.Str)?.value ?: return null
+                    if (value.isEmpty() || value.length > MAX_ENTRY || !entryOk(value)) return null
+                    value
+                }.toSet()
+            }
+            val packageName: (String) -> Boolean = { PACKAGE.matches(it) && it.length <= 255 }
+            val urlPattern: (String) -> Boolean = { pattern -> pattern.none { it.isWhitespace() } }
+
+            val dns = section("dns") ?: return null
+            val delay = section("delay") ?: return null
+            val apps = section("apps") ?: return null
+            val chrome = section("chrome") ?: return null
+
+            val host = text(dns, "provider_host")?.takeIf(Hostnames::isValid) ?: return null
+            val tier = DelayTier.entries.firstOrNull { it.wire == text(delay, "tier") } ?: return null
+            val policy = InstallPolicy.entries.firstOrNull { it.wire == text(apps, "install_policy") } ?: return null
+
+            return Config(
+                dnsHost = host,
+                delayTier = tier,
+                installPolicy = policy,
+                trustedInstallers = list(apps, "trusted_installers", packageName) ?: return null,
+                appBlocklist = list(apps, "blocklist", packageName) ?: return null,
+                appAllowlist = list(apps, "allowlist", packageName) ?: return null,
+                browserAllowlist = list(apps, "browser_allowlist", packageName) ?: return null,
+                forceSafeSearch = flag(chrome, "force_safesearch") ?: return null,
+                disableIncognito = flag(chrome, "disable_incognito") ?: return null,
+                urlBlocklist = list(chrome, "url_blocklist", urlPattern) ?: return null,
+                urlAllowlist = list(chrome, "url_allowlist", urlPattern) ?: return null,
+                hasUnknownKeys = unknown,
+            )
+        }
+
+        /**
+         * The classifier (spec section 6). True only if every difference
+         * between [current] and [proposed] makes protection stricter. A bug
+         * here is a bypass, so every branch that is not clearly tightening
+         * answers false.
+         */
+        fun isTightening(current: Config, proposed: Config): Boolean {
+            // An unrecognised field might mean anything.
+            if (current.hasUnknownKeys || proposed.hasUnknownKeys) return false
+            // Changing the resolver is never tightening, whichever way it goes.
+            if (proposed.dnsHost != current.dnsHost) return false
+            if (proposed.delayTier.ordinal < current.delayTier.ordinal) return false
+            if (proposed.installPolicy.ordinal < current.installPolicy.ordinal) return false
+            // Blocklists may only grow.
+            if (!proposed.appBlocklist.containsAll(current.appBlocklist)) return false
+            if (!proposed.urlBlocklist.containsAll(current.urlBlocklist)) return false
+            // Lists that grant something may only shrink.
+            if (!current.appAllowlist.containsAll(proposed.appAllowlist)) return false
+            if (!current.browserAllowlist.containsAll(proposed.browserAllowlist)) return false
+            if (!current.trustedInstallers.containsAll(proposed.trustedInstallers)) return false
+            if (!current.urlAllowlist.containsAll(proposed.urlAllowlist)) return false
+            // Safety flags may be turned on, never off.
+            if (current.forceSafeSearch && !proposed.forceSafeSearch) return false
+            if (current.disableIncognito && !proposed.disableIncognito) return false
+            return true
+        }
+    }
+}
+
+/** The real config rules for the verifier. */
+object ConfigRulesV1 : ConfigRules {
+    override fun isValid(config: Json.Obj): Boolean = Config.parse(config) != null
+
+    override fun isTightening(current: Json.Obj, proposed: Json.Obj): Boolean {
+        // If either side cannot be read, be safe: loosening.
+        val from = Config.parse(current) ?: return false
+        val to = Config.parse(proposed) ?: return false
+        return Config.isTightening(from, to)
+    }
+}

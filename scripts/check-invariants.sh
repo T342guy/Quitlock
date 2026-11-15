@@ -34,6 +34,16 @@ if [ -e android/app/src/main/kotlin/org/quitlock/app/DevRemoval.kt ]; then
     fail=1
 fi
 
+# If a release APK has been built, its code must not contain the debug
+# implementation (an anonymous class inside DevRemoval).
+for apk in android/app/build/outputs/apk/release/*.apk; do
+    [ -f "$apk" ] || continue
+    if unzip -p "$apk" 'classes*.dex' | grep -a -q 'DevRemoval\$'; then
+        echo "FAIL: $apk contains dev removal code"
+        fail=1
+    fi
+done
+
 if [ "$fail" -eq 0 ]; then
     echo "Invariant checks passed."
 fi

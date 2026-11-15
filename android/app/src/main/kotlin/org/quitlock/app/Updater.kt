@@ -11,6 +11,7 @@ import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import org.quitlock.core.Bytes
+import org.quitlock.core.Json
 import java.io.File
 import java.io.IOException
 import java.security.MessageDigest
@@ -189,6 +190,8 @@ class UpdateResultReceiver : BroadcastReceiver() {
         val status = intent.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE)
         if (status == PackageInstaller.STATUS_SUCCESS) return
         val message = intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE)
-        StateStore(context).lastUpdateError = "status $status" + (message?.let { ": $it" } ?: "")
+        val error = "status $status" + (message?.let { ": $it" } ?: "")
+        StateStore(context).lastUpdateError = error
+        Events.get(context).record("update", mapOf("step" to Json.Str("failed"), "error" to Json.Str(error.take(300))))
     }
 }

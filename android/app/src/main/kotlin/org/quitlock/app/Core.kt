@@ -49,11 +49,12 @@ class Core internal constructor(
             override fun installUpdate(sha256: Bytes) = updater.install(sha256)
             override fun discardUpdate() = updater.discard()
         },
+        log = Events.get(context),
     )
 
-    /** The delay a keyless action would have to wait right now. */
-    val keylessDelayMs: Long
-        get() = DelayEngine.keylessDelayMs(enforcer.config.delayTier, enforcer.store.load().partnerKey != null)
+    /** How long a re-pair waits in partner mode. In solo mode it is immediate. */
+    val partnerRePairDelayMs: Long
+        get() = DelayEngine.partnerRePairDelayMs(enforcer.config.delayTier)
 
     val tier: DelayTier get() = enforcer.config.delayTier
 
@@ -93,8 +94,23 @@ class Core internal constructor(
      */
     private fun startWatching(context: Context) {
         if (!SessionManager.isOpen) enforcer.apps.sessionsClosed(System.currentTimeMillis())
+        noteVersion(context)
         PackageWatcher.register(context.applicationContext, this)
         UpkeepJob.schedule(context.applicationContext)
+    }
+
+    /** An update installed since the last start is logged once, with the version it brought. */
+    private fun noteVersion(context: Context) {
+        val now = BuildConfig.VERSION_CODE.toLong()
+        val before = enforcer.store.lastVersionCode
+        if (before == now) return
+        enforcer.store.lastVersionCode = now
+        if (before != null) {
+            Events.get(context).record(
+                "update",
+                mapOf("step" to org.quitlock.core.Json.Str("installed"), "version" to org.quitlock.core.Json.Str(BuildConfig.VERSION_NAME)),
+            )
+        }
     }
 
     companion object {

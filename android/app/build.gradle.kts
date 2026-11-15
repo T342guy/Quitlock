@@ -45,4 +45,6 @@ dependencies {
 
     androidTestImplementation("androidx.test:runner:1.7.0")
     androidTestImplementation("androidx.test.ext:junit:1.3.0")
+    // To sign test bundles on the device, as the CLI would. Test code only.
+    androidTestImplementation("org.bouncycastle:bcprov-jdk18on:1.87")
 }

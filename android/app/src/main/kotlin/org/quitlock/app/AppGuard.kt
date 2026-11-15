@@ -11,6 +11,7 @@ import android.os.Build
 import org.quitlock.core.AppRules
 import org.quitlock.core.AppRules.PackageFacts
 import org.quitlock.core.Config
+import org.quitlock.core.Json
 
 /**
  * App rules on the device (spec section 5.4): records what each newly
@@ -26,6 +27,7 @@ class AppGuard(context: Context, private val config: () -> Config) {
     private val admin = ComponentName(appContext, QuitLockAdminReceiver::class.java)
     private val pm = appContext.packageManager
     private val store = AppStateStore(appContext)
+    private val log = Events.get(appContext)
 
     /**
      * At arm: every app installed now is accepted as it is. Apps that are
@@ -86,6 +88,16 @@ class AppGuard(context: Context, private val config: () -> Config) {
             state.copy(baseline = baseline, dormant = dormant, facts = facts, suspended = suspended, failed = refused.toSet())
         )
 
+        // The event log gets what QuitLock did to which app and why; nothing about use.
+        for (name in toSuspend.filter { it !in refused }.sorted()) {
+            val why = AppRules.reason(name, facts[name], config, appContext.packageName) ?: continue
+            val step = if (name in state.suspended) "resuspended" else "suspended"
+            log.record("app", mapOf("package" to Json.Str(name), "step" to Json.Str(step), "reason" to Json.Str(why.wire)))
+        }
+        for (name in toRelease.sorted()) {
+            log.record("app", mapOf("package" to Json.Str(name), "step" to Json.Str("released")))
+        }
+
         val problems = mutableListOf<String>()
         val drifted = toSuspend.filter { it in state.suspended && it !in refused }
         if (drifted.isNotEmpty()) problems += "Suspended apps had been unsuspended (re-applied): " + drifted.sorted().joinToString()
@@ -133,10 +145,15 @@ class AppGuard(context: Context, private val config: () -> Config) {
 
     private fun factsOf(name: String, info: PackageInfo, sessions: List<Pair<Long, Long?>>, now: Long): PackageFacts {
         val installer = installerOf(name)
-        val viaShell = installer == AppRules.SHELL
         return PackageFacts(
             installer = installer,
-            duringSession = viaShell || AppRules.duringSession(info.firstInstallTime, sessions, now),
+            duringSession = AppRules.viaAdb(
+                installer,
+                installerSpoofable = Build.VERSION.SDK_INT < Build.VERSION_CODES.R,
+                installedAtMs = info.firstInstallTime,
+                sessions = sessions,
+                nowMs = now,
+            ),
             browser = isBrowser(name),
         )
     }

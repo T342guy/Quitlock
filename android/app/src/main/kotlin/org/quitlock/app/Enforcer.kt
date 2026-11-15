@@ -9,6 +9,7 @@ import android.os.Bundle
 import android.os.UserManager
 import android.provider.Settings
 import org.quitlock.core.Config
+import org.quitlock.core.Json
 import org.quitlock.core.Hostnames
 import org.quitlock.core.Lifecycle
 
@@ -26,6 +27,7 @@ class Enforcer(context: Context, private val manageAdb: Boolean = !BuildConfig.D
     private val dpm = appContext.getSystemService(DevicePolicyManager::class.java)
     private val admin = ComponentName(appContext, QuitLockAdminReceiver::class.java)
     val store = StateStore(appContext)
+    private val log = Events.get(appContext)
 
     /** App rules (spec section 5.4), applied while armed. */
     val apps = AppGuard(appContext) { config }
@@ -97,6 +99,7 @@ class Enforcer(context: Context, private val manageAdb: Boolean = !BuildConfig.D
         apps.enforce()
         if (manageAdb) lockAdb()
         store.armed = true
+        log.record("arm", mapOf("dns_host" to Json.Str(config.dnsHost), "delay_tier" to Json.Str(config.delayTier.wire)))
         return Result.Ok
     }
 
@@ -122,6 +125,7 @@ class Enforcer(context: Context, private val manageAdb: Boolean = !BuildConfig.D
      */
     fun exitAfterDelay(): Result {
         store.armed = false
+        log.record("disarm", mapOf("how" to Json.Str("exit")))
         return teardown()
     }
 
@@ -179,7 +183,20 @@ class Enforcer(context: Context, private val manageAdb: Boolean = !BuildConfig.D
             problems += if (adbLocked()) "USB debugging was on outside a session (turned off)"
             else "USB debugging is on outside a session and could not be turned off"
         }
+        logProblems(problems)
         return problems
+    }
+
+    /**
+     * Write self-check problems to the event log when they differ from the
+     * last ones written, and once when they clear, so a problem that is
+     * found on every check does not fill the log.
+     */
+    private fun logProblems(problems: List<String>) {
+        val key = problems.sorted().joinToString("\n")
+        if (key == store.loggedProblems) return
+        store.loggedProblems = key
+        log.record("self_check", mapOf("problems" to Json.Arr(problems.map { Json.Str(it.take(300)) })))
     }
 
     /**
@@ -210,6 +227,8 @@ class Enforcer(context: Context, private val manageAdb: Boolean = !BuildConfig.D
         // give up device owner without a factory reset. See docs/VERIFIED.md.
         @Suppress("DEPRECATION")
         dpm.clearDeviceOwnerApp(appContext.packageName)
+        store.loggedProblems = ""
+        log.record("teardown", emptyMap())
         return Result.Ok
     }
 

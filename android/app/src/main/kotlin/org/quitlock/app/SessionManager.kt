@@ -5,6 +5,7 @@ import android.net.LocalServerSocket
 import android.net.LocalSocket
 import android.os.Process
 import android.os.SystemClock
+import org.quitlock.core.BundleProcessor
 import org.quitlock.core.Json
 import org.quitlock.core.Lifecycle
 import org.quitlock.core.SessionBackend
@@ -60,19 +61,25 @@ class SessionManager internal constructor(
             }
             server = listening
             openFlag = true
+            Events.get(appContext).record("session_open", mapOf("limit_ms" to Json.Num(limitMs)))
             deadline = SystemClock.elapsedRealtime() + limitMs
-            timeout = timer.schedule({ close() }, limitMs, TimeUnit.MILLISECONDS)
+            timeout = timer.schedule({ close("time_limit") }, limitMs, TimeUnit.MILLISECONDS)
             Thread({ acceptLoop(listening) }, "quitlock-session").start()
         }
     }
 
     /**
      * End the session: stop listening, adb off, restriction back, full
-     * self-check. Safe to call at any time and more than once.
+     * self-check. Safe to call at any time and more than once. [reason] goes
+     * to the event log.
      */
-    fun close() {
+    fun close(reason: String = "disconnected") {
         synchronized(lock) {
             val listening = server ?: return
+            Events.get(appContext).record(
+                "session_close",
+                mapOf("reason" to Json.Str(reason), "open_ms" to Json.Num(limitMs - (deadline - SystemClock.elapsedRealtime()).coerceAtLeast(0))),
+            )
             server = null
             openFlag = false
             timeout?.cancel(false)
@@ -117,11 +124,11 @@ class SessionManager internal constructor(
                 SessionServer(backend).serve(socket.inputStream, socket.outputStream)
                 closeQuietly { socket.close() }
                 // The CLI has finished (or the cable went): the session is over.
-                close()
+                close("computer_finished")
                 return
             }
         } catch (e: IOException) {
-            close()
+            close("connection_lost")
         }
     }
 
@@ -152,11 +159,12 @@ class SessionManager internal constructor(
                     "state" to Json.Str(stateName()),
                     "mode" to Json.Str(enrolment.mode),
                     "last_seq" to Json.Num(enrolment.lastSeq),
+                    "pairing" to Json.Bool(enrolment.awaitingReEnrolment),
                 )
             )
         }
 
-        override fun request(op: String): Json.Obj? = when (op) {
+        override fun request(op: String, request: Json.Obj): Json.Obj? = when (op) {
             "status" -> Json.Obj(
                 mapOf(
                     "state" to Json.Str(stateName()),
@@ -167,12 +175,17 @@ class SessionManager internal constructor(
                 ) + pendingFields()
             )
             "config" -> Json.Obj(enforcer.store.load().config?.let { mapOf("config" to it) } ?: emptyMap())
-            // The event log arrives in milestone 9.
-            "log" -> Json.Obj(mapOf("entries" to Json.Arr(emptyList())))
+            "log" -> {
+                val from = (request["from"] as? Json.Num)?.value ?: 0
+                val page = Events.get(appContext).page(from)
+                val fields = linkedMapOf<String, Json>("entries" to Json.Arr(page.lines.map(Json::Str)))
+                page.next?.let { fields["next"] = Json.Num(it) }
+                Json.Obj(fields)
+            }
             else -> null
         }
 
-        override fun bundle(bytes: ByteArray, apk: ByteArray?) = processor.process(bytes, apk)
+        override fun bundle(bytes: ByteArray, apk: ByteArray?) = processor.process(bytes, apk, BundleProcessor.Via.SESSION)
     }
 
     private fun pendingFields(): Map<String, Json> {

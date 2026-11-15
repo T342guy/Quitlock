@@ -36,6 +36,7 @@ object Device {
         val store = StateStore(context)
         store.armed = false
         store.clearEnrolment()
+        AppGuard(context) { org.quitlock.core.Config.DEFAULT }.releaseAll()
         dpm.clearUserRestriction(admin, UserManager.DISALLOW_DEBUGGING_FEATURES)
         for (restriction in Enforcer.RESTRICTIONS) dpm.clearUserRestriction(admin, restriction)
         dpm.setUninstallBlocked(admin, context.packageName, false)
@@ -47,7 +48,7 @@ object Device {
         dpm.setGlobalSetting(admin, "private_dns_specifier", "")
     }
 
-    private fun shell(command: String): String {
+    fun shell(command: String): String {
         val descriptor = InstrumentationRegistry.getInstrumentation().uiAutomation.executeShellCommand(command)
         return android.os.ParcelFileDescriptor.AutoCloseInputStream(descriptor).use { it.readBytes().decodeToString() }
     }

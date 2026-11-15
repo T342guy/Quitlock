@@ -20,3 +20,6 @@ rootProject.name = "quitlock"
 // tightening classifier and the countdown logic live there so they can be
 // unit-tested on any JVM. :app is the Android application.
 include(":core", ":app")
+
+// Code-free apps that the device tests install to exercise app rules. Never shipped.
+include(":testapps:browser", ":testapps:plain", ":testapps:hidden")

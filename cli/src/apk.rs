@@ -35,6 +35,8 @@ pub enum Error {
     Unsigned,
     /// The signing block is there but cannot be read.
     BadBlock,
+    /// No readable compiled AndroidManifest.xml.
+    BadManifest,
 }
 
 impl std::fmt::Display for Error {
@@ -43,6 +45,7 @@ impl std::fmt::Display for Error {
             Error::NotZip => "not an APK (not a readable ZIP file)",
             Error::Unsigned => "the APK has no v2 or v3 signature",
             Error::BadBlock => "the APK's signing block is damaged",
+            Error::BadManifest => "the APK has no readable AndroidManifest.xml",
         })
     }
 }
@@ -154,6 +157,159 @@ fn first_certificate(block: &[u8]) -> Option<&[u8]> {
     (!certificate.is_empty()).then_some(certificate)
 }
 
+/// The package name in the APK's binary `AndroidManifest.xml`, read before
+/// installing it to tell a release build from a dev build.
+pub fn package_name(apk: &[u8]) -> Result<String, Error> {
+    let manifest = zip_entry(apk, "AndroidManifest.xml")?;
+    manifest_package(&manifest).ok_or(Error::BadManifest)
+}
+
+const CENTRAL_MAGIC: u32 = 0x0201_4b50;
+const LOCAL_MAGIC: u32 = 0x0403_4b50;
+/// A compiled manifest is a few KiB; this bounds the inflated size.
+const MAX_MANIFEST: usize = 1 << 20;
+
+/// One file from a ZIP, stored or deflated.
+fn zip_entry(zip: &[u8], wanted: &str) -> Result<Vec<u8>, Error> {
+    let mut at = central_directory_offset(zip)?;
+    while u32_at(zip, at) == Some(CENTRAL_MAGIC) {
+        let field = |offset: usize| {
+            u16_at(zip, at + offset)
+                .map(usize::from)
+                .ok_or(Error::NotZip)
+        };
+        let method = field(10)?;
+        let compressed = u32_at(zip, at + 20).ok_or(Error::NotZip)? as usize;
+        let (name_len, extra_len, comment_len) = (field(28)?, field(30)?, field(32)?);
+        let local = u32_at(zip, at + 42).ok_or(Error::NotZip)? as usize;
+        let name = zip.get(at + 46..at + 46 + name_len).ok_or(Error::NotZip)?;
+        if name == wanted.as_bytes() {
+            if u32_at(zip, local) != Some(LOCAL_MAGIC) {
+                return Err(Error::NotZip);
+            }
+            let local_name = u16_at(zip, local + 26).ok_or(Error::NotZip)? as usize;
+            let local_extra = u16_at(zip, local + 28).ok_or(Error::NotZip)? as usize;
+            let start = local + 30 + local_name + local_extra;
+            let data = zip
+                .get(start..start.checked_add(compressed).ok_or(Error::NotZip)?)
+                .ok_or(Error::NotZip)?;
+            return match method {
+                0 => Ok(data.to_vec()),
+                8 => miniz_oxide::inflate::decompress_to_vec_with_limit(data, MAX_MANIFEST)
+                    .map_err(|_| Error::BadManifest),
+                _ => Err(Error::BadManifest),
+            };
+        }
+        at += 46 + name_len + extra_len + comment_len;
+    }
+    Err(Error::BadManifest)
+}
+
+/// Android's binary XML: a string pool, then elements. The first element is
+/// `<manifest>`; its `package` attribute is the package name.
+fn manifest_package(xml: &[u8]) -> Option<String> {
+    const XML: u16 = 0x0003;
+    const STRING_POOL: u16 = 0x0001;
+    const START_ELEMENT: u16 = 0x0102;
+    const TYPE_STRING: u8 = 0x03;
+    if u16_at(xml, 0)? != XML {
+        return None;
+    }
+    let mut at = usize::from(u16_at(xml, 2)?);
+    let mut strings: Option<Vec<String>> = None;
+    while at + 8 <= xml.len() {
+        let kind = u16_at(xml, at)?;
+        let header = usize::from(u16_at(xml, at + 2)?);
+        let size = u32_at(xml, at + 4)? as usize;
+        if size < 8 || at.checked_add(size)? > xml.len() {
+            return None;
+        }
+        let chunk = &xml[at..at + size];
+        match kind {
+            STRING_POOL => strings = Some(string_pool(chunk)?),
+            START_ELEMENT => {
+                let strings = strings.as_ref()?;
+                if strings.get(u32_at(chunk, 20)? as usize)? != "manifest" {
+                    return None;
+                }
+                let start = header + usize::from(u16_at(chunk, 24)?);
+                let width = usize::from(u16_at(chunk, 26)?);
+                let count = usize::from(u16_at(chunk, 28)?);
+                for n in 0..count {
+                    let attr = start + n * width;
+                    if strings.get(u32_at(chunk, attr + 4)? as usize)? != "package" {
+                        continue;
+                    }
+                    let raw = u32_at(chunk, attr + 8)?;
+                    let value = if raw != u32::MAX {
+                        raw
+                    } else if *chunk.get(attr + 15)? == TYPE_STRING {
+                        u32_at(chunk, attr + 16)?
+                    } else {
+                        return None;
+                    };
+                    return strings.get(value as usize).cloned();
+                }
+                return None;
+            }
+            _ => {}
+        }
+        at += size;
+    }
+    None
+}
+
+fn string_pool(chunk: &[u8]) -> Option<Vec<String>> {
+    const UTF8: u32 = 0x100;
+    let header = usize::from(u16_at(chunk, 2)?);
+    let count = u32_at(chunk, 8)? as usize;
+    let utf8 = u32_at(chunk, 16)? & UTF8 != 0;
+    let data = u32_at(chunk, 20)? as usize;
+    if count > chunk.len() / 4 {
+        return None;
+    }
+    (0..count)
+        .map(|n| {
+            let at = data.checked_add(u32_at(chunk, header + n * 4)? as usize)?;
+            if utf8 {
+                // Length in characters, then in bytes; each one or two bytes.
+                let skip = |at: usize| -> Option<(usize, usize)> {
+                    let first = usize::from(*chunk.get(at)?);
+                    if first & 0x80 == 0 {
+                        Some((first, at + 1))
+                    } else {
+                        Some((
+                            (first & 0x7f) << 8 | usize::from(*chunk.get(at + 1)?),
+                            at + 2,
+                        ))
+                    }
+                };
+                let (_, at) = skip(at)?;
+                let (bytes, at) = skip(at)?;
+                String::from_utf8(chunk.get(at..at + bytes)?.to_vec()).ok()
+            } else {
+                let first = usize::from(u16_at(chunk, at)?);
+                let (units, at) = if first & 0x8000 == 0 {
+                    (first, at + 2)
+                } else {
+                    (
+                        (first & 0x7fff) << 16 | usize::from(u16_at(chunk, at + 2)?),
+                        at + 4,
+                    )
+                };
+                let raw = chunk.get(at..at.checked_add(units * 2)?)?;
+                let units: Vec<u16> = raw
+                    .as_chunks::<2>()
+                    .0
+                    .iter()
+                    .map(|c| u16::from_le_bytes(*c))
+                    .collect();
+                String::from_utf16(&units).ok()
+            }
+        })
+        .collect()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -207,6 +363,40 @@ mod tests {
     fn release_certificate_is_absent_in_development_builds() {
         if option_env!("QUITLOCK_RELEASE_CERT_SHA256").is_none() {
             assert_eq!(release_cert_sha256(), None);
+        }
+    }
+
+    #[test]
+    fn reads_the_package_name_like_aapt2() {
+        // Expected values from `aapt2 dump packagename` on the APKs these
+        // manifests were taken from (tests/fixtures/README.md).
+        assert_eq!(
+            package_name(&fixture("dev-manifest.zip.bin")).unwrap(),
+            "org.quitlock.app.dev"
+        );
+        assert_eq!(
+            package_name(&fixture("release-manifest.zip.bin")).unwrap(),
+            "org.quitlock.app"
+        );
+    }
+
+    #[test]
+    fn a_missing_or_damaged_manifest_is_an_error_not_a_panic() {
+        // The signing fixtures carry a plain-text manifest.
+        assert_eq!(
+            package_name(&fixture("signed-v2.apk.bin")),
+            Err(Error::BadManifest)
+        );
+        assert_eq!(package_name(b"hello"), Err(Error::NotZip));
+        let zip = fixture("dev-manifest.zip.bin");
+        for at in 0..zip.len() {
+            let mut broken = zip.clone();
+            broken[at] ^= 0x5a;
+            let _ = package_name(&broken);
+        }
+        let xml = zip_entry(&zip, "AndroidManifest.xml").unwrap();
+        for cut in 0..xml.len() {
+            assert!(manifest_package(&xml[..cut]).is_none_or(|p| p == "org.quitlock.app.dev"));
         }
     }
 }

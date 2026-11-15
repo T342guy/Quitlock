@@ -24,6 +24,7 @@ serde_json = "1.0.154"
 # gives colour output on Windows consoles; crossterm is used through
 # ratatui::crossterm so the two always agree on a version.
 ratatui = { version = "0.30.2", default-features = false, features = ["crossterm"] }
+miniz_oxide = "0.9.1"
 
 [dev-dependencies]
 tempfile = "3.27.0"

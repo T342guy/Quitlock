@@ -1,0 +1,61 @@
+#!/usr/bin/env bash
+# Run the instrumented (device owner) tests against a running emulator.
+#
+# Needs: ANDROID_HOME set, adb on PATH or under ANDROID_HOME, and exactly one
+# emulator booted from an AOSP image without Google services (such an image
+# has no accounts, so the dev build can be made device owner directly).
+# The emulator needs network access: setting Private DNS checks the resolver.
+#
+# This installs the DEV build and makes it device owner. Never point it at a
+# real phone; it refuses anything that is not an emulator.
+set -euo pipefail
+cd "$(dirname "$0")/../android"
+
+: "${ANDROID_HOME:?set ANDROID_HOME to the Android SDK}"
+PATH="$ANDROID_HOME/platform-tools:$PATH"
+
+APP=org.quitlock.app.dev
+ADMIN="$APP/org.quitlock.app.QuitLockAdminReceiver"
+RUNNER="$APP.test/androidx.test.runner.AndroidJUnitRunner"
+
+if [ "$(adb shell getprop ro.kernel.qemu | tr -d '\r')" != 1 ] &&
+   [ "$(adb shell getprop ro.boot.qemu | tr -d '\r')" != 1 ]; then
+    echo "The connected device is not an emulator. Refusing." >&2
+    exit 1
+fi
+
+# Start clean: drop ownership left by an interrupted run, then the apps.
+adb shell dpm remove-active-admin "$ADMIN" >/dev/null 2>&1 || true
+adb uninstall "$APP.test" >/dev/null 2>&1 || true
+adb uninstall "$APP" >/dev/null 2>&1 || true
+
+./gradlew --quiet :app:assembleDebug :app:assembleDebugAndroidTest
+adb install -t -r app/build/outputs/apk/debug/app-debug.apk
+adb install -t -r app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+adb shell dpm set-device-owner "$ADMIN"
+
+# `am instrument` exits 0 even when tests fail, so read its report.
+run() {
+    local out
+    out=$(adb shell am instrument -w -e class "$1" "$RUNNER" | tr -d '\r')
+    echo "$out"
+    echo "$out" | grep -q '^OK (' || { echo "FAILED: $1" >&2; return 1; }
+}
+
+status=0
+run org.quitlock.app.ArmTest || status=1
+# Last, because it gives up device owner.
+run org.quitlock.app.RemovalTest || status=1
+
+if adb shell dpm list-owners 2>/dev/null | grep -q "$APP"; then
+    if [ "$status" -eq 0 ]; then
+        echo "FAILED: the app is still device owner after RemovalTest" >&2
+        status=1
+    fi
+    adb shell dpm remove-active-admin "$ADMIN" >/dev/null 2>&1 || true
+fi
+adb uninstall "$APP.test" >/dev/null 2>&1 || true
+adb uninstall "$APP" >/dev/null 2>&1 || true
+
+[ "$status" -eq 0 ] && echo "Instrumented tests passed."
+exit "$status"

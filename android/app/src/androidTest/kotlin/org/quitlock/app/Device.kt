@@ -22,6 +22,8 @@ object Device {
     val dnsMode: String? get() = Settings.Global.getString(context.contentResolver, "private_dns_mode")
     val dnsHost: String? get() = Settings.Global.getString(context.contentResolver, "private_dns_specifier")
 
+    fun restricted(key: String): Boolean = context.getSystemService(UserManager::class.java).hasUserRestriction(key)
+
     val adbOn: Boolean get() = Settings.Global.getInt(context.contentResolver, Settings.Global.ADB_ENABLED, 0) != 0
     val debuggingLocked: Boolean
         get() = context.getSystemService(UserManager::class.java)
@@ -35,6 +37,10 @@ object Device {
         store.armed = false
         store.clearEnrolment()
         dpm.clearUserRestriction(admin, UserManager.DISALLOW_DEBUGGING_FEATURES)
+        for (restriction in Enforcer.RESTRICTIONS) dpm.clearUserRestriction(admin, restriction)
+        dpm.setUninstallBlocked(admin, context.packageName, false)
+        dpm.setApplicationRestrictions(admin, Enforcer.CHROME, android.os.Bundle.EMPTY)
+        dpm.setRecommendedGlobalProxy(admin, null)
         dpm.setGlobalSetting(admin, Settings.Global.ADB_ENABLED, "1")
         dpm.clearUserRestriction(admin, UserManager.DISALLOW_CONFIG_PRIVATE_DNS)
         dpm.setGlobalSetting(admin, "private_dns_mode", "opportunistic")

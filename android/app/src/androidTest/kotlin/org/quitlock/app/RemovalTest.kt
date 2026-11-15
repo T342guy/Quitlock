@@ -31,6 +31,8 @@ class RemovalTest {
         assertEquals(Lifecycle.NOT_OWNER, enforcer.lifecycle)
         assertFalse(Device.dnsLocked)
         assertEquals("opportunistic", Device.dnsMode)
+        val left = (Enforcer.RESTRICTIONS + android.os.UserManager.DISALLOW_DEBUGGING_FEATURES).filter(Device::restricted)
+        assertEquals("restrictions left behind", emptyList<String>(), left)
 
         // Running teardown again after it finished is harmless.
         assertEquals(Enforcer.Result.Ok, enforcer.teardown())

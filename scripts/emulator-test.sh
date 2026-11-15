@@ -57,6 +57,7 @@ run_detached() {
 
 status=0
 run org.quitlock.app.ArmTest || status=1
+run org.quitlock.app.PolicyTest || status=1
 run org.quitlock.app.SessionTest || status=1
 run_detached org.quitlock.app.AdbLockTest || status=1
 # Last, because it gives up device owner.

@@ -12,8 +12,10 @@ android {
         applicationId = "org.quitlock.app"
         minSdk = 29
         targetSdk = 37
-        versionCode = 1
-        versionName = "0.0.0"
+        // Overridable for release tags and for building test updates:
+        // -Pquitlock.versionCode=2 -Pquitlock.versionName=0.0.1
+        versionCode = (findProperty("quitlock.versionCode") as String?)?.toInt() ?: 1
+        versionName = (findProperty("quitlock.versionName") as String?) ?: "0.0.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 

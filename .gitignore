@@ -26,3 +26,6 @@ keystore.properties
 
 # Bundles produced while working
 *.qlb
+
+# Build output from scripts/build.sh
+/dist/

@@ -40,4 +40,40 @@ Decisions made in this milestone that the spec did not fix. Each is a default to
 
 Open decisions from section 18: all defaults used as stated. The base package ID is the placeholder `org.quitlock.app`.
 
-Needed before milestone 1: an Android SDK and an emulator image (AOSP, without Google services) on the development machine, or a decision to do device-owner testing some other way.
+## Milestone 1: device owner, lifecycle states, DNS lock, dev removal
+
+Done:
+
+- `QuitLockAdminReceiver`, and the three lifecycle states (`NOT_OWNER`, `UNARMED`, `ARMED`) resolved from device owner status plus a persisted armed flag.
+- Arming applies the DNS lock: Private DNS set to the filtering host, and `DISALLOW_CONFIG_PRIVATE_DNS`. Arm shows a summary and needs the word ARM typed.
+- Self-check on app open: verifies the DNS setting and the lock, re-applies either if it drifted, and shows the result.
+- Teardown (the milestone 1 subset of section 5.6): lift the lock, return Private DNS to automatic, clear device owner, then open the system uninstall prompt. Refused while armed. Safe to re-run.
+- Dev build: package ID suffix `.dev`, `testOnly`, a visible banner, and instant removal while armed. That code is only in `app/src/debug/`; the release APK contains an interface and a null stub, and `scripts/check-invariants.sh` now inspects a built release APK for it.
+- Status screen that refreshes every second, so it follows changes made from the computer.
+- `scripts/emulator-test.sh`: installs the dev build on a running emulator, makes it device owner and runs the instrumented tests.
+
+Tests:
+
+- `./gradlew :core:test`: passes (6 tests: lifecycle, host name validation, shared vectors).
+- Instrumented, by `scripts/emulator-test.sh`: 8 tests pass on AOSP emulators at API 36 and API 29 (arm, state survives restart of the enforcer, double arm refused, teardown refused while armed, self-check repairs a lifted lock and a changed DNS mode, dev removal leaves nothing behind and teardown re-runs cleanly).
+- The same 8 tests also pass with an unaffiliated extra user present (API 36), and with a build that is not `testOnly` (API 36 and API 29).
+- By hand on the API 36 emulator: the full screen flow (not owner, unarmed, arm dialog, armed with self-check, remove, uninstall prompt), and that a blocked-category domain stops resolving while an ordinary one still resolves.
+- `:app:assembleRelease` builds (unsigned). `scripts/check-invariants.sh` passes against the built APKs.
+
+Not verified:
+
+- Nothing has run on a real phone.
+- The CI workflow still has not run. CI does not run the instrumented tests; they need an emulator job, which is not set up.
+- The API 37 emulator image could not be used (it does not boot; see `docs/VERIFIED.md`), so the newest tested level is 36 although the app targets 37.
+
+**Spec conflict found, needs a decision.** Section 5.1 says to set Private DNS with `setGlobalPrivateDnsModeSpecifiedHost` and check the result code. That call tests the resolver from inside the app's process, which needs the INTERNET permission that invariant 4 forbids, so it fails every time. The invariant was kept. The app writes the two Private DNS settings through `DevicePolicyManager.setGlobalSetting` and reads them back instead. The cost is that the phone no longer checks that the host really serves DNS over TLS; a wrong host leaves the phone with no name resolution. Planned mitigation: the CLI tests the host from the computer before sending a config (milestone 4). Details in `docs/VERIFIED.md`, item 12. Section 5.1 of the spec should be updated to match once this is agreed.
+
+Other decisions made in this milestone:
+
+1. **Arming in a release build is not possible yet.** The Arm button needs an owner key and a config (section 4), and enrolment arrives in milestone 3. Until then only a dev build can arm, using the default DNS host. This is deliberate: a release build armed with no keys would have no way out before the keyless exit exists (milestone 5).
+2. **`REQUEST_DELETE_PACKAGES` permission added.** Without it the system refuses to show the uninstall prompt that section 5.6 asks for. It only lets the app ask; the user confirms.
+3. **No UI toolkit dependency.** The screen is built from plain platform views, so the app has no runtime dependencies beyond `:core`. This keeps the APK small and easier to reproduce and audit.
+4. **The typed confirmation is case-sensitive** (`ARM`); the field asks the keyboard for capitals.
+5. **Chrome is not checked at arm time yet.** That belongs with the Chrome configuration in milestone 4. Note for then: the AOSP emulator images have no Chrome, so device tests will need a way to supply it.
+
+Development machine notes (not part of the product): the emulator must be started with `-gpu host` here, because its software renderer crashes on this machine; and device tests use the `quitlock-36` and `quitlock-29` AVDs.

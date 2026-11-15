@@ -2,11 +2,11 @@
 
 `QUITLOCK_SPEC.md` section 16 lists assumptions that must be checked against current Android and Chrome documentation before the code relies on them. This file records the result for each: what was checked, where, when, and what was found.
 
-Nothing below is relied on by the code yet. Each item is checked in the milestone that first depends on it.
+Each item is checked in the milestone that first depends on it. Details for checked items are under Findings.
 
 | # | Assumption | Needed by milestone | Status |
 |---|---|---|---|
-| 1 | `clearDeviceOwnerApp` still works for a non-test device owner | 1 | Not yet checked |
+| 1 | `clearDeviceOwnerApp` still works for a non-test device owner | 1 | **Confirmed** on API 36 and API 29 emulators; see below |
 | 2 | Chrome policy names, types and Android support | 4 | Not yet checked |
 | 3 | How to learn about new installs reliably | 6 | Not yet checked |
 | 4 | Package visibility for listing apps and resolving browser intents | 6 | Not yet checked |
@@ -17,7 +17,7 @@ Nothing below is relied on by the code yet. Each item is checked in the mileston
 | 9 | API level of the Private Space restriction | 4 | Not yet checked |
 | 10 | Ed25519 verification library for Android API 29 and later | 2 | Not yet checked |
 | 11 | Output formats of `dumpsys account`, `pm list users`, `dumpsys device_policy` | 7 | Not yet checked |
-| 12 | Private DNS call with unaffiliated users or profiles; result codes | 1 | Not yet checked |
+| 12 | Private DNS call with unaffiliated users or profiles; result codes | 1 | **The call named in the spec cannot be used**; see below |
 | 13 | Device owner can toggle adb with no developer-options step | 3 | Not yet checked |
 | 14 | adb authorisation survives adb being switched off and on | 3 | Not yet checked |
 | 15 | App-local socket reachable through adb forwarding; peer is checkable as shell | 3 | Not yet checked |
@@ -26,4 +26,32 @@ Nothing below is relied on by the code yet. Each item is checked in the mileston
 
 ## Findings
 
-None yet.
+### 1. `clearDeviceOwnerApp` (checked 2026-11-14)
+
+- Documentation ([DevicePolicyManager reference](https://developer.android.com/reference/android/app/admin/DevicePolicyManager#clearDeviceOwnerApp(java.lang.String))): deprecated since API 26, described as "expected to be used for testing purposes only". It is still present and no restriction to test-only apps is stated. The reference also says clearing policies afterwards is "a best-effort process and some other policies will still remain in place", which is why teardown undoes every policy itself before calling it (invariant 11).
+- Experiment: a debug-signed build **without** `android:testOnly` was made device owner on AOSP emulators and `RemovalTest` was run. The call succeeded and `dpm list-owners` reported no owners afterwards.
+- Not checked: real devices from any manufacturer. This goes on the manual checklist.
+
+### 12. Setting Private DNS (checked 2026-11-14)
+
+The spec (section 5.1) says to call `setGlobalPrivateDnsModeSpecifiedHost` and check its result code. **That call cannot work in this app.**
+
+- The reference documents the result codes: `PRIVATE_DNS_SET_NO_ERROR` (0), `PRIVATE_DNS_SET_ERROR_HOST_NOT_SERVING` (1), `PRIVATE_DNS_SET_ERROR_FAILURE_SETTING` (2), and says the call fails when unaffiliated secondary users or profiles exist.
+- What the reference does not say: the "connectivity check to the resolver" runs inside the calling app's own process (`android.net.PrivateDnsConnectivityChecker`, called from `DevicePolicyManager`, seen in the stack trace). An app without the INTERNET permission cannot open a socket, so the check fails with `EPERM` and the call returns `HOST_NOT_SERVING` every time, without ever reaching the system service. Observed on the API 36 emulator.
+- QuitLock must never hold INTERNET (invariant 4), so the call is unusable.
+
+What the code does instead: the device owner writes the two global settings `private_dns_specifier` and `private_dns_mode` with `DevicePolicyManager.setGlobalSetting`, then reads them back to confirm. Both names are on the device owner's allowlist for that method. Observed on the API 36 emulator: with these two settings in place a domain in the blocked category stops resolving and an ordinary domain still resolves.
+
+Consequences:
+
+- There is no check at arm time that the host really serves DNS over TLS. A wrong host means no name resolution (fails closed, as section 5.1 intends). The CLI, which does have network access, should test the host before sending a config; this is planned for milestone 4.
+- Arming no longer needs the phone to be online.
+- Extra users do not block this route. With an unaffiliated secondary user present (created with `pm create-user` after provisioning, API 36 emulator), arming, self-check and teardown all succeeded through `setGlobalSetting`.
+- The dedicated call for returning to automatic, `setGlobalPrivateDnsModeOpportunistic`, is not used either. With an unaffiliated user present it throws `SecurityException` ("operation not allowed when device has unaffiliated users") instead of returning an error code as documented, and teardown must not be blockable. Teardown writes `private_dns_mode = opportunistic` through `setGlobalSetting`.
+- Checked on API 36 and API 29 emulators. Not checked on real devices.
+
+## Other findings
+
+- **`am force-stop` does not stop a device owner app.** Seen on the API 36 emulator. Relevant to item 16.
+- **`ACTION_DELETE` for the app's own package needs `REQUEST_DELETE_PACKAGES`.** Without it the system uninstaller refuses silently. The app declares it; the user still confirms in the system prompt.
+- **The API 37.0 AOSP emulator image (revision 6) does not boot:** `system_server` crashes in a loop in `AdvancedProtectionService`. Device tests run on API 36 and API 29 instead.

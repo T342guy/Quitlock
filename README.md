@@ -21,7 +21,7 @@ QuitLock is for someone restricting their own phone. The person it guards agains
 - Domain lists apply inside Chrome only, and an allowlist entry cannot unblock a domain the DNS provider blocks.
 - Other devices are unaffected.
 - Becoming device owner requires temporarily removing accounts, and permanently removing extra users and profiles such as Samsung Secure Folder.
-- DNS filtering fails closed: on a network that blocks DNS over TLS, the phone has no internet until it leaves that network.
+- DNS filtering fails closed: on a network that blocks DNS over TLS, the phone has no internet until it leaves that network. The same happens if the configured DNS host does not offer DNS over TLS.
 
 ## Repository
 
@@ -42,6 +42,14 @@ cd android && ./gradlew :core:test   # Kotlin logic; needs only a JDK (17 or new
 cd android && ./gradlew :app:assembleDebug   # needs the Android SDK
 scripts/check-invariants.sh
 ```
+
+Device-owner behaviour is tested on an emulator. Boot an AOSP image without Google services (such images have no accounts, so the dev build can be made device owner directly), then:
+
+```
+ANDROID_HOME=~/Android/Sdk scripts/emulator-test.sh
+```
+
+The script refuses to run against anything that is not an emulator.
 
 ## Licence
 

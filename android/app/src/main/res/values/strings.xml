@@ -1,5 +1,36 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">QuitLock</string>
-    <string name="status_not_owner">QuitLock is installed but is not set up. Nothing is being enforced.</string>
+
+    <string name="dev_banner">DEV BUILD. Not for real use: it can be removed instantly.</string>
+
+    <string name="state_not_owner">Not set up</string>
+    <string name="state_unarmed">Set up, not armed</string>
+    <string name="state_armed">Armed</string>
+
+    <string name="detail_not_owner">QuitLock is installed but is not the device owner. Nothing is being enforced. Run “quitlock provision” on your computer to set it up.</string>
+    <string name="detail_unarmed">QuitLock is the device owner but nothing is being enforced yet. You can remove it instantly.</string>
+    <string name="detail_armed">Protection is on. DNS filter: %1$s</string>
+
+    <string name="arm_needs_enrolment">Arming needs an owner key and a config. Enrol them from your computer first.</string>
+    <string name="check_ok">Self-check: all policies in place.</string>
+    <string name="check_failed">Self-check found problems:</string>
+
+    <string name="button_arm">Arm</string>
+    <string name="button_remove">Remove now</string>
+
+    <string name="arm_title">Arm QuitLock?</string>
+    <string name="arm_summary">This will be enforced:\n\n• DNS locked to %1$s (adult content blocked)\n• Private DNS settings locked\n\nOnce armed, QuitLock cannot be removed instantly.\n\nType %2$s to confirm.</string>
+    <string name="arm_word">ARM</string>
+    <string name="arm_working">Arming…</string>
+    <string name="arm_failed">Could not arm: %1$s</string>
+    <string name="cancel">Cancel</string>
+
+    <string name="remove_title">Remove QuitLock?</string>
+    <string name="remove_message">All QuitLock settings will be undone and it will stop being the device owner.</string>
+    <string name="remove_working">Removing…</string>
+    <string name="remove_failed">Removal did not finish: %1$s. It is safe to try again.</string>
+
+    <string name="dns_error_setting">the system refused the Private DNS setting. This happens when extra users or profiles exist.</string>
+    <string name="dns_error_invalid">the DNS host name is not valid.</string>
 </resources>

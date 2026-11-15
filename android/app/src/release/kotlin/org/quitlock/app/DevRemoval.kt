@@ -2,8 +2,8 @@ package org.quitlock.app
 
 /**
  * Release stub. Release builds contain no instant-removal code; this exists
- * only so shared code can ask whether the feature is present.
+ * only so shared code can see that the feature is absent.
  */
 object DevRemoval {
-    const val AVAILABLE = false
+    val hook: DevRemovalHook? = null
 }

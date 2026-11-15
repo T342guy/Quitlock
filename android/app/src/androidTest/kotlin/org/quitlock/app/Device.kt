@@ -66,5 +66,23 @@ object Device {
         error("network did not go " + if (offline) "offline" else "online")
     }
 
+    /** A clock the test moves by hand. Starts at the real time. */
+    class TestClock : org.quitlock.core.Clock {
+        var wall = System.currentTimeMillis()
+        var elapsed = 100_000L
+        var boot = 1L
+        override fun wallMs() = wall
+        override fun elapsedMs() = elapsed
+        override fun bootCount() = boot
+        fun pass(ms: Long) {
+            wall += ms
+            elapsed += ms
+        }
+    }
+
+    /** A Core of its own for a test, with the clock and adb handling the test wants. */
+    fun core(manageAdb: Boolean = false, clock: org.quitlock.core.Clock = DeviceClock(context)) =
+        Core(context, Enforcer(context, manageAdb), clock)
+
     const val NOT_OWNER = "The app under test must be device owner. Use scripts/emulator-test.sh."
 }

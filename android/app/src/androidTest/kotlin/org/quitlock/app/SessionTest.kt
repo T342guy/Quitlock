@@ -22,7 +22,7 @@ class SessionTest {
     private lateinit var session: SessionManager
 
     private fun manager(limitMs: Long) =
-        SessionManager(Device.context, Enforcer(Device.context, manageAdb = false), limitMs).also { session = it }
+        SessionManager(Device.context, Device.core(manageAdb = false), limitMs).also { session = it }
 
     @Before
     fun setUp() = Device.resetToUnarmed()

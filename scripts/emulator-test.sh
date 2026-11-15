@@ -58,14 +58,17 @@ run_detached() {
 status=0
 run org.quitlock.app.ArmTest || status=1
 run org.quitlock.app.PolicyTest || status=1
+run org.quitlock.app.PendingTest || status=1
 run org.quitlock.app.SessionTest || status=1
 run_detached org.quitlock.app.AdbLockTest || status=1
-# Last, because it gives up device owner.
+# These two give up device owner, so each runs alone, last.
 run org.quitlock.app.RemovalTest || status=1
+adb shell dpm set-device-owner "$ADMIN" >/dev/null
+run org.quitlock.app.ExitTest || status=1
 
 if adb shell dpm list-owners 2>/dev/null | grep -q "$APP"; then
     if [ "$status" -eq 0 ]; then
-        echo "FAILED: the app is still device owner after RemovalTest" >&2
+        echo "FAILED: the app is still device owner after the removal tests" >&2
         status=1
     fi
     adb shell dpm remove-active-admin "$ADMIN" >/dev/null 2>&1 || true

@@ -33,14 +33,15 @@ class AdbLockTest {
         var verdict: String
         try {
             Device.resetToUnarmed()
-            val enforcer = Enforcer(Device.context, manageAdb = true)
+            val core = Device.core(manageAdb = true)
+            val enforcer = core.enforcer
 
             expect("adb on before arming", unlocked())
             expect("arm succeeds", enforcer.arm() == Enforcer.Result.Ok)
             expect("adb off once armed", locked())
             expect("self-check clean", enforcer.selfCheck().isEmpty())
 
-            val session = SessionManager(Device.context, enforcer, limitMs = 1500)
+            val session = SessionManager(Device.context, core, limitMs = 1500)
             session.open()
             expect("adb on during session", unlocked())
             expect("self-check leaves an open session alone", enforcer.selfCheck().isEmpty() && unlocked())

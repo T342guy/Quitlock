@@ -12,7 +12,8 @@ import org.quitlock.core.Lifecycle
  * Applies, checks and removes device policy.
  *
  * So far this covers the DNS lock and keeping adb off outside sessions.
- * These calls go to system services and write to disk, so use a worker thread.
+ * These calls go to system services, write to disk and may wait on the
+ * network for several seconds, so use a worker thread.
  *
  * [manageAdb]: whether adb is kept off while armed. A dev build leaves adb
  * on (spec section 13); tests pass true to exercise the release behaviour.
@@ -28,7 +29,7 @@ class Enforcer(context: Context, private val manageAdb: Boolean = !BuildConfig.D
         data class Failed(val reason: Reason, val detail: String? = null) : Result
     }
 
-    enum class Reason { NOT_OWNER, ALREADY_ARMED, NOT_ENROLLED, DNS_SETTING_FAILED, DNS_INVALID_HOST, ARMED }
+    enum class Reason { NOT_OWNER, ALREADY_ARMED, NOT_ENROLLED, DNS_NOT_SERVING, DNS_SETTING_FAILED, DNS_INVALID_HOST, ARMED }
 
     val isDeviceOwner: Boolean
         get() = dpm.isDeviceOwnerApp(appContext.packageName)
@@ -53,7 +54,7 @@ class Enforcer(context: Context, private val manageAdb: Boolean = !BuildConfig.D
         }
         if (!canArm) return Result.Failed(Reason.NOT_ENROLLED)
 
-        val dns = applyDns()
+        val dns = applyDns(uncheckedFallback = false)
         if (dns != Result.Ok) {
             // Leave nothing half-applied behind a failed arm.
             releaseDns()
@@ -98,7 +99,7 @@ class Enforcer(context: Context, private val manageAdb: Boolean = !BuildConfig.D
         val lockInPlace = dpm.getUserRestrictions(admin).getBoolean(UserManager.DISALLOW_CONFIG_PRIVATE_DNS)
         if (!dnsInPlace || !lockInPlace) {
             val what = if (!dnsInPlace) "Private DNS was not set to $host" else "Private DNS settings were not locked"
-            val fixed = applyDns()
+            val fixed = applyDns(uncheckedFallback = true)
             problems += if (fixed == Result.Ok) "$what (re-applied)" else "$what (could not re-apply: $fixed)"
         }
         // Covers the app having been killed in the middle of a session.
@@ -130,23 +131,56 @@ class Enforcer(context: Context, private val manageAdb: Boolean = !BuildConfig.D
         return Result.Ok
     }
 
-    private fun applyDns(): Result {
+    /**
+     * Point Private DNS at the filtering host and lock the setting.
+     *
+     * The documented call tests the resolver first, from inside this process.
+     * That test is the only reason the app holds the INTERNET permission; no
+     * other code here opens a network connection.
+     *
+     * [uncheckedFallback]: when restoring a setting that drifted, a failed
+     * test (no network, DNS over TLS blocked) must not leave the phone
+     * unfiltered. The settings are then written directly, without the test,
+     * which fails closed. Arming never uses the fallback: it should refuse a
+     * host that does not work.
+     */
+    private fun applyDns(uncheckedFallback: Boolean): Result {
         val host = store.dnsHost
         if (!Hostnames.isValid(host)) return Result.Failed(Reason.DNS_INVALID_HOST, host)
-        // Not setGlobalPrivateDnsModeSpecifiedHost: that call tests the resolver
-        // from inside this process, which needs the INTERNET permission this
-        // app must never hold, so it always reports failure here. Writing the
-        // two settings does the same job with no check; the result is verified
-        // by reading them back. See docs/VERIFIED.md, item 12.
-        try {
-            dpm.setGlobalSetting(admin, PRIVATE_DNS_SPECIFIER, host)
-            dpm.setGlobalSetting(admin, PRIVATE_DNS_MODE, MODE_HOSTNAME)
+
+        val checked: Result = try {
+            when (val code = dpm.setGlobalPrivateDnsModeSpecifiedHost(admin, host)) {
+                DevicePolicyManager.PRIVATE_DNS_SET_NO_ERROR -> Result.Ok
+                DevicePolicyManager.PRIVATE_DNS_SET_ERROR_HOST_NOT_SERVING -> Result.Failed(Reason.DNS_NOT_SERVING)
+                else -> Result.Failed(Reason.DNS_SETTING_FAILED, "code $code")
+            }
+        } catch (e: IllegalArgumentException) {
+            return Result.Failed(Reason.DNS_INVALID_HOST, e.message)
         } catch (e: SecurityException) {
-            return Result.Failed(Reason.DNS_SETTING_FAILED, e.message)
+            // Seen when unaffiliated users or profiles exist.
+            Result.Failed(Reason.DNS_SETTING_FAILED, e.message)
+        }
+
+        if (checked != Result.Ok) {
+            if (!uncheckedFallback) return checked
+            if (!writeDnsSettings(MODE_HOSTNAME, host)) return checked
         }
         if (!dnsInPlace(host)) return Result.Failed(Reason.DNS_SETTING_FAILED, "setting did not take effect")
         dpm.addUserRestriction(admin, UserManager.DISALLOW_CONFIG_PRIVATE_DNS)
         return Result.Ok
+    }
+
+    /**
+     * Write the Private DNS settings directly. No resolver test, and not
+     * blocked by extra users. Undocumented for these two settings, so it is
+     * only ever a fallback; see docs/VERIFIED.md, item 12.
+     */
+    private fun writeDnsSettings(mode: String, host: String): Boolean = try {
+        dpm.setGlobalSetting(admin, PRIVATE_DNS_SPECIFIER, host)
+        dpm.setGlobalSetting(admin, PRIVATE_DNS_MODE, mode)
+        true
+    } catch (e: SecurityException) {
+        false
     }
 
     private fun dnsInPlace(host: String): Boolean {
@@ -157,24 +191,20 @@ class Enforcer(context: Context, private val manageAdb: Boolean = !BuildConfig.D
 
     private fun releaseDns(): Result {
         dpm.clearUserRestriction(admin, UserManager.DISALLOW_CONFIG_PRIVATE_DNS)
-        // Same route as applyDns. The dedicated call for this
-        // (setGlobalPrivateDnsModeOpportunistic) throws when the device has
-        // unaffiliated users, and teardown must not be blockable.
-        try {
-            dpm.setGlobalSetting(admin, PRIVATE_DNS_MODE, MODE_AUTOMATIC)
-            dpm.setGlobalSetting(admin, PRIVATE_DNS_SPECIFIER, "")
+        val documented = try {
+            dpm.setGlobalPrivateDnsModeOpportunistic(admin) == DevicePolicyManager.PRIVATE_DNS_SET_NO_ERROR
         } catch (e: SecurityException) {
-            return Result.Failed(Reason.DNS_SETTING_FAILED, e.message)
+            // Thrown when unaffiliated users exist. Teardown must not be blockable.
+            false
         }
+        if (!documented) writeDnsSettings(MODE_AUTOMATIC, "")
         val mode = Settings.Global.getString(appContext.contentResolver, PRIVATE_DNS_MODE)
         return if (mode == MODE_AUTOMATIC) Result.Ok
         else Result.Failed(Reason.DNS_SETTING_FAILED, "setting did not take effect")
     }
 
     private companion object {
-        // Settings.Global keys. The constants are hidden in the SDK but the
-        // names are stable and are on the device owner's allowlist for
-        // setGlobalSetting.
+        // Settings.Global keys; the constants are hidden in the SDK.
         const val PRIVATE_DNS_MODE = "private_dns_mode"
         const val PRIVATE_DNS_SPECIFIER = "private_dns_specifier"
         const val MODE_HOSTNAME = "hostname"

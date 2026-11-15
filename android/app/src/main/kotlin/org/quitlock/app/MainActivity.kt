@@ -316,6 +316,7 @@ class MainActivity : Activity() {
     }
 
     private fun describe(failure: Enforcer.Result.Failed): String = when (failure.reason) {
+        Enforcer.Reason.DNS_NOT_SERVING -> getString(R.string.dns_error_not_serving)
         Enforcer.Reason.DNS_SETTING_FAILED -> getString(R.string.dns_error_setting) + (failure.detail?.let { " ($it)" } ?: "")
         Enforcer.Reason.DNS_INVALID_HOST -> getString(R.string.dns_error_invalid)
         else -> failure.reason.name

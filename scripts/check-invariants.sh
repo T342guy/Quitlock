@@ -7,10 +7,27 @@ cd "$(dirname "$0")/.."
 
 fail=0
 
-# Invariant 4: the Android app must not request INTERNET, in any manifest,
-# source or merged.
-if hits=$(grep -rl --include=AndroidManifest.xml 'android\.permission\.INTERNET' android/); then
-    echo "FAIL: INTERNET permission found in:"
+# Invariant 4 (as amended): the app holds INTERNET for one platform call
+# only. Two mechanical guards stand in for the old "no INTERNET" rule.
+#
+# (a) The permissions in every manifest, source or merged, are exactly the
+#     expected ones.
+allowed='android.permission.INTERNET android.permission.REQUEST_DELETE_PACKAGES'
+while IFS= read -r manifest; do
+    for permission in $(grep -o 'uses-permission[^>]*android:name="[^"]*"' "$manifest" | sed 's/.*android:name="//; s/"$//' | grep -v 'DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION$'); do
+        case " $allowed " in
+            *" $permission "*) ;;
+            *) echo "FAIL: unexpected permission $permission in $manifest"; fail=1 ;;
+        esac
+    done
+done < <(find android -name AndroidManifest.xml -not -path '*/androidTest/*' -not -path '*/intermediates/*androidTest*' -not -path '*AndroidTest*')
+
+# (b) No networking code in the app or its core library. android.net.LocalSocket
+#     (the session socket, reachable only through adb) and the settings and Uri
+#     classes are the only android.net names allowed.
+if hits=$(grep -rnE 'java\.net\.|javax\.net\.|java\.nio\.channels\.(Socket|Datagram|ServerSocket)|okhttp|HttpURLConnection|URLConnection|android\.webkit|android\.net\.(http|ConnectivityManager|Network|wifi|VpnService|DnsResolver|TrafficStats)|WebView|DownloadManager' \
+        android/app/src/main android/app/src/debug android/app/src/release android/core/src/main 2>/dev/null); then
+    echo "FAIL: networking code found in the app:"
     echo "$hits" | sed 's/^/  /'
     fail=1
 fi

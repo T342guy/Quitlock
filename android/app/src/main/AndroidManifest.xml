@@ -1,13 +1,22 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  Invariant: this app must never request the INTERNET permission.
-  CI fails the build if it appears in any manifest (scripts/check-invariants.sh).
+  Permissions are deliberately few. Each one is explained where it is declared,
+  and scripts/check-invariants.sh fails the build if another appears.
 -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <!-- Lets the app open the system's uninstall prompt for itself once teardown
          has finished. The user still has to confirm in that prompt. -->
     <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES" />
+
+    <!--
+      Needed by exactly one call: DevicePolicyManager.setGlobalPrivateDnsModeSpecifiedHost
+      tests the DNS-over-TLS resolver from inside the calling app before it
+      accepts the host, and fails without this permission. QuitLock's own code
+      opens no network connection and sends nothing anywhere;
+      scripts/check-invariants.sh fails the build if networking code appears.
+    -->
+    <uses-permission android:name="android.permission.INTERNET" />
 
     <application
         android:allowBackup="false"

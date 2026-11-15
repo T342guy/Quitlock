@@ -20,7 +20,7 @@
     <string name="button_remove">Remove now</string>
 
     <string name="arm_title">Arm QuitLock?</string>
-    <string name="arm_summary">This will be enforced:\n\n• DNS locked to %1$s (adult content blocked)\n• Private DNS settings locked\n\nOnce armed, QuitLock cannot be removed instantly.\n\nType %2$s to confirm.</string>
+    <string name="arm_summary">This will be enforced:\n\n• DNS locked to %1$s (adult content blocked). The phone must be online now so this can be checked.\n• Private DNS settings locked\n\nOnce armed, QuitLock cannot be removed instantly.\n\nType %2$s to confirm.</string>
     <string name="arm_word">ARM</string>
     <string name="arm_working">Arming…</string>
     <string name="arm_failed">Could not arm: %1$s</string>
@@ -31,6 +31,7 @@
     <string name="remove_working">Removing…</string>
     <string name="remove_failed">Removal did not finish: %1$s. It is safe to try again.</string>
 
+    <string name="dns_error_not_serving">the DNS host could not be reached or does not support DNS over TLS. Arming needs the phone to be online.</string>
     <string name="dns_error_setting">the system refused the Private DNS setting. This happens when extra users or profiles exist.</string>
     <string name="dns_error_invalid">the DNS host name is not valid.</string>
 

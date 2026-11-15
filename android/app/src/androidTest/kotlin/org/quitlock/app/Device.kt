@@ -22,10 +22,20 @@ object Device {
     val dnsMode: String? get() = Settings.Global.getString(context.contentResolver, "private_dns_mode")
     val dnsHost: String? get() = Settings.Global.getString(context.contentResolver, "private_dns_specifier")
 
+    val adbOn: Boolean get() = Settings.Global.getInt(context.contentResolver, Settings.Global.ADB_ENABLED, 0) != 0
+    val debuggingLocked: Boolean
+        get() = context.getSystemService(UserManager::class.java)
+            .hasUserRestriction(UserManager.DISALLOW_DEBUGGING_FEATURES)
+
     /** Put an owned device back to UNARMED with no policy, without giving up ownership. */
     fun resetToUnarmed() {
         check(isOwner) { NOT_OWNER }
-        StateStore(context).armed = false
+        SessionManager.get(context).close()
+        val store = StateStore(context)
+        store.armed = false
+        store.clearEnrolment()
+        dpm.clearUserRestriction(admin, UserManager.DISALLOW_DEBUGGING_FEATURES)
+        dpm.setGlobalSetting(admin, Settings.Global.ADB_ENABLED, "1")
         dpm.clearUserRestriction(admin, UserManager.DISALLOW_CONFIG_PRIVATE_DNS)
         dpm.setGlobalSetting(admin, "private_dns_mode", "opportunistic")
         dpm.setGlobalSetting(admin, "private_dns_specifier", "")

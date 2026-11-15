@@ -42,8 +42,23 @@ run() {
     echo "$out" | grep -q '^OK (' || { echo "FAILED: $1" >&2; return 1; }
 }
 
+# A test that turns adb off cannot report through adb. It is started
+# detached and leaves one PASS or FAIL line in logcat.
+run_detached() {
+    adb logcat -c
+    adb shell am instrument -e class "$1" "$RUNNER" >/dev/null
+    sleep 12
+    adb wait-for-device
+    local line
+    line=$(adb logcat -d -s QuitLockTest | grep -E 'QuitLockTest: (PASS|FAIL)' | tail -1 | tr -d '\r')
+    echo "$1: ${line#*QuitLockTest: }"
+    echo "$line" | grep -q 'QuitLockTest: PASS' || { echo "FAILED: $1" >&2; return 1; }
+}
+
 status=0
 run org.quitlock.app.ArmTest || status=1
+run org.quitlock.app.SessionTest || status=1
+run_detached org.quitlock.app.AdbLockTest || status=1
 # Last, because it gives up device owner.
 run org.quitlock.app.RemovalTest || status=1
 

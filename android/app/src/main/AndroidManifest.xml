@@ -18,6 +18,9 @@
     -->
     <uses-permission android:name="android.permission.INTERNET" />
 
+    <!-- So countdowns and the self-check resume after a reboot without the app being opened. -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+
     <!-- Lets the app see whether Chrome, the one managed browser, is installed. -->
     <queries>
         <package android:name="com.android.chrome" />
@@ -48,6 +51,16 @@
                 android:resource="@xml/device_admin" />
             <intent-filter>
                 <action android:name="android.app.action.DEVICE_ADMIN_ENABLED" />
+            </intent-filter>
+        </receiver>
+
+        <receiver
+            android:name=".BootReceiver"
+            android:directBootAware="true"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.LOCKED_BOOT_COMPLETED" />
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
             </intent-filter>
         </receiver>
     </application>

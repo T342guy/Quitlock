@@ -5,8 +5,6 @@ import android.net.LocalServerSocket
 import android.net.LocalSocket
 import android.os.Process
 import android.os.SystemClock
-import org.quitlock.core.BundleProcessor
-import org.quitlock.core.BundleResult
 import org.quitlock.core.Json
 import org.quitlock.core.Lifecycle
 import org.quitlock.core.SessionBackend
@@ -25,9 +23,10 @@ import java.util.concurrent.TimeUnit
  */
 class SessionManager internal constructor(
     context: Context,
-    private val enforcer: Enforcer,
+    private val core: Core,
     private val limitMs: Long = LIMIT_MS,
 ) {
+    private val enforcer = core.enforcer
     private val appContext = context.applicationContext
     private val timer = Executors.newSingleThreadScheduledExecutor()
     private val lock = Any()
@@ -89,7 +88,7 @@ class SessionManager internal constructor(
             closeQuietly { listening.close() }
             enforcer.closeAdbAfterSession()
         }
-        enforcer.selfCheck()
+        core.upkeep()
     }
 
     private fun acceptLoop(listening: LocalServerSocket) {
@@ -135,15 +134,7 @@ class SessionManager internal constructor(
         return uid == Process.SHELL_UID || (BuildConfig.DEBUG && uid == Process.ROOT_UID)
     }
 
-    private val processor = BundleProcessor(
-        enforcer.store,
-        { enforcer.lifecycle },
-        System::currentTimeMillis,
-        enforce = enforcer::applyConfigChange,
-    )
-
-    /** The single acceptance path, shared with file import. */
-    fun process(received: ByteArray): BundleResult = processor.process(received)
+    private val processor get() = core.processor
 
     private val backend = object : SessionBackend {
         override fun hello(): Json.Obj {
@@ -169,7 +160,7 @@ class SessionManager internal constructor(
                     "dns_host" to Json.Str(enforcer.config.dnsHost),
                     "delay_tier" to Json.Str(enforcer.config.delayTier.wire),
                     "self_check" to Json.Arr(enforcer.selfCheck().map { Json.Str(it.filter { c -> c >= ' ' }) }),
-                )
+                ) + pendingFields()
             )
             "config" -> Json.Obj(enforcer.store.load().config?.let { mapOf("config" to it) } ?: emptyMap())
             // The event log arrives in milestone 9.
@@ -178,6 +169,19 @@ class SessionManager internal constructor(
         }
 
         override fun bundle(bytes: ByteArray, apk: ByteArray?) = processor.process(bytes, apk)
+    }
+
+    private fun pendingFields(): Map<String, Json> {
+        val pending = core.engine.current() ?: return emptyMap()
+        return mapOf(
+            "pending" to Json.Obj(
+                mapOf(
+                    "kind" to Json.Str(pending.kind.wire),
+                    "remaining_ms" to Json.Num(pending.countdown.remainingMs),
+                    "deadline" to Json.Num(core.engine.deadlineMs(pending)),
+                )
+            )
+        )
     }
 
     private fun stateName() = when (enforcer.lifecycle) {
@@ -209,7 +213,7 @@ class SessionManager internal constructor(
 
         fun get(context: Context): SessionManager =
             instance ?: synchronized(this) {
-                instance ?: SessionManager(context, Enforcer(context)).also { instance = it }
+                instance ?: SessionManager(context, Core.get(context)).also { instance = it }
             }
     }
 }

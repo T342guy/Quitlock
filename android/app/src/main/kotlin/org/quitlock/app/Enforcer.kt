@@ -95,14 +95,25 @@ class Enforcer(context: Context, private val manageAdb: Boolean = !BuildConfig.D
     }
 
     /**
-     * Put a newly stored config into force. Only tightening changes arrive
-     * here while armed, and those cannot change the DNS host; what can change
-     * at once is Chrome's configuration. Returns false if it did not take.
+     * Put a newly stored config into force: the DNS host and Chrome's
+     * configuration. The DNS host only changes through a delayed action; if
+     * the new host cannot be tested right now it is set anyway, which fails
+     * closed. Returns false if something did not take.
      */
     fun applyConfigChange(): Boolean {
         if (lifecycle != Lifecycle.ARMED) return true // Nothing is enforced yet.
+        val dns = dnsInPlace(config.dnsHost) || applyDns(uncheckedFallback = true) == Result.Ok
         applyChrome()
-        return chromeInPlace()
+        return dns && chromeInPlace()
+    }
+
+    /**
+     * The end of a delayed exit: disarm, then the ordinary teardown. This is
+     * only ever reached after the delay has been waited out.
+     */
+    fun exitAfterDelay(): Result {
+        store.armed = false
+        return teardown()
     }
 
     /**

@@ -21,14 +21,17 @@ import android.widget.ScrollView
 import android.widget.TextView
 import org.quitlock.core.BundleResult
 import org.quitlock.core.Lifecycle
+import org.quitlock.core.Pending
+import org.quitlock.core.PendingKind
 import org.quitlock.core.ResultCode
 import java.util.concurrent.Executors
 
 /**
- * The whole phone UI: status, Arm and Remove. It always shows the current
- * state, and there is no way to hide it.
+ * The whole phone UI (spec section 10). It always shows the current state
+ * and any running countdown, and there is no way to hide it.
  */
 class MainActivity : Activity() {
+    private lateinit var core: Core
     private lateinit var enforcer: Enforcer
     private val worker = Executors.newSingleThreadExecutor()
     private val main = Handler(Looper.getMainLooper())
@@ -39,13 +42,22 @@ class MainActivity : Activity() {
     private lateinit var sessionView: TextView
     private lateinit var connectButton: Button
     private lateinit var importButton: Button
+    private lateinit var pendingView: TextView
+    private lateinit var cancelButton: Button
     private lateinit var armButton: Button
+    private lateinit var exitButton: Button
+    private lateinit var replaceKeysButton: Button
     private lateinit var removeButton: Button
     private var busy = false
 
+    /** The pending action as last read by the background tick. */
+    private var pending: Pending? = null
+    private var ticking = false
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enforcer = Enforcer(this)
+        core = Core.get(this)
+        enforcer = core.enforcer
 
         val pad = (16 * resources.displayMetrics.density).toInt()
         val column = LinearLayout(this).apply {
@@ -69,10 +81,18 @@ class MainActivity : Activity() {
         stateView = text(28f, bold = true)
         detailView = text(16f)
         checkView = text(14f)
+        pendingView = text(16f, bold = true)
+        cancelButton = button(R.string.button_cancel_pending, ::confirmCancel)
         sessionView = text(14f)
         connectButton = button(R.string.button_connect, ::toggleSession)
         importButton = button(R.string.button_import, ::pickBundle)
         armButton = button(R.string.button_arm, ::confirmArm)
+        exitButton = button(R.string.button_exit) {
+            confirmKeyless(R.string.exit_title, R.string.exit_message) { core.processor.requestKeylessExit() }
+        }
+        replaceKeysButton = button(R.string.button_replace_keys) {
+            confirmKeyless(R.string.replace_title, R.string.replace_message) { core.processor.requestKeyReplacement() }
+        }
         removeButton = button(R.string.button_remove, ::confirmRemove)
 
         setContentView(ScrollView(this).apply { addView(column) })
@@ -85,7 +105,36 @@ class MainActivity : Activity() {
     private val refresh = object : Runnable {
         override fun run() {
             render()
+            tick()
             main.postDelayed(this, REFRESH_MS)
+        }
+    }
+
+    /**
+     * Off the main thread: bring the countdown up to date, and if its delay
+     * has passed, apply the action. Then show the result.
+     */
+    private fun tick() {
+        if (ticking || busy) return
+        ticking = true
+        worker.execute {
+            val applied = try {
+                core.processor.runDue()
+            } catch (e: RuntimeException) {
+                null
+            }
+            val current = core.engine.current()
+            main.post {
+                ticking = false
+                if (isDestroyed) return@post
+                pending = current
+                render()
+                if (applied != null) {
+                    runSelfCheck()
+                    // A completed exit has already torn everything down.
+                    if (applied.kind == PendingKind.EXIT || applied.kind == PendingKind.KEYLESS_EXIT) offerUninstall()
+                }
+            }
         }
     }
 
@@ -127,6 +176,23 @@ class MainActivity : Activity() {
         }
         if (lifecycle != Lifecycle.ARMED && !busy) checkView.visibility = View.GONE
 
+        val waiting = pending?.takeIf { lifecycle == Lifecycle.ARMED }
+        pendingView.visibility = if (waiting == null) View.GONE else View.VISIBLE
+        cancelButton.visibility = pendingView.visibility
+        cancelButton.isEnabled = !busy
+        if (waiting != null) {
+            val what = getString(
+                when (waiting.kind) {
+                    PendingKind.CONFIG -> R.string.pending_config
+                    PendingKind.KEY_ADD -> R.string.pending_key_add
+                    PendingKind.KEY_REMOVE -> R.string.pending_key_remove
+                    PendingKind.EXIT, PendingKind.KEYLESS_EXIT -> R.string.pending_exit
+                    PendingKind.KEY_REPLACEMENT -> R.string.pending_key_replacement
+                }
+            )
+            pendingView.text = getString(R.string.pending_countdown, what, duration(waiting.countdown.remainingMs))
+        }
+
         val remaining = sessions.remainingMs
         sessionView.visibility = if (remaining == null) View.GONE else View.VISIBLE
         if (remaining != null) {
@@ -141,6 +207,14 @@ class MainActivity : Activity() {
 
         armButton.visibility = if (lifecycle == Lifecycle.UNARMED) View.VISIBLE else View.GONE
         armButton.isEnabled = enforcer.canArm && !busy
+
+        // The keyless ways out exist in every mode while armed (invariant 2).
+        // Only one loosening action can wait at a time.
+        val keyless = if (lifecycle == Lifecycle.ARMED) View.VISIBLE else View.GONE
+        exitButton.visibility = keyless
+        replaceKeysButton.visibility = keyless
+        exitButton.isEnabled = waiting == null && !busy
+        replaceKeysButton.isEnabled = waiting == null && !busy
 
         // Remove now: when UNARMED in every build; when ARMED only if this
         // build has the dev hook, which a release build does not.
@@ -163,6 +237,56 @@ class MainActivity : Activity() {
     }
 
     private val sessions: SessionManager get() = SessionManager.get(this)
+
+    /** "2 d 3 h", "23 h 59 min", "4 min 10 s": two units, rounded up so it never shows zero early. */
+    private fun duration(ms: Long): String {
+        val seconds = (ms + 999) / 1000
+        val (d, h, m) = Triple(seconds / 86_400, seconds % 86_400 / 3600, seconds % 3600 / 60)
+        return when {
+            d > 0 -> "$d d $h h"
+            h > 0 -> "$h h $m min"
+            else -> "$m min ${seconds % 60} s"
+        }
+    }
+
+    /** Cancelling a pending action is instant and needs no key. */
+    private fun confirmCancel() {
+        AlertDialog.Builder(this)
+            .setMessage(R.string.cancel_pending_message)
+            .setPositiveButton(R.string.button_cancel_pending) { _, _ ->
+                worker.execute {
+                    core.engine.cancel()
+                    val current = core.engine.current()
+                    main.post {
+                        pending = current
+                        if (!isDestroyed) render()
+                    }
+                }
+            }
+            .setNegativeButton(R.string.keep, null)
+            .show()
+    }
+
+    /** Request exit and Request key replacement: no key, but the keyless delay. */
+    private fun confirmKeyless(title: Int, message: Int, start: () -> Pending?) {
+        AlertDialog.Builder(this)
+            .setTitle(title)
+            .setMessage(getString(message, duration(core.keylessDelayMs)))
+            .setPositiveButton(title) { _, _ ->
+                worker.execute {
+                    val started = start()
+                    val current = core.engine.current()
+                    main.post {
+                        if (isDestroyed) return@post
+                        pending = current
+                        render()
+                        if (started == null) message(getString(R.string.why_pending))
+                    }
+                }
+            }
+            .setNegativeButton(R.string.cancel, null)
+            .show()
+    }
 
     /** Connect to PC and Disconnect. A session can only be opened here, by hand. */
     private fun toggleSession() {
@@ -202,7 +326,7 @@ class MainActivity : Activity() {
                     bytes == null -> getString(R.string.import_unreadable)
                     bytes.size > MAX_IMPORT -> getString(R.string.import_too_large)
                     // The same acceptance path a session uses.
-                    else -> describe(sessions.process(bytes))
+                    else -> describe(core.processor.process(bytes))
                 }
             } catch (e: java.io.IOException) {
                 getString(R.string.import_unreadable)

@@ -73,4 +73,21 @@ Type %3$s to confirm.</string>
     <string name="why_config">the config in it is not valid.</string>
     <string name="why_pending">another change is already counting down. Cancel it or wait for it to finish.</string>
     <string name="why_not_implemented">this build of QuitLock cannot apply this kind of change yet.</string>
+
+    <string name="pending_countdown">Pending: %1$s. Takes effect in %2$s.</string>
+    <string name="pending_config">a config change that loosens protection</string>
+    <string name="pending_key_add">adding an owner key</string>
+    <string name="pending_key_remove">removing a key</string>
+    <string name="pending_exit">removing QuitLock</string>
+    <string name="pending_key_replacement">replacing all keys</string>
+    <string name="button_cancel_pending">Cancel pending change</string>
+    <string name="cancel_pending_message">Cancel the pending change? It is dropped at once and protection stays as it is.</string>
+    <string name="keep">Keep it</string>
+
+    <string name="button_exit">Request exit</string>
+    <string name="exit_title">Request exit</string>
+    <string name="exit_message">QuitLock will remove all of its protection and stop being the device owner after %1$s. No key is needed. You can cancel at any time before then.</string>
+    <string name="button_replace_keys">Request key replacement</string>
+    <string name="replace_title">Request key replacement</string>
+    <string name="replace_message">For a lost key. After %1$s the phone forgets all enrolled keys and accepts one new enrolment from your computer. Protection stays on throughout. You can cancel at any time before then.</string>
 </resources>

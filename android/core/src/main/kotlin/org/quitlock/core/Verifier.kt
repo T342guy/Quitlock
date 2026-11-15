@@ -14,9 +14,9 @@ data class DeviceState(
 )
 
 /**
- * Config knowledge the verifier needs. The real rules (validation and the
- * tightening classifier) arrive in milestone 4; until then [Pessimistic]
- * treats every config change as loosening, which is the safe direction.
+ * Config knowledge the verifier needs: validity and the tightening
+ * classifier. [ConfigRulesV1] is the real one. [Pessimistic] treats every
+ * change as loosening and is for tests of the other steps.
  */
 interface ConfigRules {
     fun isValid(config: Json.Obj): Boolean
@@ -39,7 +39,7 @@ sealed interface Verdict {
  * session and file import, feed bytes into [check]. It only decides; storing
  * the sequence number and applying or queueing the action is the caller's job.
  */
-class Verifier(private val rules: ConfigRules = ConfigRules.Pessimistic) {
+class Verifier(private val rules: ConfigRules = ConfigRulesV1) {
 
     fun check(bytes: ByteArray, device: DeviceState, nowMs: Long): Verdict {
         fun reject(code: ResultCode) = Verdict.Rejected(code)

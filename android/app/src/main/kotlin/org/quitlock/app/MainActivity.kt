@@ -118,7 +118,12 @@ class MainActivity : Activity() {
             Lifecycle.NOT_OWNER -> getString(R.string.detail_not_owner)
             Lifecycle.UNARMED -> getString(R.string.detail_unarmed) +
                 if (enforcer.canArm) "" else "\n\n" + getString(R.string.arm_needs_enrolment)
-            Lifecycle.ARMED -> getString(R.string.detail_armed, enforcer.store.dnsHost)
+            Lifecycle.ARMED -> getString(
+                R.string.detail_armed,
+                enforcer.store.load().mode,
+                enforcer.config.delayTier.wire,
+                enforcer.config.dnsHost,
+            )
         }
         if (lifecycle != Lifecycle.ARMED && !busy) checkView.visibility = View.GONE
 
@@ -254,7 +259,7 @@ class MainActivity : Activity() {
         }
         val dialog = AlertDialog.Builder(this)
             .setTitle(R.string.arm_title)
-            .setMessage(getString(R.string.arm_summary, enforcer.store.dnsHost, word))
+            .setMessage(getString(R.string.arm_summary, enforcer.config.dnsHost, enforcer.config.delayTier.wire, word))
             .setView(input)
             .setPositiveButton(R.string.button_arm) { _, _ -> run(R.string.arm_working, R.string.arm_failed) { enforcer.arm() } }
             .setNegativeButton(R.string.cancel, null)
@@ -319,6 +324,7 @@ class MainActivity : Activity() {
         Enforcer.Reason.DNS_NOT_SERVING -> getString(R.string.dns_error_not_serving)
         Enforcer.Reason.DNS_SETTING_FAILED -> getString(R.string.dns_error_setting) + (failure.detail?.let { " ($it)" } ?: "")
         Enforcer.Reason.DNS_INVALID_HOST -> getString(R.string.dns_error_invalid)
+        Enforcer.Reason.NO_CHROME -> getString(R.string.error_no_chrome)
         else -> failure.reason.name
     }
 

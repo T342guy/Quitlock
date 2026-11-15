@@ -3,7 +3,6 @@ package org.quitlock.app
 import android.content.Context
 import org.quitlock.core.Bytes
 import org.quitlock.core.CanonicalJson
-import org.quitlock.core.Defaults
 import org.quitlock.core.Enrolment
 import org.quitlock.core.EnrolmentStore
 import org.quitlock.core.Json
@@ -50,10 +49,6 @@ class StateStore(context: Context) : EnrolmentStore {
 
     /** Forget keys, config and sequence number. Part of teardown. */
     fun clearEnrolment() = save(Enrolment())
-
-    /** The filtering resolver: from the enrolled config, else the default. */
-    val dnsHost: String
-        get() = ((load().config?.get("dns") as? Json.Obj)?.get("provider_host") as? Json.Str)?.value ?: Defaults.DNS_HOST
 
     private companion object {
         const val KEY_ARMED = "armed"

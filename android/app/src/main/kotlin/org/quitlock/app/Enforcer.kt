@@ -3,15 +3,18 @@ package org.quitlock.app
 import android.app.admin.DevicePolicyManager
 import android.content.ComponentName
 import android.content.Context
+import android.content.pm.PackageManager
+import android.os.Build
+import android.os.Bundle
 import android.os.UserManager
 import android.provider.Settings
+import org.quitlock.core.Config
 import org.quitlock.core.Hostnames
 import org.quitlock.core.Lifecycle
 
 /**
- * Applies, checks and removes device policy.
+ * Applies, checks and removes device policy (spec section 5).
  *
- * So far this covers the DNS lock and keeping adb off outside sessions.
  * These calls go to system services, write to disk and may wait on the
  * network for several seconds, so use a worker thread.
  *
@@ -29,13 +32,28 @@ class Enforcer(context: Context, private val manageAdb: Boolean = !BuildConfig.D
         data class Failed(val reason: Reason, val detail: String? = null) : Result
     }
 
-    enum class Reason { NOT_OWNER, ALREADY_ARMED, NOT_ENROLLED, DNS_NOT_SERVING, DNS_SETTING_FAILED, DNS_INVALID_HOST, ARMED }
+    enum class Reason {
+        NOT_OWNER, ALREADY_ARMED, NOT_ENROLLED, NO_CHROME,
+        DNS_NOT_SERVING, DNS_SETTING_FAILED, DNS_INVALID_HOST, ARMED,
+    }
 
     val isDeviceOwner: Boolean
         get() = dpm.isDeviceOwnerApp(appContext.packageName)
 
     val lifecycle: Lifecycle
         get() = Lifecycle.resolve(isDeviceOwner, store.armed)
+
+    /** The config in force: the enrolled one, or the defaults in a dev build armed without enrolment. */
+    val config: Config
+        get() = store.load().config?.let(Config::parse) ?: Config.DEFAULT
+
+    val chromeInstalled: Boolean
+        get() = try {
+            appContext.packageManager.getPackageInfo(CHROME, 0)
+            true
+        } catch (e: PackageManager.NameNotFoundException) {
+            false
+        }
 
     /**
      * Whether the Arm button may be used. A release build needs an owner key
@@ -45,6 +63,13 @@ class Enforcer(context: Context, private val manageAdb: Boolean = !BuildConfig.D
     val canArm: Boolean
         get() = lifecycle == Lifecycle.UNARMED && (store.load().complete || BuildConfig.DEBUG)
 
+    /**
+     * Chrome is the one managed browser, so a release build refuses to arm
+     * without it. Test images have no Chrome; a dev build arms anyway and
+     * still stores Chrome's configuration, ready for when it is installed.
+     */
+    private val chromeRequired: Boolean get() = !BuildConfig.DEBUG
+
     /** UNARMED to ARMED. Nothing is recorded as armed unless every policy was applied. */
     fun arm(): Result {
         when (lifecycle) {
@@ -53,17 +78,172 @@ class Enforcer(context: Context, private val manageAdb: Boolean = !BuildConfig.D
             Lifecycle.UNARMED -> Unit
         }
         if (!canArm) return Result.Failed(Reason.NOT_ENROLLED)
+        if (chromeRequired && !chromeInstalled) return Result.Failed(Reason.NO_CHROME)
 
+        // DNS first: it is the one step that can fail for outside reasons
+        // (no network, bad host), and at this point nothing else is applied.
         val dns = applyDns(uncheckedFallback = false)
         if (dns != Result.Ok) {
-            // Leave nothing half-applied behind a failed arm.
             releaseDns()
             return dns
         }
+        applyRestrictions()
+        applyChrome()
         if (manageAdb) lockAdb()
         store.armed = true
         return Result.Ok
     }
+
+    /**
+     * Put a newly stored config into force. Only tightening changes arrive
+     * here while armed, and those cannot change the DNS host; what can change
+     * at once is Chrome's configuration. Returns false if it did not take.
+     */
+    fun applyConfigChange(): Boolean {
+        if (lifecycle != Lifecycle.ARMED) return true // Nothing is enforced yet.
+        applyChrome()
+        return chromeInPlace()
+    }
+
+    /**
+     * Verify every policy and re-apply any that drifted (spec section 5.5).
+     * Returns a description of each problem found, empty if all was in
+     * place. Does nothing unless armed.
+     */
+    fun selfCheck(): List<String> {
+        if (lifecycle != Lifecycle.ARMED) return emptyList()
+        val problems = mutableListOf<String>()
+        fun repaired(what: String, ok: Boolean) {
+            problems += if (ok) "$what (re-applied)" else "$what (could not re-apply)"
+        }
+
+        val host = config.dnsHost
+        val dnsSet = dnsInPlace(host)
+        if (!dnsSet || !restricted(UserManager.DISALLOW_CONFIG_PRIVATE_DNS)) {
+            val what = if (!dnsSet) "Private DNS was not set to $host" else "Private DNS settings were not locked"
+            repaired(what, applyDns(uncheckedFallback = true) == Result.Ok)
+        }
+
+        val missing = RESTRICTIONS.filterNot(::restricted)
+        if (missing.isNotEmpty() || !dpm.isUninstallBlocked(admin, appContext.packageName) || !autoTimeOn()) {
+            applyRestrictions()
+            val what = when {
+                missing.isNotEmpty() -> "Restrictions were missing: " + missing.joinToString { it.removePrefix("no_") }
+                !autoTimeOn() -> "Automatic time was off"
+                else -> "QuitLock could be uninstalled"
+            }
+            repaired(what, RESTRICTIONS.all(::restricted) && dpm.isUninstallBlocked(admin, appContext.packageName))
+        }
+
+        if (!chromeInPlace()) {
+            applyChrome()
+            repaired("Chrome's configuration had changed", chromeInPlace())
+        }
+        if (chromeRequired && !chromeInstalled) problems += "Chrome is not installed"
+
+        // A global proxy would route browsing around the DNS filter.
+        if (!Settings.Global.getString(appContext.contentResolver, GLOBAL_PROXY).isNullOrEmpty()) {
+            dpm.setRecommendedGlobalProxy(admin, null)
+            repaired(
+                "A global HTTP proxy was set",
+                Settings.Global.getString(appContext.contentResolver, GLOBAL_PROXY).isNullOrEmpty(),
+            )
+        }
+
+        // Covers the app having been killed in the middle of a session.
+        if (manageAdb && !SessionManager.isOpen && !adbLocked()) {
+            lockAdb()
+            problems += if (adbLocked()) "USB debugging was on outside a session (turned off)"
+            else "USB debugging is on outside a session and could not be turned off"
+        }
+        return problems
+    }
+
+    /**
+     * Undo everything in the order of spec section 5.6, then give up device
+     * owner. Allowed only when UNARMED; the armed paths out (delayed exit,
+     * dev removal) disarm first. Every step is safe to repeat, so an
+     * interrupted teardown can simply be run again.
+     */
+    fun teardown(): Result {
+        if (!isDeviceOwner) return Result.Ok // Nothing left to undo.
+        if (store.armed) return Result.Failed(Reason.ARMED)
+
+        // (Unsuspending apps comes first once app rules exist, milestone 6.)
+        dpm.setApplicationRestrictions(admin, CHROME, Bundle.EMPTY)
+        val released = releaseDns()
+        if (released != Result.Ok) return released
+        for (restriction in RESTRICTIONS + UserManager.DISALLOW_CONFIG_PRIVATE_DNS + UserManager.DISALLOW_DEBUGGING_FEATURES) {
+            dpm.clearUserRestriction(admin, restriction)
+        }
+        // Automatic time and adb are left as they are; only the locks on them go.
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) {
+            @Suppress("DEPRECATION")
+            dpm.setAutoTimeRequired(admin, false)
+        }
+        dpm.setUninstallBlocked(admin, appContext.packageName, false)
+        store.clearEnrolment()
+        // Deprecated since API 26 as "for testing", but it is the only way to
+        // give up device owner without a factory reset. See docs/VERIFIED.md.
+        @Suppress("DEPRECATION")
+        dpm.clearDeviceOwnerApp(appContext.packageName)
+        return Result.Ok
+    }
+
+    // --- Restrictions (spec section 5.2) -----------------------------------
+
+    private fun restricted(key: String) = dpm.getUserRestrictions(admin).getBoolean(key)
+
+    private fun applyRestrictions() {
+        for (restriction in RESTRICTIONS) dpm.addUserRestriction(admin, restriction)
+        dpm.setUninstallBlocked(admin, appContext.packageName, true)
+        // The countdown clock must not be adjustable.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            dpm.setAutoTimeEnabled(admin, true)
+        } else {
+            @Suppress("DEPRECATION")
+            dpm.setAutoTimeRequired(admin, true)
+        }
+    }
+
+    private fun autoTimeOn(): Boolean =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            dpm.getAutoTimeEnabled(admin)
+        } else {
+            @Suppress("DEPRECATION")
+            dpm.autoTimeRequired
+        }
+
+    // --- Chrome (spec section 5.3) -----------------------------------------
+
+    /** Chrome's managed configuration for the current config. Keys are Chrome policy names. */
+    private fun chromePolicy(): Bundle {
+        val config = config
+        return Bundle().apply {
+            // 1 = incognito disabled, 0 = available.
+            putInt("IncognitoModeAvailability", if (config.disableIncognito) 1 else 0)
+            putBoolean("ForceGoogleSafeSearch", config.forceSafeSearch)
+            // Chrome's own DNS-over-HTTPS would bypass the system resolver.
+            putString("DnsOverHttpsMode", "off")
+            putStringArray("URLBlocklist", config.urlBlocklist.sorted().toTypedArray())
+            putStringArray("URLAllowlist", config.urlAllowlist.sorted().toTypedArray())
+        }
+    }
+
+    private fun applyChrome() = dpm.setApplicationRestrictions(admin, CHROME, chromePolicy())
+
+    private fun chromeInPlace(): Boolean {
+        val want = chromePolicy()
+        val have = dpm.getApplicationRestrictions(admin, CHROME)
+        if (have.keySet() != want.keySet()) return false
+        return want.keySet().all { key ->
+            @Suppress("DEPRECATION") // Bundle.get: the values are plain types.
+            val (a, b) = want.get(key) to have.get(key)
+            if (a is Array<*> && b is Array<*>) a.contentEquals(b) else a == b
+        }
+    }
+
+    // --- adb (spec section 9) ----------------------------------------------
 
     /** Session start: let adb in. Only meaningful while armed in a build that manages adb. */
     fun openAdbForSession() {
@@ -84,52 +264,9 @@ class Enforcer(context: Context, private val manageAdb: Boolean = !BuildConfig.D
 
     private fun adbLocked(): Boolean =
         Settings.Global.getInt(appContext.contentResolver, Settings.Global.ADB_ENABLED, 0) == 0 &&
-            dpm.getUserRestrictions(admin).getBoolean(UserManager.DISALLOW_DEBUGGING_FEATURES)
+            restricted(UserManager.DISALLOW_DEBUGGING_FEATURES)
 
-    /**
-     * Verify every policy and re-apply any that drifted. Returns a description
-     * of each problem found, empty if all was in place. Does nothing unless armed.
-     */
-    fun selfCheck(): List<String> {
-        if (lifecycle != Lifecycle.ARMED) return emptyList()
-        val problems = mutableListOf<String>()
-
-        val host = store.dnsHost
-        val dnsInPlace = dnsInPlace(host)
-        val lockInPlace = dpm.getUserRestrictions(admin).getBoolean(UserManager.DISALLOW_CONFIG_PRIVATE_DNS)
-        if (!dnsInPlace || !lockInPlace) {
-            val what = if (!dnsInPlace) "Private DNS was not set to $host" else "Private DNS settings were not locked"
-            val fixed = applyDns(uncheckedFallback = true)
-            problems += if (fixed == Result.Ok) "$what (re-applied)" else "$what (could not re-apply: $fixed)"
-        }
-        // Covers the app having been killed in the middle of a session.
-        if (manageAdb && !SessionManager.isOpen && !adbLocked()) {
-            lockAdb()
-            problems += if (adbLocked()) "USB debugging was on outside a session (turned off)"
-            else "USB debugging is on outside a session and could not be turned off"
-        }
-        return problems
-    }
-
-    /**
-     * Undo everything, then give up device owner. Allowed only when UNARMED;
-     * the armed paths out (delayed exit, dev removal) disarm first.
-     * Safe to run again if interrupted.
-     */
-    fun teardown(): Result {
-        if (!isDeviceOwner) return Result.Ok // Nothing left to undo.
-        if (store.armed) return Result.Failed(Reason.ARMED)
-        val released = releaseDns()
-        if (released != Result.Ok) return released
-        // adb itself is left as it is; only the lock on it is lifted.
-        dpm.clearUserRestriction(admin, UserManager.DISALLOW_DEBUGGING_FEATURES)
-        store.clearEnrolment()
-        // Deprecated since API 26 as "for testing", but it is the only way to
-        // give up device owner without a factory reset. See docs/VERIFIED.md.
-        @Suppress("DEPRECATION")
-        dpm.clearDeviceOwnerApp(appContext.packageName)
-        return Result.Ok
-    }
+    // --- DNS (spec section 5.1) --------------------------------------------
 
     /**
      * Point Private DNS at the filtering host and lock the setting.
@@ -145,7 +282,7 @@ class Enforcer(context: Context, private val manageAdb: Boolean = !BuildConfig.D
      * host that does not work.
      */
     private fun applyDns(uncheckedFallback: Boolean): Result {
-        val host = store.dnsHost
+        val host = config.dnsHost
         if (!Hostnames.isValid(host)) return Result.Failed(Reason.DNS_INVALID_HOST, host)
 
         val checked: Result = try {
@@ -203,11 +340,40 @@ class Enforcer(context: Context, private val manageAdb: Boolean = !BuildConfig.D
         else Result.Failed(Reason.DNS_SETTING_FAILED, "setting did not take effect")
     }
 
-    private companion object {
+    companion object {
+        const val CHROME = "com.android.chrome"
+
+        /**
+         * User restrictions applied at arm, besides the Private DNS lock
+         * (applied with the DNS setting) and the debugging lock (managed
+         * around sessions).
+         *
+         * Deliberately absent: DISALLOW_INSTALL_UNKNOWN_SOURCES (it would
+         * block F-Droid; app rules replace it) and DISALLOW_USB_FILE_TRANSFER
+         * (the file fallback needs it). DISALLOW_ADD_PRIVATE_PROFILE is
+         * already in force on any device with a device owner and cannot be
+         * changed by it (API 35 and later).
+         */
+        val RESTRICTIONS = listOf(
+            UserManager.DISALLOW_CONFIG_VPN,
+            UserManager.DISALLOW_SAFE_BOOT,
+            UserManager.DISALLOW_FACTORY_RESET,
+            UserManager.DISALLOW_NETWORK_RESET,
+            UserManager.DISALLOW_ADD_USER,
+            UserManager.DISALLOW_ADD_MANAGED_PROFILE,
+            UserManager.DISALLOW_CONFIG_DATE_TIME,
+        )
+
         // Settings.Global keys; the constants are hidden in the SDK.
-        const val PRIVATE_DNS_MODE = "private_dns_mode"
-        const val PRIVATE_DNS_SPECIFIER = "private_dns_specifier"
-        const val MODE_HOSTNAME = "hostname"
-        const val MODE_AUTOMATIC = "opportunistic"
+        private const val PRIVATE_DNS_MODE = "private_dns_mode"
+        private const val PRIVATE_DNS_SPECIFIER = "private_dns_specifier"
+        private const val MODE_HOSTNAME = "hostname"
+        private const val MODE_AUTOMATIC = "opportunistic"
+        /**
+         * Where the proxy actually in force is kept. A proxy set from an adb
+         * shell (`settings put global http_proxy`) is copied here by the
+         * system, and clearing the recommended global proxy empties it.
+         */
+        private const val GLOBAL_PROXY = "global_http_proxy_host"
     }
 }

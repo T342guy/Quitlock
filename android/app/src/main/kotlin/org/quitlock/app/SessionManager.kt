@@ -135,7 +135,12 @@ class SessionManager internal constructor(
         return uid == Process.SHELL_UID || (BuildConfig.DEBUG && uid == Process.ROOT_UID)
     }
 
-    private val processor = BundleProcessor(enforcer.store, { enforcer.lifecycle }, System::currentTimeMillis)
+    private val processor = BundleProcessor(
+        enforcer.store,
+        { enforcer.lifecycle },
+        System::currentTimeMillis,
+        enforce = enforcer::applyConfigChange,
+    )
 
     /** The single acceptance path, shared with file import. */
     fun process(received: ByteArray): BundleResult = processor.process(received)
@@ -161,7 +166,8 @@ class SessionManager internal constructor(
                 mapOf(
                     "state" to Json.Str(stateName()),
                     "mode" to Json.Str(enforcer.store.load().mode),
-                    "dns_host" to Json.Str(enforcer.store.dnsHost),
+                    "dns_host" to Json.Str(enforcer.config.dnsHost),
+                    "delay_tier" to Json.Str(enforcer.config.delayTier.wire),
                     "self_check" to Json.Arr(enforcer.selfCheck().map { Json.Str(it.filter { c -> c >= ' ' }) }),
                 )
             )

@@ -10,7 +10,10 @@
 
     <string name="detail_not_owner">QuitLock is installed but is not the device owner. Nothing is being enforced. Run “quitlock provision” on your computer to set it up.</string>
     <string name="detail_unarmed">QuitLock is the device owner but nothing is being enforced yet. You can remove it instantly.</string>
-    <string name="detail_armed">Protection is on. DNS filter: %1$s</string>
+    <string name="detail_armed">Protection is on.
+Mode: %1$s
+Delay for loosening changes: %2$s
+DNS filter: %3$s</string>
 
     <string name="arm_needs_enrolment">Arming needs an owner key and a config. Enrol them from your computer first.</string>
     <string name="check_ok">Self-check: all policies in place.</string>
@@ -20,7 +23,18 @@
     <string name="button_remove">Remove now</string>
 
     <string name="arm_title">Arm QuitLock?</string>
-    <string name="arm_summary">This will be enforced:\n\n• DNS locked to %1$s (adult content blocked). The phone must be online now so this can be checked.\n• Private DNS settings locked\n\nOnce armed, QuitLock cannot be removed instantly.\n\nType %2$s to confirm.</string>
+    <string name="arm_summary">This will be enforced:
+
+• DNS locked to %1$s (adult content blocked). The phone must be online now so this can be checked.
+• VPN, Private DNS and date and time settings locked
+• No new users or profiles, no factory reset from Settings, no safe mode
+• Chrome: incognito, SafeSearch and site lists as configured
+• USB debugging off except while connected to your PC
+• Loosening any of this, or removing QuitLock, waits out the delay: %2$s
+
+Once armed, QuitLock cannot be removed instantly.
+
+Type %3$s to confirm.</string>
     <string name="arm_word">ARM</string>
     <string name="arm_working">Arming…</string>
     <string name="arm_failed">Could not arm: %1$s</string>
@@ -33,6 +47,7 @@
 
     <string name="dns_error_not_serving">the DNS host could not be reached or does not support DNS over TLS. Arming needs the phone to be online.</string>
     <string name="dns_error_setting">the system refused the Private DNS setting. This happens when extra users or profiles exist.</string>
+    <string name="error_no_chrome">Chrome is not installed. Chrome is the one browser QuitLock manages; install it first.</string>
     <string name="dns_error_invalid">the DNS host name is not valid.</string>
 
     <string name="button_connect">Connect to PC</string>

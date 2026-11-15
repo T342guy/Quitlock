@@ -15,7 +15,7 @@ Each item is checked in the milestone that first depends on it. Details for chec
 | 7 | `DISALLOW_CONFIG_VPN` stops installed VPN apps connecting | 4 | Not yet checked |
 | 8 | Automatic-time API at API 29 versus 30 and later | 4 | Not yet checked |
 | 9 | API level of the Private Space restriction | 4 | Not yet checked |
-| 10 | Ed25519 verification library for Android API 29 and later | 2 | Not yet checked |
+| 10 | Ed25519 verification library for Android API 29 and later | 2 | **Chosen: Bouncy Castle**; see below |
 | 11 | Output formats of `dumpsys account`, `pm list users`, `dumpsys device_policy` | 7 | Not yet checked |
 | 12 | Private DNS call with unaffiliated users or profiles; result codes | 1 | **The call named in the spec cannot be used**; see below |
 | 13 | Device owner can toggle adb with no developer-options step | 3 | Not yet checked |
@@ -49,6 +49,13 @@ Consequences:
 - Extra users do not block this route. With an unaffiliated secondary user present (created with `pm create-user` after provisioning, API 36 emulator), arming, self-check and teardown all succeeded through `setGlobalSetting`.
 - The dedicated call for returning to automatic, `setGlobalPrivateDnsModeOpportunistic`, is not used either. With an unaffiliated user present it throws `SecurityException` ("operation not allowed when device has unaffiliated users") instead of returning an error code as documented, and teardown must not be blockable. Teardown writes `private_dns_mode = opportunistic` through `setGlobalSetting`.
 - Checked on API 36 and API 29 emulators. Not checked on real devices.
+
+### 10. Ed25519 verification on Android (checked 2026-11-14)
+
+- The platform's own Ed25519 support is not available across the supported range: it arrived in the Android 13 (API 33) crypto provider, and the minimum here is API 29. This is from memory of the platform release notes and was not re-read; it does not matter for the choice below, which avoids the platform provider entirely.
+- Chosen: Bouncy Castle `bcprov-jdk18on` 1.87, using the low-level `org.bouncycastle.math.ec.rfc8032.Ed25519.verify`. It is pure Java with no dependence on the Android version or on any security provider being registered, so the same code runs in JVM unit tests and on the phone.
+- Checked by test: all shared vectors pass in `android/core` on the JVM, including a signature with the group order added to S, which it rejects, as does the Rust side (`verify_strict`).
+- Not checked: the verifier running on a device. Nothing on the phone calls it until milestone 3. The dependency makes the unshrunk release APK about 8 MB; code shrinking for the release build is a milestone 10 matter.
 
 ## Other findings
 

@@ -77,3 +77,43 @@ Other decisions made in this milestone:
 5. **Chrome is not checked at arm time yet.** That belongs with the Chrome configuration in milestone 4. Note for then: the AOSP emulator images have no Chrome, so device tests will need a way to supply it.
 
 Development machine notes (not part of the product): the emulator must be started with `-gpu host` here, because its software renderer crashes on this machine; and device tests use the `quitlock-36` and `quitlock-29` AVDs.
+
+## Milestone 2: CLI keys and bundles, Kotlin verifier
+
+Done:
+
+- `quitlock key new | list | export | import`. Keys are Ed25519; the private key is stored only in encrypted form (XChaCha20-Poly1305, key from Argon2id, parameters in the file header). `export` and `import` copy the encrypted file. Key files are created owner-only (`0600`) and are never overwritten. Format: `protocol/SPEC.md` section 9.
+- `quitlock inspect <bundle>`: says in plain words what a bundle does, who it is for, when it expires and whether each signature checks out. It reads the payload with the same strict rules as the phone and refuses anything the phone would call malformed.
+- CLI library: strict payload parsing (acceptance steps 2a to 2e) and signature checking, next to the bundle creation and signing from milestone 0.
+- `android/core`: canonical JSON parser, envelope decoder, payload parser, Ed25519 verification (Bouncy Castle), and `Verifier`, the single acceptance path of `protocol/SPEC.md` section 5.
+- Shared vectors extended from 22 to 44. Every bundle type now has valid and invalid vectors; new cases cover update, key add and remove, enrolment with a partner, a pending action, partner-mode signature requirements, check ordering, and a malleable signature.
+
+Tests:
+
+- `cargo test`: 32 pass. `cargo clippy -D warnings` and `cargo fmt --check` clean.
+- `./gradlew :core:test`: 10 pass, including all 44 vectors through `Verifier`.
+- The 44 vectors were again checked against the throwaway Python verifier: all agree. So three independent implementations give the same result for every vector.
+- Sanity check that the vector test has teeth: weakening one comparison in `Verifier` (expiry) made it fail; the change was reverted.
+- By hand: `key new`, a refused overwrite, `export`, `import`, `list`, and `inspect` on three sample bundles and on a file that is not a bundle.
+- `:app:assembleDebug` and `:app:assembleRelease` still build; invariant checks pass.
+
+Not verified:
+
+- Nothing on the phone uses the verifier yet (milestone 3), so it has only run on the JVM.
+- The CLI has not been built or run on Windows. CI is set up to do that but has not run.
+- The interactive passphrase prompt was not exercised; tests and the manual run used the `QUITLOCK_PASSPHRASE` environment variable.
+
+Left for later milestones, on purpose:
+
+- **The tightening classifier and config validation** (milestone 4). Until then `Verifier` uses a stand-in that calls every config valid and every config change loosening. No vector yet asserts that a tightening change is immediate; that is added with the classifier.
+- **Commands that create bundles** (`provision`, `config push`, `update`, `key add`, `exit request`, `partner sign`, `send`) arrive with their milestones. The library code they need exists.
+- `inspect` summarises a config but does not yet diff it against the phone's current one or point out unknown settings (milestone 4).
+
+Decisions made in this milestone:
+
+1. **`QUITLOCK_PASSPHRASE`** environment variable replaces the passphrase prompt, for scripts and tests.
+2. **Key location:** `QUITLOCK_KEY_DIR` or `--key-dir`; otherwise `~/.config/quitlock/keys` (or `$XDG_CONFIG_HOME`), and `%APPDATA%\quitlock\keys` on Windows.
+3. **Key names** are 1 to 32 characters from `a-z 0-9 _ -`.
+4. **A partner shares their public key** by reading it from `quitlock key list`. There is no separate export-public command.
+5. **Argon2id defaults:** 64 MiB, 3 iterations, 1 lane (about 2 seconds here in a debug build).
+6. **Protocol text change:** the requirement to reject small-order keys was dropped from `protocol/SPEC.md` section 2; rejecting unreduced S stays and has a vector. Reason: the two libraries do not promise identical behaviour on small-order points, and such a key can only be enrolled by the person it would fool.

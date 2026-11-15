@@ -34,6 +34,18 @@ QuitLock is for someone restricting their own phone. The person it guards agains
 | `docs/` | Progress log, verified platform facts, threat model, uninstall guide |
 | `scripts/` | Repository checks used by CI |
 
+## The command-line tool so far
+
+```
+quitlock key new <name>            create a key, encrypted with a passphrase
+quitlock key list                  show keys with public keys and key IDs
+quitlock key export <name> <file>  copy the encrypted key file out, for backup
+quitlock key import <name> <file>  copy an encrypted key file in
+quitlock inspect <bundle>          show what a bundle would change, in plain words
+```
+
+Commands that talk to the phone are not built yet.
+
 ## Building and testing
 
 ```

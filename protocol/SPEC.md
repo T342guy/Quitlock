@@ -1,6 +1,6 @@
 # QuitLock protocol
 
-This document is normative for the bundle format (sections 1 to 7) and the session format (section 8). The Rust CLI creates bundles and the Kotlin app verifies them; both are tested against the shared vectors in `vectors/`.
+This document is normative for the bundle format (sections 1 to 7) and the session format (section 8). Section 9 describes the CLI's key file. The Rust CLI creates bundles and the Kotlin app verifies them; both are tested against the shared vectors in `vectors/`.
 
 The words MUST, MUST NOT, SHOULD and MAY are used as in RFC 2119.
 
@@ -35,7 +35,7 @@ Byte order is big-endian throughout. Hex strings are lowercase.
 - A **key ID** is the SHA-256 of the 32-byte Ed25519 public key.
 - A signature covers the 19-byte prefix `QuitLock bundle v1` followed by one zero byte (`51 75 69 74 4c 6f 63 6b 20 62 75 6e 64 6c 65 20 76 31 00`), followed by the payload bytes exactly as they appear in the envelope.
 - A receiver MUST verify signatures over the payload bytes it received. It MUST NOT parse and re-encode the payload to obtain the bytes to verify.
-- Signatures are verified strictly: a non-canonical signature (S not reduced) and a small-order public key or R value MUST be rejected. Both implementations must agree on every input, so neither may use a more lenient mode.
+- A signature whose S value is not reduced (S ≥ L, the group order) MUST be rejected, as RFC 8032 requires. The vector `config_signature_s_not_reduced` checks this. The phone's verdict is the one that counts; signature results shown by the CLI are a preview.
 - The suggested file extension is `.qlb`.
 
 Nothing may follow the last signature, with one exception: an `update` bundle stored in a file is followed immediately by the APK (section 4.3).
@@ -206,7 +206,7 @@ Further rules:
 | `bundle_hex` | The bytes as received. |
 | `device` | Device state before the bundle arrives: `state` (`unarmed` or `armed`), `device_id` (or null), `owner_keys`, `partner_key` (or null), `last_seq`, `pending_action`, `config` (or null). |
 | `now_ms` | The device's clock. |
-| `expect` | `{"result":"accept"}` or `{"result":"reject","code":"<code from section 5>"}`. |
+| `expect` | `{"result":"accept"}` or `{"result":"reject","code":"<code from section 5>"}`. An accept may carry `"effect"`: `immediate` or `delayed`. It is present wherever the timing does not depend on the tightening classifier. |
 
 `vectors/keys.json` lists the public keys and key IDs of the test keys. See `vectors/README.md` for how the vectors are generated and how to regenerate them.
 
@@ -267,3 +267,28 @@ The hello is not signed and proves nothing. The CLI uses it for display and to p
 ```
 
 `code` is `ok` or a failure code from section 5. On `ok`, `effect` is `immediate` or `delayed`, and `deadline` (Unix milliseconds, an estimate for display) is present when delayed.
+
+---
+
+## 9. CLI key file
+
+This format never leaves the computer it is on, except as a backup made with `quitlock key export`. The phone never sees it; the phone stores public keys only.
+
+A key file is exactly 136 bytes:
+
+| Offset | Size | Field |
+|---|---|---|
+| 0 | 4 | Magic: ASCII `QLK1` |
+| 4 | 4 | Argon2id memory cost in KiB |
+| 8 | 4 | Argon2id iterations |
+| 12 | 4 | Argon2id parallelism |
+| 16 | 16 | Salt |
+| 32 | 24 | XChaCha20-Poly1305 nonce |
+| 56 | 32 | Ed25519 public key |
+| 88 | 48 | Ciphertext: the 32-byte Ed25519 seed, encrypted, with its 16-byte tag |
+
+- The encryption key is 32 bytes from Argon2id (version 0x13) over the passphrase and salt, with the parameters in the header.
+- The first 88 bytes (the whole header) are the associated data, so changing any header field makes decryption fail.
+- New files use 64 MiB, 3 iterations, parallelism 1. Because the parameters are stored per file, they can be raised later without a format change. A reader refuses parameters above 4 GiB, 64 iterations or parallelism 16.
+- The public key is readable without the passphrase, so `quitlock key list` can show key IDs.
+- The default file extension is `.qlkey`.

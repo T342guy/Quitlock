@@ -90,6 +90,29 @@ enum ConfigCommand {
         #[arg(default_value = "quitlock.toml")]
         file: PathBuf,
     },
+    /// Fetch the config the phone is using
+    ///
+    /// The phone is the source of truth; this recovers the config on a
+    /// computer that has no copy of it.
+    Pull {
+        /// File to write; must not exist. Printed if omitted.
+        file: Option<PathBuf>,
+    },
+    /// Show what would change, sign it, and send it to the phone
+    ///
+    /// A change that only tightens applies at once. Anything else waits out
+    /// the phone's delay and can be cancelled on the phone until then.
+    /// Domain lists apply inside Chrome only; an allowlist entry cannot
+    /// unblock a domain the DNS provider blocks.
+    Push {
+        file: PathBuf,
+        /// Name of your owner key (default: your only key)
+        #[arg(long, value_name = "NAME")]
+        key: Option<String>,
+        /// Write the signed bundle to a file instead of sending it
+        #[arg(long, value_name = "PATH")]
+        to_file: Option<PathBuf>,
+    },
 }
 
 #[derive(Subcommand)]
@@ -271,6 +294,25 @@ fn report(result: &BundleResult) -> Result<(), AnyError> {
         _ => println!("Accepted and applied."),
     }
     Ok(())
+}
+
+fn write_new(path: &std::path::Path, bytes: &[u8]) -> Result<(), AnyError> {
+    std::fs::OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .open(path)
+        .and_then(|mut f| std::io::Write::write_all(&mut f, bytes))
+        .map_err(|e| format!("{}: {e}", path.display()).into())
+}
+
+/// The config the phone reports. Unsigned, like everything read over a session.
+fn pull_config(link: &mut Link) -> Result<quitlock::config::Config, AnyError> {
+    let answer = link.session.request("config")?;
+    let Some(config) = answer.get("config") else {
+        return Err("this phone has no config yet; enrol it first with `quitlock enrol`".into());
+    };
+    Ok(quitlock::config::Config::from_value(config)
+        .map_err(|e| format!("the phone reported a config this tool cannot read: {e}"))?)
 }
 
 fn text_of<'a>(value: &'a Value, key: &str) -> &'a str {
@@ -522,6 +564,134 @@ fn run(cli: Cli) -> Result<(), AnyError> {
                 "Domain lists apply inside Chrome only, and an allowlist entry cannot unblock a"
             );
             println!("domain that the DNS provider blocks.");
+        }
+        Command::Config(ConfigCommand::Pull { file }) => {
+            let mut link = connect(cli.adb.as_deref())?;
+            warn_if_dev(&link);
+            let config = pull_config(&mut link);
+            link.finish();
+            let config = config?;
+            for key in &config.unknown_keys {
+                eprintln!("warning: the phone's config has a setting this tool does not know: {key}. It is not in the output.");
+            }
+            match file {
+                Some(path) => {
+                    write_new(&path, config.to_toml().as_bytes())?;
+                    println!("Wrote the phone's config to {}.", path.display());
+                }
+                None => print!("{}", config.to_toml()),
+            }
+        }
+        Command::Config(ConfigCommand::Push { file, key, to_file }) => {
+            let text =
+                std::fs::read_to_string(&file).map_err(|e| format!("{}: {e}", file.display()))?;
+            let proposed = quitlock::config::Config::from_toml(&text)
+                .map_err(|e| format!("{}: {e}", file.display()))?;
+            let keys = store.list()?;
+            let owner = match &key {
+                Some(name) => keys
+                    .iter()
+                    .find(|e| &e.name == name)
+                    .ok_or_else(|| format!("no key named '{name}' (see `quitlock key list`)"))?,
+                None if keys.len() == 1 => &keys[0],
+                None if keys.is_empty() => {
+                    return Err("no keys on this computer; create or import one first".into())
+                }
+                None => {
+                    return Err(
+                        "more than one key on this computer; say which with --key <name>".into(),
+                    )
+                }
+            };
+
+            // The diff needs the phone's current config, so a session comes first.
+            let mut link = connect(cli.adb.as_deref())?;
+            warn_if_dev(&link);
+            let current = match pull_config(&mut link) {
+                Ok(current) => current,
+                Err(e) => {
+                    link.finish();
+                    return Err(e);
+                }
+            };
+            let hello = link.session.hello.clone();
+            let changes = quitlock::config::diff(&current, &proposed);
+            if changes.is_empty() {
+                link.finish();
+                println!("The phone already has exactly this config. Nothing to send.");
+                return Ok(());
+            }
+            let tightening = changes.iter().all(|c| c.tightening);
+            println!("Changes to the phone's config:");
+            for change in &changes {
+                println!(
+                    "  [{}] {}",
+                    if change.tightening {
+                        "tightens"
+                    } else {
+                        "LOOSENS "
+                    },
+                    change.text
+                );
+            }
+            let armed = hello.state == "armed";
+            if !armed {
+                println!(
+                    "The phone is not armed, so nothing is enforced yet and this applies at once."
+                );
+            } else if tightening {
+                println!("Every change tightens, so this applies at once.");
+            } else {
+                println!(
+                    "At least one change loosens, so the whole change waits out the phone's delay: {} ({}).",
+                    current.tier_name(),
+                    current.tier_duration()
+                );
+                println!("It can be cancelled on the phone until then.");
+            }
+            if armed && !tightening && hello.mode == "partner" {
+                link.finish();
+                return Err("this phone is in partner mode, where a loosening change needs the partner's signature too. That flow (`quitlock partner sign`) is not built yet.".into());
+            }
+
+            let mut device_id = [0u8; bundle::DEVICE_ID_LEN];
+            hex::decode_to_slice(&hello.device_id, &mut device_id)
+                .map_err(|_| "the phone reported a malformed device ID")?;
+            let created = now_ms()?;
+            let payload = Payload {
+                bundle_type: BundleType::Config,
+                device_id,
+                seq: created,
+                expires: created + 24 * 60 * 60 * 1000,
+                body: Value::object([("config", proposed.to_value())]),
+            };
+            println!("Signing with your key '{}'.", owner.name);
+            let signing_key =
+                match passphrase(false).and_then(|p| Ok(store.load(&owner.name, p.as_bytes())?)) {
+                    Ok(signing_key) => signing_key,
+                    Err(e) => {
+                        link.finish();
+                        return Err(e);
+                    }
+                };
+            let mut envelope = Envelope::new(payload.encode()?);
+            envelope.sign(&signing_key);
+            let bytes = envelope.encode();
+            match to_file {
+                Some(path) => {
+                    link.finish();
+                    write_new(&path, &bytes)?;
+                    println!(
+                        "Wrote the signed bundle to {}. It expires in 24 hours.",
+                        path.display()
+                    );
+                }
+                None => {
+                    let result = link.session.send_bundle(&bytes, None);
+                    link.finish();
+                    report(&result?)?;
+                }
+            }
         }
         Command::Send { bundle } => {
             let bytes = std::fs::read(&bundle).map_err(|e| format!("{}: {e}", bundle.display()))?;

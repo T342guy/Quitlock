@@ -86,8 +86,10 @@ class SessionServer(private val backend: SessionBackend) {
         }
     }
 
-    private companion object {
+    companion object {
         const val MAX_APK_CHUNK = 64 * 1024
-        const val MAX_APK = 256 * 1024 * 1024
+
+        /** The largest APK a phone accepts (protocol/SPEC.md section 4.3). */
+        const val MAX_APK = 64 * 1024 * 1024
     }
 }

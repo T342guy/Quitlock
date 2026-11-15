@@ -626,7 +626,7 @@ fn build() -> (Json, Json) {
     );
     vectors.push(vector(
         "update_valid",
-        "Solo mode. An update bundle followed directly by its APK bytes, as in a file. Checking the APK against the hash is a separate step after acceptance.",
+        "Solo mode. An update bundle followed directly by its APK bytes, as in a file. The APK checks (step 10) need the platform and are not covered by these vectors.",
         solo(),
         [signed(&update, &[&keys.owner]).encode().as_slice(), apk].concat(),
         "accept:delayed",

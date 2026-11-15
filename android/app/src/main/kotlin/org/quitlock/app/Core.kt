@@ -4,6 +4,7 @@ import android.content.Context
 import android.os.SystemClock
 import android.provider.Settings
 import org.quitlock.core.BundleProcessor
+import org.quitlock.core.Bytes
 import org.quitlock.core.Clock
 import org.quitlock.core.DelayEngine
 import org.quitlock.core.DelayTier
@@ -31,6 +32,8 @@ class Core internal constructor(
 ) {
     val engine = DelayEngine(enforcer.store, clock)
 
+    val updater = Updater(context)
+
     val processor = BundleProcessor(
         store = enforcer.store,
         lifecycle = { enforcer.lifecycle },
@@ -41,6 +44,10 @@ class Core internal constructor(
             override fun exit() {
                 enforcer.exitAfterDelay()
             }
+            override fun checkUpdate(apk: ByteArray) = updater.check(apk)
+            override fun stageUpdate(apk: ByteArray) = updater.stage(apk)
+            override fun installUpdate(sha256: Bytes) = updater.install(sha256)
+            override fun discardUpdate() = updater.discard()
         },
     )
 
@@ -52,12 +59,14 @@ class Core internal constructor(
 
     /**
      * Routine upkeep: apply a pending action whose delay has passed, then
-     * verify policy. Called on app open, on a timer while the screen shows,
-     * at boot and when a session ends. Returns the action applied, if any.
+     * verify policy, then start an update install that waited for a session
+     * to end. Called on app open, on a timer while the screen shows, at boot,
+     * after an update and when a session ends. Returns the action applied, if any.
      */
     fun upkeep(): Pending? {
         val applied = processor.runDue()
         enforcer.selfCheck()
+        updater.commitIfFree()
         return applied
     }
 

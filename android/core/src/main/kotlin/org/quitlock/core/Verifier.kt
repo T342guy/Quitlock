@@ -29,8 +29,12 @@ interface ConfigRules {
 }
 
 sealed interface Verdict {
-    /** The bundle may take effect. [delayed] means it must wait out the delay tier. */
-    data class Accepted(val payload: Payload, val delayed: Boolean) : Verdict
+    /**
+     * The bundle may take effect. [delayed] means it must wait out the delay
+     * tier. [trailingBytes] counts the bytes after the envelope: for an update
+     * in a file, the APK.
+     */
+    data class Accepted(val payload: Payload, val delayed: Boolean, val trailingBytes: Int = 0) : Verdict
     data class Rejected(val code: ResultCode) : Verdict
 }
 
@@ -155,7 +159,7 @@ class Verifier(private val rules: ConfigRules = ConfigRulesV1) {
         val delayed = loosening && device.lifecycle == Lifecycle.ARMED
         if (delayed && device.pendingAction) return reject(ResultCode.PENDING_ACTION_EXISTS)
 
-        return Verdict.Accepted(payload, delayed)
+        return Verdict.Accepted(payload, delayed, envelope.trailingBytes)
     }
 
     private companion object {

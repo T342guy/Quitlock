@@ -60,6 +60,7 @@ run org.quitlock.app.ArmTest || status=1
 run org.quitlock.app.PolicyTest || status=1
 run org.quitlock.app.PendingTest || status=1
 run org.quitlock.app.SessionTest || status=1
+run org.quitlock.app.UpdateTest || status=1
 run_detached org.quitlock.app.AdbLockTest || status=1
 # These two give up device owner, so each runs alone, last.
 run org.quitlock.app.RemovalTest || status=1

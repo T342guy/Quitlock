@@ -35,6 +35,26 @@ interface Effects {
 
     /** Disarm and tear down: the end of QuitLock on this phone. */
     fun exit()
+
+    /**
+     * Whether [apk] may replace the installed app: same package, signed with
+     * the same certificate, version not lower. Returns its version name, or
+     * null if it may not. [apk] is untrusted bytes.
+     */
+    fun checkUpdate(apk: ByteArray): String?
+
+    /** Keep [apk] durably until it is installed or discarded. Returns false on failure. */
+    fun stageUpdate(apk: ByteArray): Boolean
+
+    /**
+     * Install the staged APK if its SHA-256 is still [sha256], and discard it
+     * either way. The install may finish after this returns, and the app is
+     * restarted when it does. Returns false if it could not be started.
+     */
+    fun installUpdate(sha256: Bytes): Boolean
+
+    /** Delete a staged APK, if there is one. Called often; must be cheap when there is none. */
+    fun discardUpdate()
 }
 
 /**
@@ -98,9 +118,7 @@ class BundleProcessor(
             is Body.KeyAdd -> PendingKind.KEY_ADD to keyData(body.publicKey, body.role)
             is Body.KeyRemove -> PendingKind.KEY_REMOVE to keyData(body.publicKey, body.role)
             Body.Exit -> PendingKind.EXIT to Json.Obj(emptyMap())
-            // Installing an update is built in milestone 9. Until then it is
-            // refused outright rather than accepted and ignored.
-            is Body.Update -> return BundleResult(ResultCode.NOT_IMPLEMENTED)
+            is Body.Update -> return update(body, accepted, received, apk, enrolment)
         }
 
         if (accepted.delayed) {
@@ -124,12 +142,65 @@ class BundleProcessor(
     }
 
     /**
+     * Step 10 (protocol/SPEC.md section 5): the APK itself, then stage it and
+     * install now or when the delay has passed. Nothing is consumed unless
+     * the APK passes.
+     */
+    private fun update(
+        body: Body.Update,
+        accepted: Verdict.Accepted,
+        received: ByteArray,
+        sessionApk: ByteArray?,
+        enrolment: Enrolment,
+    ): BundleResult {
+        // A session sends the APK in its own frames, a file carries it after the envelope.
+        if (sessionApk != null && accepted.trailingBytes != 0) return BundleResult(ResultCode.MALFORMED)
+        val apk = sessionApk ?: received.copyOfRange(received.size - accepted.trailingBytes, received.size)
+        if (apk.size.toLong() != body.apkSize || sha256(apk) != body.apkSha256) {
+            return BundleResult(ResultCode.APK_MISMATCH)
+        }
+        val version = effects.checkUpdate(apk) ?: return BundleResult(ResultCode.APK_REJECTED)
+        if (!effects.stageUpdate(apk)) return BundleResult(ResultCode.APK_REJECTED)
+        val data = Json.Obj(
+            mapOf(
+                "apk_sha256" to Json.Str(body.apkSha256.toHex()),
+                "apk_size" to Json.Num(body.apkSize),
+                "version" to Json.Str(version),
+            )
+        )
+        val seq = accepted.payload.seq
+        if (accepted.delayed) {
+            val pending = engine.start(PendingKind.UPDATE, data, tier(enrolment).millis)
+            if (pending == null) {
+                effects.discardUpdate()
+                return BundleResult(ResultCode.PENDING_ACTION_EXISTS)
+            }
+            store.save(enrolment.copy(lastSeq = seq))
+            return BundleResult(ResultCode.OK, delayed = true, deadlineMs = engine.deadlineMs(pending))
+        }
+        store.save(enrolment.copy(lastSeq = seq))
+        if (!effects.installUpdate(body.apkSha256)) return BundleResult(ResultCode.APK_REJECTED)
+        return BundleResult(ResultCode.OK)
+    }
+
+    /**
      * Apply the pending action if its delay has passed. Call it on app open,
      * at boot and on a timer. Returns the action applied, or null.
      */
     @Synchronized
     fun runDue(): Pending? {
-        val due = engine.due() ?: return null
+        val current = engine.current()
+        // A staged APK lives only as long as its pending update; a cancel leaves it behind.
+        if (current?.kind != PendingKind.UPDATE) effects.discardUpdate()
+        val due = current?.takeIf { it.countdown.done } ?: return null
+        if (due.kind == PendingKind.UPDATE) {
+            // Forgotten before installing: installing restarts the app, and a
+            // pending update that survived that would install again and again.
+            // If the install fails, the update is dropped; that is the safe side.
+            engine.complete(due)
+            apply(due.kind, due.data)
+            return due
+        }
         apply(due.kind, due.data)
         engine.complete(due)
         return due
@@ -180,6 +251,7 @@ class BundleProcessor(
             PendingKind.KEY_REPLACEMENT -> store.save(
                 enrolment.copy(ownerKeys = emptyList(), partnerKey = null, awaitingReEnrolment = true)
             )
+            PendingKind.UPDATE -> return effects.installUpdate(Bytes.fromHex((data["apk_sha256"] as Json.Str).value, 32)!!)
         }
         return true
     }

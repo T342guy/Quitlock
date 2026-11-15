@@ -20,10 +20,12 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import org.quitlock.core.BundleResult
+import org.quitlock.core.Json
 import org.quitlock.core.Lifecycle
 import org.quitlock.core.Pending
 import org.quitlock.core.PendingKind
 import org.quitlock.core.ResultCode
+import org.quitlock.core.SessionServer
 import java.util.concurrent.Executors
 
 /**
@@ -173,7 +175,7 @@ class MainActivity : Activity() {
                 enforcer.config.delayTier.wire,
                 enforcer.config.dnsHost,
             )
-        }
+        } + (enforcer.store.lastUpdateError?.let { "\n\n" + getString(R.string.update_failed, it) } ?: "")
         if (lifecycle != Lifecycle.ARMED && !busy) checkView.visibility = View.GONE
 
         val waiting = pending?.takeIf { lifecycle == Lifecycle.ARMED }
@@ -181,15 +183,15 @@ class MainActivity : Activity() {
         cancelButton.visibility = pendingView.visibility
         cancelButton.isEnabled = !busy
         if (waiting != null) {
-            val what = getString(
-                when (waiting.kind) {
-                    PendingKind.CONFIG -> R.string.pending_config
-                    PendingKind.KEY_ADD -> R.string.pending_key_add
-                    PendingKind.KEY_REMOVE -> R.string.pending_key_remove
-                    PendingKind.EXIT, PendingKind.KEYLESS_EXIT -> R.string.pending_exit
-                    PendingKind.KEY_REPLACEMENT -> R.string.pending_key_replacement
-                }
-            )
+            val what = when (waiting.kind) {
+                PendingKind.CONFIG -> getString(R.string.pending_config)
+                PendingKind.KEY_ADD -> getString(R.string.pending_key_add)
+                PendingKind.KEY_REMOVE -> getString(R.string.pending_key_remove)
+                PendingKind.EXIT, PendingKind.KEYLESS_EXIT -> getString(R.string.pending_exit)
+                PendingKind.KEY_REPLACEMENT -> getString(R.string.pending_key_replacement)
+                PendingKind.UPDATE ->
+                    getString(R.string.pending_update, (waiting.data["version"] as? Json.Str)?.value ?: "?")
+            }
             pendingView.text = getString(R.string.pending_countdown, what, duration(waiting.countdown.remainingMs))
         }
 
@@ -366,7 +368,8 @@ class MainActivity : Activity() {
             ResultCode.INSUFFICIENT_SIGNATURES -> R.string.why_signers
             ResultCode.INVALID_CONFIG -> R.string.why_config
             ResultCode.PENDING_ACTION_EXISTS -> R.string.why_pending
-            ResultCode.NOT_IMPLEMENTED -> R.string.why_not_implemented
+            ResultCode.APK_MISMATCH -> R.string.why_apk_mismatch
+            ResultCode.APK_REJECTED -> R.string.why_apk_rejected
         }
         return getString(R.string.bundle_rejected, result.code.wire, getString(why))
     }
@@ -462,7 +465,7 @@ class MainActivity : Activity() {
         const val REFRESH_MS = 1000L
         const val REQUEST_IMPORT = 1
 
-        /** Updates (which carry an APK) are not applied yet, so a bundle is at most the envelope. */
-        const val MAX_IMPORT = (1 shl 20) + 1024
+        /** The largest envelope, plus the APK an update carries after it. */
+        const val MAX_IMPORT = (1 shl 20) + 1024 + SessionServer.MAX_APK
     }
 }

@@ -129,7 +129,11 @@ A list holds at most 1000 entries, each at most 2048 bytes. The four sections `d
 | `apk_sha256` | string | SHA-256 of the APK, 64 hex characters. |
 | `apk_size` | integer | Size of the APK in bytes. |
 
-The APK is not inside the signed payload. In a file it follows the envelope directly: the remaining bytes of the file are the APK and their count MUST equal `apk_size`. In a session it is sent in `APK_DATA` frames (section 8). In both cases the phone MUST check the size and hash before using the APK, and MUST also require that the APK is signed with the same certificate as the installed app.
+The APK is not inside the signed payload. In a file it follows the envelope directly: the remaining bytes of the file are the APK and their count MUST equal `apk_size`. In a session it is sent in `APK_DATA` frames (section 8). In both cases the phone MUST check the size and hash before using the APK (step 10a), and MUST also require that the APK is the same app, signed with the same certificates as the installed app, with a version code not lower than the installed one (step 10b).
+
+A phone accepts APKs of at most 64 MiB. A session that sends more in `APK_DATA` frames is ended.
+
+The phone keeps an accepted APK until it is installed or the pending update is cancelled, and checks its hash again while copying it into the installer. When an update's delay has passed, the pending action is cleared before the install starts, because a successful install restarts the app. If the install then fails, the update is dropped and the failure is shown on the phone; the owner sends it again.
 
 ### 4.4 `key_add` and `key_remove`
 
@@ -171,6 +175,8 @@ The inputs are the received bytes and the device state: lifecycle state, device 
 | 7c | The signatures present include every role the action requires (section 6). | `insufficient_signatures` |
 | 8 | For `enrol` and `config`: the config is valid. | `invalid_config` |
 | 9 | If the action is delayed: no other loosening action is pending. | `pending_action_exists` |
+| 10a | For `update`: the APK is present, is `apk_size` bytes long and has SHA-256 `apk_sha256`. A session must not also carry bytes after the envelope. | `apk_mismatch` (`malformed` for the second sentence) |
+| 10b | For `update`: the APK may replace the installed app (section 4.3). | `apk_rejected` |
 
 **Known keys** in step 3c are the enrolled owner and partner keys. For an `enrol` bundle they are instead the keys listed in its own body, since nothing is enrolled yet; an enrolment is trusted on first use, which is safe because it is only accepted when nothing is enforced or after the keyless key-replacement delay.
 
@@ -288,7 +294,7 @@ The answer to `{"op":"status"}`:
 | `state`, `mode` | As in the hello. |
 | `dns_host`, `delay_tier` | From the config in force. |
 | `self_check` | A list of strings, one per problem the self-check found just now; empty if every policy was in place. |
-| `pending` | Present only while an action is counting down: `kind` (`config`, `key_add`, `key_remove`, `exit`, `keyless_exit` or `key_replacement`), `remaining_ms`, and `deadline` (Unix milliseconds, an estimate). |
+| `pending` | Present only while an action is counting down: `kind` (`config`, `key_add`, `key_remove`, `exit`, `keyless_exit`, `key_replacement` or `update`), `remaining_ms`, and `deadline` (Unix milliseconds, an estimate). |
 
 ### 8.4 Result
 
@@ -296,7 +302,7 @@ The answer to `{"op":"status"}`:
 {"code":"ok","effect":"delayed","deadline":1800086400000}
 ```
 
-`code` is `ok` or a failure code from section 5. During development the app may also answer `not_implemented`: the bundle passed every check but this build cannot apply its type yet (at present only `update`). Nothing changes and the sequence number is not consumed. This code will be removed before the first release. On `ok`, `effect` is `immediate` or `delayed`, and `deadline` (Unix milliseconds, an estimate for display) is present when delayed.
+`code` is `ok` or a failure code from section 5. On `ok`, `effect` is `immediate` or `delayed`, and `deadline` (Unix milliseconds, an estimate for display) is present when delayed.
 
 ---
 

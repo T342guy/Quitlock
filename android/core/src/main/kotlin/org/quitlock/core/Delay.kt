@@ -51,7 +51,8 @@ enum class PendingKind(val wire: String) {
     KEY_REMOVE("key_remove"),
     EXIT("exit"),
     KEYLESS_EXIT("keyless_exit"),
-    KEY_REPLACEMENT("key_replacement");
+    KEY_REPLACEMENT("key_replacement"),
+    UPDATE("update");
 
     companion object {
         fun of(wire: String): PendingKind? = entries.firstOrNull { it.wire == wire }

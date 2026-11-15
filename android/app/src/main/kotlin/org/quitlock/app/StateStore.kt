@@ -28,6 +28,13 @@ class StateStore(context: Context) : EnrolmentStore, PendingStore {
             check(prefs.edit().putBoolean(KEY_ARMED, value).commit()) { "could not save state" }
         }
 
+    /** Why the last update failed to install, or null. Shown on the status screen. */
+    var lastUpdateError: String?
+        get() = prefs.getString(KEY_UPDATE_ERROR, null)
+        set(value) {
+            prefs.edit().apply { if (value == null) remove(KEY_UPDATE_ERROR) else putString(KEY_UPDATE_ERROR, value) }.commit()
+        }
+
     override fun load(): Enrolment {
         fun key(text: String) = checkNotNull(Bytes.fromHex(text, 32)) { "corrupt stored key" }
         return Enrolment(
@@ -101,6 +108,7 @@ class StateStore(context: Context) : EnrolmentStore, PendingStore {
         const val KEY_LAST_SEQ = "last_seq"
         const val KEY_CONFIG = "config"
         const val KEY_AWAITING = "awaiting_re_enrolment"
+        const val KEY_UPDATE_ERROR = "last_update_error"
         const val KEY_PENDING_KIND = "pending_kind"
         const val KEY_PENDING_DATA = "pending_data"
         const val KEY_PENDING_TOTAL = "pending_total_ms"

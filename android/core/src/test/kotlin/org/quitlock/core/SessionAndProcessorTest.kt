@@ -51,12 +51,33 @@ class SessionAndProcessorTest {
     private class FakeEffects(var enforceable: Boolean = true) : Effects {
         var enforced = 0
         var exits = 0
+        /** The version an update APK reports, or null to refuse every APK. */
+        var updateVersion: String? = "0.2.0"
+        var staged: ByteArray? = null
+        val installed = mutableListOf<Bytes>()
+        var discards = 0
         override fun enforce(): Boolean {
             enforced++
             return enforceable
         }
         override fun exit() {
             exits++
+        }
+        override fun checkUpdate(apk: ByteArray) = updateVersion
+        override fun stageUpdate(apk: ByteArray): Boolean {
+            staged = apk.copyOf()
+            return true
+        }
+        override fun installUpdate(sha256: Bytes): Boolean {
+            val apk = staged ?: return false
+            staged = null
+            if (sha256(apk) != sha256) return false
+            installed += sha256
+            return true
+        }
+        override fun discardUpdate() {
+            if (staged != null) discards++
+            staged = null
         }
     }
 
@@ -177,7 +198,7 @@ class SessionAndProcessorTest {
 
     @Test
     fun rejectedBundlesChangeNothing() {
-        for (name in listOf("config_bad_signature", "config_expired", "exit_solo_mode", "key_remove_last_owner", "update_valid")) {
+        for (name in listOf("config_bad_signature", "config_expired", "exit_solo_mode", "key_remove_last_owner")) {
             val v = vector(name)
             val rig = Rig(v)
             assertTrue(rig.processor.process(v.bytes).code != ResultCode.OK, name)
@@ -200,12 +221,7 @@ class SessionAndProcessorTest {
             val bySession = overSession(processor(v), v.bytes)
             assertEquals(byFile, bySession, v.name)
 
-            val wanted = when {
-                v.expected != "accept" -> v.expected
-                // Updates are the one type not applied yet.
-                v.name.startsWith("update") -> "not_implemented"
-                else -> "ok"
-            }
+            val wanted = if (v.expected != "accept") v.expected else "ok"
             assertEquals(wanted, byFile, v.name)
         }
     }
@@ -214,12 +230,84 @@ class SessionAndProcessorTest {
     @Test
     fun effectTimingMatchesEveryVector() {
         for (v in vectors) {
-            if (v.expected != "accept" || v.effect == null || v.name.startsWith("update")) continue
+            if (v.expected != "accept" || v.effect == null) continue
             val rig = Rig(v)
             val result = rig.processor.process(v.bytes)
             assertEquals(v.effect == "delayed", result.delayed, v.name)
             assertEquals(v.effect == "delayed", rig.pending.value != null, v.name)
         }
+    }
+
+    @Test
+    fun delayedUpdateIsStagedAndInstalledOnceWhenDue() {
+        val v = vector("update_valid")
+        val rig = Rig(v)
+        val result = rig.processor.process(v.bytes)
+        assertEquals(ResultCode.OK, result.code)
+        assertTrue(result.delayed)
+        val pending = assertNotNull(rig.pending.value)
+        assertEquals(PendingKind.UPDATE, pending.kind)
+        assertEquals("0.2.0", (pending.data["version"] as Json.Str).value)
+        assertNotNull(rig.effects.staged)
+        assertTrue(rig.store.value.lastSeq > v.enrolment.lastSeq)
+
+        assertNull(rig.processor.runDue())
+        assertTrue(rig.effects.installed.isEmpty())
+        rig.clock.advance(DelayTier.LONG.millis)
+        assertEquals(PendingKind.UPDATE, rig.processor.runDue()?.kind)
+        assertEquals(1, rig.effects.installed.size)
+        assertNull(rig.pending.value)
+        // Installing restarts the app; nothing is left to install again.
+        assertNull(rig.processor.runDue())
+        assertEquals(1, rig.effects.installed.size)
+    }
+
+    @Test
+    fun updateWhileUnarmedInstallsAtOnce() {
+        val v = vector("update_valid")
+        val rig = Rig(v).also { it.lifecycle = Lifecycle.UNARMED }
+        assertEquals(BundleResult(ResultCode.OK), rig.processor.process(v.bytes))
+        assertEquals(1, rig.effects.installed.size)
+        assertNull(rig.pending.value)
+    }
+
+    @Test
+    fun updateWithTheWrongApkChangesNothing() {
+        val v = vector("update_valid")
+        val tampered = v.bytes.copyOf().also { it[it.size - 1] = (it[it.size - 1] + 1).toByte() }
+        val truncated = v.bytes.copyOf(v.bytes.size - 1)
+        val extended = v.bytes + byteArrayOf(0)
+        for ((label, bytes) in listOf("tampered" to tampered, "truncated" to truncated, "extended" to extended)) {
+            val rig = Rig(v)
+            assertEquals(ResultCode.APK_MISMATCH, rig.processor.process(bytes).code, label)
+            assertEquals(0, rig.store.saves, label)
+            assertNull(rig.pending.value, label)
+            assertNull(rig.effects.staged, label)
+        }
+
+        // Right bytes, but the phone will not take this APK (other signer, other package, older).
+        val rig = Rig(v).also { it.effects.updateVersion = null }
+        assertEquals(ResultCode.APK_REJECTED, rig.processor.process(v.bytes).code)
+        assertEquals(0, rig.store.saves)
+        assertNull(rig.pending.value)
+        assertNull(rig.effects.staged)
+
+        // The APK twice, in the frames and after the envelope.
+        val twice = Rig(v)
+        val apk = v.bytes.copyOfRange(v.bytes.size - "not really an APK".length, v.bytes.size)
+        assertEquals(ResultCode.MALFORMED, twice.processor.process(v.bytes, apk).code)
+    }
+
+    @Test
+    fun cancelledUpdateIsDiscardedAndNeverInstalled() {
+        val v = vector("update_valid")
+        val rig = Rig(v)
+        assertEquals(ResultCode.OK, rig.processor.process(v.bytes).code)
+        assertTrue(rig.engine.cancel())
+        rig.clock.advance(DelayTier.LONG.millis)
+        assertNull(rig.processor.runDue())
+        assertEquals(1, rig.effects.discards)
+        assertTrue(rig.effects.installed.isEmpty())
     }
 
     @Test

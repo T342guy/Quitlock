@@ -21,14 +21,8 @@ enum class ResultCode(val wire: String) {
     INSUFFICIENT_SIGNATURES("insufficient_signatures"),
     INVALID_CONFIG("invalid_config"),
     PENDING_ACTION_EXISTS("pending_action_exists"),
-
-    /**
-     * Development only, not in the protocol: the bundle passed every check
-     * but this build cannot apply its type yet. Nothing is changed and the
-     * sequence number is not consumed. To be removed once every type is
-     * applied (milestones 4, 5, 8 and 9).
-     */
-    NOT_IMPLEMENTED("not_implemented");
+    APK_MISMATCH("apk_mismatch"),
+    APK_REJECTED("apk_rejected");
 
     companion object {
         fun fromWire(wire: String): ResultCode? = entries.firstOrNull { it.wire == wire }

@@ -72,7 +72,8 @@ Type %3$s to confirm.</string>
     <string name="why_signers">it needs another signature. In partner mode, loosening changes need both the owner and the partner.</string>
     <string name="why_config">the config in it is not valid.</string>
     <string name="why_pending">another change is already counting down. Cancel it or wait for it to finish.</string>
-    <string name="why_not_implemented">this build of QuitLock cannot apply this kind of change yet.</string>
+    <string name="why_apk_mismatch">the app file does not match the signed update. It may be damaged or incomplete.</string>
+    <string name="why_apk_rejected">this phone will not install that app file: it is signed by someone else, is a different app, or is an older version.</string>
 
     <string name="pending_countdown">Pending: %1$s. Takes effect in %2$s.</string>
     <string name="pending_config">a config change that loosens protection</string>
@@ -80,6 +81,8 @@ Type %3$s to confirm.</string>
     <string name="pending_key_remove">removing a key</string>
     <string name="pending_exit">removing QuitLock</string>
     <string name="pending_key_replacement">replacing all keys</string>
+    <string name="pending_update">updating QuitLock to version %1$s</string>
+    <string name="update_failed">The last app update did not install: %1$s</string>
     <string name="button_cancel_pending">Cancel pending change</string>
     <string name="cancel_pending_message">Cancel the pending change? It is dropped at once and protection stays as it is.</string>
     <string name="keep">Keep it</string>

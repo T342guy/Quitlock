@@ -1,6 +1,7 @@
 //! QuitLock desktop library: the code behind the `quitlock` binary.
 
 pub mod adb;
+pub mod apk;
 pub mod bundle;
 pub mod cjson;
 pub mod config;

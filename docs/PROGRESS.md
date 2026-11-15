@@ -117,3 +117,43 @@ Decisions made in this milestone:
 4. **A partner shares their public key** by reading it from `quitlock key list`. There is no separate export-public command.
 5. **Argon2id defaults:** 64 MiB, 3 iterations, 1 lane (about 2 seconds here in a debug build).
 6. **Protocol text change:** the requirement to reject small-order keys was dropped from `protocol/SPEC.md` section 2; rejecting unreduced S stays and has a vector. Reason: the two libraries do not promise identical behaviour on small-order points, and such a key can only be enrolled by the person it would fool.
+
+## Milestone 3: sessions and file import
+
+Done:
+
+- **Phone:** Connect to PC opens a session: the app listens on a local socket, shows the time left and a Disconnect button, and closes the session when the CLI finishes, the connection drops, Disconnect is tapped or five minutes pass. Only a connection from the adb shell user is served.
+- **adb control:** in a build that manages adb (release), arming turns adb off and applies `DISALLOW_DEBUGGING_FEATURES`; a session turns adb on for its duration only; closing reverses that and runs the self-check. The self-check also turns adb off if it finds it on with no session open, which covers the app being killed mid-session. A dev build leaves adb on, as section 13 says.
+- **One acceptance path** (`BundleProcessor` in `android/core`): a session and Import bundle from file both hand it the bytes they received. Enrolment is applied and stored (device ID, owner keys, optional partner key, config, sequence number). Once enrolled, a release build can be armed.
+- **CLI:** `quitlock status`, `quitlock send <bundle>`, and `quitlock enrol --key <name> [--partner <hex>] [--to-file <path>]`. When no session is open the CLI prints one instruction and waits. adb is found on `PATH` or given with `--adb`.
+- Teardown now also lifts the debugging restriction and forgets the enrolment.
+
+Tests:
+
+- `cargo test`: 38 pass (adds the adb output parser, the session client against a canned phone, and the default config matching the shared vectors). clippy and fmt clean.
+- `./gradlew :core:test`: 15 pass. New: every shared vector gives the same result code through a session as through file import (transport parity); enrolment is stored once and cannot be replayed; the session server ends on unknown frames, oversized or truncated frames, unknown or non-canonical requests.
+- Instrumented, on API 36 and API 29 emulators (`scripts/emulator-test.sh`, 13 tests): the earlier arm and removal tests; a session opens, closes, reopens; the time limit ends it; a peer that is not adb gets no hello and does not end the session; nothing listens once it is closed; and `AdbLockTest`, which checks adb is off once armed, on during a session, off after the time limit and after Disconnect, and that the self-check turns adb off when it was left on.
+- By hand on the API 36 emulator, with the real CLI over adb: `status`; `enrol` started before Connect was tapped (it waited, then went through); a second `enrol` refused; an enrolment for another device ID refused with `wrong_device`; `enrol --to-file`, the file pushed to Downloads and imported through the system file picker.
+
+Not verified:
+
+- No real phone. In particular: whether a PC's adb authorisation survives adb being switched off and on (assumption 14; the emulator has no adb authorisation), and whether developer options need enabling once.
+- The CLI against the API 29 emulator (the session socket and peer check were tested there, the CLI end to end was not).
+- A release build has not been installed anywhere: it is unsigned. The adb on/off behaviour was tested by running the same code in the dev build with adb management forced on.
+- Windows, and CI, as before.
+
+Known gaps, by design of the milestone order:
+
+1. **Only `enrol` is applied.** Config, update, key and exit bundles pass verification and are then refused with `not_implemented`, without consuming their sequence number. They are applied in milestones 4, 5, 8 and 9.
+2. **Sessions are not logged yet** and there is no tamper watch during a session (proxy changes, package installs). Both are milestone 9. Invariant 13 is therefore only partly met so far: the time limit and closing self-check exist, the log does not.
+3. **The self-check runs on app open and at session end only.** Boot and periodic runs come with the hardening in milestone 9. Until then, if the app is killed mid-session in an armed release build, adb stays on until the app is next opened.
+4. **The app is not kept alive during a session** by a foreground service. If Android kills it, the session ends and gap 3 applies.
+
+Decisions made in this milestone:
+
+1. **`quitlock enrol` is its own command.** The spec lists enrolment only as a step of `provision` (milestone 7), which will call the same code. It uses the default config; choosing a config file comes with `quitlock config` in milestone 4.
+2. **The hello reports `not_owner`** as a third state, so the CLI can talk to an app that is installed but not yet device owner. The spec lists two states.
+3. **A session ends when its one connection ends,** so each CLI command needs its own tap on Connect to PC. Keeping a session open across several commands would be more convenient and is easy to change; it also keeps adb on longer.
+4. **A dev build accepts a root peer** as well as the shell user, for emulator images whose adbd runs as root.
+5. **Teardown leaves adb switched as it found it** and only lifts the restriction.
+6. **`not_implemented` result code** during development; see `protocol/SPEC.md` section 8.4.

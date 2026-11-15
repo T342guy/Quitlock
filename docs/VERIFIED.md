@@ -18,11 +18,11 @@ Each item is checked in the milestone that first depends on it. Details for chec
 | 10 | Ed25519 verification library for Android API 29 and later | 2 | **Chosen: Bouncy Castle**; see below |
 | 11 | Output formats of `dumpsys account`, `pm list users`, `dumpsys device_policy` | 7 | Not yet checked |
 | 12 | Private DNS call with unaffiliated users or profiles; result codes | 1 | **The call named in the spec cannot be used**; see below |
-| 13 | Device owner can toggle adb with no developer-options step | 3 | Not yet checked |
-| 14 | adb authorisation survives adb being switched off and on | 3 | Not yet checked |
-| 15 | App-local socket reachable through adb forwarding; peer is checkable as shell | 3 | Not yet checked |
+| 13 | Device owner can toggle adb with no developer-options step | 3 | **Confirmed** on API 36 and API 29 emulators; see below |
+| 14 | adb authorisation survives adb being switched off and on | 3 | Cannot be checked on an emulator; on the manual checklist |
+| 15 | App-local socket reachable through adb forwarding; peer is checkable as shell | 3 | **Confirmed** on the API 36 emulator, partly on API 29; see below |
 | 16 | What an adb shell can change against a device owner | 3, 9 | Not yet checked |
-| 17 | Where adb can push a file the system file picker can see | 3 | Not yet checked |
+| 17 | Where adb can push a file the system file picker can see | 3 | **Confirmed** on the API 36 emulator; see below |
 
 ## Findings
 
@@ -64,6 +64,27 @@ The [UserManager reference](https://developer.android.com/reference/android/os/U
 - Chosen: Bouncy Castle `bcprov-jdk18on` 1.87, using the low-level `org.bouncycastle.math.ec.rfc8032.Ed25519.verify`. It is pure Java with no dependence on the Android version or on any security provider being registered, so the same code runs in JVM unit tests and on the phone.
 - Checked by test: all shared vectors pass in `android/core` on the JVM, including a signature with the group order added to S, which it rejects, as does the Rust side (`verify_strict`).
 - Not checked: the verifier running on a device. Nothing on the phone calls it until milestone 3. The dependency makes the unshrunk release APK about 8 MB; code shrinking for the release build is a milestone 10 matter.
+
+### 13. Device owner switching adb on and off (checked 2026-11-14)
+
+- Documentation: the `setGlobalSetting` reference lists `Settings.Global.ADB_ENABLED` as supported and says to use it "to turn adb on", with `UserManager.DISALLOW_DEBUGGING_FEATURES` to stop the user enabling it. The restriction's own entry says that set by a device owner "it disables debugging features altogether, including USB debugging".
+- Experiment (`AdbLockTest`): arming set `adb_enabled` to 0 with the restriction on, and the host lost its adb connection. Opening a session cleared the restriction and set `adb_enabled` to 1; closing it, and the time limit, reversed that. No developer-options step was involved. Setting adb on by hand while no session was open was caught and reversed by the self-check.
+- Not checked: a real phone, where developer options may additionally have to be enabled once for adb to start. This goes on the manual checklist.
+
+### 14. adb authorisation surviving an off/on cycle
+
+The AOSP emulator images have `ro.adb.secure=0`, so there is no authorisation to lose. This can only be checked on a real phone.
+
+### 15. Session socket through adb (checked 2026-11-14)
+
+- An abstract-namespace `LocalServerSocket` in the app is reachable with `adb forward tcp:0 localabstract:<name>`; `tcp:0` makes adb pick a free port and print it.
+- `LocalSocket.getPeerCredentials()` reports UID 2000 (shell) for a connection that arrives through adb: the CLI completed sessions against the API 36 emulator with the check in force. A connection from the app's own UID is refused (`SessionTest`, API 36 and API 29).
+- On API 29 the full path through adb was not exercised with the CLI; only the listening socket, the refusal of a non-shell peer, and that `adb shell` runs as UID 2000 there.
+- Closing a `LocalServerSocket` does not wake a thread blocked in `accept()`; the app wakes it with a throwaway connection.
+
+### 17. Getting a bundle file to the file picker (checked 2026-11-14)
+
+A file pushed with `adb push <file> /sdcard/Download/` appears under Downloads in the system file picker opened by `ACTION_OPEN_DOCUMENT`, and importing it worked. It did not appear under Recent. Checked on API 36 only.
 
 ## Other findings
 

@@ -222,7 +222,8 @@ A session carries bundles and read-only requests between the CLI and the app ove
 
 - The app listens on a Unix socket in the abstract namespace named `<application id>.session` (so `org.quitlock.app.session`, or `org.quitlock.app.dev.session` for a dev build). It listens only while a session is open.
 - The CLI reaches it with `adb forward tcp:<port> localabstract:<name>` and removes the forward when done.
-- The app checks the peer credentials of each connection and closes any whose UID is not the adb shell user (2000).
+- The app checks the peer credentials of each connection and closes any whose UID is not the adb shell user (2000). A refused connection gets no hello and does not end the session. A dev build also accepts UID 0, because adbd runs as root on some emulator images.
+- The session ends when the accepted connection ends, for any reason.
 - One connection at a time.
 
 ### 8.2 Frames
@@ -254,7 +255,7 @@ An unknown frame type, an oversized frame or a frame out of order ends the sessi
 | `app_version` | The app's version name. |
 | `build` | `release` or `dev`. |
 | `device_id` | 32 hex characters, or the empty string before enrolment. |
-| `state` | `unarmed` or `armed`. |
+| `state` | `not_owner` (installed, not yet device owner), `unarmed` or `armed`. |
 | `mode` | `none` (no keys), `solo` or `partner`. |
 | `last_seq` | Last accepted sequence number; `0` if none. |
 
@@ -266,7 +267,7 @@ The hello is not signed and proves nothing. The CLI uses it for display and to p
 {"code":"ok","effect":"delayed","deadline":1800086400000}
 ```
 
-`code` is `ok` or a failure code from section 5. On `ok`, `effect` is `immediate` or `delayed`, and `deadline` (Unix milliseconds, an estimate for display) is present when delayed.
+`code` is `ok` or a failure code from section 5. During development the app may also answer `not_implemented`: the bundle passed every check but this build cannot apply its type yet. Nothing changes and the sequence number is not consumed. This code will be removed before the first release. On `ok`, `effect` is `immediate` or `delayed`, and `deadline` (Unix milliseconds, an estimate for display) is present when delayed.
 
 ---
 

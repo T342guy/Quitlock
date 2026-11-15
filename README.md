@@ -42,9 +42,15 @@ quitlock key list                  show keys with public keys and key IDs
 quitlock key export <name> <file>  copy the encrypted key file out, for backup
 quitlock key import <name> <file>  copy an encrypted key file in
 quitlock inspect <bundle>          show what a bundle would change, in plain words
+
+quitlock status                    state, mode and self-check result of the phone
+quitlock enrol --key <name>        enrol your key and the default config (before arming)
+quitlock send <bundle>             send an already signed bundle
 ```
 
-Commands that talk to the phone are not built yet.
+`status`, `enrol` and `send` talk to the phone over USB. On the phone, open QuitLock and tap Connect to PC; the command waits until you do. `enrol --to-file <path>` writes the bundle to a file instead, to be copied to the phone and opened with Import bundle from file.
+
+While a session is open, adb is on and anyone at the computer has an adb shell. Sessions are opened only by hand on the phone and end after five minutes at most.
 
 ## Building and testing
 

@@ -17,6 +17,10 @@ kotlin {
 }
 
 dependencies {
+    // Ed25519 verification in pure Java, so it behaves the same on every
+    // Android version from API 29 and on the JVM used for unit tests.
+    implementation("org.bouncycastle:bcprov-jdk18on:1.87")
+
     testImplementation(kotlin("test"))
     testImplementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.13.0")
 }

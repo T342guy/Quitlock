@@ -1,65 +1,100 @@
 package org.quitlock.core
 
-import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.boolean
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.long
 import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
+import kotlinx.serialization.json.Json as KxJson
 
 /**
- * Milestone 0: checks that the shared vectors are readable from the Kotlin
- * side and only use result codes this side knows. The verifier that must
- * reproduce each expected result arrives in milestone 2.
+ * Runs every shared vector through the verifier. The Rust CLI generates these
+ * bundles, so passing here means the two sides agree byte for byte.
  */
 class SharedVectorsTest {
     private val dir = File(checkNotNull(System.getProperty("quitlock.vectors")) { "quitlock.vectors not set" })
 
     private fun load(name: String): JsonObject =
-        Json.parseToJsonElement(File(dir, name).readText()).jsonObject
+        KxJson.parseToJsonElement(File(dir, name).readText()).jsonObject
 
-    private val hex = Regex("([0-9a-f]{2})+")
+    private fun unhex(text: String) = ByteArray(text.length / 2) { text.substring(it * 2, it * 2 + 2).toInt(16).toByte() }
 
-    @Test
-    fun bundlesAreWellFormedAndUseKnownCodes() {
-        val root = load("bundles.json")
-        assertEquals(1, root.getValue("vector_format").jsonPrimitive.content.toInt())
-        val vectors = root.getValue("vectors").jsonArray.map { it.jsonObject }
-        assertTrue(vectors.isNotEmpty())
+    private fun JsonElement.orNull(): JsonElement? = if (this is JsonNull) null else this
 
-        val names = vectors.map { it.getValue("name").jsonPrimitive.content }
-        assertEquals(names.size, names.toSet().size, "duplicate vector name")
-
-        for (vector in vectors) {
-            val name = vector.getValue("name").jsonPrimitive.content
-            assertTrue(hex.matches(vector.getValue("bundle_hex").jsonPrimitive.content), name)
-            assertNotNull(vector["device"], name)
-            assertNotNull(vector["now_ms"], name)
-
-            val expect = vector.getValue("expect").jsonObject
-            when (val result = expect.getValue("result").jsonPrimitive.content) {
-                "accept" -> assertTrue("code" !in expect, name)
-                "reject" -> {
-                    val code = ResultCode.fromWire(expect.getValue("code").jsonPrimitive.content)
-                    assertNotNull(code, "$name: unknown result code")
-                    assertTrue(code != ResultCode.OK, name)
-                }
-                else -> error("$name: unknown result '$result'")
-            }
+    /** The vector file is ordinary JSON; convert its config to the core model. */
+    private fun convert(element: JsonElement): Json = when (element) {
+        is JsonObject -> Json.Obj(element.mapValues { convert(it.value) })
+        is JsonArray -> Json.Arr(element.map(::convert))
+        is JsonPrimitive -> when {
+            element.isString -> Json.Str(element.content)
+            element.content == "true" || element.content == "false" -> Json.Bool(element.boolean)
+            else -> Json.Num(element.long)
         }
     }
 
+    private fun deviceState(device: JsonObject) = DeviceState(
+        lifecycle = when (val state = device.getValue("state").jsonPrimitive.content) {
+            "unarmed" -> Lifecycle.UNARMED
+            "armed" -> Lifecycle.ARMED
+            else -> error("unknown state $state")
+        },
+        deviceId = device.getValue("device_id").orNull()?.let { Bytes(unhex(it.jsonPrimitive.content)) },
+        ownerKeys = device.getValue("owner_keys").jsonArray.map { Bytes(unhex(it.jsonPrimitive.content)) },
+        partnerKey = device.getValue("partner_key").orNull()?.let { Bytes(unhex(it.jsonPrimitive.content)) },
+        lastSeq = device.getValue("last_seq").jsonPrimitive.long,
+        pendingAction = device.getValue("pending_action").jsonPrimitive.boolean,
+        config = device.getValue("config").orNull()?.let { convert(it) as Json.Obj },
+    )
+
     @Test
-    fun keysAreListedWithHexFields() {
+    fun everyVectorGivesTheExpectedResult() {
+        val root = load("bundles.json")
+        assertEquals(1, root.getValue("vector_format").jsonPrimitive.long)
+        val vectors = root.getValue("vectors").jsonArray.map { it.jsonObject }
+        assertTrue(vectors.size >= 40, "expected the full vector set, found ${vectors.size}")
+
+        val verifier = Verifier()
+        val failures = mutableListOf<String>()
+        for (vector in vectors) {
+            val name = vector.getValue("name").jsonPrimitive.content
+            val verdict = verifier.check(
+                unhex(vector.getValue("bundle_hex").jsonPrimitive.content),
+                deviceState(vector.getValue("device").jsonObject),
+                vector.getValue("now_ms").jsonPrimitive.long,
+            )
+            val expect = vector.getValue("expect").jsonObject
+            val wanted = when (expect.getValue("result").jsonPrimitive.content) {
+                "accept" -> "accept" + (expect["effect"]?.let { ":" + it.jsonPrimitive.content } ?: "")
+                else -> checkNotNull(ResultCode.fromWire(expect.getValue("code").jsonPrimitive.content)) {
+                    "$name: unknown result code"
+                }.wire
+            }
+            val got = when (verdict) {
+                is Verdict.Rejected -> verdict.code.wire
+                is Verdict.Accepted ->
+                    if (":" in wanted) "accept:" + (if (verdict.delayed) "delayed" else "immediate") else "accept"
+            }
+            if (got != wanted) failures += "$name: expected $wanted, got $got"
+        }
+        assertEquals(emptyList(), failures)
+    }
+
+    @Test
+    fun keyIdsMatchTheListedPublicKeys() {
         val keys = load("keys.json").getValue("keys").jsonArray.map { it.jsonObject }
         assertTrue(keys.isNotEmpty())
         for (key in keys) {
-            assertEquals(64, key.getValue("public_key").jsonPrimitive.content.length)
-            assertEquals(64, key.getValue("key_id").jsonPrimitive.content.length)
+            val public = Bytes(unhex(key.getValue("public_key").jsonPrimitive.content))
+            assertEquals(key.getValue("key_id").jsonPrimitive.content, keyId(public).toHex())
         }
     }
 }

@@ -31,7 +31,7 @@ version_code=""
 version_name=""
 target=""
 
-usage() { sed -n '2,23p' "$0" | sed 's/^# \{0,1\}//'; }
+usage() { awk 'NR > 1 && /^#/ { sub(/^# ?/, ""); print; next } NR > 1 { exit }' "$0"; }
 die() { echo "build: $*" >&2; exit 1; }
 
 while [ $# -gt 0 ]; do

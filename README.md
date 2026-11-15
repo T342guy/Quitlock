@@ -18,6 +18,9 @@ QuitLock is for someone restricting their own phone. The person it guards agains
 - A factory reset from recovery mode removes QuitLock and wipes the phone.
 - While a session with the PC is open, adb is on. Sessions are short, logged and followed by a self-check, but they are a window.
 - Content inside apps that are not suspended (social and messaging apps) is not filtered.
+- Browser detection finds apps that declare they open web links. An app that shows web pages without declaring that is not recognised as a browser.
+- Apps already installed when you arm are left alone, browsers included, unless they are on the blocklist. Uninstall other browsers before arming, or blocklist them.
+- An app installed while QuitLock's process is not running may run for up to about 15 minutes before it is suspended.
 - Domain lists apply inside Chrome only, and an allowlist entry cannot unblock a domain the DNS provider blocks.
 - Other devices are unaffected.
 - Becoming device owner requires temporarily removing accounts, and permanently removing extra users and profiles such as Samsung Secure Folder.
@@ -60,6 +63,8 @@ quitlock update --github           the same, with the APK downloaded from the la
 `status`, `enrol`, `send`, `config pull` and `config push` talk to the phone over USB. On the phone, open QuitLock and tap Connect to PC; the command waits until you do. `enrol --to-file <path>` writes the bundle to a file instead, to be copied to the phone and opened with Import bundle from file.
 
 A config change that only tightens applies at once. Anything else waits out the delay on the phone (3 to 72 hours, set in the config), where it is shown with a countdown and can be cancelled with one tap. Only one such change can wait at a time. Shortening the delay is itself a loosening change and waits out the old delay. Domain lists in the config apply inside Chrome only, and an allowlist entry cannot unblock a domain the DNS provider blocks.
+
+App rules apply to apps installed after arming. With the default `install_policy = "trusted_installers"`, an app from anywhere but the Play Store or F-Droid is suspended, as is any new browser other than Chrome, whatever the policy. The phone's status screen lists suspended apps and why. To approve one, add it to `allowlist` (or a browser to `browser_allowlist`) and `config push`; that is a loosening change. Apps installed through adb, which is possible only during a session, are never trusted.
 
 An app update is a loosening change too: while armed it waits out the delay and can be cancelled on the phone. The phone installs it only if it is the same app, signed with the same key as the installed one, and not an older version; it then installs without asking and restarts. `update --github` checks the download against the release's `SHA256SUMS`; for a private repository, set `GH_TOKEN` or `GITHUB_TOKEN`. A dev build cannot update itself (Android refuses to update a test-only app that way); reinstall it with `adb install -t -r`.
 

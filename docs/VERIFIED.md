@@ -8,9 +8,9 @@ Each item is checked in the milestone that first depends on it. Details for chec
 |---|---|---|---|
 | 1 | `clearDeviceOwnerApp` still works for a non-test device owner | 1 | **Confirmed** on API 36 and API 29 emulators; see below |
 | 2 | Chrome policy names, types and Android support | 4 | **Confirmed** from the Chromium source; behaviour in real Chrome not tested; see below |
-| 3 | How to learn about new installs reliably | 6 | Not yet checked |
-| 4 | Package visibility for listing apps and resolving browser intents | 6 | Not yet checked |
-| 5 | Installer-source API per API level; Play and F-Droid package names; adb installs | 6 | Not yet checked |
+| 3 | How to learn about new installs reliably | 6 | **Runtime receiver plus periodic job**, checked on API 36 and API 29 emulators; see below |
+| 4 | Package visibility for listing apps and resolving browser intents | 6 | **Needs `QUERY_ALL_PACKAGES`**, even as device owner; checked on API 36; see below |
+| 5 | Installer-source API per API level; Play and F-Droid package names; adb installs | 6 | **Confirmed** for adb installs on API 36 and API 29 emulators; Play and F-Droid names from documentation only; see below |
 | 6 | Device owner can install an APK without a user prompt | 9 (done early) | **Confirmed** on API 36 and API 29 emulators, with release-variant builds; dev builds cannot update themselves; see below |
 | 7 | `DISALLOW_CONFIG_VPN` stops installed VPN apps connecting | 4 | Documentation read; see below. Not yet tested |
 | 8 | Automatic-time API at API 29 versus 30 and later | 4 | **Confirmed** from documentation and by test; see below |
@@ -46,6 +46,31 @@ Source: the policy definitions in the Chromium repository (`components/policy/re
 | `ForceYouTubeRestrict` | integer enum 0, 1, 2 | from Chrome 55 | not set; it is not in spec section 5.3 and there is no config field for it |
 
 The app passes these to `setApplicationRestrictions` for `com.android.chrome` as an int, a boolean, a string and two string arrays, which are among the value types that method documents. Checked by test: the stored restrictions read back with these keys and values (`PolicyTest`). **Not checked: that Chrome obeys them.** The AOSP emulator images have no Chrome; this is on the manual checklist. Setting restrictions for a package that is not installed works.
+
+### 3. Learning about new installs (checked 2026-11-15)
+
+- **A manifest receiver does not get `PACKAGE_ADDED`.** On the API 29 emulator the system log shows "Background execution not allowed" for it, as expected since API 26 made it an implicit broadcast. A receiver registered at run time does get it, also with `RECEIVER_NOT_EXPORTED` on API 33 and later (system broadcasts still arrive with that flag).
+- The app therefore uses three triggers: a runtime receiver for `PACKAGE_ADDED` and `PACKAGE_CHANGED`, registered whenever the app's process starts; a periodic `JobScheduler` job every 15 minutes (the shortest period allowed), persisted across reboots; and the boot receiver. Each runs the self-check, which includes the app rules. The screen's refresh runs it too.
+- Checked by test (`AppRulesTest.aNewInstallIsCaughtWhileTheAppRuns`): an app installed with the process running is suspended within 15 seconds without anything else being called. Passes on both images.
+- So **an app installed while the process is not running can run for up to about 15 minutes** before the job catches it. Not measured: how late the job runs under Doze on a real phone; the system may defer it further while the phone is idle.
+
+### 4. Package visibility (checked 2026-11-15)
+
+- **Being device owner gives no exemption from package visibility filtering** (API 30 and later). Without a `<queries>` entry, `getPackageInfo` for a test app threw `NameNotFoundException` and `getInstalledPackages` left it out, on the API 36 emulator, with the app as device owner.
+- The app now holds `QUERY_ALL_PACKAGES`. It must see every installed app to judge it, and a `<queries>` element cannot name packages not known in advance. Play restricts this permission to listed uses; QuitLock is not published on Play (it is a device-owner app installed by the CLI), so this is accepted. API 29 has no visibility filtering and the permission does nothing there.
+- **Browser detection** asks the package manager for activities of that one package that handle `ACTION_VIEW` + `CATEGORY_BROWSABLE` for `http://` and `https://` links to a host that cannot exist (`quitlock-browser-check.invalid`, RFC 2606). An app that opens links only for its own sites does not match. `MATCH_ALL` is needed; without it the system answers only with the default browser. Checked by test with a code-free test app that declares only that intent filter (`android/testapps/browser`), on both images.
+- **Cannot be detected:** an app that shows web pages without declaring that it opens links (a "browser" inside another app). That is outside what the rules can see; see the README's known limits.
+
+### 5. Installer source (checked 2026-11-15)
+
+| API level | Call used | adb install (`pm install`) | `pm install -i com.android.vending` |
+|---|---|---|---|
+| 30 and later | `getInstallSourceInfo`: `initiatingPackageName`, else `installingPackageName` | initiating `com.android.shell` (API 36) | initiating still `com.android.shell`; the installer name was not set (API 36, an image without Play) |
+| 29 | `getInstallerPackageName` | not checked separately | **installer recorded as `com.android.vending`**: adb can claim any installer |
+
+- The initiating package is recorded by the system and cannot be claimed by the installer, so on API 30 and later an adb install is always recognised. The app treats `com.android.shell` as never trusted.
+- **On API 29 the installer name can be faked from adb.** Since adb is on only during a session, the app records when sessions are open and treats any app first installed during a session (with two seconds of slack either side) as coming through adb. Checked by test (`AppRulesTest.anInstallDuringASessionIsNeverTrusted`, which installs with `-i com.android.vending` during a session) on both images.
+- **Package names** of the default trusted installers: `com.android.vending` (Play Store) and `org.fdroid.fdroid` (F-Droid). From documentation only; the test images have neither. Not checked: what is recorded when F-Droid installs through its privileged extension (`org.fdroid.fdroid.privileged`), or by F-Droid forks and other stores. Those can be added to `trusted_installers`. On the manual checklist.
 
 ### 6. A device owner installing an APK without a prompt (checked 2026-11-15)
 

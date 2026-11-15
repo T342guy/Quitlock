@@ -284,3 +284,46 @@ Decisions to review:
 5. **Partner mode:** an update while armed needs the partner's signature, and that flow is milestone 8. Until then the CLI refuses an armed partner-mode update.
 
 Not done: the release workflow that publishes `quitlock-<version>.apk` and `SHA256SUMS` (milestone 10), so `--github` has nothing to fetch yet and was tested only against parsed sample responses, not against GitHub.
+
+## Milestone 6: app rules (2026-11-15)
+
+Done:
+
+- **App rules** (spec section 5.4). The decisions are a pure function in `android/core` (`AppRules`); the device side is `AppGuard` in the app.
+  - Apps installed at arm are the baseline and are affected only by the blocklist.
+  - An app that appears later is looked at once, when first seen, and what was found is kept: its installer, whether it may have come through adb, and whether it is a browser. Whether it is suspended is worked out from those facts and the config in force, so a config change takes effect on apps already installed, in both directions, and an update to an app is not re-checked.
+  - Order: `blocklist`; then browsers (exempt only Chrome and `browser_allowlist`), whatever the install policy; then `allowlist`; then the install policy (`open`, `trusted_installers`, `approval_required`).
+  - Apps installed through adb are never trusted: on API 30 and later the system records the shell as the initiating package; on API 29, where adb can claim any installer, any app first installed while a session was open counts as installed through adb.
+- **Enforcement:** suspended with `setPackagesSuspended`. An app that was unsuspended behind QuitLock's back is suspended again and reported by the self-check. Packages the system refuses to suspend are reported by the self-check (and so in `status`). The status screen lists suspended apps with the reason, so the owner knows what to put in the config.
+- **When it runs:** at arm, on every config change, in every self-check, and on new installs, through a runtime receiver for package broadcasts and a periodic background job every 15 minutes. The job also brings countdowns up to date, so milestone 5's known gap 1 is closed: an action that comes due while the app is closed is applied within about 15 minutes.
+- **Teardown** unsuspends everything QuitLock suspended, first.
+- Three code-free test apps (`android/testapps`): a browser, a plain app with a launcher icon, and one with no icon.
+
+Tests:
+
+- `./gradlew :core:test`: 54 pass. New `AppRulesTest`: baseline apps touched only by the blocklist; the blocklist beats every exemption; QuitLock never suspended; each install policy; anything that may have come through adb never trusted; browsers need `browser_allowlist` under every policy (`allowlist` is not enough); session windows with slack and with a still-open session; a tightening change never suspends fewer apps.
+- `cargo test`: 52 pass (plus one `--ignored` network test); unchanged in this milestone.
+- Instrumented, API 36 and API 29 emulators: 42 pass. New `AppRulesTest` (9): every installed app is visible and adb installs are reported as from the shell; baseline apps left alone, new ones judged; config changes both ways; an unsuspended app is suspended again; a reinstalled baseline app is new; an app disabled at arm is judged when enabled; a new install is caught by the watcher alone within 15 seconds; an install during a session with a faked Play Store installer is not trusted; teardown unsuspends. `RemovalTest` now also checks that removal unsuspends.
+- Platform findings: `docs/VERIFIED.md` items 3, 4 and 5.
+
+Not verified:
+
+- Play Store and F-Droid installs (the test images have neither), F-Droid's privileged extension and other stores. Their package names come from documentation.
+- Chrome as the exempt browser (no Chrome on the test images; the exemption is by package name and covered by unit tests).
+- How late the periodic job runs under Doze on a real phone.
+- Real phones, as before.
+
+Known gaps:
+
+1. **Approving an app means a config push**, with the delay, since adding to `allowlist` is loosening. There is no command that lists the phone's suspended apps from the CLI yet; they are shown on the phone's status screen.
+2. Nothing of this is in an event log yet (milestone 9). Refused suspensions are shown in the self-check but not logged.
+
+Decisions to review:
+
+1. **`QUERY_ALL_PACKAGES` added.** Without it the app cannot see newly installed apps on API 30 and later, device owner or not (`docs/VERIFIED.md` item 4). The permission allowlist in `scripts/check-invariants.sh` was extended. It would matter only for a Play listing, which QuitLock does not have.
+2. **`allowlist` does not exempt a browser;** only `browser_allowlist` does. The spec lists them separately and says browser detection runs regardless of install policy; `allowlist` is read as approval for the install policy.
+3. **Browsers installed before arming are left alone**, following the spec's "any newly installed app". The README tells the user to uninstall or blocklist them before arming.
+4. **Apps disabled at arm are "dormant":** enabling one later makes it count as newly installed, so a preinstalled but disabled browser cannot simply be switched back on.
+5. **Facts are kept, the verdict is recomputed.** Removing a browser from `browser_allowlist` later suspends it again; adding an app to `allowlist` releases it.
+6. **The session window rule** applies on all API levels, not only 29: any app first installed during a session, plus two seconds either side, is untrusted. A legitimate Play install that happens to finish during a five-minute session is suspended; adding it to `allowlist` fixes that.
+7. **An app installed while QuitLock's process is dead may run for up to about 15 minutes**, the shortest period of a periodic job. The process is normally alive (the runtime receiver lives as long as it does), but Android may kill it.

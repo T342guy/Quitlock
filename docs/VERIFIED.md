@@ -17,7 +17,7 @@ Each item is checked in the milestone that first depends on it. Details for chec
 | 9 | API level of the Private Space restriction | 4 | **API 35**; see below |
 | 10 | Ed25519 verification library for Android API 29 and later | 2 | **Chosen: Bouncy Castle**; see below |
 | 11 | Output formats of `dumpsys account`, `pm list users`, `dumpsys device_policy` | 7 | Not yet checked |
-| 12 | Private DNS call with unaffiliated users or profiles; result codes | 1 | **The call named in the spec cannot be used**; see below |
+| 12 | Private DNS call with unaffiliated users or profiles; result codes | 1 | **Works only with the INTERNET permission**; see below |
 | 13 | Device owner can toggle adb with no developer-options step | 3 | **Confirmed** on API 36 and API 29 emulators; see below |
 | 14 | adb authorisation survives adb being switched off and on | 3 | Cannot be checked on an emulator; on the manual checklist |
 | 15 | App-local socket reachable through adb forwarding; peer is checkable as shell | 3 | **Confirmed** on the API 36 emulator, partly on API 29; see below |
@@ -34,36 +34,27 @@ Each item is checked in the milestone that first depends on it. Details for chec
 
 ### 12. Setting Private DNS (checked 2026-11-14)
 
-The spec (section 5.1) says to call `setGlobalPrivateDnsModeSpecifiedHost` and check its result code. **That call cannot work in this app.**
+The spec (section 5.1) says to call `setGlobalPrivateDnsModeSpecifiedHost` and check its result code.
 
-- The reference documents the result codes: `PRIVATE_DNS_SET_NO_ERROR` (0), `PRIVATE_DNS_SET_ERROR_HOST_NOT_SERVING` (1), `PRIVATE_DNS_SET_ERROR_FAILURE_SETTING` (2), and says the call fails when unaffiliated secondary users or profiles exist.
-- What the reference does not say: the "connectivity check to the resolver" runs inside the calling app's own process (`android.net.PrivateDnsConnectivityChecker`, called from `DevicePolicyManager`, seen in the stack trace). An app without the INTERNET permission cannot open a socket, so the check fails with `EPERM` and the call returns `HOST_NOT_SERVING` every time, without ever reaching the system service. Observed on the API 36 emulator.
-- QuitLock must never hold INTERNET (invariant 4), so the call is unusable.
+What the reference documents: the result codes `PRIVATE_DNS_SET_NO_ERROR` (0), `PRIVATE_DNS_SET_ERROR_HOST_NOT_SERVING` (1), `PRIVATE_DNS_SET_ERROR_FAILURE_SETTING` (2); that the call blocks on "a connectivity check to the resolver"; and that it fails when unaffiliated secondary users or profiles exist.
 
-What the code does instead: the device owner writes the two global settings `private_dns_specifier` and `private_dns_mode` with `DevicePolicyManager.setGlobalSetting`, then reads them back to confirm. The system accepted both names on the API 29 and API 36 emulators. **This is undocumented behaviour:** the reference for `setGlobalSetting` lists the settings it supports and these two are not among them, so a future Android version or a manufacturer's build could refuse them. The code handles a refusal (it reports that arming failed and arms nothing), but on such a device QuitLock could not lock DNS at all without the INTERNET permission. Observed on the API 36 emulator: with these two settings in place a domain in the blocked category stops resolving and an ordinary domain still resolves.
+What it does not say, found by experiment on the API 36 emulator:
 
-Consequences:
+- **The connectivity check runs inside the calling app's own process** (`android.net.PrivateDnsConnectivityChecker`, called from `DevicePolicyManager`, seen in a stack trace). Without the INTERNET permission the app cannot open a socket, the check fails with `EPERM`, and the call returns `HOST_NOT_SERVING` every time without reaching the system service.
+- This contradicted invariant 4 as first written (no INTERNET). **Decision by the project owner, 2026-11-14: the app holds INTERNET for this one call**, and invariant 4 was amended. `scripts/check-invariants.sh` now enforces an exact list of permissions and the absence of networking code instead.
+- With an unaffiliated secondary user present, `setGlobalPrivateDnsModeOpportunistic` throws `SecurityException` ("operation not allowed when device has unaffiliated users") rather than returning code 2. The code treats an exception from either call as a failure.
 
-- There is no check at arm time that the host really serves DNS over TLS. A wrong host means no name resolution (fails closed, as section 5.1 intends). The CLI, which does have network access, should test the host before sending a config; this is planned for milestone 4.
-- Arming no longer needs the phone to be online.
-- Extra users do not block this route. With an unaffiliated secondary user present (created with `pm create-user` after provisioning, API 36 emulator), arming, self-check and teardown all succeeded through `setGlobalSetting`.
-- The dedicated call for returning to automatic, `setGlobalPrivateDnsModeOpportunistic`, is not used either. With an unaffiliated user present it throws `SecurityException` ("operation not allowed when device has unaffiliated users") instead of returning an error code as documented, and teardown must not be blockable. Teardown writes `private_dns_mode = opportunistic` through `setGlobalSetting`.
-- Checked on API 36 and API 29 emulators. Not checked on real devices.
+How the code uses it:
 
-### 7. `DISALLOW_CONFIG_VPN` (documentation read 2026-11-14)
+- **Arming** uses the documented call only. No network, or a host that does not serve DNS over TLS, means arming is refused and nothing is left applied (`ArmTest.armIsRefusedWhenTheResolverCannotBeReached`).
+- **Self-check repair** tries the documented call, and if that fails writes the settings `private_dns_specifier` and `private_dns_mode` directly with `DevicePolicyManager.setGlobalSetting`, which makes no connectivity check. So a drifted setting is restored even offline (`ArmTest.selfCheckRestoresDnsEvenWhenOffline`).
+- **Teardown** uses `setGlobalPrivateDnsModeOpportunistic`, with the same direct write as fallback so that extra users cannot block removal.
 
-The [UserManager reference](https://developer.android.com/reference/android/os/UserManager#DISALLOW_CONFIG_VPN) says the restriction "also prevents VPNs from starting", and that from Android 12 (API 31) enforcing it "clears currently active VPN if it was configured by the user". So on API 29 and 30 a VPN that is already connected when QuitLock arms may stay up until it next restarts. To be tested with a real VPN app in milestone 4.
+About the fallback: the `setGlobalSetting` reference lists the settings it supports and these two are not among them. The system accepted them on the API 29 and API 36 emulators, including with an unaffiliated user present, but this is undocumented and a future Android version or a manufacturer build could refuse it. If it is refused, the self-check reports that it could not re-apply the setting.
 
-### 9. Private Space restriction (documentation read 2026-11-14)
+Also observed with the filter in place (API 36 emulator): a domain in the blocked category stopped resolving and an ordinary domain still resolved.
 
-`UserManager.DISALLOW_ADD_PRIVATE_PROFILE` was added in API 35. The reference says that on a device with a device owner the default is already `true` "and the device owner currently cannot change it to false". So Private Space is blocked on any QuitLock phone from provisioning on, not only once armed, and teardown has nothing to undo for it beyond clearing device owner.
-
-### 10. Ed25519 verification on Android (checked 2026-11-14)
-
-- The platform's own Ed25519 support is not available across the supported range: it arrived in the Android 13 (API 33) crypto provider, and the minimum here is API 29. This is from memory of the platform release notes and was not re-read; it does not matter for the choice below, which avoids the platform provider entirely.
-- Chosen: Bouncy Castle `bcprov-jdk18on` 1.87, using the low-level `org.bouncycastle.math.ec.rfc8032.Ed25519.verify`. It is pure Java with no dependence on the Android version or on any security provider being registered, so the same code runs in JVM unit tests and on the phone.
-- Checked by test: all shared vectors pass in `android/core` on the JVM, including a signature with the group order added to S, which it rejects, as does the Rust side (`verify_strict`).
-- Not checked: the verifier running on a device. Nothing on the phone calls it until milestone 3. The dependency makes the unshrunk release APK about 8 MB; code shrinking for the release build is a milestone 10 matter.
+Not checked: real devices; teardown with an unaffiliated user present was tested with the earlier settings-only code, not re-run since the documented call was put first.
 
 ### 13. Device owner switching adb on and off (checked 2026-11-14)
 

@@ -8,7 +8,7 @@ QuitLock is an open-source commitment tool for people quitting porn. An Android 
 
 QuitLock is for someone restricting their own phone. The person it guards against is you, during an urge, holding both the phone and the PC. It does not try to be unbreakable; it tries to make every way out slow, visible and deliberate.
 
-- No server, no account, no network protocol. The Android app does not have the internet permission.
+- No server, no account, no network protocol. The app's own code never opens a network connection. It does hold the internet permission, because Android's call for setting Private DNS tests the DNS server from inside the app and fails without it; the build checks that no networking code is added.
 - No monitoring. It never records what you browse or which apps you use.
 - No stealth. The app is always visible and always shows whether it is armed.
 - You can always get out. A keyless exit, started on the phone and subject to a delay, exists in every mode.
@@ -21,7 +21,7 @@ QuitLock is for someone restricting their own phone. The person it guards agains
 - Domain lists apply inside Chrome only, and an allowlist entry cannot unblock a domain the DNS provider blocks.
 - Other devices are unaffected.
 - Becoming device owner requires temporarily removing accounts, and permanently removing extra users and profiles such as Samsung Secure Folder.
-- DNS filtering fails closed: on a network that blocks DNS over TLS, the phone has no internet until it leaves that network. The same happens if the configured DNS host does not offer DNS over TLS.
+- DNS filtering fails closed: on a network that blocks DNS over TLS, the phone has no internet until it leaves that network. Arming checks that the DNS host works, so the phone must be online to arm.
 
 ## Repository
 

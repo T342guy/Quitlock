@@ -157,3 +157,17 @@ Decisions made in this milestone:
 4. **A dev build accepts a root peer** as well as the shell user, for emulator images whose adbd runs as root.
 5. **Teardown leaves adb switched as it found it** and only lifts the restriction.
 6. **`not_implemented` result code** during development; see `protocol/SPEC.md` section 8.4.
+
+## Decision after milestone 3: DNS lock and the INTERNET permission (2026-11-14)
+
+The conflict reported under milestone 1 was put to the project owner, who chose to allow the INTERNET permission for the one platform call that needs it. Changes made:
+
+- `QUITLOCK_SPEC.md`: invariant 4, the matching line in section 0, and section 5.1 were amended. The amendment is marked with its date.
+- The app declares `INTERNET` and arms through `setGlobalPrivateDnsModeSpecifiedHost`, checking the result code, as section 5.1 says. Arming now needs the phone to be online and refuses a host that does not work.
+- The direct settings write from milestone 1 is kept only as a fallback: for the self-check, so a drifted setting is restored even offline, and for teardown, so extra users cannot block removal.
+- `scripts/check-invariants.sh` no longer fails on `INTERNET`. In its place: the permissions in every manifest, source and merged, must be exactly `INTERNET` and `REQUEST_DELETE_PACKAGES`; and no networking code may appear in `android/app` or `android/core` (the session's `LocalSocket` is the only socket). Both checks were tried against a planted violation and failed as they should.
+- Two device tests added: arming is refused offline and leaves nothing applied; the self-check restores the filter offline.
+
+Tests after the change: 15 instrumented tests pass on the API 36 and API 29 emulators; `./gradlew :core:test` (15) and `cargo test` (38) pass; invariant checks pass against built debug and release APKs.
+
+What this costs, stated plainly: "no monitoring" used to be visible in the manifest alone. It now rests on the source containing no networking code, which the build checks by pattern and a reader can confirm, but which is a weaker guarantee than the absence of the permission.

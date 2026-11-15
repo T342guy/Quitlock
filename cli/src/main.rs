@@ -13,6 +13,7 @@ use quitlock::inspect::{self, KnownKey};
 use quitlock::keyfile::KdfParams;
 use quitlock::keystore::KeyStore;
 use quitlock::session::{BundleResult, Session};
+use sha2::Digest;
 use zeroize::Zeroizing;
 
 #[derive(Parser)]
@@ -71,6 +72,33 @@ enum Command {
     Inspect {
         /// Bundle file
         bundle: PathBuf,
+    },
+    /// Sign and send a new version of the QuitLock app
+    ///
+    /// Give an APK file, or --github to download the latest release. While
+    /// the phone is armed, an update waits out the phone's delay like any
+    /// loosening change and can be cancelled on the phone until then. The
+    /// phone installs only an APK signed like the app it already has.
+    #[command(group = clap::ArgGroup::new("source").required(true).args(["apk", "github"]))]
+    Update {
+        /// The APK to install
+        apk: Option<PathBuf>,
+        /// Download the APK from the project's GitHub releases instead. For a
+        /// private repository, set GH_TOKEN or GITHUB_TOKEN.
+        #[arg(long)]
+        github: bool,
+        /// With --github: this release tag instead of the latest release
+        #[arg(long, value_name = "TAG")]
+        tag: Option<String>,
+        /// With --github: the repository, as owner/name [default: the QuitLock repository]
+        #[arg(long, value_name = "OWNER/NAME")]
+        repo: Option<String>,
+        /// Name of your owner key (default: your only key)
+        #[arg(long, value_name = "NAME")]
+        key: Option<String>,
+        /// Write the signed bundle, with the APK after it, to a file instead of sending it
+        #[arg(long, value_name = "PATH")]
+        to_file: Option<PathBuf>,
     },
 }
 
@@ -271,7 +299,10 @@ fn explain(code: &str) -> &'static str {
         "pending_action_exists" => {
             "another change is already counting down on the phone; cancel it or wait"
         }
-        "not_implemented" => "this build of the app cannot apply this kind of change yet",
+        "apk_mismatch" => "the APK does not match the signed update; it was damaged on the way",
+        "apk_rejected" => {
+            "the phone will not install this APK: it is signed by someone else, is a different app, or is an older version"
+        }
         _ => "the phone gave a reason this tool does not know; update the tool",
     }
 }
@@ -313,6 +344,78 @@ fn pull_config(link: &mut Link) -> Result<quitlock::config::Config, AnyError> {
     };
     Ok(quitlock::config::Config::from_value(config)
         .map_err(|e| format!("the phone reported a config this tool cannot read: {e}"))?)
+}
+
+/// The owner key to sign with: the one named, or the only one there is.
+fn pick_key(store: &KeyStore, name: Option<&str>) -> Result<quitlock::keystore::Entry, AnyError> {
+    let mut keys = store.list()?;
+    match name {
+        Some(name) => keys
+            .into_iter()
+            .find(|e| e.name == name)
+            .ok_or_else(|| format!("no key named '{name}' (see `quitlock key list`)").into()),
+        None if keys.len() == 1 => Ok(keys.remove(0)),
+        None if keys.is_empty() => {
+            Err("no keys on this computer; create or import one first".into())
+        }
+        None => Err("more than one key on this computer; say which with --key <name>".into()),
+    }
+}
+
+/// Where an update's APK came from, for display.
+struct ApkSource {
+    apk: Vec<u8>,
+    label: String,
+}
+
+fn fetch_from_github(repo: &str, tag: Option<&str>) -> Result<ApkSource, AnyError> {
+    use quitlock::github::{checksum_for, Client};
+    let token = std::env::var("GH_TOKEN")
+        .ok()
+        .or_else(|| std::env::var("GITHUB_TOKEN").ok());
+    let client = Client::new(repo, token)?;
+    eprintln!(
+        "Asking GitHub for {} of {repo}...",
+        tag.map_or("the latest release".to_string(), |t| format!("release {t}"))
+    );
+    let release = client.release(tag)?;
+    if release.prerelease {
+        eprintln!("note: {} is marked as a pre-release.", release.tag);
+    }
+    eprintln!(
+        "Downloading {} ({} bytes)...",
+        release.apk.name, release.apk.size
+    );
+    let sums = client.download(&release.sums)?;
+    let apk = client.download(&release.apk)?;
+    let listed =
+        checksum_for(&String::from_utf8_lossy(&sums), &release.apk.name).ok_or_else(|| {
+            format!(
+                "SHA256SUMS in release {} does not list {}",
+                release.tag, release.apk.name
+            )
+        })?;
+    let got: [u8; 32] = sha2::Sha256::digest(&apk).into();
+    if got != listed {
+        return Err(format!(
+            "the downloaded {} does not match SHA256SUMS; it was damaged on the way. Try again.",
+            release.apk.name
+        )
+        .into());
+    }
+    Ok(ApkSource {
+        apk,
+        label: format!(
+            "GitHub release {} of {repo}{}, file {}",
+            release.tag,
+            if release.published_at.is_empty() {
+                String::new()
+            } else {
+                format!(" (published {})", release.published_at)
+            },
+            release.apk.name
+        ),
+    })
 }
 
 fn text_of<'a>(value: &'a Value, key: &str) -> &'a str {
@@ -411,6 +514,7 @@ fn run(cli: Cli) -> Result<(), AnyError> {
                         "key_remove" => "removing a key",
                         "exit" | "keyless_exit" => "removing QuitLock",
                         "key_replacement" => "replacing all keys",
+                        "update" => "installing an app update",
                         other => other,
                     };
                     let when = match pending.get("deadline") {
@@ -620,22 +724,7 @@ fn run(cli: Cli) -> Result<(), AnyError> {
                 std::fs::read_to_string(&file).map_err(|e| format!("{}: {e}", file.display()))?;
             let proposed = quitlock::config::Config::from_toml(&text)
                 .map_err(|e| format!("{}: {e}", file.display()))?;
-            let keys = store.list()?;
-            let owner = match &key {
-                Some(name) => keys
-                    .iter()
-                    .find(|e| &e.name == name)
-                    .ok_or_else(|| format!("no key named '{name}' (see `quitlock key list`)"))?,
-                None if keys.len() == 1 => &keys[0],
-                None if keys.is_empty() => {
-                    return Err("no keys on this computer; create or import one first".into())
-                }
-                None => {
-                    return Err(
-                        "more than one key on this computer; say which with --key <name>".into(),
-                    )
-                }
-            };
+            let owner = pick_key(&store, key.as_deref())?;
 
             // The diff needs the phone's current config, so a session comes first.
             let mut link = connect(cli.adb.as_deref())?;
@@ -755,6 +844,166 @@ fn run(cli: Cli) -> Result<(), AnyError> {
                 })
                 .collect();
             print!("{}", inspect::describe(&bytes, &known, now_ms()?)?);
+        }
+        Command::Update {
+            apk,
+            github,
+            tag,
+            repo,
+            key,
+            to_file,
+        } => {
+            // clap's `requires` does not work against a boolean flag, so check here.
+            if !github && (tag.is_some() || repo.is_some()) {
+                return Err("--tag and --repo go with --github".into());
+            }
+            let owner = pick_key(&store, key.as_deref())?;
+            let source = match apk {
+                Some(path) => ApkSource {
+                    apk: std::fs::read(&path).map_err(|e| format!("{}: {e}", path.display()))?,
+                    label: format!("file {}", path.display()),
+                },
+                None if github => fetch_from_github(
+                    repo.as_deref().unwrap_or(quitlock::github::DEFAULT_REPO),
+                    tag.as_deref(),
+                )?,
+                None => unreachable!("clap requires an APK or --github"),
+            };
+            update(&cli.adb, &store, &owner, source, to_file)?;
+        }
+    }
+    Ok(())
+}
+
+fn update(
+    adb: &Option<PathBuf>,
+    store: &KeyStore,
+    owner: &quitlock::keystore::Entry,
+    source: ApkSource,
+    to_file: Option<PathBuf>,
+) -> Result<(), AnyError> {
+    let apk = source.apk;
+    if apk.len() as u64 > quitlock::github::MAX_APK {
+        return Err(format!(
+            "the APK is {} bytes; the phone accepts at most {}",
+            apk.len(),
+            quitlock::github::MAX_APK
+        )
+        .into());
+    }
+    let signer = quitlock::apk::signer_cert_sha256(&apk)?;
+    let hash: [u8; 32] = sha2::Sha256::digest(&apk).into();
+    let release_cert = quitlock::apk::release_cert_sha256();
+    println!("App update from {}", source.label);
+    println!("  Size:        {} bytes", apk.len());
+    println!("  SHA-256:     {}", hex::encode(hash));
+    println!("  Signed by:   certificate {}", hex::encode(signer));
+    match release_cert {
+        Some(release) if release == signer => {
+            println!("               (the QuitLock release certificate)")
+        }
+        Some(_) => println!("               (NOT the QuitLock release certificate)"),
+        None => {
+            eprintln!(
+                "warning: this CLI was built without the release certificate, so it cannot tell"
+            );
+            eprintln!(
+                "         who signed the APK. The phone still refuses an APK not signed like the"
+            );
+            eprintln!("         app it has.");
+        }
+    }
+
+    let mut link = connect(adb.as_deref())?;
+    warn_if_dev(&link);
+    let hello = link.session.hello.clone();
+    let refuse = |link: Link, text: &str| -> Result<(), AnyError> {
+        link.finish();
+        Err(text.to_string().into())
+    };
+    if hello.state == "not_owner" || hello.mode == "none" {
+        return refuse(link, "this phone has no keys enrolled; there is nothing to sign an update for. Enrol it first with `quitlock enrol`.");
+    }
+    if hello.build == "release" && release_cert.is_some_and(|r| r != signer) {
+        return refuse(link, "the phone runs the release build, and this APK is not signed with the release certificate. The phone would refuse it.");
+    }
+    if hello.build == "dev" {
+        eprintln!(
+            "warning: a dev build is marked test-only, and Android does not let a test-only app"
+        );
+        eprintln!(
+            "         update itself. The phone will accept this update, but the install will"
+        );
+        eprintln!(
+            "         fail when it runs. To update a dev build, use `adb install -t -r` instead."
+        );
+    }
+    let armed = hello.state == "armed";
+    if armed && hello.mode == "partner" {
+        return refuse(link, "this phone is in partner mode, where an update needs the partner's signature too. That flow (`quitlock partner sign`) is not built yet.");
+    }
+    if armed {
+        let current = match pull_config(&mut link) {
+            Ok(current) => current,
+            Err(e) => {
+                link.finish();
+                return Err(e);
+            }
+        };
+        println!(
+            "The phone is armed, so the update waits out its delay: {} ({}).",
+            current.tier_name(),
+            current.tier_duration()
+        );
+        println!("It can be cancelled on the phone until then.");
+    } else {
+        println!("The phone is not armed, so the update installs at once and the app restarts.");
+    }
+
+    let mut device_id = [0u8; bundle::DEVICE_ID_LEN];
+    hex::decode_to_slice(&hello.device_id, &mut device_id)
+        .map_err(|_| "the phone reported a malformed device ID")?;
+    let created = now_ms()?;
+    let payload = Payload {
+        bundle_type: BundleType::Update,
+        device_id,
+        seq: created,
+        expires: created + 24 * 60 * 60 * 1000,
+        body: Value::object([
+            ("apk_sha256", Value::string(hex::encode(hash))),
+            ("apk_size", Value::Int(apk.len() as u64)),
+        ]),
+    };
+    println!("Signing with your key '{}'.", owner.name);
+    let signing_key =
+        match passphrase(false).and_then(|p| Ok(store.load(&owner.name, p.as_bytes())?)) {
+            Ok(signing_key) => signing_key,
+            Err(e) => {
+                link.finish();
+                return Err(e);
+            }
+        };
+    let mut envelope = Envelope::new(payload.encode()?);
+    envelope.sign(&signing_key);
+    let bytes = envelope.encode();
+    match to_file {
+        Some(path) => {
+            link.finish();
+            write_new(&path, &[bytes.as_slice(), &apk].concat())?;
+            println!(
+                "Wrote the signed update, with the APK, to {}. It expires in 24 hours.",
+                path.display()
+            );
+        }
+        None => {
+            println!("Sending {} bytes...", apk.len());
+            let result = link.session.send_bundle(&bytes, Some(&apk));
+            link.finish();
+            let result = result?;
+            report(&result)?;
+            if result.effect.as_deref() == Some("immediate") {
+                println!("The phone is installing it now. QuitLock restarts on the phone when it is done.");
+            }
         }
     }
     Ok(())

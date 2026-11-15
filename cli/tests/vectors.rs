@@ -127,6 +127,8 @@ fn fresh_device() -> Json {
 fn vector(name: &str, description: &str, device: Json, bundle: Vec<u8>, expect: &str) -> Json {
     let expect = match expect {
         "accept" => json!({ "result": "accept" }),
+        "accept:immediate" => json!({ "result": "accept", "effect": "immediate" }),
+        "accept:delayed" => json!({ "result": "accept", "effect": "delayed" }),
         code => json!({ "result": "reject", "code": code }),
     };
     json!({
@@ -189,7 +191,7 @@ fn build() -> (Json, Json) {
         "Enrolment signed by the owner key it enrols, on a device with no keys.",
         fresh_device(),
         signed(&enrol, &[&keys.owner]).encode(),
-        "accept",
+        "accept:immediate",
     ));
     vectors.push(vector(
         "enrol_two_owners_valid",
@@ -200,7 +202,7 @@ fn build() -> (Json, Json) {
             &[&keys.owner2],
         )
         .encode(),
-        "accept",
+        "accept:immediate",
     ));
     vectors.push(vector(
         "enrol_signed_by_unlisted_key",
@@ -390,7 +392,7 @@ fn build() -> (Json, Json) {
         "Partner mode. Signed exit carrying both the owner and the partner signature.",
         partnered(),
         signed(&exit, &[&keys.owner, &keys.partner]).encode(),
-        "accept",
+        "accept:delayed",
     ));
     vectors.push(vector(
         "exit_partner_mode_owner_only",
@@ -404,6 +406,286 @@ fn build() -> (Json, Json) {
         "Solo mode has no signed exit; the keyless exit on the phone is the only way out.",
         solo(),
         signed(&exit, &[&keys.owner]).encode(),
+        "not_permitted",
+    ));
+
+    // Signature malleability: S replaced by S + L, where L is the group
+    // order. Lenient verifiers accept this; both of ours must not.
+    const L: [u8; 32] = [
+        0xed, 0xd3, 0xf5, 0x5c, 0x1a, 0x63, 0x12, 0x58, 0xd6, 0x9c, 0xf7, 0xa2, 0xde, 0xf9, 0xde,
+        0x14, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0x10,
+    ];
+    let mut malleated = good.clone();
+    let mut carry = 0u16;
+    for (byte, l) in malleated.signatures[0].signature[32..].iter_mut().zip(L) {
+        let sum = *byte as u16 + l as u16 + carry;
+        *byte = sum as u8;
+        carry = sum >> 8;
+    }
+    assert_eq!(carry, 0);
+    vectors.push(vector(
+        "config_signature_s_not_reduced",
+        "Valid signature with the group order added to S. Mathematically it still satisfies the equation; strict verification rejects it.",
+        solo(),
+        malleated.encode(),
+        "bad_signature",
+    ));
+
+    // --- more signer and ordering cases ----------------------------------
+    // Step 4 comes before step 5: a bundle that is both for another device
+    // and expired is reported as wrong_device.
+    vectors.push(vector(
+        "config_wrong_device_and_expired",
+        "For another device and also expired. The device check comes first.",
+        solo(),
+        signed(
+            &Payload {
+                device_id: OTHER_DEVICE_ID,
+                expires: NOW_MS - 1,
+                seq: NOW_MS - MINUTE_MS,
+                ..tighten.clone()
+            },
+            &[&keys.owner],
+        )
+        .encode(),
+        "wrong_device",
+    ));
+    vectors.push(vector(
+        "config_one_good_one_unknown_signature",
+        "Owner signature is valid, but a second signature is from a key that is not enrolled. Every signature must pass.",
+        solo(),
+        signed(&tighten, &[&keys.owner, &keys.stranger]).encode(),
+        "unknown_key",
+    ));
+
+    // A DNS host change is loosening under any classifier.
+    let mut other_dns = config(&[]);
+    if let Value::Object(map) = &mut other_dns {
+        map.insert(
+            "dns".into(),
+            Value::object([("provider_host", Value::string("dns.example.org"))]),
+        );
+    }
+    let loosen = payload(BundleType::Config, Value::object([("config", other_dns)]));
+    vectors.push(vector(
+        "config_loosening_solo_valid",
+        "Solo mode. Changes the DNS host, which is loosening: accepted, but delayed.",
+        solo(),
+        signed(&loosen, &[&keys.owner]).encode(),
+        "accept:delayed",
+    ));
+    let mut pending = solo();
+    pending["pending_action"] = json!(true);
+    vectors.push(vector(
+        "config_loosening_while_pending",
+        "A loosening change arrives while another loosening action is counting down.",
+        pending,
+        signed(&loosen, &[&keys.owner]).encode(),
+        "pending_action_exists",
+    ));
+    vectors.push(vector(
+        "config_loosening_partner_mode_owner_only",
+        "Partner mode. A loosening change signed by the owner alone.",
+        partnered(),
+        signed(&loosen, &[&keys.owner]).encode(),
+        "insufficient_signatures",
+    ));
+    vectors.push(vector(
+        "config_loosening_partner_mode_valid",
+        "Partner mode. A loosening change with both signatures: accepted, delayed.",
+        partnered(),
+        signed(&loosen, &[&keys.partner, &keys.owner]).encode(),
+        "accept:delayed",
+    ));
+    let mut unarmed = solo();
+    unarmed["state"] = json!("unarmed");
+    vectors.push(vector(
+        "config_loosening_unarmed",
+        "Enrolled but not armed. Nothing is enforced yet, so even a loosening change applies at once.",
+        unarmed,
+        signed(&loosen, &[&keys.owner]).encode(),
+        "accept:immediate",
+    ));
+
+    let mut odd_type = tighten.to_value();
+    if let Value::Object(map) = &mut odd_type {
+        map.insert("type".into(), Value::string("factory_reset"));
+    }
+    let mut odd = Envelope::new(odd_type.encode().unwrap());
+    odd.sign(&keys.owner);
+    vectors.push(vector(
+        "unsupported_type",
+        "Validly signed payload with a type this version does not know.",
+        solo(),
+        odd.encode(),
+        "unsupported_type",
+    ));
+
+    // --- enrol with a partner ----------------------------------------------
+    let mut partner_enrol_body = enrol_body(&[&keys.owner]);
+    if let Value::Object(map) = &mut partner_enrol_body {
+        map.insert(
+            "partner_key".into(),
+            Value::string(public_hex(&keys.partner)),
+        );
+    }
+    vectors.push(vector(
+        "enrol_with_partner_valid",
+        "Enrolment that also enrols a partner key, signed by the owner.",
+        fresh_device(),
+        signed(
+            &payload(BundleType::Enrol, partner_enrol_body.clone()),
+            &[&keys.owner],
+        )
+        .encode(),
+        "accept:immediate",
+    ));
+    vectors.push(vector(
+        "enrol_signed_by_partner_only",
+        "Enrolment signed only by the partner key it lists. An owner signature is required.",
+        fresh_device(),
+        signed(
+            &payload(BundleType::Enrol, partner_enrol_body),
+            &[&keys.partner],
+        )
+        .encode(),
+        "insufficient_signatures",
+    ));
+
+    // --- update ----------------------------------------------------------
+    let apk = b"not really an APK";
+    let update = payload(
+        BundleType::Update,
+        Value::object([
+            (
+                "apk_sha256",
+                Value::string(hex::encode(Sha256::digest(apk))),
+            ),
+            ("apk_size", Value::Int(apk.len() as u64)),
+        ]),
+    );
+    vectors.push(vector(
+        "update_valid",
+        "Solo mode. An update bundle followed directly by its APK bytes, as in a file. Checking the APK against the hash is a separate step after acceptance.",
+        solo(),
+        [signed(&update, &[&keys.owner]).encode().as_slice(), apk].concat(),
+        "accept:delayed",
+    ));
+    vectors.push(vector(
+        "update_partner_mode_owner_only",
+        "Partner mode. An update signed by the owner alone.",
+        partnered(),
+        signed(&update, &[&keys.owner]).encode(),
+        "insufficient_signatures",
+    ));
+
+    // --- key_add and key_remove ------------------------------------------
+    let key_body = |key: &SigningKey, role: &str| {
+        Value::object([
+            ("public_key", Value::string(public_hex(key))),
+            ("role", Value::string(role)),
+        ])
+    };
+    let mut two_owners = solo();
+    two_owners["owner_keys"] = json!([public_hex(&keys.owner), public_hex(&keys.owner2)]);
+
+    vectors.push(vector(
+        "key_add_owner_valid",
+        "Solo mode. Adds a second owner key: accepted, delayed.",
+        solo(),
+        signed(
+            &payload(BundleType::KeyAdd, key_body(&keys.owner2, "owner")),
+            &[&keys.owner],
+        )
+        .encode(),
+        "accept:delayed",
+    ));
+    vectors.push(vector(
+        "key_add_partner_valid",
+        "Solo mode. Enrols a partner: accepted, immediate.",
+        solo(),
+        signed(
+            &payload(BundleType::KeyAdd, key_body(&keys.partner, "partner")),
+            &[&keys.owner],
+        )
+        .encode(),
+        "accept:immediate",
+    ));
+    vectors.push(vector(
+        "key_add_already_enrolled",
+        "Tries to add the owner key that is already enrolled, this time as partner.",
+        solo(),
+        signed(
+            &payload(BundleType::KeyAdd, key_body(&keys.owner, "partner")),
+            &[&keys.owner],
+        )
+        .encode(),
+        "not_permitted",
+    ));
+    vectors.push(vector(
+        "key_add_second_partner",
+        "Partner mode. Tries to enrol another partner while one is enrolled.",
+        partnered(),
+        signed(
+            &payload(BundleType::KeyAdd, key_body(&keys.stranger, "partner")),
+            &[&keys.owner, &keys.partner],
+        )
+        .encode(),
+        "not_permitted",
+    ));
+    vectors.push(vector(
+        "key_add_owner_partner_mode_owner_only",
+        "Partner mode. Adding an owner key needs the partner's signature too.",
+        partnered(),
+        signed(
+            &payload(BundleType::KeyAdd, key_body(&keys.owner2, "owner")),
+            &[&keys.owner],
+        )
+        .encode(),
+        "insufficient_signatures",
+    ));
+    vectors.push(vector(
+        "key_remove_partner_valid",
+        "Partner mode. Removes the partner with both signatures: accepted, delayed.",
+        partnered(),
+        signed(
+            &payload(BundleType::KeyRemove, key_body(&keys.partner, "partner")),
+            &[&keys.owner, &keys.partner],
+        )
+        .encode(),
+        "accept:delayed",
+    ));
+    vectors.push(vector(
+        "key_remove_owner_valid",
+        "Solo mode with two owner keys. One owner removes the other: accepted, delayed.",
+        two_owners.clone(),
+        signed(
+            &payload(BundleType::KeyRemove, key_body(&keys.owner2, "owner")),
+            &[&keys.owner],
+        )
+        .encode(),
+        "accept:delayed",
+    ));
+    vectors.push(vector(
+        "key_remove_last_owner",
+        "Tries to remove the only owner key.",
+        solo(),
+        signed(
+            &payload(BundleType::KeyRemove, key_body(&keys.owner, "owner")),
+            &[&keys.owner],
+        )
+        .encode(),
+        "not_permitted",
+    ));
+    vectors.push(vector(
+        "key_remove_wrong_role",
+        "Names an enrolled owner key but calls it the partner.",
+        two_owners,
+        signed(
+            &payload(BundleType::KeyRemove, key_body(&keys.owner2, "partner")),
+            &[&keys.owner],
+        )
+        .encode(),
         "not_permitted",
     ));
 
@@ -461,6 +743,7 @@ fn vector_names_are_unique_and_envelopes_decode_as_expected() {
         match name {
             "config_truncated" | "config_bad_magic" => assert!(decoded.is_err(), "{name}"),
             "config_trailing_bytes" => assert_eq!(decoded.unwrap().1, [0x00], "{name}"),
+            "update_valid" => assert_eq!(decoded.unwrap().1, b"not really an APK", "{name}"),
             _ => assert!(decoded.unwrap().1.is_empty(), "{name}"),
         }
     }

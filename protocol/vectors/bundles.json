@@ -15,6 +15,7 @@
         "state": "unarmed"
       },
       "expect": {
+        "effect": "immediate",
         "result": "accept"
       },
       "name": "enrol_valid",
@@ -33,6 +34,7 @@
         "state": "unarmed"
       },
       "expect": {
+        "effect": "immediate",
         "result": "accept"
       },
       "name": "enrol_two_owners_valid",
@@ -789,6 +791,7 @@
         "state": "armed"
       },
       "expect": {
+        "effect": "delayed",
         "result": "accept"
       },
       "name": "exit_partner_mode_valid",
@@ -882,6 +885,946 @@
         "result": "reject"
       },
       "name": "exit_solo_mode",
+      "now_ms": 1800000000000
+    },
+    {
+      "bundle_hex": "514c4231000001ff7b22626f6479223a7b22636f6e666967223a7b2261707073223a7b22616c6c6f776c697374223a5b5d2c22626c6f636b6c697374223a5b22636f6d2e6578616d706c652e6f6e65225d2c2262726f777365725f616c6c6f776c697374223a5b5d2c22696e7374616c6c5f706f6c696379223a22747275737465645f696e7374616c6c657273222c22747275737465645f696e7374616c6c657273223a5b22636f6d2e616e64726f69642e76656e64696e67222c226f72672e6664726f69642e6664726f6964225d7d2c226368726f6d65223a7b2264697361626c655f696e636f676e69746f223a747275652c22666f7263655f73616665736561726368223a747275652c2275726c5f616c6c6f776c697374223a5b5d2c2275726c5f626c6f636b6c697374223a5b5d7d2c2264656c6179223a7b2274696572223a226c6f6e67227d2c22646e73223a7b2270726f76696465725f686f7374223a2266616d696c792d66696c7465722d646e732e636c65616e62726f7773696e672e6f7267227d2c22736368656d61223a317d7d2c226465766963655f6964223a223531346330303031303230333034303530363037303830393061306230633064222c2265787069726573223a313830303038363430303030302c22736571223a313739393939393934303030302c2274797065223a22636f6e666967222c2276223a317d010dcedd6465adc3177ec1575989527a5711b704ab36a74a7a7e8626614a3afbef224c499a8c1847ffaeb85002bd4cbb92a3a3de3af96cea02959f6c8625a48e3b5b95cd74e9f8eec3770b5c800f86038ac0e4e8e3ffcf6b97d0a5284a18e3c315",
+      "description": "Valid signature with the group order added to S. Mathematically it still satisfies the equation; strict verification rejects it.",
+      "device": {
+        "config": {
+          "apps": {
+            "allowlist": [],
+            "blocklist": [],
+            "browser_allowlist": [],
+            "install_policy": "trusted_installers",
+            "trusted_installers": [
+              "com.android.vending",
+              "org.fdroid.fdroid"
+            ]
+          },
+          "chrome": {
+            "disable_incognito": true,
+            "force_safesearch": true,
+            "url_allowlist": [],
+            "url_blocklist": []
+          },
+          "delay": {
+            "tier": "long"
+          },
+          "dns": {
+            "provider_host": "family-filter-dns.cleanbrowsing.org"
+          },
+          "schema": 1
+        },
+        "device_id": "514c000102030405060708090a0b0c0d",
+        "last_seq": 1799913600000,
+        "owner_keys": [
+          "d078b041a435857563cd3924e06bb06d23548b7e5ffbc1e09c0a3beb190f836a"
+        ],
+        "partner_key": null,
+        "pending_action": false,
+        "state": "armed"
+      },
+      "expect": {
+        "code": "bad_signature",
+        "result": "reject"
+      },
+      "name": "config_signature_s_not_reduced",
+      "now_ms": 1800000000000
+    },
+    {
+      "bundle_hex": "514c4231000001ff7b22626f6479223a7b22636f6e666967223a7b2261707073223a7b22616c6c6f776c697374223a5b5d2c22626c6f636b6c697374223a5b22636f6d2e6578616d706c652e6f6e65225d2c2262726f777365725f616c6c6f776c697374223a5b5d2c22696e7374616c6c5f706f6c696379223a22747275737465645f696e7374616c6c657273222c22747275737465645f696e7374616c6c657273223a5b22636f6d2e616e64726f69642e76656e64696e67222c226f72672e6664726f69642e6664726f6964225d7d2c226368726f6d65223a7b2264697361626c655f696e636f676e69746f223a747275652c22666f7263655f73616665736561726368223a747275652c2275726c5f616c6c6f776c697374223a5b5d2c2275726c5f626c6f636b6c697374223a5b5d7d2c2264656c6179223a7b2274696572223a226c6f6e67227d2c22646e73223a7b2270726f76696465725f686f7374223a2266616d696c792d66696c7465722d646e732e636c65616e62726f7773696e672e6f7267227d2c22736368656d61223a317d7d2c226465766963655f6964223a226565656565656565656565656565656565656565656565656565656565656565222c2265787069726573223a313739393939393939393939392c22736571223a313739393939393934303030302c2274797065223a22636f6e666967222c2276223a317d010dcedd6465adc3177ec1575989527a5711b704ab36a74a7a7e8626614a3afbef32cf497b114cf07bb4a506ea9e65758395314a88cd97ea5dced5d90769bf5c112051e1329319f1c180c83e9f0b61b4358853fe210482e0edc3c6a5a129327101",
+      "description": "For another device and also expired. The device check comes first.",
+      "device": {
+        "config": {
+          "apps": {
+            "allowlist": [],
+            "blocklist": [],
+            "browser_allowlist": [],
+            "install_policy": "trusted_installers",
+            "trusted_installers": [
+              "com.android.vending",
+              "org.fdroid.fdroid"
+            ]
+          },
+          "chrome": {
+            "disable_incognito": true,
+            "force_safesearch": true,
+            "url_allowlist": [],
+            "url_blocklist": []
+          },
+          "delay": {
+            "tier": "long"
+          },
+          "dns": {
+            "provider_host": "family-filter-dns.cleanbrowsing.org"
+          },
+          "schema": 1
+        },
+        "device_id": "514c000102030405060708090a0b0c0d",
+        "last_seq": 1799913600000,
+        "owner_keys": [
+          "d078b041a435857563cd3924e06bb06d23548b7e5ffbc1e09c0a3beb190f836a"
+        ],
+        "partner_key": null,
+        "pending_action": false,
+        "state": "armed"
+      },
+      "expect": {
+        "code": "wrong_device",
+        "result": "reject"
+      },
+      "name": "config_wrong_device_and_expired",
+      "now_ms": 1800000000000
+    },
+    {
+      "bundle_hex": "514c4231000001ff7b22626f6479223a7b22636f6e666967223a7b2261707073223a7b22616c6c6f776c697374223a5b5d2c22626c6f636b6c697374223a5b22636f6d2e6578616d706c652e6f6e65225d2c2262726f777365725f616c6c6f776c697374223a5b5d2c22696e7374616c6c5f706f6c696379223a22747275737465645f696e7374616c6c657273222c22747275737465645f696e7374616c6c657273223a5b22636f6d2e616e64726f69642e76656e64696e67222c226f72672e6664726f69642e6664726f6964225d7d2c226368726f6d65223a7b2264697361626c655f696e636f676e69746f223a747275652c22666f7263655f73616665736561726368223a747275652c2275726c5f616c6c6f776c697374223a5b5d2c2275726c5f626c6f636b6c697374223a5b5d7d2c2264656c6179223a7b2274696572223a226c6f6e67227d2c22646e73223a7b2270726f76696465725f686f7374223a2266616d696c792d66696c7465722d646e732e636c65616e62726f7773696e672e6f7267227d2c22736368656d61223a317d7d2c226465766963655f6964223a223531346330303031303230333034303530363037303830393061306230633064222c2265787069726573223a313830303038363430303030302c22736571223a313739393939393934303030302c2274797065223a22636f6e666967222c2276223a317d020dcedd6465adc3177ec1575989527a5711b704ab36a74a7a7e8626614a3afbef224c499a8c1847ffaeb85002bd4cbb92a3a3de3af96cea02959f6c8625a48e3b6ec1d717cf95dc6ba16e64dd308c2475c0e4e8e3ffcf6b97d0a5284a18e3c30517028467b473d47e23bcc09ed3f1fad39417cdb8323a7b5316ef72f7230efa22eb0f68bc64fedad48087f3b72e44e2e91e834020dffbb7e9c57a8271310d68a404c4d3d36348c077bca8ab6b6d9529c03587dbe2c8071ec67bd56a0acbc74606",
+      "description": "Owner signature is valid, but a second signature is from a key that is not enrolled. Every signature must pass.",
+      "device": {
+        "config": {
+          "apps": {
+            "allowlist": [],
+            "blocklist": [],
+            "browser_allowlist": [],
+            "install_policy": "trusted_installers",
+            "trusted_installers": [
+              "com.android.vending",
+              "org.fdroid.fdroid"
+            ]
+          },
+          "chrome": {
+            "disable_incognito": true,
+            "force_safesearch": true,
+            "url_allowlist": [],
+            "url_blocklist": []
+          },
+          "delay": {
+            "tier": "long"
+          },
+          "dns": {
+            "provider_host": "family-filter-dns.cleanbrowsing.org"
+          },
+          "schema": 1
+        },
+        "device_id": "514c000102030405060708090a0b0c0d",
+        "last_seq": 1799913600000,
+        "owner_keys": [
+          "d078b041a435857563cd3924e06bb06d23548b7e5ffbc1e09c0a3beb190f836a"
+        ],
+        "partner_key": null,
+        "pending_action": false,
+        "state": "armed"
+      },
+      "expect": {
+        "code": "unknown_key",
+        "result": "reject"
+      },
+      "name": "config_one_good_one_unknown_signature",
+      "now_ms": 1800000000000
+    },
+    {
+      "bundle_hex": "514c4231000001da7b22626f6479223a7b22636f6e666967223a7b2261707073223a7b22616c6c6f776c697374223a5b5d2c22626c6f636b6c697374223a5b5d2c2262726f777365725f616c6c6f776c697374223a5b5d2c22696e7374616c6c5f706f6c696379223a22747275737465645f696e7374616c6c657273222c22747275737465645f696e7374616c6c657273223a5b22636f6d2e616e64726f69642e76656e64696e67222c226f72672e6664726f69642e6664726f6964225d7d2c226368726f6d65223a7b2264697361626c655f696e636f676e69746f223a747275652c22666f7263655f73616665736561726368223a747275652c2275726c5f616c6c6f776c697374223a5b5d2c2275726c5f626c6f636b6c697374223a5b5d7d2c2264656c6179223a7b2274696572223a226c6f6e67227d2c22646e73223a7b2270726f76696465725f686f7374223a22646e732e6578616d706c652e6f7267227d2c22736368656d61223a317d7d2c226465766963655f6964223a223531346330303031303230333034303530363037303830393061306230633064222c2265787069726573223a313830303038363430303030302c22736571223a313739393939393934303030302c2274797065223a22636f6e666967222c2276223a317d010dcedd6465adc3177ec1575989527a5711b704ab36a74a7a7e8626614a3afbeff9d6c87efb8a2c3926a1024aa8ea53239ac117a85676ee98269d18f717906e17c5d8c06389570f2051a0ca9cbb9df9f93a812fc328ef4d5795e267e63415f900",
+      "description": "Solo mode. Changes the DNS host, which is loosening: accepted, but delayed.",
+      "device": {
+        "config": {
+          "apps": {
+            "allowlist": [],
+            "blocklist": [],
+            "browser_allowlist": [],
+            "install_policy": "trusted_installers",
+            "trusted_installers": [
+              "com.android.vending",
+              "org.fdroid.fdroid"
+            ]
+          },
+          "chrome": {
+            "disable_incognito": true,
+            "force_safesearch": true,
+            "url_allowlist": [],
+            "url_blocklist": []
+          },
+          "delay": {
+            "tier": "long"
+          },
+          "dns": {
+            "provider_host": "family-filter-dns.cleanbrowsing.org"
+          },
+          "schema": 1
+        },
+        "device_id": "514c000102030405060708090a0b0c0d",
+        "last_seq": 1799913600000,
+        "owner_keys": [
+          "d078b041a435857563cd3924e06bb06d23548b7e5ffbc1e09c0a3beb190f836a"
+        ],
+        "partner_key": null,
+        "pending_action": false,
+        "state": "armed"
+      },
+      "expect": {
+        "effect": "delayed",
+        "result": "accept"
+      },
+      "name": "config_loosening_solo_valid",
+      "now_ms": 1800000000000
+    },
+    {
+      "bundle_hex": "514c4231000001da7b22626f6479223a7b22636f6e666967223a7b2261707073223a7b22616c6c6f776c697374223a5b5d2c22626c6f636b6c697374223a5b5d2c2262726f777365725f616c6c6f776c697374223a5b5d2c22696e7374616c6c5f706f6c696379223a22747275737465645f696e7374616c6c657273222c22747275737465645f696e7374616c6c657273223a5b22636f6d2e616e64726f69642e76656e64696e67222c226f72672e6664726f69642e6664726f6964225d7d2c226368726f6d65223a7b2264697361626c655f696e636f676e69746f223a747275652c22666f7263655f73616665736561726368223a747275652c2275726c5f616c6c6f776c697374223a5b5d2c2275726c5f626c6f636b6c697374223a5b5d7d2c2264656c6179223a7b2274696572223a226c6f6e67227d2c22646e73223a7b2270726f76696465725f686f7374223a22646e732e6578616d706c652e6f7267227d2c22736368656d61223a317d7d2c226465766963655f6964223a223531346330303031303230333034303530363037303830393061306230633064222c2265787069726573223a313830303038363430303030302c22736571223a313739393939393934303030302c2274797065223a22636f6e666967222c2276223a317d010dcedd6465adc3177ec1575989527a5711b704ab36a74a7a7e8626614a3afbeff9d6c87efb8a2c3926a1024aa8ea53239ac117a85676ee98269d18f717906e17c5d8c06389570f2051a0ca9cbb9df9f93a812fc328ef4d5795e267e63415f900",
+      "description": "A loosening change arrives while another loosening action is counting down.",
+      "device": {
+        "config": {
+          "apps": {
+            "allowlist": [],
+            "blocklist": [],
+            "browser_allowlist": [],
+            "install_policy": "trusted_installers",
+            "trusted_installers": [
+              "com.android.vending",
+              "org.fdroid.fdroid"
+            ]
+          },
+          "chrome": {
+            "disable_incognito": true,
+            "force_safesearch": true,
+            "url_allowlist": [],
+            "url_blocklist": []
+          },
+          "delay": {
+            "tier": "long"
+          },
+          "dns": {
+            "provider_host": "family-filter-dns.cleanbrowsing.org"
+          },
+          "schema": 1
+        },
+        "device_id": "514c000102030405060708090a0b0c0d",
+        "last_seq": 1799913600000,
+        "owner_keys": [
+          "d078b041a435857563cd3924e06bb06d23548b7e5ffbc1e09c0a3beb190f836a"
+        ],
+        "partner_key": null,
+        "pending_action": true,
+        "state": "armed"
+      },
+      "expect": {
+        "code": "pending_action_exists",
+        "result": "reject"
+      },
+      "name": "config_loosening_while_pending",
+      "now_ms": 1800000000000
+    },
+    {
+      "bundle_hex": "514c4231000001da7b22626f6479223a7b22636f6e666967223a7b2261707073223a7b22616c6c6f776c697374223a5b5d2c22626c6f636b6c697374223a5b5d2c2262726f777365725f616c6c6f776c697374223a5b5d2c22696e7374616c6c5f706f6c696379223a22747275737465645f696e7374616c6c657273222c22747275737465645f696e7374616c6c657273223a5b22636f6d2e616e64726f69642e76656e64696e67222c226f72672e6664726f69642e6664726f6964225d7d2c226368726f6d65223a7b2264697361626c655f696e636f676e69746f223a747275652c22666f7263655f73616665736561726368223a747275652c2275726c5f616c6c6f776c697374223a5b5d2c2275726c5f626c6f636b6c697374223a5b5d7d2c2264656c6179223a7b2274696572223a226c6f6e67227d2c22646e73223a7b2270726f76696465725f686f7374223a22646e732e6578616d706c652e6f7267227d2c22736368656d61223a317d7d2c226465766963655f6964223a223531346330303031303230333034303530363037303830393061306230633064222c2265787069726573223a313830303038363430303030302c22736571223a313739393939393934303030302c2274797065223a22636f6e666967222c2276223a317d010dcedd6465adc3177ec1575989527a5711b704ab36a74a7a7e8626614a3afbeff9d6c87efb8a2c3926a1024aa8ea53239ac117a85676ee98269d18f717906e17c5d8c06389570f2051a0ca9cbb9df9f93a812fc328ef4d5795e267e63415f900",
+      "description": "Partner mode. A loosening change signed by the owner alone.",
+      "device": {
+        "config": {
+          "apps": {
+            "allowlist": [],
+            "blocklist": [],
+            "browser_allowlist": [],
+            "install_policy": "trusted_installers",
+            "trusted_installers": [
+              "com.android.vending",
+              "org.fdroid.fdroid"
+            ]
+          },
+          "chrome": {
+            "disable_incognito": true,
+            "force_safesearch": true,
+            "url_allowlist": [],
+            "url_blocklist": []
+          },
+          "delay": {
+            "tier": "long"
+          },
+          "dns": {
+            "provider_host": "family-filter-dns.cleanbrowsing.org"
+          },
+          "schema": 1
+        },
+        "device_id": "514c000102030405060708090a0b0c0d",
+        "last_seq": 1799913600000,
+        "owner_keys": [
+          "d078b041a435857563cd3924e06bb06d23548b7e5ffbc1e09c0a3beb190f836a"
+        ],
+        "partner_key": "28a9c8601a4f0f5b1460c44972ab7f4ffe02b23b7185dd8cefaa49cb6bb5b93a",
+        "pending_action": false,
+        "state": "armed"
+      },
+      "expect": {
+        "code": "insufficient_signatures",
+        "result": "reject"
+      },
+      "name": "config_loosening_partner_mode_owner_only",
+      "now_ms": 1800000000000
+    },
+    {
+      "bundle_hex": "514c4231000001da7b22626f6479223a7b22636f6e666967223a7b2261707073223a7b22616c6c6f776c697374223a5b5d2c22626c6f636b6c697374223a5b5d2c2262726f777365725f616c6c6f776c697374223a5b5d2c22696e7374616c6c5f706f6c696379223a22747275737465645f696e7374616c6c657273222c22747275737465645f696e7374616c6c657273223a5b22636f6d2e616e64726f69642e76656e64696e67222c226f72672e6664726f69642e6664726f6964225d7d2c226368726f6d65223a7b2264697361626c655f696e636f676e69746f223a747275652c22666f7263655f73616665736561726368223a747275652c2275726c5f616c6c6f776c697374223a5b5d2c2275726c5f626c6f636b6c697374223a5b5d7d2c2264656c6179223a7b2274696572223a226c6f6e67227d2c22646e73223a7b2270726f76696465725f686f7374223a22646e732e6578616d706c652e6f7267227d2c22736368656d61223a317d7d2c226465766963655f6964223a223531346330303031303230333034303530363037303830393061306230633064222c2265787069726573223a313830303038363430303030302c22736571223a313739393939393934303030302c2274797065223a22636f6e666967222c2276223a317d0297784c298b490b3a403a1b2b78462d2ff90bf11c824be6f42e707c7d1437adb07f4db46bd47ca6ed924901fc78685e1c9fa4fac1db246e3ddb74ae5cc1c716ac84c94d38a6a597d5d3ffa1e111727a23c8acb6067aca73cf76a176cc74d7cf040dcedd6465adc3177ec1575989527a5711b704ab36a74a7a7e8626614a3afbeff9d6c87efb8a2c3926a1024aa8ea53239ac117a85676ee98269d18f717906e17c5d8c06389570f2051a0ca9cbb9df9f93a812fc328ef4d5795e267e63415f900",
+      "description": "Partner mode. A loosening change with both signatures: accepted, delayed.",
+      "device": {
+        "config": {
+          "apps": {
+            "allowlist": [],
+            "blocklist": [],
+            "browser_allowlist": [],
+            "install_policy": "trusted_installers",
+            "trusted_installers": [
+              "com.android.vending",
+              "org.fdroid.fdroid"
+            ]
+          },
+          "chrome": {
+            "disable_incognito": true,
+            "force_safesearch": true,
+            "url_allowlist": [],
+            "url_blocklist": []
+          },
+          "delay": {
+            "tier": "long"
+          },
+          "dns": {
+            "provider_host": "family-filter-dns.cleanbrowsing.org"
+          },
+          "schema": 1
+        },
+        "device_id": "514c000102030405060708090a0b0c0d",
+        "last_seq": 1799913600000,
+        "owner_keys": [
+          "d078b041a435857563cd3924e06bb06d23548b7e5ffbc1e09c0a3beb190f836a"
+        ],
+        "partner_key": "28a9c8601a4f0f5b1460c44972ab7f4ffe02b23b7185dd8cefaa49cb6bb5b93a",
+        "pending_action": false,
+        "state": "armed"
+      },
+      "expect": {
+        "effect": "delayed",
+        "result": "accept"
+      },
+      "name": "config_loosening_partner_mode_valid",
+      "now_ms": 1800000000000
+    },
+    {
+      "bundle_hex": "514c4231000001da7b22626f6479223a7b22636f6e666967223a7b2261707073223a7b22616c6c6f776c697374223a5b5d2c22626c6f636b6c697374223a5b5d2c2262726f777365725f616c6c6f776c697374223a5b5d2c22696e7374616c6c5f706f6c696379223a22747275737465645f696e7374616c6c657273222c22747275737465645f696e7374616c6c657273223a5b22636f6d2e616e64726f69642e76656e64696e67222c226f72672e6664726f69642e6664726f6964225d7d2c226368726f6d65223a7b2264697361626c655f696e636f676e69746f223a747275652c22666f7263655f73616665736561726368223a747275652c2275726c5f616c6c6f776c697374223a5b5d2c2275726c5f626c6f636b6c697374223a5b5d7d2c2264656c6179223a7b2274696572223a226c6f6e67227d2c22646e73223a7b2270726f76696465725f686f7374223a22646e732e6578616d706c652e6f7267227d2c22736368656d61223a317d7d2c226465766963655f6964223a223531346330303031303230333034303530363037303830393061306230633064222c2265787069726573223a313830303038363430303030302c22736571223a313739393939393934303030302c2274797065223a22636f6e666967222c2276223a317d010dcedd6465adc3177ec1575989527a5711b704ab36a74a7a7e8626614a3afbeff9d6c87efb8a2c3926a1024aa8ea53239ac117a85676ee98269d18f717906e17c5d8c06389570f2051a0ca9cbb9df9f93a812fc328ef4d5795e267e63415f900",
+      "description": "Enrolled but not armed. Nothing is enforced yet, so even a loosening change applies at once.",
+      "device": {
+        "config": {
+          "apps": {
+            "allowlist": [],
+            "blocklist": [],
+            "browser_allowlist": [],
+            "install_policy": "trusted_installers",
+            "trusted_installers": [
+              "com.android.vending",
+              "org.fdroid.fdroid"
+            ]
+          },
+          "chrome": {
+            "disable_incognito": true,
+            "force_safesearch": true,
+            "url_allowlist": [],
+            "url_blocklist": []
+          },
+          "delay": {
+            "tier": "long"
+          },
+          "dns": {
+            "provider_host": "family-filter-dns.cleanbrowsing.org"
+          },
+          "schema": 1
+        },
+        "device_id": "514c000102030405060708090a0b0c0d",
+        "last_seq": 1799913600000,
+        "owner_keys": [
+          "d078b041a435857563cd3924e06bb06d23548b7e5ffbc1e09c0a3beb190f836a"
+        ],
+        "partner_key": null,
+        "pending_action": false,
+        "state": "unarmed"
+      },
+      "expect": {
+        "effect": "immediate",
+        "result": "accept"
+      },
+      "name": "config_loosening_unarmed",
+      "now_ms": 1800000000000
+    },
+    {
+      "bundle_hex": "514c4231000002067b22626f6479223a7b22636f6e666967223a7b2261707073223a7b22616c6c6f776c697374223a5b5d2c22626c6f636b6c697374223a5b22636f6d2e6578616d706c652e6f6e65225d2c2262726f777365725f616c6c6f776c697374223a5b5d2c22696e7374616c6c5f706f6c696379223a22747275737465645f696e7374616c6c657273222c22747275737465645f696e7374616c6c657273223a5b22636f6d2e616e64726f69642e76656e64696e67222c226f72672e6664726f69642e6664726f6964225d7d2c226368726f6d65223a7b2264697361626c655f696e636f676e69746f223a747275652c22666f7263655f73616665736561726368223a747275652c2275726c5f616c6c6f776c697374223a5b5d2c2275726c5f626c6f636b6c697374223a5b5d7d2c2264656c6179223a7b2274696572223a226c6f6e67227d2c22646e73223a7b2270726f76696465725f686f7374223a2266616d696c792d66696c7465722d646e732e636c65616e62726f7773696e672e6f7267227d2c22736368656d61223a317d7d2c226465766963655f6964223a223531346330303031303230333034303530363037303830393061306230633064222c2265787069726573223a313830303038363430303030302c22736571223a313739393939393934303030302c2274797065223a22666163746f72795f7265736574222c2276223a317d010dcedd6465adc3177ec1575989527a5711b704ab36a74a7a7e8626614a3afbef9adc8184a838e48e95034563b58f743bade4611818f108461acfbdcac0c43e5abdd77341d17c127de2c9fd8899d113cd36be11ab1057a423b798d8122bcf050c",
+      "description": "Validly signed payload with a type this version does not know.",
+      "device": {
+        "config": {
+          "apps": {
+            "allowlist": [],
+            "blocklist": [],
+            "browser_allowlist": [],
+            "install_policy": "trusted_installers",
+            "trusted_installers": [
+              "com.android.vending",
+              "org.fdroid.fdroid"
+            ]
+          },
+          "chrome": {
+            "disable_incognito": true,
+            "force_safesearch": true,
+            "url_allowlist": [],
+            "url_blocklist": []
+          },
+          "delay": {
+            "tier": "long"
+          },
+          "dns": {
+            "provider_host": "family-filter-dns.cleanbrowsing.org"
+          },
+          "schema": 1
+        },
+        "device_id": "514c000102030405060708090a0b0c0d",
+        "last_seq": 1799913600000,
+        "owner_keys": [
+          "d078b041a435857563cd3924e06bb06d23548b7e5ffbc1e09c0a3beb190f836a"
+        ],
+        "partner_key": null,
+        "pending_action": false,
+        "state": "armed"
+      },
+      "expect": {
+        "code": "unsupported_type",
+        "result": "reject"
+      },
+      "name": "unsupported_type",
+      "now_ms": 1800000000000
+    },
+    {
+      "bundle_hex": "514c4231000002bf7b22626f6479223a7b22636f6e666967223a7b2261707073223a7b22616c6c6f776c697374223a5b5d2c22626c6f636b6c697374223a5b5d2c2262726f777365725f616c6c6f776c697374223a5b5d2c22696e7374616c6c5f706f6c696379223a22747275737465645f696e7374616c6c657273222c22747275737465645f696e7374616c6c657273223a5b22636f6d2e616e64726f69642e76656e64696e67222c226f72672e6664726f69642e6664726f6964225d7d2c226368726f6d65223a7b2264697361626c655f696e636f676e69746f223a747275652c22666f7263655f73616665736561726368223a747275652c2275726c5f616c6c6f776c697374223a5b5d2c2275726c5f626c6f636b6c697374223a5b5d7d2c2264656c6179223a7b2274696572223a226c6f6e67227d2c22646e73223a7b2270726f76696465725f686f7374223a2266616d696c792d66696c7465722d646e732e636c65616e62726f7773696e672e6f7267227d2c22736368656d61223a317d2c226465766963655f6964223a223531346330303031303230333034303530363037303830393061306230633064222c226f776e65725f6b657973223a5b2264303738623034316134333538353735363363643339323465303662623036643233353438623765356666626331653039633061336265623139306638333661225d2c22706172746e65725f6b6579223a2232386139633836303161346630663562313436306334343937326162376634666665303262323362373138356464386365666161343963623662623562393361227d2c226465766963655f6964223a223531346330303031303230333034303530363037303830393061306230633064222c2265787069726573223a313830303038363430303030302c22736571223a313739393939393934303030302c2274797065223a22656e726f6c222c2276223a317d010dcedd6465adc3177ec1575989527a5711b704ab36a74a7a7e8626614a3afbef0d92575cfe2650db578153ff34836a1ce15d8a5d5d8a0771aa8e5bfacf370c0566c407d9d4dafc026cca1ade70ec6863b1a90392793ad0e247fd4a21910af600",
+      "description": "Enrolment that also enrols a partner key, signed by the owner.",
+      "device": {
+        "config": null,
+        "device_id": null,
+        "last_seq": 0,
+        "owner_keys": [],
+        "partner_key": null,
+        "pending_action": false,
+        "state": "unarmed"
+      },
+      "expect": {
+        "effect": "immediate",
+        "result": "accept"
+      },
+      "name": "enrol_with_partner_valid",
+      "now_ms": 1800000000000
+    },
+    {
+      "bundle_hex": "514c4231000002bf7b22626f6479223a7b22636f6e666967223a7b2261707073223a7b22616c6c6f776c697374223a5b5d2c22626c6f636b6c697374223a5b5d2c2262726f777365725f616c6c6f776c697374223a5b5d2c22696e7374616c6c5f706f6c696379223a22747275737465645f696e7374616c6c657273222c22747275737465645f696e7374616c6c657273223a5b22636f6d2e616e64726f69642e76656e64696e67222c226f72672e6664726f69642e6664726f6964225d7d2c226368726f6d65223a7b2264697361626c655f696e636f676e69746f223a747275652c22666f7263655f73616665736561726368223a747275652c2275726c5f616c6c6f776c697374223a5b5d2c2275726c5f626c6f636b6c697374223a5b5d7d2c2264656c6179223a7b2274696572223a226c6f6e67227d2c22646e73223a7b2270726f76696465725f686f7374223a2266616d696c792d66696c7465722d646e732e636c65616e62726f7773696e672e6f7267227d2c22736368656d61223a317d2c226465766963655f6964223a223531346330303031303230333034303530363037303830393061306230633064222c226f776e65725f6b657973223a5b2264303738623034316134333538353735363363643339323465303662623036643233353438623765356666626331653039633061336265623139306638333661225d2c22706172746e65725f6b6579223a2232386139633836303161346630663562313436306334343937326162376634666665303262323362373138356464386365666161343963623662623562393361227d2c226465766963655f6964223a223531346330303031303230333034303530363037303830393061306230633064222c2265787069726573223a313830303038363430303030302c22736571223a313739393939393934303030302c2274797065223a22656e726f6c222c2276223a317d0197784c298b490b3a403a1b2b78462d2ff90bf11c824be6f42e707c7d1437adb0574c3d4c1e6d49cffe5852af2365eb8033492704c7ee98c4b6692ca6b1b7eb4761d3134bd492fb0c4657f80579e7b2a5e80f667d544823075232640543504602",
+      "description": "Enrolment signed only by the partner key it lists. An owner signature is required.",
+      "device": {
+        "config": null,
+        "device_id": null,
+        "last_seq": 0,
+        "owner_keys": [],
+        "partner_key": null,
+        "pending_action": false,
+        "state": "unarmed"
+      },
+      "expect": {
+        "code": "insufficient_signatures",
+        "result": "reject"
+      },
+      "name": "enrol_signed_by_partner_only",
+      "now_ms": 1800000000000
+    },
+    {
+      "bundle_hex": "514c4231000000d97b22626f6479223a7b2261706b5f736861323536223a2262353665313338386535653539373235633763386233393237386530666335363534616132316363313866613730363861643439653034653265666363613437222c2261706b5f73697a65223a31377d2c226465766963655f6964223a223531346330303031303230333034303530363037303830393061306230633064222c2265787069726573223a313830303038363430303030302c22736571223a313739393939393934303030302c2274797065223a22757064617465222c2276223a317d010dcedd6465adc3177ec1575989527a5711b704ab36a74a7a7e8626614a3afbef0ae5211bdc022a9fcc0dee69b1992d48bc5c332c2b8e96ba5136cbf631d784a4e51b7be34d8813f40f70e5322d5f1d4c3756652b098398569d4931102980b9096e6f74207265616c6c7920616e2041504b",
+      "description": "Solo mode. An update bundle followed directly by its APK bytes, as in a file. Checking the APK against the hash is a separate step after acceptance.",
+      "device": {
+        "config": {
+          "apps": {
+            "allowlist": [],
+            "blocklist": [],
+            "browser_allowlist": [],
+            "install_policy": "trusted_installers",
+            "trusted_installers": [
+              "com.android.vending",
+              "org.fdroid.fdroid"
+            ]
+          },
+          "chrome": {
+            "disable_incognito": true,
+            "force_safesearch": true,
+            "url_allowlist": [],
+            "url_blocklist": []
+          },
+          "delay": {
+            "tier": "long"
+          },
+          "dns": {
+            "provider_host": "family-filter-dns.cleanbrowsing.org"
+          },
+          "schema": 1
+        },
+        "device_id": "514c000102030405060708090a0b0c0d",
+        "last_seq": 1799913600000,
+        "owner_keys": [
+          "d078b041a435857563cd3924e06bb06d23548b7e5ffbc1e09c0a3beb190f836a"
+        ],
+        "partner_key": null,
+        "pending_action": false,
+        "state": "armed"
+      },
+      "expect": {
+        "effect": "delayed",
+        "result": "accept"
+      },
+      "name": "update_valid",
+      "now_ms": 1800000000000
+    },
+    {
+      "bundle_hex": "514c4231000000d97b22626f6479223a7b2261706b5f736861323536223a2262353665313338386535653539373235633763386233393237386530666335363534616132316363313866613730363861643439653034653265666363613437222c2261706b5f73697a65223a31377d2c226465766963655f6964223a223531346330303031303230333034303530363037303830393061306230633064222c2265787069726573223a313830303038363430303030302c22736571223a313739393939393934303030302c2274797065223a22757064617465222c2276223a317d010dcedd6465adc3177ec1575989527a5711b704ab36a74a7a7e8626614a3afbef0ae5211bdc022a9fcc0dee69b1992d48bc5c332c2b8e96ba5136cbf631d784a4e51b7be34d8813f40f70e5322d5f1d4c3756652b098398569d4931102980b909",
+      "description": "Partner mode. An update signed by the owner alone.",
+      "device": {
+        "config": {
+          "apps": {
+            "allowlist": [],
+            "blocklist": [],
+            "browser_allowlist": [],
+            "install_policy": "trusted_installers",
+            "trusted_installers": [
+              "com.android.vending",
+              "org.fdroid.fdroid"
+            ]
+          },
+          "chrome": {
+            "disable_incognito": true,
+            "force_safesearch": true,
+            "url_allowlist": [],
+            "url_blocklist": []
+          },
+          "delay": {
+            "tier": "long"
+          },
+          "dns": {
+            "provider_host": "family-filter-dns.cleanbrowsing.org"
+          },
+          "schema": 1
+        },
+        "device_id": "514c000102030405060708090a0b0c0d",
+        "last_seq": 1799913600000,
+        "owner_keys": [
+          "d078b041a435857563cd3924e06bb06d23548b7e5ffbc1e09c0a3beb190f836a"
+        ],
+        "partner_key": "28a9c8601a4f0f5b1460c44972ab7f4ffe02b23b7185dd8cefaa49cb6bb5b93a",
+        "pending_action": false,
+        "state": "armed"
+      },
+      "expect": {
+        "code": "insufficient_signatures",
+        "result": "reject"
+      },
+      "name": "update_partner_mode_owner_only",
+      "now_ms": 1800000000000
+    },
+    {
+      "bundle_hex": "514c4231000000db7b22626f6479223a7b227075626c69635f6b6579223a2265393961663064373833353132633930393836333538613330636163323434376333396136306130643938643762376436316630633535323838376135333937222c22726f6c65223a226f776e6572227d2c226465766963655f6964223a223531346330303031303230333034303530363037303830393061306230633064222c2265787069726573223a313830303038363430303030302c22736571223a313739393939393934303030302c2274797065223a226b65795f616464222c2276223a317d010dcedd6465adc3177ec1575989527a5711b704ab36a74a7a7e8626614a3afbefd6836e5660c9fbe70df0f2db2bf7dfdd3e156b9beb0fa915e62b1fb71f6c104cf2cb48a65cc9bc70bd51456c1bfead799d8a87ead98066608974f5405853b50d",
+      "description": "Solo mode. Adds a second owner key: accepted, delayed.",
+      "device": {
+        "config": {
+          "apps": {
+            "allowlist": [],
+            "blocklist": [],
+            "browser_allowlist": [],
+            "install_policy": "trusted_installers",
+            "trusted_installers": [
+              "com.android.vending",
+              "org.fdroid.fdroid"
+            ]
+          },
+          "chrome": {
+            "disable_incognito": true,
+            "force_safesearch": true,
+            "url_allowlist": [],
+            "url_blocklist": []
+          },
+          "delay": {
+            "tier": "long"
+          },
+          "dns": {
+            "provider_host": "family-filter-dns.cleanbrowsing.org"
+          },
+          "schema": 1
+        },
+        "device_id": "514c000102030405060708090a0b0c0d",
+        "last_seq": 1799913600000,
+        "owner_keys": [
+          "d078b041a435857563cd3924e06bb06d23548b7e5ffbc1e09c0a3beb190f836a"
+        ],
+        "partner_key": null,
+        "pending_action": false,
+        "state": "armed"
+      },
+      "expect": {
+        "effect": "delayed",
+        "result": "accept"
+      },
+      "name": "key_add_owner_valid",
+      "now_ms": 1800000000000
+    },
+    {
+      "bundle_hex": "514c4231000000dd7b22626f6479223a7b227075626c69635f6b6579223a2232386139633836303161346630663562313436306334343937326162376634666665303262323362373138356464386365666161343963623662623562393361222c22726f6c65223a22706172746e6572227d2c226465766963655f6964223a223531346330303031303230333034303530363037303830393061306230633064222c2265787069726573223a313830303038363430303030302c22736571223a313739393939393934303030302c2274797065223a226b65795f616464222c2276223a317d010dcedd6465adc3177ec1575989527a5711b704ab36a74a7a7e8626614a3afbef241cf775d127a199e57c509344763eea5b4db8c42f3008c206ad7ad6aee201dd0d47bdcca010090f3ed422583a13c9670e7e9f4ad1c2fc7ace7d221e8581e100",
+      "description": "Solo mode. Enrols a partner: accepted, immediate.",
+      "device": {
+        "config": {
+          "apps": {
+            "allowlist": [],
+            "blocklist": [],
+            "browser_allowlist": [],
+            "install_policy": "trusted_installers",
+            "trusted_installers": [
+              "com.android.vending",
+              "org.fdroid.fdroid"
+            ]
+          },
+          "chrome": {
+            "disable_incognito": true,
+            "force_safesearch": true,
+            "url_allowlist": [],
+            "url_blocklist": []
+          },
+          "delay": {
+            "tier": "long"
+          },
+          "dns": {
+            "provider_host": "family-filter-dns.cleanbrowsing.org"
+          },
+          "schema": 1
+        },
+        "device_id": "514c000102030405060708090a0b0c0d",
+        "last_seq": 1799913600000,
+        "owner_keys": [
+          "d078b041a435857563cd3924e06bb06d23548b7e5ffbc1e09c0a3beb190f836a"
+        ],
+        "partner_key": null,
+        "pending_action": false,
+        "state": "armed"
+      },
+      "expect": {
+        "effect": "immediate",
+        "result": "accept"
+      },
+      "name": "key_add_partner_valid",
+      "now_ms": 1800000000000
+    },
+    {
+      "bundle_hex": "514c4231000000dd7b22626f6479223a7b227075626c69635f6b6579223a2264303738623034316134333538353735363363643339323465303662623036643233353438623765356666626331653039633061336265623139306638333661222c22726f6c65223a22706172746e6572227d2c226465766963655f6964223a223531346330303031303230333034303530363037303830393061306230633064222c2265787069726573223a313830303038363430303030302c22736571223a313739393939393934303030302c2274797065223a226b65795f616464222c2276223a317d010dcedd6465adc3177ec1575989527a5711b704ab36a74a7a7e8626614a3afbef6c3ebcbdf455d7093e2d8305a6835c3e26bf8623c557d3a350df9b14ce4de3ceafed36f690991ab0d89c6fb2fdeedacca56cd2dc8059b34b852ba8f6f8bdf50a",
+      "description": "Tries to add the owner key that is already enrolled, this time as partner.",
+      "device": {
+        "config": {
+          "apps": {
+            "allowlist": [],
+            "blocklist": [],
+            "browser_allowlist": [],
+            "install_policy": "trusted_installers",
+            "trusted_installers": [
+              "com.android.vending",
+              "org.fdroid.fdroid"
+            ]
+          },
+          "chrome": {
+            "disable_incognito": true,
+            "force_safesearch": true,
+            "url_allowlist": [],
+            "url_blocklist": []
+          },
+          "delay": {
+            "tier": "long"
+          },
+          "dns": {
+            "provider_host": "family-filter-dns.cleanbrowsing.org"
+          },
+          "schema": 1
+        },
+        "device_id": "514c000102030405060708090a0b0c0d",
+        "last_seq": 1799913600000,
+        "owner_keys": [
+          "d078b041a435857563cd3924e06bb06d23548b7e5ffbc1e09c0a3beb190f836a"
+        ],
+        "partner_key": null,
+        "pending_action": false,
+        "state": "armed"
+      },
+      "expect": {
+        "code": "not_permitted",
+        "result": "reject"
+      },
+      "name": "key_add_already_enrolled",
+      "now_ms": 1800000000000
+    },
+    {
+      "bundle_hex": "514c4231000000dd7b22626f6479223a7b227075626c69635f6b6579223a2264326232653365363766623163613138626165623533663133626566353930356564356665316131363737393037376130653566613464303265313734646331222c22726f6c65223a22706172746e6572227d2c226465766963655f6964223a223531346330303031303230333034303530363037303830393061306230633064222c2265787069726573223a313830303038363430303030302c22736571223a313739393939393934303030302c2274797065223a226b65795f616464222c2276223a317d020dcedd6465adc3177ec1575989527a5711b704ab36a74a7a7e8626614a3afbef53d831208e9a7772f6131c7979565968752a4ab99f63d90160d3f5e00ce2bd65be777adc35023e5a80ff943e2a1b37428eb4acdfa39c9a27062bd5e95e298e0a97784c298b490b3a403a1b2b78462d2ff90bf11c824be6f42e707c7d1437adb02eb3e72ad39cba28137377d5f34002fb8e99870dc9c3e996c4b26ca3845d89f32c066ded12c24d60a11d553870ce82eb7a4f0f104f802bd5879ef5a8a9eefb0b",
+      "description": "Partner mode. Tries to enrol another partner while one is enrolled.",
+      "device": {
+        "config": {
+          "apps": {
+            "allowlist": [],
+            "blocklist": [],
+            "browser_allowlist": [],
+            "install_policy": "trusted_installers",
+            "trusted_installers": [
+              "com.android.vending",
+              "org.fdroid.fdroid"
+            ]
+          },
+          "chrome": {
+            "disable_incognito": true,
+            "force_safesearch": true,
+            "url_allowlist": [],
+            "url_blocklist": []
+          },
+          "delay": {
+            "tier": "long"
+          },
+          "dns": {
+            "provider_host": "family-filter-dns.cleanbrowsing.org"
+          },
+          "schema": 1
+        },
+        "device_id": "514c000102030405060708090a0b0c0d",
+        "last_seq": 1799913600000,
+        "owner_keys": [
+          "d078b041a435857563cd3924e06bb06d23548b7e5ffbc1e09c0a3beb190f836a"
+        ],
+        "partner_key": "28a9c8601a4f0f5b1460c44972ab7f4ffe02b23b7185dd8cefaa49cb6bb5b93a",
+        "pending_action": false,
+        "state": "armed"
+      },
+      "expect": {
+        "code": "not_permitted",
+        "result": "reject"
+      },
+      "name": "key_add_second_partner",
+      "now_ms": 1800000000000
+    },
+    {
+      "bundle_hex": "514c4231000000db7b22626f6479223a7b227075626c69635f6b6579223a2265393961663064373833353132633930393836333538613330636163323434376333396136306130643938643762376436316630633535323838376135333937222c22726f6c65223a226f776e6572227d2c226465766963655f6964223a223531346330303031303230333034303530363037303830393061306230633064222c2265787069726573223a313830303038363430303030302c22736571223a313739393939393934303030302c2274797065223a226b65795f616464222c2276223a317d010dcedd6465adc3177ec1575989527a5711b704ab36a74a7a7e8626614a3afbefd6836e5660c9fbe70df0f2db2bf7dfdd3e156b9beb0fa915e62b1fb71f6c104cf2cb48a65cc9bc70bd51456c1bfead799d8a87ead98066608974f5405853b50d",
+      "description": "Partner mode. Adding an owner key needs the partner's signature too.",
+      "device": {
+        "config": {
+          "apps": {
+            "allowlist": [],
+            "blocklist": [],
+            "browser_allowlist": [],
+            "install_policy": "trusted_installers",
+            "trusted_installers": [
+              "com.android.vending",
+              "org.fdroid.fdroid"
+            ]
+          },
+          "chrome": {
+            "disable_incognito": true,
+            "force_safesearch": true,
+            "url_allowlist": [],
+            "url_blocklist": []
+          },
+          "delay": {
+            "tier": "long"
+          },
+          "dns": {
+            "provider_host": "family-filter-dns.cleanbrowsing.org"
+          },
+          "schema": 1
+        },
+        "device_id": "514c000102030405060708090a0b0c0d",
+        "last_seq": 1799913600000,
+        "owner_keys": [
+          "d078b041a435857563cd3924e06bb06d23548b7e5ffbc1e09c0a3beb190f836a"
+        ],
+        "partner_key": "28a9c8601a4f0f5b1460c44972ab7f4ffe02b23b7185dd8cefaa49cb6bb5b93a",
+        "pending_action": false,
+        "state": "armed"
+      },
+      "expect": {
+        "code": "insufficient_signatures",
+        "result": "reject"
+      },
+      "name": "key_add_owner_partner_mode_owner_only",
+      "now_ms": 1800000000000
+    },
+    {
+      "bundle_hex": "514c4231000000e07b22626f6479223a7b227075626c69635f6b6579223a2232386139633836303161346630663562313436306334343937326162376634666665303262323362373138356464386365666161343963623662623562393361222c22726f6c65223a22706172746e6572227d2c226465766963655f6964223a223531346330303031303230333034303530363037303830393061306230633064222c2265787069726573223a313830303038363430303030302c22736571223a313739393939393934303030302c2274797065223a226b65795f72656d6f7665222c2276223a317d020dcedd6465adc3177ec1575989527a5711b704ab36a74a7a7e8626614a3afbef667bcb465c05b7b85b9cd6fb04af563aaf403686420129432d9e944aaa3be4511e329f3abdcdee5c3b06551f3dee5a938077c0a28b2c2d3b33f4413cb178cd0897784c298b490b3a403a1b2b78462d2ff90bf11c824be6f42e707c7d1437adb00709c607b63df93fdfc8b6dfcbfdc7c44d07812537533c6fb2a1a42d2c8996b9a6d537b30d1dffab5d7a90e603e359c2ee167ec3dc7c59294a5662e011721d0e",
+      "description": "Partner mode. Removes the partner with both signatures: accepted, delayed.",
+      "device": {
+        "config": {
+          "apps": {
+            "allowlist": [],
+            "blocklist": [],
+            "browser_allowlist": [],
+            "install_policy": "trusted_installers",
+            "trusted_installers": [
+              "com.android.vending",
+              "org.fdroid.fdroid"
+            ]
+          },
+          "chrome": {
+            "disable_incognito": true,
+            "force_safesearch": true,
+            "url_allowlist": [],
+            "url_blocklist": []
+          },
+          "delay": {
+            "tier": "long"
+          },
+          "dns": {
+            "provider_host": "family-filter-dns.cleanbrowsing.org"
+          },
+          "schema": 1
+        },
+        "device_id": "514c000102030405060708090a0b0c0d",
+        "last_seq": 1799913600000,
+        "owner_keys": [
+          "d078b041a435857563cd3924e06bb06d23548b7e5ffbc1e09c0a3beb190f836a"
+        ],
+        "partner_key": "28a9c8601a4f0f5b1460c44972ab7f4ffe02b23b7185dd8cefaa49cb6bb5b93a",
+        "pending_action": false,
+        "state": "armed"
+      },
+      "expect": {
+        "effect": "delayed",
+        "result": "accept"
+      },
+      "name": "key_remove_partner_valid",
+      "now_ms": 1800000000000
+    },
+    {
+      "bundle_hex": "514c4231000000de7b22626f6479223a7b227075626c69635f6b6579223a2265393961663064373833353132633930393836333538613330636163323434376333396136306130643938643762376436316630633535323838376135333937222c22726f6c65223a226f776e6572227d2c226465766963655f6964223a223531346330303031303230333034303530363037303830393061306230633064222c2265787069726573223a313830303038363430303030302c22736571223a313739393939393934303030302c2274797065223a226b65795f72656d6f7665222c2276223a317d010dcedd6465adc3177ec1575989527a5711b704ab36a74a7a7e8626614a3afbef58aac9a3abe1411e318788cacf01f80814084c12fed02052410f1812d1f3bef8a79cbe79455244be69b332689cfd170621a45bc086d8ac4962b9e656ee817e02",
+      "description": "Solo mode with two owner keys. One owner removes the other: accepted, delayed.",
+      "device": {
+        "config": {
+          "apps": {
+            "allowlist": [],
+            "blocklist": [],
+            "browser_allowlist": [],
+            "install_policy": "trusted_installers",
+            "trusted_installers": [
+              "com.android.vending",
+              "org.fdroid.fdroid"
+            ]
+          },
+          "chrome": {
+            "disable_incognito": true,
+            "force_safesearch": true,
+            "url_allowlist": [],
+            "url_blocklist": []
+          },
+          "delay": {
+            "tier": "long"
+          },
+          "dns": {
+            "provider_host": "family-filter-dns.cleanbrowsing.org"
+          },
+          "schema": 1
+        },
+        "device_id": "514c000102030405060708090a0b0c0d",
+        "last_seq": 1799913600000,
+        "owner_keys": [
+          "d078b041a435857563cd3924e06bb06d23548b7e5ffbc1e09c0a3beb190f836a",
+          "e99af0d783512c90986358a30cac2447c39a60a0d98d7b7d61f0c552887a5397"
+        ],
+        "partner_key": null,
+        "pending_action": false,
+        "state": "armed"
+      },
+      "expect": {
+        "effect": "delayed",
+        "result": "accept"
+      },
+      "name": "key_remove_owner_valid",
+      "now_ms": 1800000000000
+    },
+    {
+      "bundle_hex": "514c4231000000de7b22626f6479223a7b227075626c69635f6b6579223a2264303738623034316134333538353735363363643339323465303662623036643233353438623765356666626331653039633061336265623139306638333661222c22726f6c65223a226f776e6572227d2c226465766963655f6964223a223531346330303031303230333034303530363037303830393061306230633064222c2265787069726573223a313830303038363430303030302c22736571223a313739393939393934303030302c2274797065223a226b65795f72656d6f7665222c2276223a317d010dcedd6465adc3177ec1575989527a5711b704ab36a74a7a7e8626614a3afbef8cc7b282384c92eb868c2c064981725534fa9b981ff4f8716fc1844431c07e613933ec8722b830bb4eeb61390d46e5ecccc9d1393d946daeb66727e56cc25906",
+      "description": "Tries to remove the only owner key.",
+      "device": {
+        "config": {
+          "apps": {
+            "allowlist": [],
+            "blocklist": [],
+            "browser_allowlist": [],
+            "install_policy": "trusted_installers",
+            "trusted_installers": [
+              "com.android.vending",
+              "org.fdroid.fdroid"
+            ]
+          },
+          "chrome": {
+            "disable_incognito": true,
+            "force_safesearch": true,
+            "url_allowlist": [],
+            "url_blocklist": []
+          },
+          "delay": {
+            "tier": "long"
+          },
+          "dns": {
+            "provider_host": "family-filter-dns.cleanbrowsing.org"
+          },
+          "schema": 1
+        },
+        "device_id": "514c000102030405060708090a0b0c0d",
+        "last_seq": 1799913600000,
+        "owner_keys": [
+          "d078b041a435857563cd3924e06bb06d23548b7e5ffbc1e09c0a3beb190f836a"
+        ],
+        "partner_key": null,
+        "pending_action": false,
+        "state": "armed"
+      },
+      "expect": {
+        "code": "not_permitted",
+        "result": "reject"
+      },
+      "name": "key_remove_last_owner",
+      "now_ms": 1800000000000
+    },
+    {
+      "bundle_hex": "514c4231000000e07b22626f6479223a7b227075626c69635f6b6579223a2265393961663064373833353132633930393836333538613330636163323434376333396136306130643938643762376436316630633535323838376135333937222c22726f6c65223a22706172746e6572227d2c226465766963655f6964223a223531346330303031303230333034303530363037303830393061306230633064222c2265787069726573223a313830303038363430303030302c22736571223a313739393939393934303030302c2274797065223a226b65795f72656d6f7665222c2276223a317d010dcedd6465adc3177ec1575989527a5711b704ab36a74a7a7e8626614a3afbef01712da79a5dee0eb84cf892f80b8cde5306ec7f9316a0bbc56ee249f6eb2c690300c21317dec6ee313a521f3651a847d5c66d30173c583bd849e649ae118b01",
+      "description": "Names an enrolled owner key but calls it the partner.",
+      "device": {
+        "config": {
+          "apps": {
+            "allowlist": [],
+            "blocklist": [],
+            "browser_allowlist": [],
+            "install_policy": "trusted_installers",
+            "trusted_installers": [
+              "com.android.vending",
+              "org.fdroid.fdroid"
+            ]
+          },
+          "chrome": {
+            "disable_incognito": true,
+            "force_safesearch": true,
+            "url_allowlist": [],
+            "url_blocklist": []
+          },
+          "delay": {
+            "tier": "long"
+          },
+          "dns": {
+            "provider_host": "family-filter-dns.cleanbrowsing.org"
+          },
+          "schema": 1
+        },
+        "device_id": "514c000102030405060708090a0b0c0d",
+        "last_seq": 1799913600000,
+        "owner_keys": [
+          "d078b041a435857563cd3924e06bb06d23548b7e5ffbc1e09c0a3beb190f836a",
+          "e99af0d783512c90986358a30cac2447c39a60a0d98d7b7d61f0c552887a5397"
+        ],
+        "partner_key": null,
+        "pending_action": false,
+        "state": "armed"
+      },
+      "expect": {
+        "code": "not_permitted",
+        "result": "reject"
+      },
+      "name": "key_remove_wrong_role",
       "now_ms": 1800000000000
     }
   ]

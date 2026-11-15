@@ -19,7 +19,9 @@ import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
+import org.quitlock.core.BundleResult
 import org.quitlock.core.Lifecycle
+import org.quitlock.core.ResultCode
 import java.util.concurrent.Executors
 
 /**
@@ -34,6 +36,9 @@ class MainActivity : Activity() {
     private lateinit var stateView: TextView
     private lateinit var detailView: TextView
     private lateinit var checkView: TextView
+    private lateinit var sessionView: TextView
+    private lateinit var connectButton: Button
+    private lateinit var importButton: Button
     private lateinit var armButton: Button
     private lateinit var removeButton: Button
     private var busy = false
@@ -64,6 +69,9 @@ class MainActivity : Activity() {
         stateView = text(28f, bold = true)
         detailView = text(16f)
         checkView = text(14f)
+        sessionView = text(14f)
+        connectButton = button(R.string.button_connect, ::toggleSession)
+        importButton = button(R.string.button_import, ::pickBundle)
         armButton = button(R.string.button_arm, ::confirmArm)
         removeButton = button(R.string.button_remove, ::confirmRemove)
 
@@ -114,6 +122,18 @@ class MainActivity : Activity() {
         }
         if (lifecycle != Lifecycle.ARMED && !busy) checkView.visibility = View.GONE
 
+        val remaining = sessions.remainingMs
+        sessionView.visibility = if (remaining == null) View.GONE else View.VISIBLE
+        if (remaining != null) {
+            val seconds = (remaining + 999) / 1000
+            sessionView.text = getString(R.string.session_open, "%d:%02d".format(seconds / 60, seconds % 60))
+        }
+        connectButton.setText(if (remaining == null) R.string.button_connect else R.string.button_disconnect)
+        connectButton.isEnabled = !busy
+        // Bundles mean nothing to a phone that is not device owner.
+        importButton.visibility = if (lifecycle == Lifecycle.NOT_OWNER) View.GONE else View.VISIBLE
+        importButton.isEnabled = !busy
+
         armButton.visibility = if (lifecycle == Lifecycle.UNARMED) View.VISIBLE else View.GONE
         armButton.isEnabled = enforcer.canArm && !busy
 
@@ -135,6 +155,95 @@ class MainActivity : Activity() {
                 else getString(R.string.check_failed) + problems.joinToString("") { "\n• $it" }
             }
         }
+    }
+
+    private val sessions: SessionManager get() = SessionManager.get(this)
+
+    /** Connect to PC and Disconnect. A session can only be opened here, by hand. */
+    private fun toggleSession() {
+        val opening = sessions.remainingMs == null
+        worker.execute {
+            val error = try {
+                if (opening) sessions.open() else sessions.close()
+                null
+            } catch (e: java.io.IOException) {
+                e.message ?: e.toString()
+            }
+            main.post {
+                if (isDestroyed) return@post
+                render()
+                if (error != null) message(getString(R.string.session_failed, error))
+            }
+        }
+    }
+
+    /** File fallback: the system file picker, so no storage permission is needed. */
+    private fun pickBundle() {
+        val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*")
+        @Suppress("DEPRECATION") // The platform API; avoids an AndroidX dependency.
+        startActivityForResult(intent, REQUEST_IMPORT)
+    }
+
+    @Deprecated("Deprecated in the platform, used to avoid an AndroidX dependency")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        @Suppress("DEPRECATION")
+        super.onActivityResult(requestCode, resultCode, data)
+        val uri = data?.data
+        if (requestCode != REQUEST_IMPORT || resultCode != RESULT_OK || uri == null) return
+        worker.execute {
+            val text = try {
+                val bytes = contentResolver.openInputStream(uri)?.use { readUpTo(it, MAX_IMPORT + 1) }
+                when {
+                    bytes == null -> getString(R.string.import_unreadable)
+                    bytes.size > MAX_IMPORT -> getString(R.string.import_too_large)
+                    // The same acceptance path a session uses.
+                    else -> describe(sessions.process(bytes))
+                }
+            } catch (e: java.io.IOException) {
+                getString(R.string.import_unreadable)
+            } catch (e: SecurityException) {
+                getString(R.string.import_unreadable)
+            }
+            main.post {
+                if (isDestroyed) return@post
+                render()
+                message(text)
+            }
+        }
+    }
+
+    /** Read at most [limit] bytes. (InputStream.readNBytes needs API 33.) */
+    private fun readUpTo(input: java.io.InputStream, limit: Int): ByteArray {
+        val out = java.io.ByteArrayOutputStream()
+        val buffer = ByteArray(8192)
+        while (out.size() < limit) {
+            val n = input.read(buffer, 0, minOf(buffer.size, limit - out.size()))
+            if (n < 0) break
+            out.write(buffer, 0, n)
+        }
+        return out.toByteArray()
+    }
+
+    private fun describe(result: BundleResult): String {
+        val why = when (result.code) {
+            ResultCode.OK -> return getString(if (result.delayed) R.string.bundle_delayed else R.string.bundle_applied)
+            ResultCode.MALFORMED -> R.string.why_malformed
+            ResultCode.UNSUPPORTED_VERSION, ResultCode.UNSUPPORTED_TYPE -> R.string.why_unsupported
+            ResultCode.MISSING_SIGNATURE, ResultCode.UNKNOWN_KEY, ResultCode.BAD_SIGNATURE -> R.string.why_signature
+            ResultCode.WRONG_DEVICE -> R.string.why_wrong_device
+            ResultCode.EXPIRED -> R.string.why_expired
+            ResultCode.STALE_SEQUENCE, ResultCode.SEQUENCE_IN_FUTURE -> R.string.why_sequence
+            ResultCode.WRONG_STATE, ResultCode.NOT_PERMITTED -> R.string.why_state
+            ResultCode.INSUFFICIENT_SIGNATURES -> R.string.why_signers
+            ResultCode.INVALID_CONFIG -> R.string.why_config
+            ResultCode.PENDING_ACTION_EXISTS -> R.string.why_pending
+            ResultCode.NOT_IMPLEMENTED -> R.string.why_not_implemented
+        }
+        return getString(R.string.bundle_rejected, result.code.wire, getString(why))
+    }
+
+    private fun message(text: String) {
+        AlertDialog.Builder(this).setMessage(text).setPositiveButton(android.R.string.ok, null).show()
     }
 
     private fun confirmArm() {
@@ -220,5 +329,9 @@ class MainActivity : Activity() {
 
     private companion object {
         const val REFRESH_MS = 1000L
+        const val REQUEST_IMPORT = 1
+
+        /** Updates (which carry an APK) are not applied yet, so a bundle is at most the envelope. */
+        const val MAX_IMPORT = (1 shl 20) + 1024
     }
 }

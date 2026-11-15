@@ -33,4 +33,28 @@
 
     <string name="dns_error_setting">the system refused the Private DNS setting. This happens when extra users or profiles exist.</string>
     <string name="dns_error_invalid">the DNS host name is not valid.</string>
+
+    <string name="button_connect">Connect to PC</string>
+    <string name="button_disconnect">Disconnect</string>
+    <string name="button_import">Import bundle from file</string>
+    <string name="session_open">Session open, %1$s left. Plug in the USB cable and run a quitlock command on your computer.</string>
+    <string name="session_failed">Could not open a session: %1$s</string>
+
+    <string name="import_too_large">That file is too large to be a bundle.</string>
+    <string name="import_unreadable">Could not read that file.</string>
+    <string name="bundle_applied">Accepted and applied.</string>
+    <string name="bundle_delayed">Accepted. It will take effect when the delay has passed.</string>
+    <string name="bundle_rejected">Refused (%1$s): %2$s</string>
+
+    <string name="why_malformed">this is not a valid QuitLock bundle.</string>
+    <string name="why_unsupported">it was made for a different version of QuitLock.</string>
+    <string name="why_signature">a signature is missing, wrong, or from a key this phone does not know.</string>
+    <string name="why_wrong_device">it was made for a different phone.</string>
+    <string name="why_expired">it has expired. Create it again.</string>
+    <string name="why_sequence">it is older than the last change this phone accepted, or its date is in the future. Check the clock on your computer and create it again.</string>
+    <string name="why_state">it cannot be used in the current state of the phone.</string>
+    <string name="why_signers">it needs another signature. In partner mode, loosening changes need both the owner and the partner.</string>
+    <string name="why_config">the config in it is not valid.</string>
+    <string name="why_pending">another change is already counting down. Cancel it or wait for it to finish.</string>
+    <string name="why_not_implemented">this build of QuitLock cannot apply this kind of change yet.</string>
 </resources>

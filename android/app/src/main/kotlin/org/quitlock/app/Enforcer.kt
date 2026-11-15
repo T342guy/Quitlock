@@ -11,10 +11,13 @@ import org.quitlock.core.Lifecycle
 /**
  * Applies, checks and removes device policy.
  *
- * Milestone 1 covers the DNS lock only. These calls go to system services
- * and write to disk, so use a worker thread.
+ * So far this covers the DNS lock and keeping adb off outside sessions.
+ * These calls go to system services and write to disk, so use a worker thread.
+ *
+ * [manageAdb]: whether adb is kept off while armed. A dev build leaves adb
+ * on (spec section 13); tests pass true to exercise the release behaviour.
  */
-class Enforcer(context: Context) {
+class Enforcer(context: Context, private val manageAdb: Boolean = !BuildConfig.DEBUG) {
     private val appContext = context.applicationContext
     private val dpm = appContext.getSystemService(DevicePolicyManager::class.java)
     private val admin = ComponentName(appContext, QuitLockAdminReceiver::class.java)
@@ -39,7 +42,7 @@ class Enforcer(context: Context) {
      * build may arm without them: it can always be removed instantly.
      */
     val canArm: Boolean
-        get() = lifecycle == Lifecycle.UNARMED && (store.enrolled || BuildConfig.DEBUG)
+        get() = lifecycle == Lifecycle.UNARMED && (store.load().complete || BuildConfig.DEBUG)
 
     /** UNARMED to ARMED. Nothing is recorded as armed unless every policy was applied. */
     fun arm(): Result {
@@ -56,9 +59,31 @@ class Enforcer(context: Context) {
             releaseDns()
             return dns
         }
+        if (manageAdb) lockAdb()
         store.armed = true
         return Result.Ok
     }
+
+    /** Session start: let adb in. Only meaningful while armed in a build that manages adb. */
+    fun openAdbForSession() {
+        if (!manageAdb || lifecycle != Lifecycle.ARMED) return
+        dpm.clearUserRestriction(admin, UserManager.DISALLOW_DEBUGGING_FEATURES)
+        dpm.setGlobalSetting(admin, Settings.Global.ADB_ENABLED, "1")
+    }
+
+    /** Session end: adb off again and the restriction back. */
+    fun closeAdbAfterSession() {
+        if (manageAdb && lifecycle == Lifecycle.ARMED) lockAdb()
+    }
+
+    private fun lockAdb() {
+        dpm.setGlobalSetting(admin, Settings.Global.ADB_ENABLED, "0")
+        dpm.addUserRestriction(admin, UserManager.DISALLOW_DEBUGGING_FEATURES)
+    }
+
+    private fun adbLocked(): Boolean =
+        Settings.Global.getInt(appContext.contentResolver, Settings.Global.ADB_ENABLED, 0) == 0 &&
+            dpm.getUserRestrictions(admin).getBoolean(UserManager.DISALLOW_DEBUGGING_FEATURES)
 
     /**
      * Verify every policy and re-apply any that drifted. Returns a description
@@ -76,6 +101,12 @@ class Enforcer(context: Context) {
             val fixed = applyDns()
             problems += if (fixed == Result.Ok) "$what (re-applied)" else "$what (could not re-apply: $fixed)"
         }
+        // Covers the app having been killed in the middle of a session.
+        if (manageAdb && !SessionManager.isOpen && !adbLocked()) {
+            lockAdb()
+            problems += if (adbLocked()) "USB debugging was on outside a session (turned off)"
+            else "USB debugging is on outside a session and could not be turned off"
+        }
         return problems
     }
 
@@ -89,6 +120,9 @@ class Enforcer(context: Context) {
         if (store.armed) return Result.Failed(Reason.ARMED)
         val released = releaseDns()
         if (released != Result.Ok) return released
+        // adb itself is left as it is; only the lock on it is lifted.
+        dpm.clearUserRestriction(admin, UserManager.DISALLOW_DEBUGGING_FEATURES)
+        store.clearEnrolment()
         // Deprecated since API 26 as "for testing", but it is the only way to
         // give up device owner without a factory reset. See docs/VERIFIED.md.
         @Suppress("DEPRECATION")

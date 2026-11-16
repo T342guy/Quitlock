@@ -40,12 +40,13 @@ class TamperWatch(
     private var running = true
 
     /**
-     * A background restriction is the one change QuitLock cannot undo, and
-     * the user can set it in Settings without adb. If it was already there
-     * when the session opened, it does not end the session; the self-check
-     * keeps reporting it.
+     * QuitLock cannot undo these two by itself. A background restriction is
+     * lifted only from an adb shell, so only in a session; the battery
+     * exemption may never have been given. If either was already there when
+     * the session opened, it does not end the session (else the session that
+     * could fix it would end at once); the self-check keeps reporting it.
      */
-    private val accepted = enforcer.drift().filter { it == "background_restricted" }.toSet()
+    private val accepted = enforcer.drift().filter { it in UNFIXABLE }.toSet()
 
     private val observer = object : ContentObserver(handler) {
         override fun onChange(selfChange: Boolean, uri: Uri?) = check()
@@ -127,6 +128,7 @@ class TamperWatch(
 
     private companion object {
         const val POLL_MS = 1_000L
+        val UNFIXABLE = setOf("background_restricted", "battery_optimized")
         /** Sent by the system when a user restriction changes; not named in the public SDK. */
         const val ACTION_USER_RESTRICTIONS_CHANGED = "android.os.action.USER_RESTRICTIONS_CHANGED"
     }

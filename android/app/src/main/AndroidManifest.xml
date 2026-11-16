@@ -41,6 +41,14 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
 
+    <!--
+      Lets the app ask, once and through a system dialog the user confirms,
+      to be left out of battery optimization, so Doze and a background
+      restriction set over adb cannot hold back the checks that turn adb off
+      after a session (docs/VERIFIED.md, item 16).
+    -->
+    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
+
     <application
         android:allowBackup="false"
         android:label="@string/app_name"

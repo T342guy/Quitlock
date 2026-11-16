@@ -207,10 +207,18 @@ class Enforcer(context: Context, private val manageAdb: Boolean = !BuildConfig.D
             UpkeepJob.schedule(appContext)
             repaired("QuitLock's periodic check had been cancelled", UpkeepJob.scheduled(appContext))
         }
-        // Set from Settings or an adb shell; a device owner cannot undo it.
+        // Only an adb shell can set this for a device owner, and a device
+        // owner cannot undo it (VERIFIED item 16).
         if (backgroundRestricted()) {
-            problems += "Android restricts QuitLock in the background, so its periodic check cannot run. " +
-                "In Settings, set QuitLock's battery use to Unrestricted."
+            problems += "Android restricts QuitLock in the background, which can stop its periodic check. " +
+                "Settings cannot lift it; open a session and run: " +
+                "adb shell cmd appops set ${appContext.packageName} RUN_ANY_IN_BACKGROUND allow"
+        }
+        // The user agrees to this in a system dialog when arming; only an adb
+        // shell can take it back. The status screen asks again on a tap.
+        if (!Battery.exempt(appContext)) {
+            problems += "Battery optimization applies to QuitLock, so Android can hold back its checks. " +
+                "Tap here to turn it off for QuitLock."
         }
         logProblems(problems)
         return problems
@@ -244,6 +252,7 @@ class Enforcer(context: Context, private val manageAdb: Boolean = !BuildConfig.D
         if (!dpm.isUninstallBlocked(admin, appContext.packageName)) found += "uninstall_block"
         if (wirelessAdbOn()) found += "wireless_debugging"
         if (backgroundRestricted()) found += "background_restricted"
+        if (!Battery.exempt(appContext)) found += "battery_optimized"
         if (!UpkeepJob.scheduled(appContext)) found += "job_cancelled"
         if (apps.unsuspended().isNotEmpty()) found += "app_unsuspended"
         return found

@@ -129,6 +129,7 @@
     <string name="tamper_uninstall_block">QuitLock could be uninstalled</string>
     <string name="tamper_wireless_debugging">wireless debugging was turned on</string>
     <string name="tamper_background_restricted">QuitLock was restricted in the background</string>
+    <string name="tamper_battery_optimized">QuitLock was put back under battery optimization</string>
     <string name="tamper_job_cancelled">QuitLock\'s periodic check was cancelled</string>
     <string name="tamper_app_unsuspended">a suspended app was released</string>
     <string name="tamper_adb_install">an app was installed over USB</string>

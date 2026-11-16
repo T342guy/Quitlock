@@ -193,7 +193,14 @@ class BundleProcessor(
         // Complete. If it was waiting, it waits no more; and nothing it
         // consumed before, because a waiting change consumes nothing.
         val base = if (accepted.completing) {
-            emit("waiting", mapOf("step" to Json.Str("completed"), "type" to Json.Str(typeName(accepted.payload.body))))
+            val type = Json.Str(typeName(accepted.payload.body))
+            // A signature that arrived with this bundle approved it too.
+            val had = signatureRoles(enrolment.waiting!!.envelope.toByteArray(), enrolment)
+            val now = signatureRoles(Envelope.encode(accepted.payloadBytes, accepted.signatures), enrolment)
+            for (role in now - had) {
+                emit("waiting", mapOf("step" to Json.Str("approved"), "type" to type, "role" to Json.Str(role.wire), "via" to Json.Str("signature")))
+            }
+            emit("waiting", mapOf("step" to Json.Str("completed"), "type" to type))
             enrolment.copy(waiting = null)
         } else enrolment
         val seq = maxOf(base.lastSeq, accepted.payload.seq)

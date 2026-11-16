@@ -729,6 +729,20 @@ class SessionAndProcessorTest {
     }
 
     @Test
+    fun theSignatureThatCompletesAChangeIsLoggedAsAnApproval() {
+        val v = vector("config_loosening_partner_mode_valid")
+        val rig = Rig(v)
+        val both = Envelope.decode(v.bytes)!!
+        val ownerOnly = Envelope.encode(both.payload, both.signatures.take(1))
+        assertEquals("waiting", rig.processor.process(ownerOnly).effect)
+        assertEquals("delayed", rig.processor.process(v.bytes).effect)
+        val waiting = rig.events.filter { it.first == "waiting" }.map { it.second }
+        assertEquals(listOf("started", "approved", "approved", "completed"), waiting.map { (it["step"] as Json.Str).value })
+        assertEquals(setOf("owner", "partner"), waiting.filter { it["step"] == Json.Str("approved") }.map { (it["role"] as Json.Str).value }.toSet())
+        assertTrue(waiting.filter { it["step"] == Json.Str("approved") }.all { it["via"] == Json.Str("signature") })
+    }
+
+    @Test
     fun wrongTriesSlowDownAndNeverWipe() {
         val rig = Rig(vector("config_loosening_solo_valid"))
         rig.addPartnerPin()

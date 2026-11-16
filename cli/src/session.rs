@@ -91,6 +91,20 @@ fn text(value: &Value, key: &str) -> Result<String, Error> {
     }
 }
 
+/// A list of strings, or empty when missing.
+pub fn strings(value: &Value, key: &str) -> Vec<String> {
+    match value.get(key) {
+        Some(Value::Array(items)) => items
+            .iter()
+            .filter_map(|v| match v {
+                Value::String(s) => Some(s.clone()),
+                _ => None,
+            })
+            .collect(),
+        _ => Vec::new(),
+    }
+}
+
 fn number(value: &Value, key: &str) -> Result<u64, Error> {
     match value.get(key) {
         Some(Value::Int(n)) => Ok(*n),
@@ -116,6 +130,9 @@ pub struct Hello {
     /// The phone is waiting to pair a new key (a re-pair was started on it).
     /// Absent from apps before the re-pair existed, so false by default.
     pub pairing: bool,
+    /// The phone is ready for a partner key (Add a partner, then Use a
+    /// computer, was tapped on it). Missing in older apps, so false by default.
+    pub partner_ready: bool,
 }
 
 /// The phone's answer to a bundle.
@@ -123,9 +140,11 @@ pub struct Hello {
 pub struct BundleResult {
     /// `ok`, or a failure code from protocol section 5.
     pub code: String,
-    /// `immediate` or `delayed`, when the code is `ok`.
+    /// `immediate`, `delayed` or `waiting`, when the code is `ok`.
     pub effect: Option<String>,
     pub deadline_ms: Option<u64>,
+    /// With effect `waiting`: the roles still to approve (`owner`, `partner`).
+    pub needs: Vec<String>,
 }
 
 impl BundleResult {
@@ -157,6 +176,7 @@ impl<S: Read + Write> Session<S> {
             mode: text(&value, "mode")?,
             last_seq: number(&value, "last_seq")?,
             pairing: matches!(value.get("pairing"), Some(Value::Bool(true))),
+            partner_ready: matches!(value.get("partner_ready"), Some(Value::Bool(true))),
         };
         Ok(Session { stream, hello })
     }
@@ -222,6 +242,7 @@ impl<S: Read + Write> Session<S> {
             code: text(&value, "code")?,
             effect: text(&value, "effect").ok(),
             deadline_ms: number(&value, "deadline").ok(),
+            needs: strings(&value, "needs"),
         })
     }
 

@@ -1,0 +1,474 @@
+//! Becoming a partner and approving as one (spec section 6): `partner invite`,
+//! `join`, `accept`, `review` and `sign`, and `phone-secret allow`.
+
+use std::path::{Path, PathBuf};
+
+use quitlock::bundle::{self, Body, BundleType, Envelope, Payload, Role};
+use quitlock::cjson::Value;
+use quitlock::inspect::{self, fingerprint};
+use quitlock::invite::{self, Invite};
+use quitlock::keystore::{Entry, KeyStore};
+use quitlock::session;
+use quitlock::ui::{self, paint, Paint};
+
+use crate::{
+    compact_time, confirm, connect, create_key, device_id_of, enrolled_keys, local_keys, now_ms,
+    passphrase, phone_secret_of, pick_key, replace_file, report, sign_and_deliver, with_link,
+    write_new, AnyError, Outgoing, DAY_MS, PARTNER_DAYS,
+};
+
+/// `quitlock partner invite`: the owner writes an invite for a remote partner.
+pub fn invite(
+    adb: Option<&Path>,
+    store: &KeyStore,
+    key: Option<&str>,
+    out: Option<PathBuf>,
+) -> Result<(), AnyError> {
+    let owner = pick_key(store, key)?;
+    with_link(connect(adb)?, |link| {
+        let hello = link.session.hello.clone();
+        if hello.state == "not_owner" || hello.mode == "none" {
+            return Err(
+                "this phone has no keys enrolled yet; enrol it first with `quitlock enrol`".into(),
+            );
+        }
+        if hello.mode == "partner" {
+            return Err("this phone already has a partner. To change partner, remove this one first with `quitlock partner remove`.".into());
+        }
+        let (owners, _) = enrolled_keys(link)?;
+        if !owners.contains(&owner.public_key) {
+            return Err(format!(
+                "your key '{}' is not an owner key on this phone",
+                owner.name
+            )
+            .into());
+        }
+        let created = now_ms()?;
+        let invite = Invite {
+            device_id: device_id_of(link)?,
+            owner_keys: owners,
+            created,
+            expires: created + invite::LIFETIME_MS,
+        };
+        let path = out.unwrap_or_else(|| {
+            PathBuf::from(format!("quitlock-invite-{}.json", compact_time(created)))
+        });
+        write_new(&path, &invite.encode())?;
+        let file = path.display();
+        ui::ok(format!("Wrote the invite {}.", paint(Paint::Bold, &file)));
+        println!("  It holds no secrets: only which phone it is for and your key's fingerprint.");
+        ui::field(
+            "Your key",
+            paint(Paint::Bold, fingerprint(&owner.public_key)),
+        );
+        println!();
+        ui::heading("Next");
+        println!("  1. Send {file} to your partner.");
+        println!("  2. They run:  quitlock partner join {file}");
+        println!("     It makes their key and writes a reply file for them to send back.");
+        println!("  3. You run:   quitlock partner accept <their reply file>");
+        println!("  4. Over a call, compare fingerprints: theirs, and yours above.");
+        println!("  The invite expires in 7 days.");
+        Ok(())
+    })
+}
+
+/// The partner's key: the one named, or a new one by that name.
+fn partner_key(store: &KeyStore, name: &str) -> Result<Entry, AnyError> {
+    match store.list()?.into_iter().find(|e| e.name == name) {
+        Some(entry) => {
+            println!(
+                "Joining with your key '{}' (fingerprint {}).",
+                paint(Paint::Bold, &entry.name),
+                fingerprint(&entry.public_key)
+            );
+            Ok(entry)
+        }
+        None => {
+            ui::heading("Your partner key");
+            println!("This makes the key you approve changes with. It stays on this computer.");
+            create_key(store, name)
+        }
+    }
+}
+
+/// A `key_add` for `entry` as the partner, signed by that key itself to prove it is held.
+fn key_add(
+    store: &KeyStore,
+    entry: &Entry,
+    device_id: [u8; bundle::DEVICE_ID_LEN],
+    created: u64,
+    expires: u64,
+) -> Result<Vec<u8>, AnyError> {
+    let payload = Payload {
+        bundle_type: BundleType::KeyAdd,
+        device_id,
+        seq: created,
+        expires,
+        body: Value::object([
+            ("public_key", Value::string(hex::encode(entry.public_key))),
+            ("role", Value::string("partner")),
+        ]),
+    };
+    let signing_key = store.load(&entry.name, passphrase(false)?.as_bytes())?;
+    let mut envelope = Envelope::new(payload.encode()?);
+    envelope.sign(&signing_key);
+    Ok(envelope.encode())
+}
+
+fn show_fingerprint(public_key: &[u8; 32]) {
+    println!();
+    ui::field("Fingerprint", paint(Paint::Bold, fingerprint(public_key)));
+    println!();
+}
+
+/// `quitlock partner join`: in person over USB, or from an invite file.
+pub fn join(
+    adb: Option<&Path>,
+    store: &KeyStore,
+    invite_file: Option<&Path>,
+    key: &str,
+    out: Option<PathBuf>,
+) -> Result<(), AnyError> {
+    match invite_file {
+        Some(file) => join_remote(store, file, key, out),
+        None => join_in_person(adb, store, key),
+    }
+}
+
+fn join_in_person(adb: Option<&Path>, store: &KeyStore, key: &str) -> Result<(), AnyError> {
+    // The key comes first: making it takes a while, and a session has a time limit.
+    let entry = partner_key(store, key)?;
+    with_link(connect(adb)?, |link| {
+        let hello = link.session.hello.clone();
+        if hello.state == "not_owner" || hello.mode == "none" {
+            return Err("this phone has no owner enrolled yet, so it cannot take a partner".into());
+        }
+        let status = link.session.request("status")?;
+        if status.get("partner_key").is_some() {
+            return Err("this phone already has a partner key".into());
+        }
+        let partner_secret = phone_secret_of(&status, "partner").is_some();
+        if !hello.partner_ready && !partner_secret {
+            return Err("the phone is not waiting for a partner key. On the phone, the owner taps Add a partner, then \"With your partner's computer, in person\"; then run this again within 10 minutes.".into());
+        }
+        let created = now_ms()?;
+        let bytes = key_add(
+            store,
+            &entry,
+            device_id_of(link)?,
+            created,
+            created + DAY_MS,
+        )?;
+        let result = link.session.send_bundle(&bytes, None)?;
+        report(&result)?;
+        show_fingerprint(&entry.public_key);
+        if result.effect.as_deref() != Some("waiting") {
+            ui::ok("You are now the partner on this phone.");
+        } else if result.needs.iter().any(|r| r == "partner") {
+            println!(
+                "  On the phone, tap Approve as the partner and type your phone PIN or password."
+            );
+            println!("  The phone shows the same fingerprint as above; check it first.");
+        } else {
+            println!(
+                "  The phone now shows a fingerprint. Check together that it is the same as the"
+            );
+            println!("  one above; then the owner confirms it on the phone. If they differ, cancel it there.");
+        }
+        Ok(())
+    })
+}
+
+fn join_remote(
+    store: &KeyStore,
+    file: &Path,
+    key: &str,
+    out: Option<PathBuf>,
+) -> Result<(), AnyError> {
+    let bytes = std::fs::read(file).map_err(|e| format!("{}: {e}", file.display()))?;
+    let invite = Invite::parse(&bytes).map_err(|e| format!("{}: {e}", file.display()))?;
+    let now = now_ms()?;
+    if now >= invite.expires {
+        return Err("this invite has expired; ask the owner for a new one".into());
+    }
+    ui::heading("Invite");
+    ui::field("For phone", hex::encode(invite.device_id));
+    for (i, owner) in invite.owner_fingerprints().into_iter().enumerate() {
+        ui::field(if i == 0 { "Owner key" } else { "" }, owner);
+    }
+    println!("  Being the partner means a change that loosens the owner's protection needs your");
+    println!(
+        "  approval too. Removing you later needs both of you and waits out the phone's delay."
+    );
+    println!();
+    let entry = partner_key(store, key)?;
+    let expires = invite.expires.min(now + PARTNER_DAYS * DAY_MS);
+    let reply = key_add(store, &entry, invite.device_id, now, expires)?;
+    let path = out.unwrap_or_else(|| {
+        PathBuf::from(format!("quitlock-partner-reply-{}.qlb", compact_time(now)))
+    });
+    write_new(&path, &reply)?;
+    let reply_file = path.display();
+    ui::ok(format!(
+        "Wrote your reply {}.",
+        paint(Paint::Bold, &reply_file)
+    ));
+    show_fingerprint(&entry.public_key);
+    ui::heading("Next");
+    println!("  1. Send {reply_file} back to the owner. It holds no secrets.");
+    println!("  2. They run:  quitlock partner accept {reply_file}");
+    println!("  3. Over a call, compare fingerprints: yours above, and the owner key above.");
+    println!(
+        "  {}",
+        paint(Paint::Dim, "You cannot see the phone from here: only checking it in person once proves it\n  is really the owner's phone and that you are its partner.")
+    );
+    Ok(())
+}
+
+/// A reply from `partner join`: a `key_add` partner, signed by the key it adds.
+fn check_reply(bytes: &[u8]) -> Result<([u8; 32], bundle::ParsedPayload), AnyError> {
+    let not = "this is not a reply from `quitlock partner join`";
+    let (envelope, rest) = Envelope::decode(bytes).map_err(|_| not)?;
+    if !rest.is_empty() {
+        return Err(not.into());
+    }
+    let parsed = bundle::parse_payload(&envelope.payload).map_err(|_| not)?;
+    let Body::KeyAdd {
+        public_key,
+        role: Role::Partner,
+    } = parsed.body
+    else {
+        return Err(not.into());
+    };
+    let own = bundle::key_id(&public_key);
+    let proved = envelope
+        .signatures
+        .iter()
+        .any(|s| s.key_id == own && bundle::signature_is_valid(&envelope.payload, &public_key, s));
+    if !proved {
+        return Err("the reply is not signed by the key it adds, so the phone would refuse it. Ask your partner to run `quitlock partner join` again.".into());
+    }
+    Ok((public_key, parsed))
+}
+
+/// `quitlock partner accept`: the owner enrols a remote partner from their reply.
+pub fn accept(
+    adb: Option<&Path>,
+    store: &KeyStore,
+    file: &Path,
+    key: Option<&str>,
+) -> Result<(), AnyError> {
+    let bytes = std::fs::read(file).map_err(|e| format!("{}: {e}", file.display()))?;
+    let (partner, parsed) = check_reply(&bytes)?;
+    if now_ms()? >= parsed.expires {
+        return Err(
+            "this reply has expired; ask your partner to run `quitlock partner join` again".into(),
+        );
+    }
+    let owner = pick_key(store, key)?;
+    with_link(connect(adb)?, |link| {
+        if device_id_of(link)? != parsed.device_id {
+            return Err("this reply was made for a different phone".into());
+        }
+        if link.session.hello.mode == "partner" {
+            return Err("this phone already has a partner".into());
+        }
+        ui::heading("Enrol a partner");
+        ui::field("Partner key", paint(Paint::Bold, fingerprint(&partner)));
+        println!(
+            "  From then on, every change that loosens protection, every app update, owner key"
+        );
+        println!("  change and exit needs your partner's approval as well as yours. Removing the");
+        println!("  partner later needs both of you and waits out the phone's delay.");
+        println!();
+        println!("  Before you go on, ask your partner to read out their fingerprint.");
+        if !confirm("Is it exactly the fingerprint above? Type yes to enrol them:")? {
+            return Err("not enrolled; nothing was signed".into());
+        }
+        let signing_key = store.load(&owner.name, passphrase(false)?.as_bytes())?;
+        let signed = bundle::add_signature(&bytes, &signing_key)?;
+        report(&link.session.send_bundle(&signed, None)?)?;
+        Ok(())
+    })
+}
+
+/// Show the bundle `bytes`, ask the partner to approve it, and return it
+/// with their signature added. An error when they do not.
+fn approve(store: &KeyStore, bytes: &[u8], partner: &Entry) -> Result<Vec<u8>, AnyError> {
+    let summary = inspect::summarise(bytes, &local_keys(store)?, now_ms()?)?;
+    println!("{}", paint(Paint::Dim, "You are asked to approve this:"));
+    println!();
+    print!("{}", summary.text);
+    println!();
+    if summary.expired {
+        return Err(
+            "this has expired, and the phone would refuse it. Ask the owner to make it again."
+                .into(),
+        );
+    }
+    if summary
+        .signer_ids
+        .contains(&bundle::key_id(&partner.public_key))
+    {
+        return Err(format!(
+            "this already carries the signature of your key '{}'",
+            partner.name
+        )
+        .into());
+    }
+    if matches!(summary.payload.body, Body::Enrol { .. }) {
+        return Err("an enrolment does not take a partner's signature".into());
+    }
+    if summary.apk_matches == Some(false) {
+        return Err(
+            "the APK in this file is not the one the owner signed; do not approve it".into(),
+        );
+    }
+    if !summary.needs_partner {
+        ui::info("This change does not need your approval: the owner's alone is enough. Signing it does no harm.");
+    }
+    println!(
+        "You would sign with your key '{}' (fingerprint {}).",
+        paint(Paint::Bold, &partner.name),
+        fingerprint(&partner.public_key)
+    );
+    println!("Approving does not skip the phone's delay: the change can still be cancelled on the phone.");
+    if !confirm("Approve this change? Type yes to sign:")? {
+        return Err("not approved; nothing was signed".into());
+    }
+    let signing_key = store.load(&partner.name, passphrase(false)?.as_bytes())?;
+    Ok(bundle::add_signature(bytes, &signing_key)?)
+}
+
+/// `quitlock partner review`: in person, approve the change waiting on the phone.
+pub fn review(adb: Option<&Path>, store: &KeyStore, key: Option<&str>) -> Result<(), AnyError> {
+    let partner = pick_key(store, key)?;
+    with_link(connect(adb)?, |link| {
+        let (_, enrolled) = enrolled_keys(link)?;
+        match enrolled {
+            None => return Err("this phone has no partner key. If you have a phone PIN or password, approve on the phone; or add a key with `quitlock partner join`.".into()),
+            Some(k) if k != partner.public_key => {
+                return Err(format!(
+                    "your key '{}' is not the partner key on this phone",
+                    partner.name
+                )
+                .into())
+            }
+            Some(_) => {}
+        }
+        let waiting = link.session.request("waiting")?;
+        let Some(Value::String(hex_bundle)) = waiting.get("bundle") else {
+            ui::ok("Nothing is waiting for approval on the phone.");
+            return Ok(());
+        };
+        let needs = session::strings(&waiting, "needs");
+        let bytes =
+            hex::decode(hex_bundle).map_err(|_| "the phone sent a malformed waiting change")?;
+        if !needs.iter().any(|r| r == "partner") {
+            let summary = inspect::summarise(&bytes, &local_keys(store)?, now_ms()?)?;
+            print!("{}", summary.text);
+            println!();
+            ui::info("This change does not wait for you: the owner still has to approve it on the phone.");
+            return Ok(());
+        }
+        let signed = approve(store, &bytes, &partner)?;
+        report(&link.session.send_bundle(&signed, None)?)?;
+        Ok(())
+    })
+}
+
+/// `quitlock partner sign`: remotely, add the partner's signature to a file.
+pub fn sign(
+    store: &KeyStore,
+    file: &Path,
+    key: Option<&str>,
+    out: Option<PathBuf>,
+) -> Result<(), AnyError> {
+    let bytes = std::fs::read(file).map_err(|e| format!("{}: {e}", file.display()))?;
+    let partner = pick_key(store, key)?;
+    let (envelope, _) = Envelope::decode(&bytes).map_err(|e| {
+        format!(
+            "{} is not a QuitLock bundle QuitLock can read: {e}",
+            file.display()
+        )
+    })?;
+    if envelope.signatures.is_empty() {
+        return Err(
+            "this bundle carries no signature yet. The owner signs it first, then sends it to you."
+                .into(),
+        );
+    }
+    let signed = approve(store, &bytes, &partner)?;
+    let target = match out {
+        Some(path) => {
+            write_new(&path, &signed)?;
+            path
+        }
+        None => {
+            replace_file(file, &signed)?;
+            file.to_path_buf()
+        }
+    };
+    ui::ok(format!(
+        "Approved: added your signature to {}.",
+        paint(Paint::Bold, target.display())
+    ));
+    println!(
+        "  Send it back to the owner. They run:  quitlock send {}",
+        target.display()
+    );
+    Ok(())
+}
+
+/// `quitlock phone-secret allow`: a key of a role clears that role's phone
+/// secret, so a new one can be set on the phone within 10 minutes.
+pub fn allow_phone_secret(
+    adb: Option<&Path>,
+    store: &KeyStore,
+    partner: bool,
+    key: Option<&str>,
+    to_file: Option<PathBuf>,
+) -> Result<(), AnyError> {
+    let signer = pick_key(store, key)?;
+    let role = if partner { "partner" } else { "owner" };
+    with_link(connect(adb)?, |link| {
+        let hello = link.session.hello.clone();
+        if hello.state == "not_owner" || hello.mode == "none" {
+            return Err("this phone has no keys enrolled yet".into());
+        }
+        let (owners, partner_key) = enrolled_keys(link)?;
+        let holds = if partner {
+            partner_key == Some(signer.public_key)
+        } else {
+            owners.contains(&signer.public_key)
+        };
+        if !holds {
+            return Err(format!(
+                "your key '{}' is not the {role} key on this phone; this must be signed by a {role} key",
+                signer.name
+            )
+            .into());
+        }
+        ui::heading("Replace a forgotten phone PIN or password");
+        println!("  This clears the {role}'s phone PIN or password, if there is one, at once. For");
+        println!("  the next 10 minutes a new one can be set on the phone, under People.");
+        println!(
+            "  {}",
+            paint(Paint::Yellow, "Whoever holds the phone in those 10 minutes could set it: do this only while\n  you are with the phone.")
+        );
+        sign_and_deliver(
+            link,
+            store,
+            Some(&signer),
+            Outgoing {
+                bundle_type: BundleType::PhoneSecretAllow,
+                body: Value::object([("role", Value::string(role))]),
+                apk: None,
+                needs_partner: false,
+            },
+            to_file.as_deref(),
+        )?;
+        Ok(())
+    })
+}

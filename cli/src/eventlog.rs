@@ -176,6 +176,7 @@ pub fn pending_kind(kind: &str) -> &str {
         "exit" => "removing QuitLock",
         "key_replacement" => "allowing a new key to be paired",
         "update" => "installing an app update",
+        "partner_remove" => "removing the partner",
         other => other,
     }
 }
@@ -188,6 +189,8 @@ fn bundle_type(kind: &str) -> &str {
         "key_add" => "New key",
         "key_remove" => "Key removal",
         "exit" => "Exit request",
+        "partner_remove" => "Partner removal",
+        "phone_secret_allow" => "Phone PIN or password reset",
         "unreadable" => "Unreadable bundle",
         _ => "Bundle",
     }
@@ -268,6 +271,10 @@ fn describe(
             match (s("code"), s("effect")) {
                 ("ok", "delayed") => (
                     format!("{what} accepted{via}; waiting out the delay"),
+                    Tone::Notice,
+                ),
+                ("ok", "waiting") => (
+                    format!("{what} received{via}; waiting on the phone for approval"),
                     Tone::Notice,
                 ),
                 ("ok", _) => (format!("{what} accepted and applied{via}"), Tone::Plain),
@@ -353,9 +360,10 @@ fn describe(
                 ("enrolment", _, true) => "Keys enrolled, with a partner: partner mode",
                 ("enrolment", _, false) => "Keys enrolled: solo mode",
                 ("re_pair", _, _) => "New key paired; the old keys were replaced",
-                ("key_add", Some(false), true) => "Partner enrolled: partner mode is on",
+                ("key_add", Some(false), true) => "Partner key enrolled",
                 ("key_add", Some(_), _) => "Owner key added",
                 ("key_add", None, _) => "Key added",
+                ("partner_remove", _, _) => "Partner removed: back to solo mode",
                 ("key_remove", Some(true), false) => "Partner removed: back to solo mode",
                 ("key_remove", Some(_), _) => "Owner key removed",
                 _ => "Key removed",
@@ -368,6 +376,95 @@ fn describe(
                 "Ready to pair a new key (started on the phone)".to_string(),
                 Tone::Notice,
             ),
+        },
+        "waiting" => {
+            let what = bundle_type(s("type"));
+            let who = |role: &str| {
+                if role == "partner" {
+                    "the partner"
+                } else {
+                    "the owner"
+                }
+            };
+            match s("step") {
+                "started" => (
+                    format!("{what} waiting on the phone for approval"),
+                    Tone::Notice,
+                ),
+                "approved" => {
+                    let how = match s("via") {
+                        "phone" => "with their phone PIN or password",
+                        "tap" => "with a tap on the phone",
+                        _ => "with their signature",
+                    };
+                    (
+                        format!("{what} approved by {} {how}", who(s("role"))),
+                        Tone::Notice,
+                    )
+                }
+                "completed" => (format!("{what}: every approval given"), Tone::Notice),
+                "cancelled" => (
+                    format!("{what} cancelled on the phone before approval"),
+                    Tone::Good,
+                ),
+                "expired" => (
+                    format!("{what} expired before it was approved"),
+                    Tone::Plain,
+                ),
+                _ => (format!("{what} dropped: {}", s("code")), Tone::Plain),
+            }
+        }
+        "phone_secret" => {
+            let who = if s("role") == "partner" {
+                "the partner"
+            } else {
+                "the owner"
+            };
+            let kind = match s("kind") {
+                "pin" => " (PIN)",
+                "password" => " (password)",
+                "screen_lock" => " (the phone's screen lock)",
+                _ => "",
+            };
+            let text = match s("step") {
+                "set" => format!("Phone PIN or password set for {who}{kind}"),
+                "changed" => format!("Phone PIN or password changed for {who}{kind}"),
+                "removed" => format!("Phone PIN or password removed for {who}"),
+                "allowed" => {
+                    format!("A new phone PIN or password may be set for {who} for 10 minutes")
+                }
+                _ => format!("Phone PIN or password cleared for {who}"),
+            };
+            (text, Tone::Notice)
+        }
+        "phone_secret_wrong" => {
+            let who = if s("role") == "partner" {
+                "the partner"
+            } else {
+                "the owner"
+            };
+            let wait = int_of(data, "wait_ms")
+                .filter(|ms| *ms > 0)
+                .map(|ms| format!("; next try in {}", duration(ms)))
+                .unwrap_or_default();
+            (
+                format!(
+                    "Wrong phone PIN or password for {who} ({} in a row{wait})",
+                    int_of(data, "failures").unwrap_or(0)
+                ),
+                Tone::Alert,
+            )
+        }
+        "partner_ready" => match s("step") {
+            "ready" => (
+                "Ready for a partner key for 10 minutes (started on the phone)".to_string(),
+                Tone::Notice,
+            ),
+            "expired" => (
+                "Stopped waiting for a partner key: time up".to_string(),
+                Tone::Plain,
+            ),
+            _ => ("Stopped waiting for a partner key".to_string(), Tone::Plain),
         },
         "self_check" => match data.get("problems") {
             Some(Value::Array(problems)) if !problems.is_empty() => {
@@ -563,6 +660,8 @@ mod tests {
                 keys("key_add", &["aa", "bb"], Some("pp")),
                 keys("key_remove", &["aa"], Some("pp")),
                 keys("key_remove", &["aa"], None),
+                keys("key_add", &["aa"], Some("pp")),
+                keys("partner_remove", &["aa"], None),
             ],
             0,
         );
@@ -573,12 +672,71 @@ mod tests {
             [
                 "Key added",
                 "Keys enrolled: solo mode",
-                "Partner enrolled: partner mode is on",
+                "Partner key enrolled",
                 "Owner key added",
                 "Owner key removed",
                 "Partner removed: back to solo mode",
+                "Partner key enrolled",
+                "Partner removed: back to solo mode",
             ]
         );
+    }
+
+    #[test]
+    fn approvals_and_phone_secrets_are_described() {
+        let obj = |fields: Vec<(&str, Value)>| Value::object(fields);
+        let lines = chain(
+            &[
+                (
+                    "waiting",
+                    obj(vec![
+                        ("step", Value::string("started")),
+                        ("type", Value::string("config")),
+                    ]),
+                ),
+                (
+                    "waiting",
+                    obj(vec![
+                        ("step", Value::string("approved")),
+                        ("type", Value::string("config")),
+                        ("role", Value::string("partner")),
+                        ("via", Value::string("phone")),
+                    ]),
+                ),
+                (
+                    "phone_secret",
+                    obj(vec![
+                        ("step", Value::string("set")),
+                        ("role", Value::string("owner")),
+                        ("kind", Value::string("pin")),
+                    ]),
+                ),
+                (
+                    "phone_secret_wrong",
+                    obj(vec![
+                        ("role", Value::string("partner")),
+                        ("failures", Value::Int(6)),
+                        ("wait_ms", Value::Int(30_000)),
+                    ]),
+                ),
+                ("partner_ready", obj(vec![("step", Value::string("ready"))])),
+            ],
+            0,
+        );
+        let entries: Vec<Entry> = lines.iter().map(|l| parse(l).unwrap()).collect();
+        let described = describe_all(&entries);
+        let texts: Vec<&str> = described.iter().map(|d| d.text.as_str()).collect();
+        assert_eq!(
+            texts,
+            [
+                "Config change waiting on the phone for approval",
+                "Config change approved by the partner with their phone PIN or password",
+                "Phone PIN or password set for the owner (PIN)",
+                "Wrong phone PIN or password for the partner (6 in a row; next try in 30 s)",
+                "Ready for a partner key for 10 minutes (started on the phone)",
+            ]
+        );
+        assert_eq!(described[3].tone, Tone::Alert);
     }
 
     #[test]

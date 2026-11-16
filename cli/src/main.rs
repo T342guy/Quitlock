@@ -6,15 +6,17 @@ use clap::{Parser, Subcommand};
 use quitlock::bundle::{self, Body, BundleType, Envelope, Payload};
 use quitlock::cjson::Value;
 use quitlock::eventlog::{self, Chain, Tone};
-use quitlock::inspect::{self, KnownKey};
-use quitlock::keyfile::KdfParams;
+use quitlock::inspect::{self, fingerprint, KnownKey};
+use quitlock::keyfile::{self, KdfParams};
 use quitlock::keystore::KeyStore;
 use quitlock::link::{self, Link};
+use quitlock::phrase::{self, Unlock};
 use quitlock::session::BundleResult;
 use quitlock::ui::{self, paint, Paint};
 use sha2::Digest;
 use zeroize::Zeroizing;
 
+mod partner;
 mod provision;
 
 #[derive(Parser)]
@@ -105,9 +107,12 @@ enum Command {
     /// The phone's history of changes
     #[command(subcommand)]
     Log(LogCommand),
-    /// For a partner: approve a change the owner has asked for
+    /// Add a partner, approve as one, or remove one
     #[command(subcommand)]
     Partner(PartnerCommand),
+    /// Replace a forgotten phone PIN or password, signed with a key of that person
+    #[command(subcommand)]
+    PhoneSecret(PhoneSecretCommand),
     /// Send an already signed bundle to the phone
     Send {
         /// Bundle file
@@ -144,6 +149,9 @@ enum Command {
         /// Write the signed bundle, with the APK after it, to a file instead of sending it
         #[arg(long, value_name = "PATH")]
         to_file: Option<PathBuf>,
+        /// Send it unsigned, to approve on the phone with your phone PIN or password
+        #[arg(long, conflicts_with = "key")]
+        draft: bool,
     },
 }
 
@@ -185,6 +193,9 @@ enum ConfigCommand {
         /// Write the signed bundle to a file instead of sending it
         #[arg(long, value_name = "PATH")]
         to_file: Option<PathBuf>,
+        /// Send it unsigned, to approve on the phone with your phone PIN or password
+        #[arg(long, conflicts_with = "key")]
+        draft: bool,
     },
 }
 
@@ -203,19 +214,69 @@ enum ExitCommand {
         /// Write the signed bundle to a file instead of sending it
         #[arg(long, value_name = "PATH")]
         to_file: Option<PathBuf>,
+        /// Send it unsigned, to approve on the phone with your phone PIN or password
+        #[arg(long, conflicts_with = "key")]
+        draft: bool,
     },
 }
 
 #[derive(Subcommand)]
 enum PartnerCommand {
-    /// Show what a bundle from the owner does and, if you approve, add your signature
+    /// Owner: write an invite file for a partner who is not with the phone
     ///
-    /// In partner mode, a change that loosens protection needs your signature
-    /// as well as the owner's. The owner sends you a bundle file; this shows
-    /// exactly what it changes, asks you to confirm, and adds your signature
-    /// to the file. Send the file back; the owner runs `quitlock send`. The
-    /// phone still waits out its delay, and the change can be cancelled on
-    /// the phone until then.
+    /// The partner runs `quitlock partner join <invite>` on it and sends you
+    /// the reply, which you enrol with `quitlock partner accept`.
+    Invite {
+        /// Name of your owner key (default: your only key)
+        #[arg(long, value_name = "NAME")]
+        key: Option<String>,
+        /// File to write; must not exist [default: quitlock-invite-<time>.json]
+        #[arg(long, value_name = "PATH")]
+        out: Option<PathBuf>,
+    },
+    /// Partner: make your key and join, in person over USB or from an invite
+    ///
+    /// In person: the owner taps Add a partner on the phone, then "With your
+    /// partner's computer, in person". Plug the phone into this computer, tap
+    /// Connect to PC, and run this. The owner confirms on the phone that it
+    /// shows the same fingerprint as this computer.
+    ///
+    /// Remotely: give the invite file the owner sent. This writes a reply file
+    /// to send back.
+    Join {
+        /// The invite file from the owner (leave out when with the phone)
+        invite: Option<PathBuf>,
+        /// Name of your partner key; made if there is no key by that name
+        #[arg(long, value_name = "NAME", default_value = "partner")]
+        key: String,
+        /// With an invite: the reply file to write [default: quitlock-partner-reply-<time>.qlb]
+        #[arg(long, value_name = "PATH", requires = "invite")]
+        out: Option<PathBuf>,
+    },
+    /// Owner: enrol a remote partner from the reply they sent
+    Accept {
+        /// The reply file from `quitlock partner join <invite>`
+        reply: PathBuf,
+        /// Name of your owner key (default: your only key)
+        #[arg(long, value_name = "NAME")]
+        key: Option<String>,
+    },
+    /// Partner, with the phone: approve the change waiting on it
+    ///
+    /// Plug the phone into this computer and tap Connect to PC. This shows
+    /// the waiting change exactly, asks you to confirm, and sends your
+    /// signature to the phone.
+    Review {
+        /// Name of your partner key (default: your only key)
+        #[arg(long, value_name = "NAME")]
+        key: Option<String>,
+    },
+    /// Partner, remotely: show what a bundle from the owner does and, if you approve, add your signature
+    ///
+    /// The owner sends you a bundle file; this shows exactly what it changes,
+    /// asks you to confirm, and adds your signature to the file. Send the
+    /// file back; the owner runs `quitlock send`. The phone still waits out
+    /// its delay, and the change can be cancelled on the phone until then.
     Sign {
         /// Bundle file from the owner
         bundle: PathBuf,
@@ -225,6 +286,41 @@ enum PartnerCommand {
         /// Write the signed bundle here instead of over the original file; must not exist
         #[arg(long, value_name = "PATH")]
         out: Option<PathBuf>,
+    },
+    /// Owner: remove the partner, back to solo mode
+    ///
+    /// Needs the partner's approval as well as yours, and waits out the
+    /// phone's delay. It can be cancelled on the phone until then.
+    Remove {
+        /// Name of your owner key (default: your only key)
+        #[arg(long, value_name = "NAME")]
+        key: Option<String>,
+        /// Also write the signed bundle to this file
+        #[arg(long, value_name = "PATH")]
+        to_file: Option<PathBuf>,
+        /// Send it unsigned, to approve on the phone with your phone PIN or password
+        #[arg(long, conflicts_with = "key")]
+        draft: bool,
+    },
+}
+
+#[derive(Subcommand)]
+enum PhoneSecretCommand {
+    /// Clear a forgotten phone PIN or password, so a new one can be set on the phone
+    ///
+    /// Signed by a key of that person: the owner's by default, or with
+    /// --partner the partner's. For the next 10 minutes a new PIN or password
+    /// can be set on the phone, so do this only while you are with the phone.
+    Allow {
+        /// For the partner's phone PIN or password, signed with the partner key
+        #[arg(long)]
+        partner: bool,
+        /// Name of the key to sign with (default: your only key)
+        #[arg(long, value_name = "NAME")]
+        key: Option<String>,
+        /// Write the signed bundle to a file instead of sending it
+        #[arg(long, value_name = "PATH")]
+        to_file: Option<PathBuf>,
     },
 }
 
@@ -249,12 +345,19 @@ enum LogCommand {
 
 #[derive(Subcommand)]
 enum KeyCommand {
-    /// Create a new key, encrypted with a passphrase
+    /// Create a new key, locked by a PIN or a password, and show its recovery phrase
     New {
         /// Name for the key, for example "owner"
         name: String,
     },
-    /// List keys with their public keys and key IDs
+    /// Rebuild a key from its recovery phrase, under a new PIN or password
+    Restore {
+        /// Name to store it under
+        name: String,
+    },
+    /// Show a key's recovery phrase again
+    Phrase { name: String },
+    /// List keys with their public keys and fingerprints
     List,
     /// Copy a key's encrypted file out, for backup or another computer
     Export {
@@ -262,70 +365,170 @@ enum KeyCommand {
         /// File to write; must not exist
         file: PathBuf,
     },
-    /// Copy an encrypted key file in. It keeps its passphrase.
+    /// Copy an encrypted key file in. It keeps its PIN or password.
     Import {
         /// Name to store it under
         name: String,
         file: PathBuf,
     },
-    /// Enrol a partner, or another owner key, on the phone
+    /// Enrol another owner key on the phone
     ///
-    /// A partner sends you their public key (from `quitlock key list` on
-    /// their computer). Adding a partner takes effect at once. Adding an
-    /// owner key counts as loosening: it waits out the phone's delay, and in
-    /// partner mode needs the partner's signature too.
-    #[command(group = clap::ArgGroup::new("which").required(true).args(["partner", "owner"]))]
+    /// The new key can sign anything your key can, so this counts as
+    /// loosening: it waits out the phone's delay, and in partner mode needs
+    /// the partner's approval too. To add a partner, see `quitlock partner`.
     Add {
-        /// The partner's public key, 64 hex characters
-        #[arg(long, value_name = "HEX")]
-        partner: Option<String>,
-        /// Another owner key: a public key in hex, or the name of a key on this computer
+        /// The new owner key: a public key in hex, or the name of a key on this computer
         #[arg(long, value_name = "HEX|NAME")]
         owner: Option<String>,
+        /// No longer here: see `quitlock partner invite` and `quitlock partner join`
+        #[arg(long, value_name = "HEX", hide = true)]
+        partner: Option<String>,
         /// Name of your owner key to sign with (default: your only key)
         #[arg(long, value_name = "NAME")]
         key: Option<String>,
         /// Write the signed bundle to a file instead of sending it
         #[arg(long, value_name = "PATH")]
         to_file: Option<PathBuf>,
+        /// Send it unsigned, to approve on the phone with your phone PIN or password
+        #[arg(long, conflicts_with = "key")]
+        draft: bool,
     },
-    /// Remove the partner, or an owner key, from the phone
+    /// Remove an owner key from the phone
     ///
-    /// Waits out the phone's delay. Removing the partner needs the partner's
-    /// signature as well as yours; the last owner key cannot be removed.
-    #[command(group = clap::ArgGroup::new("which").required(true).args(["partner", "owner"]))]
+    /// Waits out the phone's delay; the last owner key cannot be removed. To
+    /// remove the partner, use `quitlock partner remove`.
     Remove {
-        /// Remove the enrolled partner key
-        #[arg(long)]
-        partner: bool,
         /// The owner key to remove: a public key in hex, or the name of a key on this computer
         #[arg(long, value_name = "HEX|NAME")]
         owner: Option<String>,
+        /// No longer here: see `quitlock partner remove`
+        #[arg(long, hide = true)]
+        partner: bool,
         /// Name of your owner key to sign with (default: your only key)
         #[arg(long, value_name = "NAME")]
         key: Option<String>,
         /// Write the signed bundle to a file instead of sending it
         #[arg(long, value_name = "PATH")]
         to_file: Option<PathBuf>,
+        /// Send it unsigned, to approve on the phone with your phone PIN or password
+        #[arg(long, conflicts_with = "key")]
+        draft: bool,
     },
 }
 
 type AnyError = Box<dyn std::error::Error>;
 
-/// Ask for the passphrase without echo. `QUITLOCK_PASSPHRASE` replaces the
-/// prompt, for scripts and tests.
+/// Ask for the PIN or password that unlocks a key file, without echo.
+/// `QUITLOCK_PASSPHRASE` replaces the prompt, for scripts and tests.
 fn passphrase(confirm: bool) -> Result<Zeroizing<String>, AnyError> {
     if let Ok(value) = std::env::var("QUITLOCK_PASSPHRASE") {
         return Ok(Zeroizing::new(value));
     }
-    let first = Zeroizing::new(rpassword::prompt_password("Passphrase: ")?);
+    let first = Zeroizing::new(rpassword::prompt_password("PIN or password: ")?);
     if confirm {
-        let second = Zeroizing::new(rpassword::prompt_password("Passphrase again: ")?);
+        let second = Zeroizing::new(rpassword::prompt_password("Again: ")?);
         if *first != *second {
-            return Err("the two passphrases differ".into());
+            return Err("the two differ".into());
         }
     }
     Ok(first)
+}
+
+/// Ask for a new PIN or password for a key file, checked against the rules
+/// (spec section 6): a PIN of at least 8 digits, with a warning, or a
+/// password of at least 10 characters.
+fn new_secret() -> Result<Zeroizing<String>, AnyError> {
+    let check = |secret: &str| -> Result<(), AnyError> {
+        if phrase::check_new(secret)? == Unlock::Pin {
+            ui::warn(phrase::PIN_WARNING);
+        }
+        Ok(())
+    };
+    if let Ok(value) = std::env::var("QUITLOCK_PASSPHRASE") {
+        check(&value)?;
+        return Ok(Zeroizing::new(value));
+    }
+    let first = Zeroizing::new(rpassword::prompt_password("New PIN or password: ")?);
+    check(&first)?;
+    let second = Zeroizing::new(rpassword::prompt_password("Again: ")?);
+    if *first != *second {
+        return Err("the two differ; nothing was saved".into());
+    }
+    Ok(first)
+}
+
+/// Refuse a key name that is taken, before asking for anything.
+fn name_is_free(store: &KeyStore, name: &str) -> Result<(), AnyError> {
+    if store.list()?.iter().any(|e| e.name == name) {
+        return Err(
+            format!("there is already a key named '{name}' (see `quitlock key list`)").into(),
+        );
+    }
+    Ok(())
+}
+
+/// Make a key called `name`: a new PIN or password, then the recovery phrase.
+fn create_key(store: &KeyStore, name: &str) -> Result<quitlock::keystore::Entry, AnyError> {
+    name_is_free(store, name)?;
+    println!(
+        "Choose a PIN or password for the key '{}'. A password of at least 10 characters",
+        paint(Paint::Bold, name)
+    );
+    println!("is best; a PIN needs at least 8 digits.");
+    let secret = new_secret()?;
+    let key = keyfile::generate()?;
+    let entry = store.save(name, &key, secret.as_bytes(), KdfParams::DEFAULT)?;
+    ui::ok(format!(
+        "Created key '{}' in {}",
+        entry.name,
+        store.dir().display()
+    ));
+    ui::field("Public key", hex::encode(entry.public_key));
+    ui::field("Fingerprint", fingerprint(&entry.public_key));
+    show_phrase(&key, true)?;
+    Ok(entry)
+}
+
+/// Show a key's recovery phrase, numbered. On a terminal, when `first` is
+/// set, wait until the user says it is written down.
+fn show_phrase(key: &ed25519_dalek::SigningKey, first: bool) -> Result<(), AnyError> {
+    use std::io::{BufRead, IsTerminal, Write};
+    let words = phrase::of(key);
+    println!();
+    ui::heading("Recovery phrase");
+    println!("  These 24 words are the key itself. With them, `quitlock key restore` rebuilds it");
+    println!("  on any computer, even if this one or its PIN or password is lost. Anyone who has");
+    println!("  them can sign as you: write them on paper or keep them in a password manager,");
+    println!("  never in a photo or a chat.");
+    println!();
+    let list: Vec<&str> = words.split(' ').collect();
+    for row in list.chunks(6).enumerate() {
+        let (r, chunk) = row;
+        let line: Vec<String> = chunk
+            .iter()
+            .enumerate()
+            .map(|(i, w)| format!("{:>2} {:<9}", r * 6 + i + 1, w))
+            .collect();
+        println!("  {}", paint(Paint::Bold, line.join(" ").trim_end()));
+    }
+    println!();
+    if first && std::io::stdin().is_terminal() {
+        print!(
+            "Press Enter once you have written them down. They are not shown again unless you ask."
+        );
+        std::io::stdout().flush()?;
+        let mut line = String::new();
+        std::io::stdin().lock().read_line(&mut line)?;
+    }
+    Ok(())
+}
+
+/// A role's phone secret kind from a status answer (`pin`, `password`, `screen_lock`).
+fn phone_secret_of(status: &Value, role: &str) -> Option<String> {
+    match status.get("phone_secrets")?.get(role)? {
+        Value::String(kind) => Some(kind.clone()),
+        _ => None,
+    }
 }
 
 /// How long to wait for the user to tap Connect to PC.
@@ -391,7 +594,10 @@ fn explain(code: &str) -> &'static str {
             "this is not allowed in the phone's current mode (a re-pair while armed cannot loosen the config)"
         }
         "insufficient_signatures" => {
-            "it needs another signature: in partner mode, the partner approves it first with `quitlock partner sign`"
+            "it lacks a signature it must carry: a partner key being added signs itself, and an enrolment is signed by an owner key it lists"
+        }
+        "approval_pending" => {
+            "another change is already waiting on the phone for approval. Approve it or cancel it on the phone first"
         }
         "config_changed" => {
             "the phone's config has changed since this bundle was made; make it again (and, in partner mode, have it approved again)"
@@ -424,9 +630,32 @@ fn report(result: &BundleResult) -> Result<(), AnyError> {
             println!("  It can be cancelled on the phone until then.");
         }
         (Some("delayed"), None) => ui::ok("Accepted. It takes effect after the phone's delay."),
+        (Some("waiting"), _) => ui::ok(format!(
+            "Received. It waits on the phone for approval by {}.",
+            paint(Paint::Bold, roles(&result.needs))
+        )),
         _ => ui::ok("Accepted and applied."),
     }
     Ok(())
+}
+
+/// `["owner","partner"]` as "the owner and the partner".
+fn roles(list: &[String]) -> String {
+    let names: Vec<&str> = list
+        .iter()
+        .map(|r| {
+            if r == "partner" {
+                "the partner"
+            } else {
+                "the owner"
+            }
+        })
+        .collect();
+    match names.as_slice() {
+        [] => "nobody".to_string(),
+        [one] => one.to_string(),
+        many => many.join(" and "),
+    }
 }
 
 fn write_new(path: &Path, bytes: &[u8]) -> Result<(), AnyError> {
@@ -513,6 +742,19 @@ fn public_key_of(store: &KeyStore, text: &str) -> Result<[u8; 32], AnyError> {
         })
 }
 
+/// The key to sign with, or none for a draft.
+fn signer(
+    store: &KeyStore,
+    name: Option<&str>,
+    draft: bool,
+) -> Result<Option<quitlock::keystore::Entry>, AnyError> {
+    if draft {
+        Ok(None)
+    } else {
+        pick_key(store, name).map(Some)
+    }
+}
+
 /// The owner key to sign with: the one named, or the only one there is.
 fn pick_key(store: &KeyStore, name: Option<&str>) -> Result<quitlock::keystore::Entry, AnyError> {
     let mut keys = store.list()?;
@@ -543,17 +785,19 @@ struct Outgoing<'a> {
     /// For an update: the APK, sent after the bundle.
     apk: Option<&'a [u8]>,
     /// The phone is in partner mode and this action needs the partner's
-    /// signature: write a half-signed file for the partner instead of sending.
+    /// approval: it waits on the phone, and a file is also written for a
+    /// partner who approves remotely.
     needs_partner: bool,
 }
 
-/// Sign `outgoing` for the connected phone with `owner`, then send it or
-/// write it to `to_file`. In partner mode, an action that needs both
-/// signatures always goes to a file, for the partner to sign.
+/// Sign `outgoing` for the connected phone with `signer` (or, for a draft,
+/// with nothing), then send it. With `to_file` and no partner needed, only
+/// write the file, for importing on the phone. When the partner must
+/// approve, it is sent and also written to a file (spec section 11).
 fn sign_and_deliver(
     link: &mut Link,
     store: &KeyStore,
-    owner: &quitlock::keystore::Entry,
+    signer: Option<&quitlock::keystore::Entry>,
     outgoing: Outgoing,
     to_file: Option<&Path>,
 ) -> Result<Option<BundleResult>, AnyError> {
@@ -563,83 +807,113 @@ fn sign_and_deliver(
         apk,
         needs_partner,
     } = outgoing;
+    let draft = signer.is_none();
+    let status = link.session.request("status")?;
+    if draft && phone_secret_of(&status, "owner").is_none() {
+        return Err("a draft is approved on the phone with your phone PIN or password, and this phone has none. Set one on the phone under People, or sign with your key instead (leave out --draft).".into());
+    }
     let created = now_ms()?;
+    let lasts_long = needs_partner || draft;
     let payload = Payload {
         bundle_type,
         device_id: device_id_of(link)?,
         seq: created,
         expires: created
-            + if needs_partner {
+            + if lasts_long {
                 PARTNER_DAYS * DAY_MS
             } else {
                 DAY_MS
             },
         body,
     };
-    println!(
-        "Signing with your key '{}'.",
-        paint(Paint::Bold, &owner.name)
-    );
-    let signing_key = store.load(&owner.name, passphrase(false)?.as_bytes())?;
     let mut envelope = Envelope::new(payload.encode()?);
-    envelope.sign(&signing_key);
+    match signer {
+        Some(owner) => {
+            println!(
+                "Signing with your key '{}'.",
+                paint(Paint::Bold, &owner.name)
+            );
+            let signing_key = store.load(&owner.name, passphrase(false)?.as_bytes())?;
+            envelope.sign(&signing_key);
+        }
+        None => println!("Sending it as a draft, with no signature, to approve on the phone."),
+    }
     let bytes = envelope.encode();
-    if needs_partner {
-        let path = match to_file {
-            Some(path) => path.to_path_buf(),
-            None => PathBuf::from(format!(
-                "quitlock-{}-{}.qlb",
-                bundle_type.as_str().replace('_', "-"),
-                compact_time(created)
-            )),
-        };
-        let all = match apk {
-            Some(apk) => [bytes.as_slice(), apk].concat(),
-            None => bytes,
-        };
-        write_new(&path, &all)?;
-        let file = path.display();
+    let with_apk = || match apk {
+        Some(apk) => [bytes.as_slice(), apk].concat(),
+        None => bytes.clone(),
+    };
+
+    if let (Some(path), false) = (to_file, needs_partner) {
+        write_new(path, &with_apk())?;
         ui::ok(format!(
-            "Signed with your key and wrote {}.",
-            paint(Paint::Bold, &file)
+            "Wrote the bundle to {}. It expires in {}.",
+            path.display(),
+            if lasts_long { "7 days" } else { "24 hours" }
         ));
-        println!("  The phone is in partner mode, so it also needs your partner's signature.");
-        println!("  It expires in {PARTNER_DAYS} days.");
-        println!();
-        ui::heading("Next");
-        println!("  1. Send {file} to your partner. It holds no secrets.");
-        println!("  2. They check it and approve it with:  quitlock partner sign {file}");
-        println!("  3. When they send it back, run:        quitlock send {file}");
-        println!();
-        println!(
-            "  {}",
-            paint(Paint::Dim, "Send nothing else to the phone meanwhile: the phone accepts only bundles newer\n  than the last one it took, so any other change makes this one stale.")
-        );
+        println!("  Copy it to the phone and use Import bundle from file in QuitLock.");
         return Ok(None);
     }
-    match to_file {
-        Some(path) => {
-            let all = match apk {
-                Some(apk) => [bytes.as_slice(), apk].concat(),
-                None => bytes,
-            };
-            write_new(path, &all)?;
-            ui::ok(format!(
-                "Wrote the signed bundle to {}. It expires in 24 hours.",
-                path.display()
-            ));
-            println!("  Copy it to the phone and use Import bundle from file in QuitLock.");
-            Ok(None)
+    // For a partner who approves remotely.
+    let file = match (needs_partner && !draft, to_file) {
+        (false, _) => None,
+        (true, Some(path)) => Some(path.to_path_buf()),
+        (true, None) => Some(PathBuf::from(format!(
+            "quitlock-{}-{}.qlb",
+            bundle_type.as_str().replace('_', "-"),
+            compact_time(created)
+        ))),
+    };
+    if let Some(path) = &file {
+        write_new(path, &with_apk())?;
+    }
+    if let Some(apk) = apk {
+        ui::waiting(format!("Sending {} bytes...", apk.len()));
+    }
+    let result = link.session.send_bundle(&bytes, apk)?;
+    if let (Some(path), false) = (&file, result.accepted()) {
+        ui::info(format!(
+            "The file {} is still good: once the phone takes it, your partner can approve it.",
+            path.display()
+        ));
+    }
+    report(&result)?;
+    if result.effect.as_deref() == Some("waiting") {
+        how_to_approve(&status, &result.needs, file.as_deref());
+    }
+    Ok(Some(result))
+}
+
+/// Say how each missing approval can be given (spec section 6).
+fn how_to_approve(status: &Value, needs: &[String], file: Option<&Path>) {
+    println!();
+    ui::heading("Approving it");
+    if needs.iter().any(|r| r == "owner") {
+        println!(
+            "  You: on the phone, open QuitLock and, under Waiting for approval, tap Approve as"
+        );
+        println!("  the owner and type your phone PIN or password.");
+    }
+    if needs.iter().any(|r| r == "partner") {
+        println!("  Your partner, in one of these ways:");
+        if phone_secret_of(status, "partner").is_some() {
+            println!("  • On the phone: they tap Approve as the partner and type their phone PIN or password.");
         }
-        None => {
-            if let Some(apk) = apk {
-                ui::waiting(format!("Sending {} bytes...", apk.len()));
+        if status.get("partner_key").is_some() {
+            println!("  • In person: plug the phone into their computer, tap Connect to PC, and they run");
+            println!("      quitlock partner review");
+            if let Some(path) = file {
+                let file = path.display();
+                println!("  • Remotely: send them {file}. It holds no secrets. They run");
+                println!("      quitlock partner sign {file}");
+                println!("    and send it back; then you run  quitlock send {file}");
             }
-            let result = link.session.send_bundle(&bytes, apk)?;
-            report(&result)?;
-            Ok(Some(result))
         }
     }
+    println!(
+        "  {}",
+        paint(Paint::Dim, format!("It expires in {PARTNER_DAYS} days. Until it is approved nothing changes, and it can be\n  cancelled on the phone."))
+    );
 }
 
 /// Where an update's APK came from, for display.
@@ -742,6 +1016,23 @@ fn status(link: &mut Link, store: &KeyStore) -> Result<(), AnyError> {
                 ui::field("Partner key", whose(&key));
             }
         }
+        let secret_name = |kind: Option<String>| match kind.as_deref() {
+            None => paint(Paint::Dim, "none"),
+            Some("pin") => "PIN".to_string(),
+            Some("password") => "password".to_string(),
+            Some("screen_lock") => "the phone's screen lock".to_string(),
+            Some(other) => other.to_string(),
+        };
+        ui::field(
+            "Owner phone",
+            secret_name(phone_secret_of(&status, "owner")),
+        );
+        if mode == "partner" {
+            ui::field(
+                "Partner phone",
+                secret_name(phone_secret_of(&status, "partner")),
+            );
+        }
     }
     ui::field("Delay", text_of(&status, "delay_tier").replace('_', " "));
     ui::field("DNS filter", text_of(&status, "dns_host"));
@@ -799,9 +1090,40 @@ fn status(link: &mut Link, store: &KeyStore) -> Result<(), AnyError> {
             );
         }
     }
+    if let Some(waiting) = status.get("waiting") {
+        let what = match text_of(waiting, "type") {
+            "config" => "a config change",
+            "update" => "an app update",
+            "key_add" => "a new key",
+            "key_remove" => "removing an owner key",
+            "partner_remove" => "removing the partner",
+            "phone_secret_allow" => "a phone PIN or password reset",
+            "exit" => "removing QuitLock",
+            other => other,
+        };
+        ui::field("Waiting", paint(Paint::Magenta, what));
+        ui::field(
+            "",
+            format!(
+                "approved by {}; still needs {}",
+                roles(&quitlock::session::strings(waiting, "approved")),
+                roles(&quitlock::session::strings(waiting, "needs"))
+            ),
+        );
+        if let Some(Value::Int(expires)) = waiting.get("expires") {
+            ui::field(
+                "",
+                format!("expires at about {}", inspect::format_time(*expires)),
+            );
+        }
+    }
     if hello.pairing {
         println!();
         ui::info("The phone is waiting to pair a new key: run `quitlock enrol --key <name>`.");
+    }
+    if hello.partner_ready {
+        println!();
+        ui::info("The phone is waiting for a partner key: the partner runs `quitlock partner join` with the phone plugged into their computer.");
     }
     println!();
     Ok(())
@@ -1007,11 +1329,12 @@ fn config_push(
     file: &Path,
     key: Option<&str>,
     to_file: Option<PathBuf>,
+    draft: bool,
 ) -> Result<(), AnyError> {
     let text = std::fs::read_to_string(file).map_err(|e| format!("{}: {e}", file.display()))?;
     let proposed = quitlock::config::Config::from_toml(&text)
         .map_err(|e| format!("{}: {e}", file.display()))?;
-    let owner = pick_key(store, key)?;
+    let owner = signer(store, key, draft)?;
 
     // The diff needs the phone's current config, so a session comes first.
     with_link(connect(cli_adb)?, |link| {
@@ -1049,7 +1372,7 @@ fn config_push(
         sign_and_deliver(
             link,
             store,
-            &owner,
+            owner.as_ref(),
             Outgoing {
                 bundle_type: BundleType::Config,
                 body: Value::object([("config", proposed.to_value()), ("replaces", current_raw)]),
@@ -1067,8 +1390,9 @@ fn exit_request(
     store: &KeyStore,
     key: Option<&str>,
     to_file: Option<PathBuf>,
+    draft: bool,
 ) -> Result<(), AnyError> {
-    let owner = pick_key(store, key)?;
+    let owner = signer(store, key, draft)?;
     with_link(connect(cli_adb)?, |link| {
         let hello = link.session.hello.clone();
         if hello.state == "not_owner" || hello.mode == "none" {
@@ -1094,7 +1418,7 @@ fn exit_request(
         sign_and_deliver(
             link,
             store,
-            &owner,
+            owner.as_ref(),
             Outgoing {
                 bundle_type: BundleType::Exit,
                 body: Value::object::<String>([]),
@@ -1107,12 +1431,11 @@ fn exit_request(
     })
 }
 
-/// What a key change does to the phone, for `key add` and `key remove`.
+/// What a key change does to the phone, for `key add`, `key remove` and `partner remove`.
 enum KeyChange {
-    AddPartner(String),
     AddOwner(String),
-    RemovePartner,
     RemoveOwner(String),
+    RemovePartner,
 }
 
 fn key_change(
@@ -1121,16 +1444,13 @@ fn key_change(
     change: KeyChange,
     key: Option<&str>,
     to_file: Option<PathBuf>,
+    draft: bool,
 ) -> Result<(), AnyError> {
-    let owner = pick_key(store, key)?;
+    let owner = signer(store, key, draft)?;
     let given = match &change {
-        KeyChange::AddPartner(text) => Some(
-            hex::decode(text)
-                .ok()
-                .and_then(|b| b.try_into().ok())
-                .ok_or("--partner must be the partner's public key, 64 hex characters (from `quitlock key list` on their computer)")?,
-        ),
-        KeyChange::AddOwner(text) | KeyChange::RemoveOwner(text) => Some(public_key_of(store, text)?),
+        KeyChange::AddOwner(text) | KeyChange::RemoveOwner(text) => {
+            Some(public_key_of(store, text)?)
+        }
         KeyChange::RemovePartner => None,
     };
     let local = local_keys(store)?;
@@ -1151,7 +1471,7 @@ fn key_change(
         }
         let (owners, partner) = enrolled_keys(link)?;
         let armed = hello.state == "armed";
-        let partnered = partner.is_some();
+        let partnered = hello.mode == "partner";
         let enrolled = |k: &[u8; 32]| owners.contains(k) || partner.as_ref() == Some(k);
         let mut delay = || -> Result<String, AnyError> {
             let current = pull_config(link)?;
@@ -1162,32 +1482,7 @@ fn key_change(
             ))
         };
 
-        let (bundle_type, public_key, role, needs_partner) = match change {
-            KeyChange::AddPartner(_) => {
-                let key = given.expect("parsed above");
-                if partnered {
-                    return Err("this phone already has a partner. To change partner, remove this one first with `quitlock key remove --partner`.".into());
-                }
-                if enrolled(&key) {
-                    return Err("that key is already enrolled on the phone as an owner key".into());
-                }
-                ui::heading("Enrol a partner");
-                ui::field("Partner key", whose(&key));
-                println!(
-                    "This turns on partner mode, at once. From then on, every change that loosens"
-                );
-                println!(
-                    "protection, every app update, key change and signed exit needs your partner's"
-                );
-                println!(
-                    "signature as well as yours. Removing the partner later needs both signatures"
-                );
-                println!("and waits out the phone's delay.");
-                ui::info(
-                    "Check the key ID with your partner (they see it in `quitlock key list`).",
-                );
-                (BundleType::KeyAdd, key, "partner", false)
-            }
+        let (bundle_type, body) = match change {
             KeyChange::AddOwner(_) => {
                 let key = given.expect("parsed above");
                 if enrolled(&key) {
@@ -1202,23 +1497,7 @@ fn key_change(
                         paint(Paint::Yellow, delay()?)
                     ));
                 }
-                (BundleType::KeyAdd, key, "owner", partnered)
-            }
-            KeyChange::RemovePartner => {
-                let Some(key) = partner else {
-                    return Err("this phone has no partner enrolled".into());
-                };
-                ui::heading("Remove the partner");
-                ui::field("Partner key", whose(&key));
-                println!("This returns the phone to solo mode, where your key alone approves every change.");
-                if armed {
-                    ui::info(format!(
-                        "It waits out the phone's delay: {}.",
-                        paint(Paint::Yellow, delay()?)
-                    ));
-                    println!("  It can be cancelled on the phone until then.");
-                }
-                (BundleType::KeyRemove, key, "partner", true)
+                (BundleType::KeyAdd, key_body(&key, "owner"))
             }
             KeyChange::RemoveOwner(_) => {
                 let key = given.expect("parsed above");
@@ -1238,21 +1517,40 @@ fn key_change(
                     ));
                     println!("  It can be cancelled on the phone until then.");
                 }
-                (BundleType::KeyRemove, key, "owner", partnered)
+                (BundleType::KeyRemove, key_body(&key, "owner"))
+            }
+            KeyChange::RemovePartner => {
+                if !partnered {
+                    return Err("this phone has no partner".into());
+                }
+                ui::heading("Remove the partner");
+                if let Some(key) = partner {
+                    ui::field("Partner key", whose(&key));
+                }
+                println!("This removes the partner's key and phone PIN or password, and returns the phone");
+                println!(
+                    "to solo mode, where you alone approve every change. It needs your partner's"
+                );
+                println!("approval too.");
+                if armed {
+                    ui::info(format!(
+                        "It waits out the phone's delay: {}.",
+                        paint(Paint::Yellow, delay()?)
+                    ));
+                    println!("  It can be cancelled on the phone until then.");
+                }
+                (BundleType::PartnerRemove, Value::object::<String>([]))
             }
         };
         sign_and_deliver(
             link,
             store,
-            &owner,
+            owner.as_ref(),
             Outgoing {
                 bundle_type,
-                body: Value::object([
-                    ("public_key", Value::string(hex::encode(public_key))),
-                    ("role", Value::string(role)),
-                ]),
+                body,
                 apk: None,
-                needs_partner,
+                needs_partner: partnered,
             },
             to_file.as_deref(),
         )?;
@@ -1260,95 +1558,16 @@ fn key_change(
     })
 }
 
-fn short_id(public_key: &[u8; 32]) -> String {
-    format!("{}…", &hex::encode(bundle::key_id(public_key))[..12])
+fn key_body(public_key: &[u8; 32], role: &str) -> Value {
+    Value::object([
+        ("public_key", Value::string(hex::encode(public_key))),
+        ("role", Value::string(role)),
+    ])
 }
 
-/// `quitlock partner sign`: show the bundle, ask, add the partner's signature.
-fn partner_sign(
-    store: &KeyStore,
-    file: &Path,
-    key: Option<&str>,
-    out: Option<PathBuf>,
-) -> Result<(), AnyError> {
-    let bytes = std::fs::read(file).map_err(|e| format!("{}: {e}", file.display()))?;
-    let partner = pick_key(store, key)?;
-    let summary = inspect::summarise(&bytes, &local_keys(store)?, now_ms()?).map_err(|e| {
-        format!(
-            "{} is not a QuitLock bundle QuitLock can read: {e}",
-            file.display()
-        )
-    })?;
-    let partner_id = bundle::key_id(&partner.public_key);
-
-    println!(
-        "{}",
-        paint(Paint::Dim, "The owner asks you to approve this:")
-    );
-    println!();
-    print!("{}", summary.text);
-    println!();
-
-    if summary.expired {
-        return Err("this bundle has expired, and the phone would refuse it. Ask the owner to make it again.".into());
-    }
-    if summary.signer_ids.contains(&partner_id) {
-        return Err(format!(
-            "this bundle already carries the signature of your key '{}'",
-            partner.name
-        )
-        .into());
-    }
-    if summary.signer_ids.is_empty() {
-        return Err(
-            "this bundle carries no signature yet. The owner signs it first, then sends it to you."
-                .into(),
-        );
-    }
-    if matches!(summary.payload.body, Body::Enrol { .. }) {
-        return Err("an enrolment does not take a partner's signature".into());
-    }
-    if summary.apk_matches == Some(false) {
-        return Err(
-            "the APK in this file is not the one the owner signed; do not approve it".into(),
-        );
-    }
-    if !summary.needs_partner {
-        ui::info("This change does not need your signature: the owner's alone is enough. Signing it does no harm.");
-    }
-    println!(
-        "You would sign with your key '{}' (key ID {}).",
-        paint(Paint::Bold, &partner.name),
-        short_id(&partner.public_key)
-    );
-    println!("The phone counts it only if this is the partner key enrolled on it. Approving");
-    println!("does not skip the phone's delay: the change can still be cancelled on the phone.");
-    if !confirm("Approve this change? Type yes to sign:")? {
-        return Err("not approved; nothing was signed".into());
-    }
-
-    let signing_key = store.load(&partner.name, passphrase(false)?.as_bytes())?;
-    let signed = bundle::add_signature(&bytes, &signing_key)
-        .map_err(|e| format!("cannot sign {}: {e}", file.display()))?;
-    let target = match out {
-        Some(path) => {
-            write_new(&path, &signed)?;
-            path
-        }
-        None => {
-            replace_file(file, &signed)?;
-            file.to_path_buf()
-        }
-    };
-    ui::ok(format!(
-        "Approved: added your signature to {}.",
-        paint(Paint::Bold, target.display())
-    ));
-    println!(
-        "  Send it back to the owner. They run:  quitlock send {}",
-        target.display()
-    );
-    Ok(())
+/// How keys are shown, here and on the phone: `A1B2 C3D4 E5F6 0718`.
+fn short_id(public_key: &[u8; 32]) -> String {
+    fingerprint(public_key)
 }
 
 /// Ask a question and accept only "yes": approving a change should be deliberate.
@@ -1439,23 +1658,48 @@ fn run(cli: Cli) -> Result<(), AnyError> {
 
     match cli.command {
         Command::Key(KeyCommand::New { name }) => {
-            println!(
-                "Choose a passphrase for the new key '{}'.",
-                paint(Paint::Bold, &name)
-            );
-            println!("There is no way to recover a forgotten passphrase. If the key is lost, tap");
-            println!("\"Pair a new key\" on the phone and enrol a new one.");
-            let entry = store.create(&name, passphrase(true)?.as_bytes(), KdfParams::DEFAULT)?;
+            create_key(&store, &name)?;
+            ui::info(format!(
+                "You can also back up the encrypted file: quitlock key export {name} <file>"
+            ));
+        }
+        Command::Key(KeyCommand::Restore { name }) => {
+            name_is_free(&store, &name)?;
+            let words = match std::env::var("QUITLOCK_PHRASE") {
+                Ok(words) => Zeroizing::new(words),
+                Err(_) => Zeroizing::new(rpassword::prompt_password(
+                    "Recovery phrase (24 words; not shown as you type): ",
+                )?),
+            };
+            let key = phrase::key_from(&words)?;
+            let public_key = key.verifying_key().to_bytes();
             ui::ok(format!(
-                "Created key '{}' in {}",
+                "The words check out: key with fingerprint {}.",
+                paint(Paint::Bold, fingerprint(&public_key))
+            ));
+            if let Some(same) = store
+                .list()?
+                .into_iter()
+                .find(|e| e.public_key == public_key)
+            {
+                ui::warn(format!(
+                    "this computer already has this key, as '{}'",
+                    same.name
+                ));
+            }
+            println!("Choose a PIN or password for it on this computer.");
+            let secret = new_secret()?;
+            let entry = store.save(&name, &key, secret.as_bytes(), KdfParams::DEFAULT)?;
+            ui::ok(format!(
+                "Restored key '{}' in {}",
                 entry.name,
                 store.dir().display()
             ));
             ui::field("Public key", hex::encode(entry.public_key));
-            ui::field("Key ID", hex::encode(entry.key_id));
-            ui::info(format!(
-                "Back it up with: quitlock key export {name} <file>"
-            ));
+        }
+        Command::Key(KeyCommand::Phrase { name }) => {
+            let key = store.load(&name, passphrase(false)?.as_bytes())?;
+            show_phrase(&key, false)?;
         }
         Command::Key(KeyCommand::List) => {
             let entries = store.list()?;
@@ -1468,7 +1712,7 @@ fn run(cli: Cli) -> Result<(), AnyError> {
             for entry in entries {
                 println!("{}", paint(Paint::Bold, &entry.name));
                 ui::field("Public key", hex::encode(entry.public_key));
-                ui::field("Key ID", hex::encode(entry.key_id));
+                ui::field("Fingerprint", fingerprint(&entry.public_key));
             }
         }
         Command::Key(KeyCommand::Export { name, file }) => {
@@ -1477,8 +1721,10 @@ fn run(cli: Cli) -> Result<(), AnyError> {
                 "Wrote the encrypted key '{name}' to {}",
                 file.display()
             ));
-            println!("It is still protected by its passphrase. To share a key with a partner,");
-            println!("send only the public key shown by `quitlock key list`, never this file.");
+            println!(
+                "It is still locked by its PIN or password. Never send it to anyone: a partner"
+            );
+            println!("joins with `quitlock partner join` and needs nothing from your keys.");
         }
         Command::Key(KeyCommand::Import { name, file }) => {
             let entry = store.import(&name, &file)?;
@@ -1489,34 +1735,77 @@ fn run(cli: Cli) -> Result<(), AnyError> {
             ));
         }
         Command::Key(KeyCommand::Add {
-            partner,
             owner,
+            partner,
             key,
             to_file,
+            draft,
         }) => {
-            let change = match (partner, owner) {
-                (Some(hex), None) => KeyChange::AddPartner(hex),
-                (None, Some(owner)) => KeyChange::AddOwner(owner),
-                _ => unreachable!("clap requires exactly one of --partner and --owner"),
-            };
-            key_change(adb, &store, change, key.as_deref(), to_file)?
+            if partner.is_some() {
+                return Err("a partner is now added with `quitlock partner invite` (remotely) or `quitlock partner join` (in person), so the phone knows the partner holds their key".into());
+            }
+            let owner = owner.ok_or("say which key to add with --owner <hex|name>")?;
+            key_change(
+                adb,
+                &store,
+                KeyChange::AddOwner(owner),
+                key.as_deref(),
+                to_file,
+                draft,
+            )?
         }
         Command::Key(KeyCommand::Remove {
-            partner,
             owner,
+            partner,
             key,
             to_file,
+            draft,
         }) => {
-            let change = match (partner, owner) {
-                (true, None) => KeyChange::RemovePartner,
-                (false, Some(owner)) => KeyChange::RemoveOwner(owner),
-                _ => unreachable!("clap requires exactly one of --partner and --owner"),
-            };
-            key_change(adb, &store, change, key.as_deref(), to_file)?
+            if partner {
+                return Err("the partner is now removed with `quitlock partner remove`".into());
+            }
+            let owner = owner.ok_or("say which key to remove with --owner <hex|name>")?;
+            key_change(
+                adb,
+                &store,
+                KeyChange::RemoveOwner(owner),
+                key.as_deref(),
+                to_file,
+                draft,
+            )?
+        }
+        Command::Partner(PartnerCommand::Invite { key, out }) => {
+            partner::invite(adb, &store, key.as_deref(), out)?
+        }
+        Command::Partner(PartnerCommand::Join { invite, key, out }) => {
+            partner::join(adb, &store, invite.as_deref(), &key, out)?
+        }
+        Command::Partner(PartnerCommand::Accept { reply, key }) => {
+            partner::accept(adb, &store, &reply, key.as_deref())?
+        }
+        Command::Partner(PartnerCommand::Review { key }) => {
+            partner::review(adb, &store, key.as_deref())?
         }
         Command::Partner(PartnerCommand::Sign { bundle, key, out }) => {
-            partner_sign(&store, &bundle, key.as_deref(), out)?
+            partner::sign(&store, &bundle, key.as_deref(), out)?
         }
+        Command::Partner(PartnerCommand::Remove {
+            key,
+            to_file,
+            draft,
+        }) => key_change(
+            adb,
+            &store,
+            KeyChange::RemovePartner,
+            key.as_deref(),
+            to_file,
+            draft,
+        )?,
+        Command::PhoneSecret(PhoneSecretCommand::Allow {
+            partner,
+            key,
+            to_file,
+        }) => partner::allow_phone_secret(adb, &store, partner, key.as_deref(), to_file)?,
         Command::Provision { check: true, .. } => provision::check(adb)?,
         Command::Provision {
             check: false,
@@ -1589,12 +1878,17 @@ fn run(cli: Cli) -> Result<(), AnyError> {
                 None => print!("{}", config.to_toml()),
             }
         }
-        Command::Config(ConfigCommand::Push { file, key, to_file }) => {
-            config_push(adb, &store, &file, key.as_deref(), to_file)?
-        }
-        Command::Exit(ExitCommand::Request { key, to_file }) => {
-            exit_request(adb, &store, key.as_deref(), to_file)?
-        }
+        Command::Config(ConfigCommand::Push {
+            file,
+            key,
+            to_file,
+            draft,
+        }) => config_push(adb, &store, &file, key.as_deref(), to_file, draft)?,
+        Command::Exit(ExitCommand::Request {
+            key,
+            to_file,
+            draft,
+        }) => exit_request(adb, &store, key.as_deref(), to_file, draft)?,
         Command::Log(LogCommand::Pull { out, last }) => {
             let lines = with_link(connect(adb)?, |link| Ok(link.session.fetch_log()?))?;
             if let Some(path) = &out {
@@ -1641,16 +1935,15 @@ fn run(cli: Cli) -> Result<(), AnyError> {
                 );
             }
             with_link(connect(adb)?, |link| {
-                let hello = &link.session.hello;
-                if hello.mode == "partner" && summary.needs_partner && summary.signer_ids.len() < 2
-                {
-                    return Err("the phone is in partner mode and this bundle has only one signature. Your partner approves it first: send them the file to run `quitlock partner sign` on it.".into());
+                let result = link
+                    .session
+                    .send_bundle(envelope_bytes, is_update.then_some(rest))?;
+                report(&result)?;
+                if result.effect.as_deref() == Some("waiting") {
+                    let status = link.session.request("status")?;
+                    how_to_approve(&status, &result.needs, Some(&bundle));
                 }
-                report(
-                    &link
-                        .session
-                        .send_bundle(envelope_bytes, is_update.then_some(rest))?,
-                )
+                Ok(())
             })?;
         }
         Command::Inspect { bundle } => {
@@ -1667,12 +1960,13 @@ fn run(cli: Cli) -> Result<(), AnyError> {
             repo,
             key,
             to_file,
+            draft,
         } => {
             // clap's `requires` does not work against a boolean flag, so check here.
             if !github && (tag.is_some() || repo.is_some()) {
                 return Err("--tag and --repo go with --github".into());
             }
-            let owner = pick_key(&store, key.as_deref())?;
+            let owner = signer(&store, key.as_deref(), draft)?;
             let source = match apk {
                 Some(path) => ApkSource {
                     apk: std::fs::read(&path).map_err(|e| format!("{}: {e}", path.display()))?,
@@ -1684,7 +1978,7 @@ fn run(cli: Cli) -> Result<(), AnyError> {
                 )?,
                 None => unreachable!("clap requires an APK or --github"),
             };
-            update(adb, &store, &owner, source, to_file)?;
+            update(adb, &store, owner.as_ref(), source, to_file)?;
         }
     }
     Ok(())
@@ -1693,7 +1987,7 @@ fn run(cli: Cli) -> Result<(), AnyError> {
 fn update(
     adb: Option<&Path>,
     store: &KeyStore,
-    owner: &quitlock::keystore::Entry,
+    owner: Option<&quitlock::keystore::Entry>,
     source: ApkSource,
     to_file: Option<PathBuf>,
 ) -> Result<(), AnyError> {

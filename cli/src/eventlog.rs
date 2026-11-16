@@ -197,10 +197,15 @@ fn bundle_type(kind: &str) -> &str {
 /// before it, so its details say exactly what changed.
 pub fn describe_all(entries: &[Entry]) -> Vec<Described> {
     let mut last_config: Option<Config> = None;
+    // Whether the last `keys` entry had a partner; None before the first one.
+    let mut had_partner: Option<bool> = None;
     entries
         .iter()
         .map(|entry| {
-            let described = describe(entry, last_config.as_ref());
+            let described = describe(entry, last_config.as_ref(), had_partner);
+            if entry.kind == "keys" {
+                had_partner = Some(!str_of(&entry.data, "partner_key_id").is_empty());
+            }
             if entry.kind == "config" {
                 if let Some(config) = entry
                     .data
@@ -215,7 +220,11 @@ pub fn describe_all(entries: &[Entry]) -> Vec<Described> {
         .collect()
 }
 
-fn describe(entry: &Entry, previous_config: Option<&Config>) -> Described {
+fn describe(
+    entry: &Entry,
+    previous_config: Option<&Config>,
+    had_partner: Option<bool>,
+) -> Described {
     let data = &entry.data;
     let s = |key: &str| str_of(data, key);
     let mut details = Vec::new();
@@ -338,10 +347,17 @@ fn describe(entry: &Entry, previous_config: Option<&Config>) -> Described {
                     &partner[..partner.len().min(16)]
                 ));
             }
-            let text = match s("reason") {
-                "enrolment" => "Keys enrolled",
-                "re_pair" => "New key paired; the old keys were replaced",
-                "key_add" => "Owner key added",
+            let has_partner = !partner.is_empty();
+            // A key change says which role changed only by comparison with the keys before it.
+            let text = match (s("reason"), had_partner, has_partner) {
+                ("enrolment", _, true) => "Keys enrolled, with a partner: partner mode",
+                ("enrolment", _, false) => "Keys enrolled: solo mode",
+                ("re_pair", _, _) => "New key paired; the old keys were replaced",
+                ("key_add", Some(false), true) => "Partner enrolled: partner mode is on",
+                ("key_add", Some(_), _) => "Owner key added",
+                ("key_add", None, _) => "Key added",
+                ("key_remove", Some(true), false) => "Partner removed: back to solo mode",
+                ("key_remove", Some(_), _) => "Owner key removed",
                 _ => "Key removed",
             };
             (text.to_string(), Tone::Notice)
@@ -525,6 +541,44 @@ mod tests {
         assert_eq!(described[2].tone, Tone::Good);
         assert_eq!(described[2].details.len(), 1);
         assert!(described[2].details[0].starts_with("tightens"));
+    }
+
+    #[test]
+    fn key_changes_say_which_role_changed() {
+        let keys = |reason: &str, owners: &[&str], partner: Option<&str>| {
+            let mut fields = vec![
+                ("reason", Value::string(reason)),
+                ("owner_key_ids", Value::strings(owners.iter().copied())),
+            ];
+            if let Some(p) = partner {
+                fields.push(("partner_key_id", Value::string(p)));
+            }
+            ("keys", Value::object(fields))
+        };
+        let lines = chain(
+            &[
+                keys("key_add", &["aa"], Some("pp")),
+                keys("enrolment", &["aa"], None),
+                keys("key_add", &["aa"], Some("pp")),
+                keys("key_add", &["aa", "bb"], Some("pp")),
+                keys("key_remove", &["aa"], Some("pp")),
+                keys("key_remove", &["aa"], None),
+            ],
+            0,
+        );
+        let entries: Vec<Entry> = lines.iter().map(|l| parse(l).unwrap()).collect();
+        let texts: Vec<String> = describe_all(&entries).into_iter().map(|d| d.text).collect();
+        assert_eq!(
+            texts,
+            [
+                "Key added",
+                "Keys enrolled: solo mode",
+                "Partner enrolled: partner mode is on",
+                "Owner key added",
+                "Owner key removed",
+                "Partner removed: back to solo mode",
+            ]
+        );
     }
 
     #[test]

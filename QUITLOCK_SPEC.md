@@ -24,7 +24,7 @@ This document is the brief for building it. It records decisions already made, t
 | Android app | Kotlin | Device owner. Applies and enforces policy. Shows status and countdowns. |
 | CLI (`quitlock`) | Rust | Provisioning assistant, key management, sending signed changes to the phone. |
 | Session | Live USB link | The normal way the CLI talks to an armed phone. Opened from the phone, carried over adb. |
-| Bundle | Signed command | Every change is a signed bundle, whether it arrives over a session or as an imported file. |
+| Bundle | Command | Every change is a bundle, whether it arrives over a session or as an imported file. It is signed on a computer, approved on the phone with a PIN or password, or both (section 6). |
 
 There is no server and no network protocol. Everything goes over the USB cable. The one exception is on the computer: `quitlock update --github` downloads a release APK from the project's GitHub releases. The phone never contacts anything, and a downloaded APK goes through the same signed, delayed update path as any other. *(Amended 2026-11-15 at the owner's request; this line originally ruled out any network use.)*
 
@@ -180,28 +180,100 @@ Teardown must be safe to re-run if interrupted.
 ## 6. Keys, modes and authorisation
 
 - Keys are Ed25519. The phone stores public keys only.
-- A key is identified by the SHA-256 of its public key.
+- A key is identified by the SHA-256 of its public key. People compare keys by their **fingerprint**: the first 8 bytes of the key ID as four groups of four uppercase hex digits (`A1B2 C3D4 E5F6 0718`).
 - **Solo mode:** one or more owner keys.
-- **Partner mode:** active when a partner key is enrolled. The partner generates their key on their own machine and sends only the public key.
+- **Partner mode:** active while a partner exists (below).
+
+### People and approvals
+
+There are two roles, **owner** and **partner**. A person in either role can approve in two ways, and may set up either or both:
+
+| Way | What it is | Where it is used |
+|---|---|---|
+| **Key** | An Ed25519 key kept by the CLI on that person's own computer, in a file unlocked by a PIN or a password | Signs bundles on the computer |
+| **Phone secret** | A PIN or a password set on the phone, stored there only as a slow hash | Typed on the phone to approve a change waiting there |
+
+- The owner always has at least one owner key (enrolment needs one) and may add one owner phone secret.
+- A **partner exists** while there is a partner key, a partner phone secret, or both. One partner at most, with at most one key and one phone secret.
+- The phone knows whose phone secret is whose. An owner phone secret never counts as the partner's approval, and the reverse.
+- "Owner approval" below means a valid owner signature, or the owner phone secret typed on the phone. "Partner approval" likewise. Neither way skips or shortens a delay.
 
 | Action | Solo | Partner mode | Delay |
 |---|---|---|---|
-| Tightening config change | Owner signature | Owner signature | None |
-| Loosening config change | Owner signature | Owner and partner signatures | Config tier |
-| App update | Owner signature | Owner and partner signatures | Config tier |
-| Add another owner key | Owner signature | Owner and partner signatures | Config tier |
-| Enrol a partner | Owner signature | n/a | None |
-| Remove the partner | n/a | Owner and partner signatures | Config tier |
-| Exit, signed | Owner signature | Owner and partner signatures | Config tier |
-| Pair a new key (on phone) | No key | No key | None in solo mode; partner mode: re-pair delay |
-| Cancel a pending action (on phone) | No key | No key | Instant |
-| Open a session (on phone) | No key | No key | Instant |
+| Tightening config change | Owner | Owner | None |
+| Loosening config change | Owner | Owner and partner | Config tier |
+| App update | Owner | Owner and partner | Config tier |
+| Add another owner key | Owner | Owner and partner | Config tier |
+| Remove an owner key (not the last) | Owner | Owner and partner | Config tier |
+| Add a partner (no partner yet) | Owner, or a tap on the phone (see "Becoming a partner") | n/a | None |
+| Give the partner a second way (a key, or a phone secret) | n/a | Partner | None |
+| Remove the partner | n/a | Owner and partner | Config tier |
+| Exit | Owner | Owner and partner | Config tier |
+| Set the owner phone secret, when there is none | On the phone, no approval | Same | None |
+| Change or remove a phone secret | That person's current phone secret | Same | None |
+| Replace a forgotten phone secret | A key of that role (`phone_secret_allow`) | Same | None |
+| Pair a new key (on phone) | Nothing | Nothing | None in solo mode; partner mode: re-pair delay |
+| Cancel a pending action or a waiting change (on phone) | Nothing | Nothing | Instant |
+| Open a session (on phone) | Nothing | Nothing | Instant |
 
 Re-pair delay (partner mode only): the longer of the config tier and 72 hours. Without it the owner could drop the partner at once.
+
+### Phone secrets
+
+- A **PIN** is at least 6 digits; a **password** is at least 8 characters. Each person picks one for their phone secret.
+- The phone stores only an Argon2id hash with its salt and parameters, in the app's private storage. Nothing else on the phone, and nothing sent to a computer, contains the secret or the hash.
+- **Wrong guesses slow down, never wipe.** Five wrong tries are free; after that each try waits 30 seconds, doubling each time, at most one hour. The count survives a restart and reboot, and the wait is measured by the countdown clock rules (section 7), so changing the clock earns nothing. A right answer resets the count. Wiping on failure is ruled out, because guessing wrong on purpose would then remove the partner.
+- **The screen that asks for a phone secret** uses QuitLock's own keypad and keyboard, never the system's input method, so a keyboard app cannot record it. It blocks screenshots and screen recording, ignores touches while another app draws over it, and hides its keys from accessibility services. *(Hiding keys from accessibility services also hides them from screen readers. That is a known limit of v1.)*
+- **The owner may use the phone's own screen lock instead** of a separate owner PIN, where the phone has one: QuitLock asks Android to confirm it. The partner cannot, because the owner knows that screen lock.
+- On the computer, a key file may be unlocked by a PIN of at least 8 digits or a password of at least 10 characters. Choosing a PIN shows a plain warning: anyone who copies the file can try every PIN offline, which a password resists far better. Existing key files are not affected.
+
+### Waiting changes
+
+A change that still lacks an approval waits on the phone instead of being refused:
+
+- The phone holds **at most one waiting change**. It shows what the change does, in plain words, who has approved it and who still needs to, its expiry, and a Cancel button. Its countdown, if it has one, has not started.
+- A bundle waits when it passes every acceptance check except the approvals. It may have been signed by the owner only, or by nobody (a **draft**, to be approved on the phone).
+- Missing approvals can arrive in any order and any way: a phone secret typed on the phone, the same bundle sent again with more signatures (over a session or as a file), or a signature added by `quitlock partner review` over a session.
+- When the last approval arrives, the change is accepted as if it had arrived then: a tightening change applies, a loosening one starts its countdown. If a countdown is already running, the change keeps waiting and the phone says why.
+- A waiting change does not consume the sequence number, and a newer bundle accepted meanwhile does not spoil it. It is checked again in full when it completes, except for the sequence number: a config that names the config it replaces is dropped if that config has changed since.
+- A waiting change is dropped when it expires, when it is cancelled, after a re-pair, and at teardown. Each step is in the event log.
+
+The owner can also start a change on the phone. **Request exit** is the one such change: it needs the owner phone secret, and in partner mode it then waits for the partner. No config editing happens on the phone.
+
+### Becoming a partner
+
+Each way gives the phone a partner at once, since adding a partner tightens protection. A partner's new key must also sign the bundle that adds it, which proves the partner holds it.
+
+| How | Steps |
+|---|---|
+| **PIN or password on the phone** | On the phone: Add a partner, then Set a PIN or password. The partner types it there in private. |
+| **CLI, in person** | On the phone: Add a partner, then Use a computer. The phone waits 10 minutes for a partner key. The phone is plugged into the partner's computer, a session is opened, and the partner runs `quitlock partner join`. Their CLI creates the key and sends it. The phone and the partner's CLI show the same fingerprint, and the owner confirms on the phone: with the owner phone secret if there is one, otherwise with a tap. |
+| **CLI, remote** | The owner runs `quitlock partner invite`, which writes an invite file naming the phone, and sends it to the partner. The partner runs `quitlock partner join <invite>`, which creates their key and writes a reply file, and sends that back. The owner runs `quitlock partner accept <reply>`, which adds the owner's signature and sends it. Both sides then compare fingerprints over a call. |
+
+A remote partner cannot see the phone. If the owner wanted to, they could enrol a second key of their own as the "partner" and read out its fingerprint. Checking the phone in person once is the only proof the partner has; the README says so.
+
+A partner who already exists can add a second way in person: a key, with `quitlock partner join` approved by their phone secret on the phone; or a phone secret, after signing `quitlock phone-secret allow --partner` with their key, which lets them set one on the phone within 10 minutes. They sign that only while they are with the phone, since whoever holds the phone in those 10 minutes could set it.
+
+### Partner approvals, three ways
+
+| | Where the partner is | What they use | How it reaches the phone |
+|---|---|---|---|
+| **On the phone** | With the phone | Their phone secret | Typed on the phone |
+| **In person, CLI** | With the phone | Their computer | The phone is plugged into their computer; `quitlock partner review` fetches the waiting change, shows it, signs it and sends the signature back |
+| **Remote, CLI** | Anywhere | Their computer | A file: the owner sends it, the partner runs `quitlock partner sign <file>`, sends it back, and the owner sends it to the phone with `quitlock send` or imports it on the phone |
+
+### Lost keys and forgotten secrets
+
+- A forgotten phone secret, with a key of the same role: `quitlock phone-secret allow` signed by that key clears it and lets a new one be set on the phone within 10 minutes.
+- A forgotten owner phone secret, with no other way: the owner still has their key; nothing is lost.
+- A partner with no way left (lost key, forgotten phone secret): "Pair a new key", which in partner mode waits the re-pair delay.
+- A re-pair replaces every key and clears both phone secrets, so a new enrolment starts clean. It does not unlock anything the old keys could not: loosening still waits.
 
 "Pair a new key" exists for a lost key, or to move to a new one. From then (after the re-pair delay, in partner mode) the phone accepts one new enrolment bundle, which replaces every key; the old keys keep working until it arrives, and the user can stop waiting at any time. Policies stay enforced throughout. While armed, that enrolment must carry the config in force or a tightening of it, so a new key gains nothing a lost one did not have: everything loosening it signs still waits out the delay. Re-pairing in solo mode needs no wait, so that making changes is never slowed by it.
 
 *(Amended 2026-11-15 at the owner's request: this section originally had a keyless exit and a keyless "replace all keys" that both waited a keyless delay, and no signed exit in solo mode.)*
+
+*(Amended 2026-11-15 at the owner's request, milestone 9: phone secrets for both people, waiting changes on the phone, three ways for a partner to join and to approve, recovery phrases. Before this, approval meant a signature only, and a half-signed bundle lived only in a file on the owner's computer.)*
 
 ### What counts as tightening
 
@@ -251,8 +323,13 @@ The normative format goes in `protocol/SPEC.md`. Requirements:
 | `enrol` | Device ID, owner public keys, optional partner public key, initial config. Accepted only when UNARMED with no keys, or after "Pair a new key" on the phone; while armed, a re-pair's config must not loosen. |
 | `config` | Full replacement config, and optionally the config it replaces: then accepted only while that is the config in force, so a partner approving it sees exactly what changes *(added 2026-11-15, milestone 8)* |
 | `update` | SHA-256 and size of the new APK. The APK follows the bundle and is checked against the hash. |
-| `key_add` / `key_remove` | Public key and role |
+| `key_add` | Public key and role. A partner key must also be signed by itself. |
+| `key_remove` | Public key; owner keys only *(the partner is removed with `partner_remove`, amended 2026-11-15, milestone 9)* |
+| `partner_remove` | None. Removes the partner: key and phone secret. |
+| `phone_secret_allow` | Role. Signed by a key of that role, it clears that role's phone secret and lets a new one be set on the phone within 10 minutes. |
 | `exit` | None |
+
+A bundle with no signature is a **draft**: it can only wait on the phone for approval there (section 6). An `enrol` always needs signatures.
 
 A bundle is handled identically whether it arrives over a session or by file import. Write one acceptance path and feed both transports into it.
 
@@ -261,10 +338,12 @@ A bundle is handled identically whether it arrives over a session or by file imp
 - Private key encrypted with XChaCha20-Poly1305.
 - Encryption key derived from the passphrase with Argon2id. Store salt, nonce and Argon2 parameters in the file header so parameters can be raised later.
 - `key export` and `key import` move this encrypted file. The plaintext key never touches disk.
+- **Recovery phrase.** The 32-byte seed is also shown once, when a key is created, as 24 words (the BIP-39 English word list, with its checksum; the words encode the seed itself, not a derived one). `quitlock key restore` rebuilds the key file from the words on any computer, under a new PIN or password; `quitlock key phrase` shows the words again after unlocking. The words are the key: anyone who has them can sign as that person. *(Added 2026-11-15, milestone 9.)*
+- The file is unlocked by a PIN or a password, with the rules in section 6.
 
 ### Event log
 
-Append-only, each entry carrying the hash of the previous one. Records sessions (start, end, what was received, any tamper event), bundles accepted and rejected with reason, countdown start, cancel and completion, each config put into force (in full, so the history shows exactly what changed), enrolled keys by key ID, re-pairs, self-check failures, apps the app rules suspended or released (package name and rule), app updates, arm and teardown. It records nothing about browsing or app use: an app appears only when QuitLock itself acts on it. The phone keeps the newest 5000 entries. `quitlock log pull` fetches it and checks the chain; the phone's screen shows the latest entries. *(Extended 2026-11-15 at the owner's request, as a change history the CLI can fetch; brought forward from milestone 9.)*
+Append-only, each entry carrying the hash of the previous one. Records sessions (start, end, what was received, any tamper event), bundles accepted and rejected with reason, countdown start, cancel and completion, each config put into force (in full, so the history shows exactly what changed), enrolled keys by key ID, re-pairs, waiting changes and each approval given on the phone, phone secrets set, changed or removed (never the secret), wrong phone secrets and lockouts, self-check failures, apps the app rules suspended or released (package name and rule), app updates, arm and teardown. It records nothing about browsing or app use: an app appears only when QuitLock itself acts on it. The phone keeps the newest 5000 entries. `quitlock log pull` fetches it and checks the chain; the phone's screen shows the latest entries. *(Extended 2026-11-15 at the owner's request, as a change history the CLI can fetch; brought forward from milestone 9.)*
 
 ---
 
@@ -319,6 +398,10 @@ Deliberately small:
 - Connect to PC, with a visible session timer and a Disconnect button
 - Arm (UNARMED only)
 - Pair a new key (no key needed; see section 6), and the instruction to use `quitlock exit request` to leave
+- A waiting change (section 6): what it does, who has approved and who still needs to, Approve (asks for the phone secret of a person who still needs to approve) and Cancel
+- People: owner and partner, which ways each has (key fingerprints, phone secret or not), Add a partner, and setting, changing or removing a phone secret
+- Request exit (needs the owner phone secret)
+- Arm asks for the owner phone secret when there is one, in place of typing ARM
 - Recent changes, from the event log
 - Import bundle from file (fallback)
 - Export status and event log to file (fallback)
@@ -345,9 +428,16 @@ quitlock update --github [--tag] download a release APK from GitHub, then as abo
 quitlock exit request            signed exit, after the delay
 
 quitlock key new | export | import | list
-quitlock key add | remove        enrol or remove a key on the phone
+quitlock key restore | phrase    rebuild a key from its recovery phrase; show the phrase
+quitlock key add | remove        enrol or remove an owner key on the phone
 
-quitlock partner sign <bundle>   add the partner's signature
+quitlock partner invite          owner: write an invite file for a remote partner
+quitlock partner join [<invite>] partner: create a key and join (in person over USB, or a reply file)
+quitlock partner accept <reply>  owner: enrol a remote partner's key from their reply
+quitlock partner review          partner, in person: approve the change waiting on the phone
+quitlock partner sign <bundle>   partner, remote: add the partner's signature to a file
+quitlock partner remove          owner: remove the partner (needs both, after the delay)
+quitlock phone-secret allow      replace a forgotten phone PIN or password (signed by that role's key)
 quitlock send <bundle>           send an already signed bundle
 quitlock inspect <bundle>        show what a bundle would change, in plain words
 
@@ -355,8 +445,10 @@ quitlock log pull | verify       fetch the event log; check its hash chain
 ```
 
 - Commands that change something show a plain-language summary and say whether it is tightening (immediate) or loosening (delayed, with the delay length) before sending.
-- In partner mode, a loosening command signs with the owner key, writes the half-signed bundle to a file for the partner and explains the next step. The partner runs `partner sign`; the owner then runs `send`.
-- `partner sign` shows the same summary as `inspect` and requires confirmation, so a partner knows what they are approving. A half-signed bundle expires after 7 days; one sent at once, after 24 hours.
+- In partner mode, a loosening command signs with the owner key and sends it to the phone, where it waits for the partner (section 6). It also writes the same bundle to a file for a remote partner, and explains the three ways the partner can approve.
+- `partner review` and `partner sign` show the same summary as `inspect` and require typing `yes`, so a partner knows what they are approving. A bundle that needs the partner expires after 7 days; one sent at once, after 24 hours. *(Amended 2026-11-15, milestone 9.)*
+- `--draft` on a command that changes something sends it unsigned, to be approved on the phone with the owner phone secret.
+- Key files are unlocked by a PIN or a password (section 6). `key new` shows the recovery phrase once and asks the user to write it down.
 - The CLI needs `adb`. Find it on `PATH` or take a path flag; do not bundle it.
 
 ### Provisioning assistant
@@ -452,8 +544,9 @@ The config is not secret. The phone is the source of truth; `config pull` recove
 | 6 | App rules: install checks, browser detection, lists |
 | 7 | Provisioning assistant and preflight |
 | 8 | Partner mode: two signatures, `partner sign`, plain-language summaries |
-| 9 | Updates, event log and verification, session tamper watch and self-check hardening (the event log was built early, with milestone 6) |
-| 10 | Release pipeline, checksums, README, threat model, uninstall guide |
+| 9 | People and approvals: phone PINs and passwords for both people, waiting changes, three ways for a partner to join and to approve, recovery phrases *(added 2026-11-15 at the owner's request; the milestones after it moved down by one)* |
+| 10 | Updates, event log and verification, session tamper watch and self-check hardening (the event log was built early, with milestone 6) |
+| 11 | Release pipeline, checksums, README, threat model, uninstall guide |
 
 ---
 
@@ -478,6 +571,10 @@ These are assumptions. Confirm each against current documentation.
 15. An app-local socket is reachable through adb port forwarding, and the app can confirm the peer is the shell user.
 16. What an adb shell can change against a device owner during a session. Extend the tamper watch and the self-check to cover whatever is found.
 17. Where adb can push a file that the system file picker can then see (for the file fallback before arming).
+18. A screen with `FLAG_SECURE` is black in screenshots, screen recordings and an accessibility service's screenshot, on API 29 and later.
+19. Views marked not important for accessibility are not reported to accessibility services, so their labels and clicks are not seen.
+20. Android's confirm-credential screen (`KeyguardManager`) can be used by the device owner app on API 29 and later, and reports success and failure reliably.
+21. Argon2id at the chosen parameters runs in an acceptable time on a low-end phone.
 
 ---
 
@@ -515,3 +612,6 @@ These are assumptions. Confirm each against current documentation.
 - Other devices are unaffected.
 - Becoming device owner requires temporarily removing accounts, and permanently removing extra users and profiles such as Samsung Secure Folder.
 - On networks that block DNS over TLS, the phone has no internet until it leaves that network.
+- A remote partner cannot see the phone, so they cannot be sure the key enrolled as "partner" is theirs until they check the phone in person once (section 6).
+- A phone PIN or password is only as private as the moment it is typed: someone watching the screen learns it. The approval screen keeps keyboards, screenshots and accessibility services out, and hides its keys from screen readers too.
+- Anyone with a recovery phrase can sign as that person. It belongs on paper or in a password manager, never in a photo or a chat.

@@ -13,7 +13,7 @@ Status: bundle format version 1, session protocol version 1. Nothing has been re
 A **bundle** is one signed command for one phone. It has two layers:
 
 - The **payload**: canonical JSON (section 3) saying what to do, for which device, with a sequence number and an expiry time.
-- The **envelope**: a small binary frame holding the payload bytes and one or more Ed25519 signatures over them.
+- The **envelope**: a small binary frame holding the payload bytes and up to eight Ed25519 signatures over them. A bundle with no signature is a **draft**, which can only wait on the phone to be approved there (section 5.1).
 
 The phone treats a bundle the same way whether it arrives over a session or from an imported file. All security comes from the checks in section 5, never from how the bundle arrived.
 
@@ -28,7 +28,7 @@ Byte order is big-endian throughout. Hex strings are lowercase.
 | 0 | 4 | Magic: ASCII `QLB1` (`51 4c 42 31`) |
 | 4 | 4 | `payload_len`, unsigned 32-bit. At most 1 048 576 (1 MiB). |
 | 8 | `payload_len` | Payload bytes |
-| 8 + `payload_len` | 1 | `sig_count`. At most 8. |
+| 8 + `payload_len` | 1 | `sig_count`. At most 8; may be 0 (a draft). |
 | then, `sig_count` times | 32 | Key ID |
 | | 64 | Ed25519 signature |
 
@@ -65,7 +65,7 @@ The payload is an object with exactly these six keys:
 | Key | Type | Meaning |
 |---|---|---|
 | `v` | integer | Format version. `1`. |
-| `type` | string | One of `enrol`, `config`, `update`, `key_add`, `key_remove`, `exit`. |
+| `type` | string | One of `enrol`, `config`, `update`, `key_add`, `key_remove`, `partner_remove`, `phone_secret_allow`, `exit`. |
 | `device_id` | string | 32 hex characters (16 bytes). The device this bundle is for. |
 | `seq` | integer | Sequence number: the creation time in Unix milliseconds. |
 | `expires` | integer | Expiry time in Unix milliseconds. MUST be greater than `seq`. |
@@ -145,9 +145,25 @@ The phone keeps an accepted APK until it is installed or the pending update is c
 | `public_key` | string | 64 hex characters. |
 | `role` | string | `owner` or `partner`. |
 
+A `key_add` with role `partner` MUST also carry a signature by the key it adds (step 7c). That proves the partner holds the key, and it is what lets the in-person join (section 6) work with the partner's signature alone.
+
+`key_remove` removes owner keys only; with role `partner` it is `not_permitted`. The partner is removed with `partner_remove`. *(Amended 2026-11-15, milestone 9.)*
+
 ### 4.5 `exit`
 
 The body is the empty object.
+
+### 4.6 `partner_remove`
+
+The body is the empty object. It removes the partner: the partner key and the partner phone secret. *(Added 2026-11-15, milestone 9.)*
+
+### 4.7 `phone_secret_allow`
+
+| Key | Type | Meaning |
+|---|---|---|
+| `role` | string | `owner` or `partner`. |
+
+It clears that role's phone secret, if any, and for 10 minutes lets a new one be set on the phone without the old one. It needs that role's approval (section 6), which in practice is a signature by that role's key. *(Added 2026-11-15, milestone 9.)*
 
 ---
 
@@ -155,7 +171,7 @@ The body is the empty object.
 
 The phone runs these steps in order and stops at the first failure. Each failure has a result code. The order is normative, because the shared vectors expect one specific code per input.
 
-The inputs are the received bytes and the device state: lifecycle state, device ID (if any), enrolled owner keys, enrolled partner key (if any), the last accepted sequence number, the active config, whether a loosening action is pending, and the current time.
+The inputs are the received bytes and the device state: lifecycle state, device ID (if any), enrolled owner keys, enrolled partner key (if any), whether an owner phone secret and a partner phone secret are set, whether the phone is ready for a partner key (section 6), the last accepted sequence number, the active config, whether a loosening action is pending, the waiting change (section 5.1) if any, and the current time.
 
 | Step | Check | Code on failure |
 |---|---|---|
@@ -166,39 +182,52 @@ The inputs are the received bytes and the device state: lifecycle state, device 
 | 2d | `type` is a known type. | `unsupported_type` |
 | 2e | The body has the shape given in section 4 for its type (config contents are checked later, in step 8). | `malformed` |
 | 2f | No bytes follow the envelope, unless `type` is `update`. | `malformed` |
-| 3a | There is at least one signature. | `missing_signature` |
+| 3a | An `enrol` has at least one signature. | `missing_signature` |
 | 3b | No key ID appears twice. | `malformed` |
 | 3c | Taking the signatures in order: the key ID belongs to a known key, then the signature verifies. **Every** signature must pass, not just enough of them. | `unknown_key`, `bad_signature` |
 | 4 | `device_id` equals the device's ID. Skipped only for an `enrol` on a device that has no ID yet. | `wrong_device` |
 | 5 | now < `expires`. | `expired` |
-| 6a | `seq` > last accepted sequence number. | `stale_sequence` |
-| 6b | `seq` ≤ now + 24 hours. | `sequence_in_future` |
+| 6a | `seq` > last accepted sequence number. Skipped when completing a waiting change (5.1). | `stale_sequence` |
+| 6b | `seq` ≤ now + 24 hours. Skipped when completing a waiting change. | `sequence_in_future` |
 | 7a | The type is allowed in the current lifecycle state (section 6). | `wrong_state` |
 | 7b | The action exists in the current mode (section 6). For `enrol` on an ARMED device (a re-pair): its config equals the config in force or is tightening. | `not_permitted` |
-| 7c | The signatures present include every role the action requires (section 6). | `insufficient_signatures` |
+| 7c | A `key_add` with role `partner` is signed by the key it adds; an `enrol` is signed by an owner key it lists. | `insufficient_signatures` |
 | 7d | For `config` with `replaces`: `replaces` equals the config in force. | `config_changed` |
 | 8 | For `enrol` and `config`: the config is valid. | `invalid_config` |
-| 9 | If the action is delayed: no other loosening action is pending. | `pending_action_exists` |
-| 10a | For `update`: the APK is present, is `apk_size` bytes long and has SHA-256 `apk_sha256`. A session must not also carry bytes after the envelope. | `apk_mismatch` (`malformed` for the second sentence) |
+| 9 | If the approvals are complete (step 11) and the action is delayed: no other loosening action is pending. | `pending_action_exists` |
+| 10a | For `update`: the APK is present, is `apk_size` bytes long and has SHA-256 `apk_sha256`. A session must not also carry bytes after the envelope. When completing a waiting update, an APK may be left out; the one stored with the waiting change is used. | `apk_mismatch` (`malformed` for the second sentence) |
 | 10b | For `update`: the APK may replace the installed app (section 4.3). | `apk_rejected` |
+| 11 | If the approvals present do not include every role the action requires (section 6), the bundle waits (5.1); this needs the waiting slot to be free or to hold this same payload. | `approval_pending` |
 
-**Known keys** in step 3c are the enrolled owner and partner keys. For an `enrol` bundle they are instead the keys listed in its own body, since nothing is enrolled yet; an enrolment is trusted on first use, which is safe because it is only accepted when nothing is enforced, or after the user started a re-pair on the phone itself; and a re-pair while armed cannot loosen the config (step 7b), so the new keys gain nothing that skips the delay.
+**Known keys** in step 3c are the enrolled owner and partner keys, and for a `key_add` with role `partner`, the key it adds. For an `enrol` bundle they are instead the keys listed in its own body, since nothing is enrolled yet; an enrolment is trusted on first use, which is safe because it is only accepted when nothing is enforced, or after the user started a re-pair on the phone itself; and a re-pair while armed cannot loosen the config (step 7b), so the new keys gain nothing that skips the delay.
+
+**Approvals** in steps 9 and 11 are the roles of the signatures that verified, plus, for a waiting change, the roles approved on the phone. A signature by the key a `key_add` adds is not an approval by anyone: it only proves the key is held.
 
 Step 6b exists because the sequence number is a timestamp. Without it, one bundle with a far-future `seq` would make the phone refuse every later bundle.
 
-On acceptance the phone stores `seq` as the last accepted sequence number, then applies the action at once or starts its countdown. The sequence number is consumed either way, including when the countdown is later cancelled. A rejected bundle changes nothing except the event log.
+On acceptance with complete approvals, the phone stores the greater of `seq` and the last accepted sequence number, then applies the action at once or starts its countdown. The sequence number is consumed either way, including when the countdown is later cancelled. A rejected bundle changes nothing except the event log. A bundle that waits consumes nothing yet.
 
 The time used in steps 5 and 6 is the phone's wall clock. While armed, the user cannot change it (the date and time restriction, with automatic time forced on).
+
+### 5.1 Waiting changes
+
+The phone keeps at most one **waiting change**: the envelope exactly as received (payload and the signatures that verified), the roles approved on the phone, and for an `update`, the APK. The result is `ok` with effect `waiting` (section 8.4).
+
+- **More signatures.** A bundle whose payload bytes equal the waiting change's payload is checked by the steps above, with steps 6a and 6b skipped, and its verified signatures are added to the stored ones (at most 8 in all). If the approvals are then complete, the change is accepted; otherwise it stays waiting. Any other bundle that would wait while one is waiting is refused with `approval_pending`; a bundle that does not need to wait is handled as usual and leaves the waiting change alone.
+- **Phone approvals.** A person who still has to approve types their phone secret on the phone. A right answer adds their role. If the approvals are then complete, the phone runs the steps again on the stored envelope, with 6a and 6b skipped, and accepts or drops it.
+- **A tap.** One case accepts a tap in place of an owner approval: a `key_add` with role `partner` that arrived while the phone was ready for a partner, when no owner phone secret is set. It adds a partner and so tightens protection.
+- **Dropped.** If a later check fails (for example `expired` or `config_changed`), the waiting change is dropped. `pending_action_exists` does not drop it; it stays waiting until the countdown is over or cancelled. It is also dropped when it expires, when it is cancelled on the phone, after an `enrol`, and at teardown.
+- **Drafts.** A draft has no signatures; every approval is given on the phone. The phone also makes drafts itself, for actions started on the phone (Request exit): a payload with its own device ID, `seq` set to now, and `expires` set to 7 days later.
 
 ---
 
 ## 6. Who may do what
 
-**Lifecycle states.** `enrol` is accepted only when the device is UNARMED with no keys enrolled, or while it waits for a re-pair (the user tapped "Pair a new key"; in partner mode, after that action's delay). An accepted enrolment replaces every key and ends the wait. Every other type requires keys to be enrolled.
+**Lifecycle states.** `enrol` is accepted only when the device is UNARMED with no keys enrolled, or while it waits for a re-pair (the user tapped "Pair a new key"; in partner mode, after that action's delay). An accepted enrolment replaces every key, clears both phone secrets and any waiting change, and ends the wait. Every other type requires keys to be enrolled.
 
-**Modes.** Solo mode has one or more owner keys and no partner key. Partner mode has a partner key.
+**Modes.** Solo mode has no partner. Partner mode has a partner: a partner key, a partner phone secret, or both.
 
-"Owner" below means a valid signature from any one enrolled owner key. "Partner" means a valid signature from the enrolled partner key.
+"Owner" below means a valid signature from any one enrolled owner key, or the owner phone secret typed on the phone for a waiting change. "Partner" means a valid signature from the partner key, or the partner phone secret typed on the phone.
 
 | Action | Solo | Partner mode | Timing while ARMED |
 |---|---|---|---|
@@ -206,20 +235,23 @@ The time used in steps 5 and 6 is the phone's wall clock. While armed, the user 
 | `config`, loosening | Owner | Owner and partner | Delayed |
 | `update` | Owner | Owner and partner | Delayed |
 | `key_add`, role `owner` | Owner | Owner and partner | Delayed |
-| `key_add`, role `partner` | Owner | `not_permitted` (one partner at most) | Immediate |
-| `key_remove`, role `partner` | `not_permitted` | Owner and partner | Delayed |
-| `key_remove`, role `owner` | Owner | Owner and partner | Delayed |
+| `key_add`, role `partner` | Owner (a tap, while ready for a partner; 5.1) | Partner, if the partner has no key yet; otherwise `not_permitted` | Immediate |
+| `key_remove` (owner keys) | Owner | Owner and partner | Delayed |
+| `partner_remove` | `not_permitted` | Owner and partner | Delayed |
+| `phone_secret_allow`, role `owner` | Owner | Owner | Immediate |
+| `phone_secret_allow`, role `partner` | `not_permitted` | Partner | Immediate |
 | `exit` | Owner | Owner and partner | Delayed |
 
 Further rules:
 
-- `key_add` is `not_permitted` if the key is already enrolled in either role. `key_remove` is `not_permitted` if the key is not enrolled in the stated role, or if it is the last owner key.
-- "Delayed" means the action waits out the config delay tier in force when the bundle is accepted. Whether a `config` bundle is tightening or loosening is decided by the classifier in the main specification; when in doubt it is loosening.
-- While UNARMED nothing is enforced, so every accepted bundle applies immediately.
-- The actions started on the phone (pair a new key, cancel a pending action, open a session) involve no bundle. Pairing a new key is immediate in solo mode; in partner mode it is a pending action (`key_replacement`) that waits the longer of the tier and 72 hours.
+- `key_add` is `not_permitted` if the key is already enrolled in either role. `key_remove` is `not_permitted` if the role is `partner`, if the key is not an enrolled owner key, or if it is the last owner key.
+- "Delayed" means the action waits out the config delay tier in force when its approvals become complete. Whether a `config` bundle is tightening or loosening is decided by the classifier in the main specification; when in doubt it is loosening.
+- While UNARMED nothing is enforced, so every accepted bundle applies immediately once its approvals are complete.
+- **Ready for a partner.** On the phone, Add a partner, then Use a computer, makes the phone ready for a partner key for 10 minutes, or until the user stops it. It is offered only while there is no partner. A `key_add` with role `partner` that arrives then, signed only by the key it adds, waits for the owner to confirm on the phone (5.1).
+- The actions started on the phone (pair a new key, cancel a pending action, cancel a waiting change, open a session, add a partner with a phone secret, set or change a phone secret) involve no bundle. Pairing a new key is immediate in solo mode; in partner mode it is a pending action (`key_replacement`) that waits the longer of the tier and 72 hours.
 - A re-pair `enrol` on an ARMED device must carry the config in force or a tightening of it; otherwise `not_permitted` (step 7b). Before arming nothing is enforced, so any valid config is accepted.
 
-*(Amended 2026-11-15: `exit` was `not_permitted` in solo mode, and the phone had a keyless exit and a keyless key replacement instead of re-pairing. See the main specification, invariant 2.)*
+*(Amended 2026-11-15: `exit` was `not_permitted` in solo mode, and the phone had a keyless exit and a keyless key replacement instead of re-pairing. See the main specification, invariant 2. Amended again 2026-11-15, milestone 9: phone secrets, waiting changes, `partner_remove` and `phone_secret_allow`.)*
 
 ---
 
@@ -231,9 +263,9 @@ Further rules:
 |---|---|
 | `name`, `description` | What the vector exercises. |
 | `bundle_hex` | The bytes as received. |
-| `device` | Device state before the bundle arrives: `state` (`unarmed` or `armed`), `device_id` (or null), `owner_keys`, `partner_key` (or null), `last_seq`, `pending_action`, `config` (or null), `awaiting_re_enrolment` (true while waiting for a re-pair). |
+| `device` | Device state before the bundle arrives: `state` (`unarmed` or `armed`), `device_id` (or null), `owner_keys`, `partner_key` (or null), `last_seq`, `pending_action`, `config` (or null), `awaiting_re_enrolment` (true while waiting for a re-pair). Optional, each false or null when missing: `owner_phone_secret` and `partner_phone_secret` (true when set), `partner_ready` (true while ready for a partner key), `waiting` (the waiting change: `bundle_hex` and `phone_approvals`, a list of roles). |
 | `now_ms` | The device's clock. |
-| `expect` | `{"result":"accept"}` or `{"result":"reject","code":"<code from section 5>"}`. An accept may carry `"effect"`: `immediate` or `delayed`. It is present wherever the timing does not depend on the tightening classifier. |
+| `expect` | `{"result":"accept"}` or `{"result":"reject","code":"<code from section 5>"}`. An accept may carry `"effect"`: `immediate`, `delayed` or `waiting`. It is present wherever the timing does not depend on the tightening classifier. |
 
 `vectors/classifier.json` holds cases for step 8 and for the tightening classifier: `changes` (a `current` and a `proposed` config, and `expect`: `tightening` or `loosening`) and `configs` (a `config` and whether it is `valid`).
 
@@ -262,7 +294,7 @@ Each frame is a 1-byte type, a 4-byte length, then that many bytes of body. The 
 | Type | Name | Direction | Body |
 |---|---|---|---|
 | `0x01` | `HELLO` | app → CLI | JSON, see 8.3. Sent once, first. |
-| `0x02` | `REQUEST` | CLI → app | JSON `{"op":"status"}`, `{"op":"config"}` or `{"op":"log","from":<n>}` (section 8.5). Read-only; no signature. |
+| `0x02` | `REQUEST` | CLI → app | JSON `{"op":"status"}`, `{"op":"config"}`, `{"op":"waiting"}` (section 8.3.2) or `{"op":"log","from":<n>}` (section 8.5). Read-only; no signature. |
 | `0x03` | `RESPONSE` | app → CLI | JSON answer to a `REQUEST`. |
 | `0x04` | `BUNDLE` | CLI → app | One envelope (section 2), with nothing after it. |
 | `0x05` | `APK_DATA` | CLI → app | A chunk of the APK for the preceding `update` bundle. At most 64 KiB per frame. |
@@ -288,6 +320,7 @@ An unknown frame type, an oversized frame or a frame out of order ends the sessi
 | `mode` | `none` (no keys), `solo` or `partner`. |
 | `last_seq` | Last accepted sequence number; `0` if none. |
 | `pairing` | `true` while the phone waits for a re-pair enrolment. Added 2026-11-15; a CLI treats a missing key as `false`. |
+| `partner_ready` | `true` while the phone is ready for a partner key (section 6). Added 2026-11-15, milestone 9; missing means `false`. |
 
 A phone that reports `pairing` accepts one enrolment, which must carry the device ID the phone already has. While armed, its config must be the one in force or tighter, so the CLI sends the config it reads with `{"op":"config"}`.
 
@@ -304,7 +337,13 @@ The answer to `{"op":"status"}`:
 | `partner_key` | The enrolled partner public key; present only in partner mode. Added 2026-11-15. |
 | `dns_host`, `delay_tier` | From the config in force. |
 | `self_check` | A list of strings, one per problem the self-check found just now; empty if every policy was in place. |
-| `pending` | Present only while an action is counting down: `kind` (`config`, `key_add`, `key_remove`, `exit`, `key_replacement` or `update`), `remaining_ms`, and `deadline` (Unix milliseconds, an estimate). |
+| `pending` | Present only while an action is counting down: `kind` (`config`, `key_add`, `key_remove`, `partner_remove`, `exit`, `key_replacement` or `update`), `remaining_ms`, and `deadline` (Unix milliseconds, an estimate). |
+| `phone_secrets` | `owner` and `partner`, each present only when set: `pin`, `password` or (owner only) `screen_lock`. Added 2026-11-15, milestone 9. |
+| `waiting` | Present only while a change waits (5.1): `type`, `approved` and `needs` (lists of roles), `expires` (Unix milliseconds). Added 2026-11-15, milestone 9. |
+
+### 8.3.2 Waiting change
+
+The answer to `{"op":"waiting"}` is `{}` when nothing waits, otherwise `{"bundle":"<hex>","approved":[...],"needs":[...]}`: the stored envelope (payload and its signatures, without any APK), and the roles. The CLI shows it with the same summary as `inspect`; a partner who approves adds their signature and sends the envelope back as a `BUNDLE`, which completes it (5.1). The hex proves nothing by itself: the partner's CLI checks the signatures it can and the phone checks them all again.
 
 ### 8.4 Result
 
@@ -312,7 +351,7 @@ The answer to `{"op":"status"}`:
 {"code":"ok","effect":"delayed","deadline":1800086400000}
 ```
 
-`code` is `ok` or a failure code from section 5. On `ok`, `effect` is `immediate` or `delayed`, and `deadline` (Unix milliseconds, an estimate for display) is present when delayed.
+`code` is `ok` or a failure code from section 5. On `ok`, `effect` is `immediate`, `delayed` or `waiting` (5.1; `needs` then lists the roles still to approve), and `deadline` (Unix milliseconds, an estimate for display) is present when delayed.
 
 ### 8.5 Event log
 
@@ -345,7 +384,11 @@ A reader checks that each line's `prev` is the SHA-256 of the line before it and
 | `pending_start` | `kind` (as in 8.3.1), `delay_ms` |
 | `pending_cancel`, `pending_done` | `kind` |
 | `config` | `config`: the whole config now in force |
-| `keys` | `reason` (`enrolment`, `re_pair`, `key_add`, `key_remove`), `owner_key_ids`, `partner_key_id` if any |
+| `keys` | `reason` (`enrolment`, `re_pair`, `key_add`, `key_remove`, `partner_remove`), `owner_key_ids`, `partner_key_id` if any |
+| `waiting` | `step` (`started`, `approved`, `completed`, `cancelled`, `expired`, `dropped`), `type`; `role` and `via` (`phone`, `tap` or `signature`) for `approved`; `code` for `dropped` |
+| `phone_secret` | `role`, `step` (`set`, `changed`, `removed`, `allowed`, `cleared`), `kind` (`pin`, `password`, `screen_lock`) for `set` and `changed`. Never the secret. |
+| `phone_secret_wrong` | `role`, `failures` (the count so far), `wait_ms` before the next try |
+| `partner_ready` | `step` (`ready`, `stopped`, `expired`) |
 | `re_pair` | `step`: `ready` or `cancelled` |
 | `self_check` | `problems`: a list of strings, empty when problems found earlier have cleared. Written only when the list changes. |
 | `app` | `package`, `step` (`suspended`, `resuspended`, `released`), `reason` (`blocklist`, `browser`, `untrusted_source`, `needs_approval`) unless released |
@@ -377,3 +420,4 @@ A key file is exactly 136 bytes:
 - New files use 64 MiB, 3 iterations, parallelism 1. Because the parameters are stored per file, they can be raised later without a format change. A reader refuses parameters above 4 GiB, 64 iterations or parallelism 16.
 - The public key is readable without the passphrase, so `quitlock key list` can show key IDs.
 - The default file extension is `.qlkey`.
+- A key file may be rebuilt from its **recovery phrase**: the 32-byte seed as 24 words of the BIP-39 English word list, with BIP-39's 8-bit checksum. The words encode the seed itself; BIP-39's own seed derivation is not used. *(Added 2026-11-15, milestone 9.)*

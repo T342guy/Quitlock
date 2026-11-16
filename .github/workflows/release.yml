@@ -1,0 +1,245 @@
+name: Release
+
+# Builds a release from a version tag (vMAJOR.MINOR.PATCH): the signed APK,
+# the CLI for Linux and Windows, and SHA256SUMS for all of them, attached to
+# a draft GitHub release. A maintainer reads the draft and publishes it;
+# `quitlock update --github` sees only published releases.
+#
+# The release signing key exists only as secrets of the "release"
+# environment of this repository (QUITLOCK_SPEC.md section 13;
+# docs/RELEASING.md says how it is made and kept). It is written to the
+# runner's temporary directory for the signing step alone and deleted after
+# it. Needed:
+#
+#   secrets.QUITLOCK_KEYSTORE           the keystore (PKCS12), base64
+#   secrets.QUITLOCK_KEYSTORE_PASSWORD
+#   secrets.QUITLOCK_KEY_ALIAS
+#   secrets.QUITLOCK_KEY_PASSWORD
+#   vars.QUITLOCK_RELEASE_CERT_SHA256   the signing certificate's SHA-256, hex.
+#                                       Public. Compiled into the CLI, and the
+#                                       signed APK must match it.
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  QUITLOCK_RELEASE_CERT_SHA256: ${{ vars.QUITLOCK_RELEASE_CERT_SHA256 }}
+  # The toolchain the CLI is built with, pinned so a build can be repeated.
+  RUST_VERSION: "1.100.0"
+
+jobs:
+  version:
+    name: Version
+    runs-on: ubuntu-latest
+    outputs:
+      name: ${{ steps.v.outputs.name }}
+      code: ${{ steps.v.outputs.code }}
+    steps:
+      - id: v
+        name: Read the version from the tag
+        run: |
+          tag="$GITHUB_REF_NAME"
+          if ! [[ "$tag" =~ ^v(0|[1-9][0-9]{0,2})\.(0|[1-9][0-9]{0,2})\.(0|[1-9][0-9]{0,2})$ ]]; then
+              echo "::error::The tag must be vMAJOR.MINOR.PATCH, each 0 to 999 (got $tag)"
+              exit 1
+          fi
+          major=${BASH_REMATCH[1]} minor=${BASH_REMATCH[2]} patch=${BASH_REMATCH[3]}
+          # Android refuses to update to a lower versionCode, so it follows
+          # the version: 1.2.3 is 1002003. It must be at least 1.
+          code=$(( major * 1000000 + minor * 1000 + patch ))
+          [ "$code" -ge 1 ] || { echo "::error::v0.0.0 is not a valid version"; exit 1; }
+          echo "name=$major.$minor.$patch" >> "$GITHUB_OUTPUT"
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+      - name: Check the certificate hash is set
+        run: |
+          if ! [[ "$QUITLOCK_RELEASE_CERT_SHA256" =~ ^[0-9a-f]{64}$ ]]; then
+              echo "::error::Set the repository variable QUITLOCK_RELEASE_CERT_SHA256 (64 lower-case hex digits); see docs/RELEASING.md"
+              exit 1
+          fi
+
+  apk:
+    name: APK
+    needs: version
+    runs-on: ubuntu-latest
+    # The signing secrets belong to this environment, which only version
+    # tags may use (docs/RELEASING.md), so no other job or branch sees them.
+    environment: release
+    env:
+      VERSION: ${{ needs.version.outputs.name }}
+      VERSION_CODE: ${{ needs.version.outputs.code }}
+    defaults:
+      run:
+        working-directory: android
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-disabled: true
+      - name: Unit tests (shared vectors)
+        run: ./gradlew :core:test
+      - name: Build the release APK, unsigned
+        run: ./gradlew :app:assembleRelease -Pquitlock.versionCode="$VERSION_CODE" -Pquitlock.versionName="$VERSION"
+      - name: Invariant checks (source and merged manifests)
+        run: ../scripts/check-invariants.sh
+      - name: Check it is a release build
+        run: |
+          bt="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)"
+          apk=app/build/outputs/apk/release/app-release-unsigned.apk
+          # Each output is read whole before it is searched: the shell runs
+          # with pipefail, and `aapt2 ... | grep -q` can fail on SIGPIPE
+          # after a match, which would let a testOnly APK through.
+          badging=$("$bt/aapt2" dump badging "$apk")
+          manifest=$("$bt/aapt2" dump xmltree --file AndroidManifest.xml "$apk")
+          sed -n 1p <<<"$badging"
+          grep -q "^package: name='org.quitlock.app' versionCode='$VERSION_CODE' versionName='$VERSION'" <<<"$badging" \
+              || { echo "::error::Unexpected package name or version"; exit 1; }
+          if grep -q testOnly <<<"$manifest"; then
+              echo "::error::The release APK is marked testOnly"; exit 1
+          fi
+      - name: Sign
+        env:
+          KEYSTORE: ${{ secrets.QUITLOCK_KEYSTORE }}
+          KEYSTORE_PASSWORD: ${{ secrets.QUITLOCK_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.QUITLOCK_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.QUITLOCK_KEY_PASSWORD }}
+        run: |
+          [ -n "$KEYSTORE" ] || { echo "::error::The signing secrets are not set; see docs/RELEASING.md"; exit 1; }
+          bt="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)"
+          ks="$RUNNER_TEMP/release.keystore"
+          trap 'rm -f "$ks"' EXIT
+          (umask 077 && printf '%s' "$KEYSTORE" | base64 -d > "$ks")
+          out="$GITHUB_WORKSPACE/quitlock-$VERSION.apk"
+          # Android 10 and later read v2 and v3 signatures; v1 (JAR) would
+          # add files to the APK and make comparing builds harder.
+          "$bt/apksigner" sign --ks "$ks" --ks-key-alias "$KEY_ALIAS" \
+              --ks-pass env:KEYSTORE_PASSWORD --key-pass env:KEY_PASSWORD \
+              --v1-signing-enabled false --v2-signing-enabled true --v3-signing-enabled true \
+              --out "$out" app/build/outputs/apk/release/app-release-unsigned.apk
+      - name: Check the signature against the published certificate hash
+        run: |
+          bt="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)"
+          out="$GITHUB_WORKSPACE/quitlock-$VERSION.apk"
+          certs=$("$bt/apksigner" verify --min-sdk-version 29 --print-certs "$out")
+          echo "$certs"
+          # apksigner labels the lines by scheme ("V3.0 Signer: certificate
+          # SHA-256 digest: ..."); every one must name the same certificate.
+          got=$(echo "$certs" | sed -n 's/.*certificate SHA-256 digest: //p' | sort -u)
+          [ -n "$got" ] && [ "$(echo "$got" | wc -l)" = 1 ] \
+              || { echo "::error::Expected exactly one signing certificate"; exit 1; }
+          [ "$got" = "$QUITLOCK_RELEASE_CERT_SHA256" ] \
+              || { echo "::error::Signed with $got, but QUITLOCK_RELEASE_CERT_SHA256 is $QUITLOCK_RELEASE_CERT_SHA256"; exit 1; }
+      - uses: actions/upload-artifact@v7
+        with:
+          name: apk
+          path: quitlock-${{ needs.version.outputs.name }}.apk
+          if-no-files-found: error
+
+  cli:
+    name: CLI (${{ matrix.name }})
+    needs: version
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: true
+      matrix:
+        include:
+          - os: ubuntu-latest
+            name: linux-x86_64
+            target: x86_64-unknown-linux-musl
+            exe: quitlock
+          - os: windows-latest
+            name: windows-x86_64
+            target: x86_64-pc-windows-msvc
+            exe: quitlock.exe
+    env:
+      VERSION: ${{ needs.version.outputs.name }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install Rust ${{ env.RUST_VERSION }}
+        run: |
+          rustup toolchain install "$RUST_VERSION" --profile minimal --target ${{ matrix.target }}
+          rustup default "$RUST_VERSION"
+      - name: musl tools
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y musl-tools
+      - name: Tests
+        working-directory: cli
+        run: cargo test --locked
+      - name: Build
+        working-directory: cli
+        run: |
+          # Paths of this machine are left out of the binary, so a build
+          # elsewhere from the same source and toolchain can match it.
+          export RUSTFLAGS="--remap-path-prefix=$GITHUB_WORKSPACE=/quitlock --remap-path-prefix=$(rustc --print sysroot)=/rust --remap-path-prefix=${CARGO_HOME:-$HOME/.cargo}=/cargo"
+          export SOURCE_DATE_EPOCH="$(git log -1 --format=%ct)"
+          cargo build --release --locked --target ${{ matrix.target }}
+          suffix="${{ matrix.exe }}"; suffix="${suffix#quitlock}"
+          cp "target/${{ matrix.target }}/release/${{ matrix.exe }}" "$GITHUB_WORKSPACE/quitlock-$VERSION-${{ matrix.name }}$suffix"
+      - name: Check the certificate hash is compiled in
+        if: runner.os == 'Linux'
+        run: |
+          grep -q "$QUITLOCK_RELEASE_CERT_SHA256" "quitlock-$VERSION-${{ matrix.name }}" \
+              || { echo "::error::The CLI does not carry the release certificate hash"; exit 1; }
+      - uses: actions/upload-artifact@v7
+        with:
+          name: cli-${{ matrix.name }}
+          path: quitlock-${{ needs.version.outputs.name }}-${{ matrix.name }}*
+          if-no-files-found: error
+
+  publish:
+    name: Draft release
+    needs: [version, apk, cli]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    env:
+      VERSION: ${{ needs.version.outputs.name }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Checksums
+        working-directory: dist
+        run: |
+          sha256sum quitlock-* > SHA256SUMS
+          cat SHA256SUMS
+      # A signed statement, checkable with `gh attestation verify`, that
+      # these files were built by this workflow from this commit. GitHub
+      # offers it for public repositories (and Enterprise Cloud) only.
+      - uses: actions/attest-build-provenance@v4
+        if: ${{ !github.event.repository.private }}
+        with:
+          subject-path: dist/*
+      - name: Create the draft release
+        run: |
+          {
+              echo "QuitLock $VERSION."
+              echo
+              echo "Check a download against SHA256SUMS with \`sha256sum -c SHA256SUMS --ignore-missing\`."
+              echo "The APK is signed with the certificate whose SHA-256 is:"
+              echo
+              echo "    $QUITLOCK_RELEASE_CERT_SHA256"
+              echo
+              echo "See docs/RELEASING.md for how to confirm that these files match the source."
+          } > notes.md
+          gh release create "$GITHUB_REF_NAME" --draft --verify-tag \
+              --title "QuitLock $VERSION" --notes-file notes.md dist/*

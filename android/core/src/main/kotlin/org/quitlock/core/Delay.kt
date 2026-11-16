@@ -49,9 +49,12 @@ enum class PendingKind(val wire: String) {
     CONFIG("config"),
     KEY_ADD("key_add"),
     KEY_REMOVE("key_remove"),
+    PARTNER_REMOVE("partner_remove"),
     EXIT("exit"),
-    KEYLESS_EXIT("keyless_exit"),
-    KEY_REPLACEMENT("key_replacement");
+
+    /** A re-pair in partner mode. */
+    KEY_REPLACEMENT("key_replacement"),
+    UPDATE("update");
 
     companion object {
         fun of(wire: String): PendingKind? = entries.firstOrNull { it.wire == wire }
@@ -118,13 +121,12 @@ class DelayEngine(private val store: PendingStore, private val clock: Clock) {
     fun deadlineMs(pending: Pending): Long = clock.wallMs() + pending.countdown.remainingMs
 
     companion object {
-        private const val PARTNER_KEYLESS_MIN_MS = 72L * 60 * 60 * 1000
+        private const val PARTNER_RE_PAIR_MIN_MS = 72L * 60 * 60 * 1000
 
         /**
-         * Delay for the keyless actions (spec section 6): the config tier in
-         * solo mode; the longer of the tier and 72 hours in partner mode.
+         * Delay before a re-pair in partner mode (spec section 6): the longer
+         * of the tier and 72 hours. In solo mode a re-pair is immediate.
          */
-        fun keylessDelayMs(tier: DelayTier, partnerMode: Boolean): Long =
-            if (partnerMode) maxOf(tier.millis, PARTNER_KEYLESS_MIN_MS) else tier.millis
+        fun partnerRePairDelayMs(tier: DelayTier): Long = maxOf(tier.millis, PARTNER_RE_PAIR_MIN_MS)
     }
 }

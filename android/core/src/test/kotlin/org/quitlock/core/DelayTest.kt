@@ -47,7 +47,7 @@ class DelayTest {
 
     @Test
     fun timeWithinOneBootCountsDown() {
-        engine.start(PendingKind.KEYLESS_EXIT, nothing, 3 * hour)
+        engine.start(PendingKind.EXIT, nothing, 3 * hour)
         assertEquals(3 * hour, remaining())
         clock.pass(hour)
         assertEquals(2 * hour, remaining())
@@ -62,7 +62,7 @@ class DelayTest {
 
     @Test
     fun movingTheWallClockForwardWithinABootEarnsNothing() {
-        engine.start(PendingKind.KEYLESS_EXIT, nothing, 3 * hour)
+        engine.start(PendingKind.EXIT, nothing, 3 * hour)
         clock.wall += 100 * hour
         assertEquals(3 * hour, remaining())
         assertNull(engine.due())
@@ -74,7 +74,7 @@ class DelayTest {
 
     @Test
     fun movingTheWallClockBackLosesNothingAndGainsNothing() {
-        engine.start(PendingKind.KEYLESS_EXIT, nothing, 3 * hour)
+        engine.start(PendingKind.EXIT, nothing, 3 * hour)
         clock.pass(hour)
         assertEquals(2 * hour, remaining())
         clock.wall -= 50 * hour
@@ -85,7 +85,7 @@ class DelayTest {
 
     @Test
     fun timeSpentPoweredOffIsCreditedFromTheWallClock() {
-        engine.start(PendingKind.KEYLESS_EXIT, nothing, 12 * hour)
+        engine.start(PendingKind.EXIT, nothing, 12 * hour)
         clock.pass(hour)
         assertEquals(11 * hour, remaining())
         clock.reboot(offMs = 4 * hour, upMs = 0)
@@ -99,7 +99,7 @@ class DelayTest {
 
     @Test
     fun aWallClockThatWentBackwardsAcrossARebootCreditsZero() {
-        engine.start(PendingKind.KEYLESS_EXIT, nothing, 12 * hour)
+        engine.start(PendingKind.EXIT, nothing, 12 * hour)
         clock.pass(hour)
         assertEquals(11 * hour, remaining())
         clock.wall -= 30 * hour
@@ -112,7 +112,7 @@ class DelayTest {
 
     @Test
     fun aRestartedMonotonicClockIsTreatedAsARebootEvenIfTheBootCountIsUnchanged() {
-        engine.start(PendingKind.KEYLESS_EXIT, nothing, 12 * hour)
+        engine.start(PendingKind.EXIT, nothing, 12 * hour)
         clock.pass(hour)
         assertEquals(11 * hour, remaining())
         // Monotonic clock restarted, boot counter (wrongly) the same, 2 hours of wall time gone.
@@ -123,7 +123,7 @@ class DelayTest {
 
     @Test
     fun timeBeforeTheLastCheckpointIsNotLostAtReboot() {
-        engine.start(PendingKind.KEYLESS_EXIT, nothing, 12 * hour)
+        engine.start(PendingKind.EXIT, nothing, 12 * hour)
         // Three hours pass with nothing looking at the countdown, then a reboot.
         clock.pass(3 * hour)
         clock.reboot(offMs = hour, upMs = 0)
@@ -133,17 +133,17 @@ class DelayTest {
     @Test
     fun onlyOneActionAtATime() {
         assertNotNull(engine.start(PendingKind.CONFIG, nothing, hour))
-        assertNull(engine.start(PendingKind.KEYLESS_EXIT, nothing, hour))
+        assertNull(engine.start(PendingKind.EXIT, nothing, hour))
         assertEquals(PendingKind.CONFIG, engine.current()?.kind)
         assertTrue(engine.cancel())
         assertNull(engine.current())
         assertFalse(engine.cancel())
-        assertNotNull(engine.start(PendingKind.KEYLESS_EXIT, nothing, hour))
+        assertNotNull(engine.start(PendingKind.EXIT, nothing, hour))
     }
 
     @Test
     fun aDueActionStaysUntilCompleted() {
-        val started = engine.start(PendingKind.KEYLESS_EXIT, nothing, hour)!!
+        val started = engine.start(PendingKind.EXIT, nothing, hour)!!
         clock.pass(hour)
         val due = engine.due()!!
         assertEquals(started.kind, due.kind)
@@ -159,7 +159,7 @@ class DelayTest {
 
     @Test
     fun deadlineIsNowPlusWhatRemains() {
-        val pending = engine.start(PendingKind.KEYLESS_EXIT, nothing, 3 * hour)!!
+        val pending = engine.start(PendingKind.EXIT, nothing, 3 * hour)!!
         assertEquals(clock.wall + 3 * hour, engine.deadlineMs(pending))
         clock.pass(hour)
         assertEquals(clock.wall + 2 * hour, engine.deadlineMs(engine.current()!!))
@@ -167,7 +167,7 @@ class DelayTest {
 
     @Test
     fun lookingSavesACheckpointOnlyWhenSomethingMoved() {
-        engine.start(PendingKind.KEYLESS_EXIT, nothing, hour)
+        engine.start(PendingKind.EXIT, nothing, hour)
         val before = store.saves
         engine.current()
         assertEquals(before, store.saves)

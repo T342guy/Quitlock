@@ -1,0 +1,127 @@
+#!/usr/bin/env bash
+# Build the CLI, the Android app, or both, and collect the results in dist/.
+#
+#   scripts/build.sh                  CLI and dev APK
+#   scripts/build.sh cli              CLI only
+#   scripts/build.sh apk              dev APK only
+#   scripts/build.sh apk --release    release APK, unsigned
+#   scripts/build.sh all --release    CLI and unsigned release APK
+#
+# Options:
+#   --release            build the release APK instead of the dev APK. It is
+#                        left unsigned: the release key exists only in CI
+#                        (QUITLOCK_SPEC.md section 13), so this is for checking
+#                        that the release variant builds, not for installing.
+#   --version-code N     override the APK versionCode (default from build.gradle.kts)
+#   --version-name X     override the APK versionName
+#   --target TRIPLE      build the CLI for another Rust target, for example
+#                        x86_64-pc-windows-gnu (the toolchain must be installed)
+#
+# Needs: cargo for the CLI; a JDK and the Android SDK for the APK. The SDK is
+# found through ANDROID_HOME, ANDROID_SDK_ROOT, android/local.properties or
+# ~/Android/Sdk, in that order.
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+DIST="$ROOT/dist"
+
+what=all
+release=false
+version_code=""
+version_name=""
+target=""
+
+usage() { awk 'NR > 1 && /^#/ { sub(/^# ?/, ""); print; next } NR > 1 { exit }' "$0"; }
+die() { echo "build: $*" >&2; exit 1; }
+
+while [ $# -gt 0 ]; do
+    case "$1" in
+        cli|apk|all) what="$1" ;;
+        --release) release=true ;;
+        --version-code) shift; version_code="${1:?--version-code needs a number}" ;;
+        --version-name) shift; version_name="${1:?--version-name needs a value}" ;;
+        --target) shift; target="${1:?--target needs a Rust target triple}" ;;
+        -h|--help) usage; exit 0 ;;
+        *) usage >&2; die "unknown argument: $1" ;;
+    esac
+    shift
+done
+
+if [ -n "$version_code" ] && ! [[ "$version_code" =~ ^[1-9][0-9]{0,8}$ ]]; then
+    die "--version-code must be a positive whole number"
+fi
+
+mkdir -p "$DIST"
+built=()
+
+build_cli() {
+    command -v cargo >/dev/null || die "cargo not found; install Rust from https://rustup.rs"
+    echo "==> CLI"
+    local args=(build --release --locked --manifest-path "$ROOT/cli/Cargo.toml")
+    local out="$ROOT/cli/target/release"
+    if [ -n "$target" ]; then
+        args+=(--target "$target")
+        out="$ROOT/cli/target/$target/release"
+    fi
+    cargo "${args[@]}"
+    local exe=quitlock
+    [ -f "$out/quitlock.exe" ] && exe=quitlock.exe
+    local name="$exe"
+    [ -n "$target" ] && name="quitlock-$target${exe#quitlock}"
+    cp "$out/$exe" "$DIST/$name"
+    built+=("$name")
+}
+
+find_sdk() {
+    if [ -n "${ANDROID_HOME:-}" ]; then return; fi
+    if [ -n "${ANDROID_SDK_ROOT:-}" ]; then ANDROID_HOME="$ANDROID_SDK_ROOT"; return; fi
+    local props="$ROOT/android/local.properties"
+    if [ -f "$props" ] && grep -q '^sdk.dir=' "$props"; then
+        ANDROID_HOME="$(sed -n 's/^sdk.dir=//p' "$props")"
+        return
+    fi
+    if [ -d "$HOME/Android/Sdk" ]; then ANDROID_HOME="$HOME/Android/Sdk"; return; fi
+    die "Android SDK not found; set ANDROID_HOME"
+}
+
+build_apk() {
+    command -v java >/dev/null || [ -n "${JAVA_HOME:-}" ] || die "no JDK found; install JDK 17 or later"
+    find_sdk
+    export ANDROID_HOME
+    local variant=Debug dir=debug file=app-debug.apk name=quitlock-dev.apk
+    if $release; then
+        variant=Release dir=release file=app-release-unsigned.apk name=quitlock-release-unsigned.apk
+    fi
+    echo "==> APK ($dir)"
+    local args=(--quiet ":app:assemble$variant")
+    [ -n "$version_code" ] && args+=("-Pquitlock.versionCode=$version_code")
+    [ -n "$version_name" ] && args+=("-Pquitlock.versionName=$version_name")
+    (cd "$ROOT/android" && ./gradlew "${args[@]}")
+    cp "$ROOT/android/app/build/outputs/apk/$dir/$file" "$DIST/$name"
+    built+=("$name")
+}
+
+case "$what" in
+    cli) build_cli ;;
+    apk) build_apk ;;
+    all) build_cli; build_apk ;;
+esac
+
+# Checksums for everything in dist/, not only this run, so the file always
+# matches the directory.
+(
+    cd "$DIST"
+    shopt -s nullglob
+    files=(quitlock*)
+    if command -v sha256sum >/dev/null; then sha256sum "${files[@]}"; else shasum -a 256 "${files[@]}"; fi
+) > "$DIST/SHA256SUMS.tmp"
+mv "$DIST/SHA256SUMS.tmp" "$DIST/SHA256SUMS"
+
+echo
+echo "Built into dist/:"
+for f in "${built[@]}"; do echo "  $f"; done
+echo "  SHA256SUMS"
+if $release && [ "$what" != cli ]; then
+    echo
+    echo "The release APK is unsigned and cannot be installed. Signed releases come from CI."
+fi

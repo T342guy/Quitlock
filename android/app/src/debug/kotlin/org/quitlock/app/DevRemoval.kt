@@ -12,6 +12,7 @@ object DevRemoval {
             // Skipping the delay is the whole of "instant removal": drop the
             // armed flag, then run the ordinary teardown.
             StateStore(context).armed = false
+            Events.get(context).record("disarm", mapOf("how" to org.quitlock.core.Json.Str("dev_removal")))
             return Enforcer(context).teardown()
         }
     }

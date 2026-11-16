@@ -29,7 +29,15 @@ adb shell dpm remove-active-admin "$ADMIN" >/dev/null 2>&1 || true
 adb uninstall "$APP.test" >/dev/null 2>&1 || true
 adb uninstall "$APP" >/dev/null 2>&1 || true
 
-./gradlew --quiet :app:assembleDebug :app:assembleDebugAndroidTest
+./gradlew --quiet :app:assembleDebug :app:assembleDebugAndroidTest \
+    :testapps:browser:assembleDebug :testapps:plain:assembleDebug :testapps:hidden:assembleDebug
+# Code-free apps the app-rules tests install through the shell.
+adb shell rm -rf /data/local/tmp/quitlock-testapps
+adb shell mkdir -p /data/local/tmp/quitlock-testapps
+for app in browser plain hidden; do
+    adb push "testapps/$app/build/outputs/apk/debug/$app-debug.apk" "/data/local/tmp/quitlock-testapps/$app.apk" >/dev/null
+    adb uninstall "org.quitlock.testapp.$app" >/dev/null 2>&1 || true
+done
 adb install -t -r app/build/outputs/apk/debug/app-debug.apk
 adb install -t -r app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
 adb shell dpm set-device-owner "$ADMIN"
@@ -60,6 +68,9 @@ run org.quitlock.app.ArmTest || status=1
 run org.quitlock.app.PolicyTest || status=1
 run org.quitlock.app.PendingTest || status=1
 run org.quitlock.app.SessionTest || status=1
+run org.quitlock.app.UpdateTest || status=1
+run org.quitlock.app.AppRulesTest || status=1
+run org.quitlock.app.SecretPadTest || status=1
 run_detached org.quitlock.app.AdbLockTest || status=1
 # These two give up device owner, so each runs alone, last.
 run org.quitlock.app.RemovalTest || status=1

@@ -16,7 +16,16 @@ getrandom = "0.4.3"
 rpassword = "7.5.5"
 zeroize = "1.9.1"
 toml = "1.2.1"
+# Only for `quitlock update --github`. rustls with ring and bundled web roots:
+# no system TLS library, and it builds on Windows without extra tools.
+ureq = { version = "3.5.2", default-features = false, features = ["rustls"] }
+serde_json = "1.0.154"
+# The interactive dashboard (`quitlock dash`). Its crossterm backend also
+# gives colour output on Windows consoles; crossterm is used through
+# ratatui::crossterm so the two always agree on a version.
+ratatui = { version = "0.30.2", default-features = false, features = ["crossterm"] }
+miniz_oxide = "0.9.1"
+bip39 = { version = "2.2.2", default-features = false, features = ["std"] }
 
 [dev-dependencies]
-serde_json = "1.0.154"
 tempfile = "3.27.0"

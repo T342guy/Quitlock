@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Light theme. Dark theme values are in values-night. -->
+<resources>
+    <color name="bg">#F4F5F8</color>
+    <color name="surface">#FFFFFF</color>
+    <color name="outline">#E2E5EB</color>
+    <color name="text">#14171C</color>
+    <color name="text_muted">#5A6170</color>
+    <color name="accent">#2F5BEA</color>
+    <color name="on_accent">#FFFFFF</color>
+    <color name="armed">#1A8754</color>
+    <color name="armed_soft">#E3F4EB</color>
+    <color name="unarmed">#A86200</color>
+    <color name="unarmed_soft">#FCF0DB</color>
+    <color name="idle">#6B7280</color>
+    <color name="idle_soft">#ECEEF2</color>
+    <color name="pending">#6A3FD0</color>
+    <color name="pending_soft">#EFE9FC</color>
+    <color name="danger">#C62828</color>
+    <color name="danger_soft">#FCE8E8</color>
+    <color name="ripple">#22000000</color>
+    <color name="icon_bg">#14171C</color>
+    <color name="icon_fg">#3DD68C</color>
+</resources>

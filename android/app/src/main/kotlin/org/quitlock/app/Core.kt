@@ -4,6 +4,7 @@ import android.content.Context
 import android.os.SystemClock
 import android.provider.Settings
 import org.quitlock.core.BundleProcessor
+import org.quitlock.core.Bytes
 import org.quitlock.core.Clock
 import org.quitlock.core.DelayEngine
 import org.quitlock.core.DelayTier
@@ -31,6 +32,8 @@ class Core internal constructor(
 ) {
     val engine = DelayEngine(enforcer.store, clock)
 
+    val updater = Updater(context)
+
     val processor = BundleProcessor(
         store = enforcer.store,
         lifecycle = { enforcer.lifecycle },
@@ -41,24 +44,74 @@ class Core internal constructor(
             override fun exit() {
                 enforcer.exitAfterDelay()
             }
+            override fun checkUpdate(apk: ByteArray) = updater.check(apk)
+            override fun stageUpdate(apk: ByteArray) = updater.stage(apk)
+            override fun installUpdate(sha256: Bytes) = updater.install(sha256)
+            override fun discardUpdate() = updater.discard()
         },
+        log = Events.get(context),
+        clock = clock,
     )
 
-    /** The delay a keyless action would have to wait right now. */
-    val keylessDelayMs: Long
-        get() = DelayEngine.keylessDelayMs(enforcer.config.delayTier, enforcer.store.load().partnerKey != null)
+    /** How long a re-pair waits in partner mode. In solo mode it is immediate. */
+    val partnerRePairDelayMs: Long
+        get() = DelayEngine.partnerRePairDelayMs(enforcer.config.delayTier)
 
     val tier: DelayTier get() = enforcer.config.delayTier
 
     /**
      * Routine upkeep: apply a pending action whose delay has passed, then
-     * verify policy. Called on app open, on a timer while the screen shows,
-     * at boot and when a session ends. Returns the action applied, if any.
+     * verify policy, then start an update install that waited for a session
+     * to end. Called on app open, on a timer while the screen shows, at boot,
+     * after an update and when a session ends. Returns the action applied, if any.
      */
+    @Synchronized
     fun upkeep(): Pending? {
         val applied = processor.runDue()
         enforcer.selfCheck()
+        updater.commitIfFree()
         return applied
+    }
+
+    /**
+     * Run [upkeep] off the caller's thread. Requests that arrive while one is
+     * waiting to run are folded into it, so a burst of broadcasts costs one run.
+     */
+    fun upkeepSoon() {
+        if (!queued.compareAndSet(false, true)) return
+        background.execute {
+            queued.set(false)
+            upkeep()
+        }
+    }
+
+    private val background = java.util.concurrent.Executors.newSingleThreadExecutor()
+    private val queued = java.util.concurrent.atomic.AtomicBoolean(false)
+
+    /**
+     * Things only the one long-lived instance does: close a session window
+     * left open by a process that died mid-session, listen for installs
+     * while the process lives, and make sure the periodic job is scheduled.
+     */
+    private fun startWatching(context: Context) {
+        if (!SessionManager.isOpen) enforcer.apps.sessionsClosed(System.currentTimeMillis())
+        noteVersion(context)
+        PackageWatcher.register(context.applicationContext, this)
+        UpkeepJob.schedule(context.applicationContext)
+    }
+
+    /** An update installed since the last start is logged once, with the version it brought. */
+    private fun noteVersion(context: Context) {
+        val now = BuildConfig.VERSION_CODE.toLong()
+        val before = enforcer.store.lastVersionCode
+        if (before == now) return
+        enforcer.store.lastVersionCode = now
+        if (before != null) {
+            Events.get(context).record(
+                "update",
+                mapOf("step" to org.quitlock.core.Json.Str("installed"), "version" to org.quitlock.core.Json.Str(BuildConfig.VERSION_NAME)),
+            )
+        }
     }
 
     companion object {
@@ -67,7 +120,10 @@ class Core internal constructor(
 
         fun get(context: Context): Core =
             instance ?: synchronized(this) {
-                instance ?: Core(context, Enforcer(context), DeviceClock(context.applicationContext)).also { instance = it }
+                instance ?: Core(context, Enforcer(context), DeviceClock(context.applicationContext)).also {
+                    instance = it
+                    it.startWatching(context)
+                }
             }
     }
 }

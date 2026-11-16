@@ -64,6 +64,22 @@ class Envelope(val payload: ByteArray, val signatures: List<SignatureEntry>, val
             }
             return Envelope(bytes.copyOfRange(8, payloadEnd), signatures, bytes.size - at)
         }
+
+        /** The envelope for [payload] with [signatures], in the order given. */
+        fun encode(payload: ByteArray, signatures: List<SignatureEntry>): ByteArray {
+            require(payload.size <= MAX_PAYLOAD && signatures.size <= MAX_SIGNATURES)
+            val out = java.io.ByteArrayOutputStream()
+            out.write(MAGIC)
+            val n = payload.size
+            out.write(byteArrayOf((n ushr 24).toByte(), (n ushr 16).toByte(), (n ushr 8).toByte(), n.toByte()))
+            out.write(payload)
+            out.write(signatures.size)
+            for (s in signatures) {
+                out.write(s.keyId.toByteArray())
+                out.write(s.signature)
+            }
+            return out.toByteArray()
+        }
     }
 }
 
@@ -85,11 +101,30 @@ object Signatures {
 /** What a bundle asks for, with its shape already checked (SPEC section 4). */
 sealed interface Body {
     data class Enrol(val ownerKeys: List<Bytes>, val partnerKey: Bytes?, val config: Json.Obj) : Body
-    data class Config(val config: Json.Obj) : Body
+    /**
+     * [replaces], if present, is the config this one is meant to replace: the
+     * phone accepts the bundle only while that is the config in force, so
+     * whoever approves the bundle sees exactly what changes.
+     */
+    data class Config(val config: Json.Obj, val replaces: Json.Obj? = null) : Body
     data class Update(val apkSha256: Bytes, val apkSize: Long) : Body
     data class KeyAdd(val publicKey: Bytes, val role: Role) : Body
     data class KeyRemove(val publicKey: Bytes, val role: Role) : Body
+    data object PartnerRemove : Body
+    data class PhoneSecretAllow(val role: Role) : Body
     data object Exit : Body
+}
+
+/** The bundle type of a body, as on the wire. */
+val Body.wireType: String get() = when (this) {
+    is Body.Enrol -> "enrol"
+    is Body.Config -> "config"
+    is Body.Update -> "update"
+    is Body.KeyAdd -> "key_add"
+    is Body.KeyRemove -> "key_remove"
+    Body.PartnerRemove -> "partner_remove"
+    is Body.PhoneSecretAllow -> "phone_secret_allow"
+    Body.Exit -> "exit"
 }
 
 data class Payload(val deviceId: Bytes, val seq: Long, val expires: Long, val body: Body) {
@@ -119,7 +154,7 @@ data class Payload(val deviceId: Bytes, val seq: Long, val expires: Long, val bo
 
             val parsedBody: Body = when (type.value) {
                 "enrol" -> enrol(body, deviceId)
-                "config" -> if (body.fields.keys == setOf("config")) (body["config"] as? Json.Obj)?.let(Body::Config) else null
+                "config" -> config(body)
                 "update" -> {
                     val hash = hex(body["apk_sha256"], 32)
                     val size = body["apk_size"] as? Json.Num
@@ -129,11 +164,23 @@ data class Payload(val deviceId: Bytes, val seq: Long, val expires: Long, val bo
                 }
                 "key_add" -> keyAndRole(body)?.let { (key, role) -> Body.KeyAdd(key, role) }
                 "key_remove" -> keyAndRole(body)?.let { (key, role) -> Body.KeyRemove(key, role) }
+                "partner_remove" -> if (body.fields.isEmpty()) Body.PartnerRemove else null
+                "phone_secret_allow" -> if (body.fields.keys == setOf("role")) {
+                    Role.entries.firstOrNull { it.wire == (body["role"] as? Json.Str)?.value }?.let(Body::PhoneSecretAllow)
+                } else null
                 "exit" -> if (body.fields.isEmpty()) Body.Exit else null
                 else -> return Parsed.Failed(ResultCode.UNSUPPORTED_TYPE)
             } ?: return malformed
 
             return Parsed.Ok(Payload(deviceId, seq.value, expires.value, parsedBody))
+        }
+
+        private fun config(body: Json.Obj): Body? {
+            if (!setOf("config", "replaces").containsAll(body.fields.keys)) return null
+            val config = body["config"] as? Json.Obj ?: return null
+            val replaces = body["replaces"]
+            if (replaces != null && replaces !is Json.Obj) return null
+            return Body.Config(config, replaces)
         }
 
         private fun enrol(body: Json.Obj, deviceId: Bytes): Body? {

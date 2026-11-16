@@ -1,0 +1,11 @@
+java.lang.IllegalStateException: Not allowed to set the device owner because there are already several users on the device
+	at android.os.Parcel.createException(Parcel.java:2079)
+	at android.os.Parcel.readException(Parcel.java:2039)
+	at android.os.Parcel.readException(Parcel.java:1987)
+	at android.app.admin.IDevicePolicyManager$Stub$Proxy.setDeviceOwner(IDevicePolicyManager.java:8392)
+	at com.android.commands.dpm.Dpm.runSetDeviceOwner(Dpm.java:203)
+	at com.android.commands.dpm.Dpm.onRun(Dpm.java:115)
+	at com.android.internal.os.BaseCommand.run(BaseCommand.java:56)
+	at com.android.commands.dpm.Dpm.main(Dpm.java:41)
+	at com.android.internal.os.RuntimeInit.nativeFinishInit(Native Method)
+	at com.android.internal.os.RuntimeInit.main(RuntimeInit.java:338)

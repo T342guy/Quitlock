@@ -8,8 +8,12 @@ interface SessionBackend {
     /** Fields of the hello frame (SPEC section 8.3). */
     fun hello(): Json.Obj
 
-    /** Answer a read-only request, or null if the operation is unknown. */
-    fun request(op: String): Json.Obj?
+    /**
+     * Answer a read-only request, or null if the operation is unknown.
+     * [request] is the whole request object, for operations that take
+     * arguments. Nothing in it is trusted.
+     */
+    fun request(op: String, request: Json.Obj): Json.Obj?
 
     /**
      * Offer a bundle to the single acceptance path. [apk] is the data that
@@ -19,12 +23,26 @@ interface SessionBackend {
 }
 
 /** Outcome reported back to the CLI (SPEC section 8.4). */
-data class BundleResult(val code: ResultCode, val delayed: Boolean = false, val deadlineMs: Long? = null) {
+data class BundleResult(
+    val code: ResultCode,
+    val delayed: Boolean = false,
+    val deadlineMs: Long? = null,
+    /** Accepted, but waiting on the phone for the roles in [needs] (protocol/SPEC.md 5.1). */
+    val waiting: Boolean = false,
+    val needs: Set<Role> = emptySet(),
+) {
+    val effect: String get() = when {
+        waiting -> "waiting"
+        delayed -> "delayed"
+        else -> "immediate"
+    }
+
     fun toJson(): Json.Obj {
         val fields = linkedMapOf<String, Json>("code" to Json.Str(code.wire))
         if (code == ResultCode.OK) {
-            fields["effect"] = Json.Str(if (delayed) "delayed" else "immediate")
+            fields["effect"] = Json.Str(effect)
             if (delayed && deadlineMs != null) fields["deadline"] = Json.Num(deadlineMs)
+            if (waiting) fields["needs"] = Json.Arr(needs.sortedBy { it.wire }.map { Json.Str(it.wire) })
         }
         return Json.Obj(fields)
     }
@@ -45,8 +63,9 @@ class SessionServer(private val backend: SessionBackend) {
                 val frame = Frame.read(input) ?: return
                 when (frame.type) {
                     FrameType.REQUEST -> {
-                        val op = ((CanonicalJson.parse(frame.body) as? Json.Obj)?.get("op") as? Json.Str)?.value
-                        val answer = op?.let(backend::request) ?: return
+                        val request = CanonicalJson.parse(frame.body) as? Json.Obj ?: return
+                        val op = (request["op"] as? Json.Str)?.value ?: return
+                        val answer = backend.request(op, request) ?: return
                         Frame.write(output, FrameType.RESPONSE, CanonicalJson.encode(answer))
                     }
                     FrameType.BUNDLE -> {
@@ -86,8 +105,10 @@ class SessionServer(private val backend: SessionBackend) {
         }
     }
 
-    private companion object {
+    companion object {
         const val MAX_APK_CHUNK = 64 * 1024
-        const val MAX_APK = 256 * 1024 * 1024
+
+        /** The largest APK a phone accepts (protocol/SPEC.md section 4.3). */
+        const val MAX_APK = 64 * 1024 * 1024
     }
 }

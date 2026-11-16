@@ -22,6 +22,10 @@ class RemovalTest {
         val enforcer = Enforcer(Device.context)
         assertEquals(Enforcer.Result.Ok, enforcer.arm())
         assertTrue(Device.dnsLocked)
+        // An app installed through the shell after arming is suspended.
+        Device.shell("pm install -t /data/local/tmp/quitlock-testapps/hidden.apk")
+        enforcer.selfCheck()
+        assertTrue(suspended(HIDDEN))
 
         val hook = DevRemoval.hook
         assertNotNull("dev builds must have the removal hook", hook)
@@ -31,10 +35,19 @@ class RemovalTest {
         assertEquals(Lifecycle.NOT_OWNER, enforcer.lifecycle)
         assertFalse(Device.dnsLocked)
         assertEquals("opportunistic", Device.dnsMode)
+        assertFalse("app left suspended", suspended(HIDDEN))
+        Device.shell("pm uninstall $HIDDEN")
         val left = (Enforcer.RESTRICTIONS + android.os.UserManager.DISALLOW_DEBUGGING_FEATURES).filter(Device::restricted)
         assertEquals("restrictions left behind", emptyList<String>(), left)
 
         // Running teardown again after it finished is harmless.
         assertEquals(Enforcer.Result.Ok, enforcer.teardown())
+    }
+
+    /** Read through the shell: after removal the app may no longer ask the device policy service. */
+    private fun suspended(pkg: String) = "suspended=true" in Device.shell("dumpsys package $pkg")
+
+    private companion object {
+        const val HIDDEN = "org.quitlock.testapp.hidden"
     }
 }

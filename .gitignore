@@ -6,6 +6,7 @@
 /android/.kotlin/
 /android/build/
 /android/*/build/
+/android/testapps/*/build/
 /android/local.properties
 /android/captures/
 *.apk
@@ -26,3 +27,6 @@ keystore.properties
 
 # Bundles produced while working
 *.qlb
+
+# Build output from scripts/build.sh
+/dist/

@@ -3,7 +3,8 @@
   Permissions are deliberately few. Each one is explained where it is declared,
   and scripts/check-invariants.sh fails the build if another appears.
 -->
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
 
     <!-- Lets the app open the system's uninstall prompt for itself once teardown
          has finished. The user still has to confirm in that prompt. -->
@@ -21,16 +22,22 @@
     <!-- So countdowns and the self-check resume after a reboot without the app being opened. -->
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
-    <!-- Lets the app see whether Chrome, the one managed browser, is installed. -->
-    <queries>
-        <package android:name="com.android.chrome" />
-    </queries>
+    <!--
+      App rules (spec section 5.4) must see every installed app, including
+      ones with no launcher icon. A device owner gets no exemption from
+      package visibility (docs/VERIFIED.md, item 4). Only package names,
+      their installer and whether they are browsers are looked at; nothing
+      about how apps are used.
+    -->
+    <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES" tools:ignore="QueryAllPackagesPermission" />
 
     <application
         android:allowBackup="false"
         android:label="@string/app_name"
         android:supportsRtl="true"
-        android:theme="@android:style/Theme.DeviceDefault.DayNight">
+        android:icon="@mipmap/ic_launcher"
+        android:roundIcon="@mipmap/ic_launcher"
+        android:theme="@style/Theme.QuitLock">
 
         <!-- Always visible in the launcher (invariant: no stealth). -->
         <activity
@@ -61,7 +68,19 @@
             <intent-filter>
                 <action android:name="android.intent.action.LOCKED_BOOT_COMPLETED" />
                 <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
             </intent-filter>
         </receiver>
+
+        <!-- The periodic upkeep job; only the job scheduler may bind to it. -->
+        <service
+            android:name=".UpkeepJob"
+            android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
+
+        <!-- Receives the installer's report on an update; only the system sends to it. -->
+        <receiver
+            android:name=".UpdateResultReceiver"
+            android:exported="false" />
     </application>
 </manifest>

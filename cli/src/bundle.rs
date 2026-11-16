@@ -154,6 +154,8 @@ pub enum BundleType {
     Update,
     KeyAdd,
     KeyRemove,
+    PartnerRemove,
+    PhoneSecretAllow,
     Exit,
 }
 
@@ -165,6 +167,8 @@ impl BundleType {
             BundleType::Update => "update",
             BundleType::KeyAdd => "key_add",
             BundleType::KeyRemove => "key_remove",
+            BundleType::PartnerRemove => "partner_remove",
+            BundleType::PhoneSecretAllow => "phone_secret_allow",
             BundleType::Exit => "exit",
         }
     }
@@ -240,6 +244,9 @@ pub enum Body {
     },
     Config {
         config: Value,
+        /// The config this one replaces, if the bundle says (protocol 4.2):
+        /// the phone accepts it only while that is the config in force.
+        replaces: Option<Value>,
     },
     Update {
         apk_sha256: [u8; 32],
@@ -253,6 +260,12 @@ pub enum Body {
         public_key: [u8; 32],
         role: Role,
     },
+    /// Removes the partner: key and phone secret (protocol 4.6).
+    PartnerRemove,
+    /// Clears that role's phone secret and lets a new one be set on the phone (4.7).
+    PhoneSecretAllow {
+        role: Role,
+    },
     Exit,
 }
 
@@ -264,6 +277,8 @@ impl Body {
             Body::Update { .. } => BundleType::Update,
             Body::KeyAdd { .. } => BundleType::KeyAdd,
             Body::KeyRemove { .. } => BundleType::KeyRemove,
+            Body::PartnerRemove => BundleType::PartnerRemove,
+            Body::PhoneSecretAllow { .. } => BundleType::PhoneSecretAllow,
             Body::Exit => BundleType::Exit,
         }
     }
@@ -340,17 +355,19 @@ pub fn parse_payload(bytes: &[u8]) -> Result<ParsedPayload, PayloadError> {
         return Err(Malformed("body is not an object"));
     }
 
+    let role_of = |body: &Value| -> Result<Role, PayloadError> {
+        match body.get("role") {
+            Some(Value::String(r)) if r == "owner" => Ok(Role::Owner),
+            Some(Value::String(r)) if r == "partner" => Ok(Role::Partner),
+            _ => Err(Malformed("bad role")),
+        }
+    };
     let key_and_role = |body: &Value| -> Result<([u8; 32], Role), PayloadError> {
         if !exact_keys(body, &["public_key", "role"], &[]) {
             return Err(Malformed("wrong keys in body"));
         }
         let key = fixed_hex(body.get("public_key")).ok_or(Malformed("bad public_key"))?;
-        let role = match body.get("role") {
-            Some(Value::String(r)) if r == "owner" => Role::Owner,
-            Some(Value::String(r)) if r == "partner" => Role::Partner,
-            _ => return Err(Malformed("bad role")),
-        };
-        Ok((key, role))
+        Ok((key, role_of(body)?))
     };
 
     let body = match type_name.as_str() {
@@ -398,12 +415,23 @@ pub fn parse_payload(bytes: &[u8]) -> Result<ParsedPayload, PayloadError> {
                 config: config.clone(),
             }
         }
-        "config" => match body.get("config") {
-            Some(config @ Value::Object(_)) if exact_keys(body, &["config"], &[]) => Body::Config {
+        "config" => {
+            if !exact_keys(body, &["config"], &["replaces"]) {
+                return Err(Malformed("wrong keys in config body"));
+            }
+            let Some(config @ Value::Object(_)) = body.get("config") else {
+                return Err(Malformed("config is not an object"));
+            };
+            let replaces = match body.get("replaces") {
+                None => None,
+                Some(replaces @ Value::Object(_)) => Some(replaces.clone()),
+                Some(_) => return Err(Malformed("replaces is not an object")),
+            };
+            Body::Config {
                 config: config.clone(),
-            },
-            _ => return Err(Malformed("wrong keys in config body")),
-        },
+                replaces,
+            }
+        }
         "update" => {
             if !exact_keys(body, &["apk_sha256", "apk_size"], &[]) {
                 return Err(Malformed("wrong keys in update body"));
@@ -423,6 +451,20 @@ pub fn parse_payload(bytes: &[u8]) -> Result<ParsedPayload, PayloadError> {
         "key_remove" => {
             let (public_key, role) = key_and_role(body)?;
             Body::KeyRemove { public_key, role }
+        }
+        "partner_remove" => {
+            if !exact_keys(body, &[], &[]) {
+                return Err(Malformed("partner_remove body must be empty"));
+            }
+            Body::PartnerRemove
+        }
+        "phone_secret_allow" => {
+            if !exact_keys(body, &["role"], &[]) {
+                return Err(Malformed("wrong keys in phone_secret_allow body"));
+            }
+            Body::PhoneSecretAllow {
+                role: role_of(body)?,
+            }
         }
         "exit" => {
             if !exact_keys(body, &[], &[]) {
@@ -455,10 +497,51 @@ pub fn signature_is_valid(payload: &[u8], public_key: &[u8; 32], signature: &Sig
             .is_ok()
 }
 
+/// Add `key`'s signature to an already signed bundle file, for
+/// `quitlock partner sign`. The payload and any bytes after the envelope (an
+/// update's APK) are kept exactly as they are; only a signature is appended.
+pub fn add_signature(bytes: &[u8], key: &SigningKey) -> Result<Vec<u8>, String> {
+    let (mut envelope, rest) = Envelope::decode(bytes).map_err(|e| e.to_string())?;
+    let id = key_id(&key.verifying_key().to_bytes());
+    if envelope.signatures.iter().any(|s| s.key_id == id) {
+        return Err("it already carries this key's signature".into());
+    }
+    if envelope.signatures.len() >= MAX_SIGNATURES {
+        return Err("it already carries the most signatures a bundle can have".into());
+    }
+    envelope.sign(key);
+    Ok([envelope.encode().as_slice(), rest].concat())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
     use ed25519_dalek::Verifier;
+
+    #[test]
+    fn a_second_signature_keeps_the_payload_and_what_follows() {
+        let mut envelope = Envelope::new(payload().encode().unwrap());
+        envelope.sign(&key());
+        let file = [envelope.encode().as_slice(), b"apk bytes"].concat();
+        let partner = SigningKey::from_bytes(&[9; 32]);
+
+        let both = add_signature(&file, &partner).unwrap();
+        let (decoded, rest) = Envelope::decode(&both).unwrap();
+        assert_eq!(decoded.payload, envelope.payload);
+        assert_eq!(rest, b"apk bytes");
+        assert_eq!(decoded.signatures.len(), 2);
+        assert_eq!(decoded.signatures[0], envelope.signatures[0]);
+        assert!(signature_is_valid(
+            &decoded.payload,
+            &partner.verifying_key().to_bytes(),
+            &decoded.signatures[1]
+        ));
+
+        assert!(add_signature(&both, &partner)
+            .unwrap_err()
+            .contains("already"));
+        assert!(add_signature(b"junk", &partner).is_err());
+    }
 
     fn key() -> SigningKey {
         SigningKey::from_bytes(&[7; 32])

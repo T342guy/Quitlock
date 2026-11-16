@@ -259,3 +259,210 @@ Decisions made in this milestone:
 4. **A tightening change is still accepted while something is pending;** only a second loosening action is refused.
 5. **A delayed action that cannot be fully enforced when it completes** (for example a new DNS host that cannot be tested) is applied anyway in the fail-closed way, and the self-check reports whatever is wrong.
 6. **`RECEIVE_BOOT_COMPLETED` permission added,** for the boot receiver. The permission allowlist in `scripts/check-invariants.sh` was extended to match.
+
+## Between milestones 5 and 6: build script and app updates (2026-11-15)
+
+Asked for by the project owner after milestone 5 was merged: a build script, and a way for the CLI to update the app from GitHub. Updates were milestone 9 work; the update path is now done, the rest of milestone 9 is not.
+
+Done:
+
+- `scripts/build.sh [cli|apk|all] [--release] [--version-code N] [--version-name X] [--target TRIPLE]` builds into `dist/` with a `SHA256SUMS`. A `--release` APK is left unsigned, since the release key exists only in CI. The APK version can now be set with the Gradle properties `quitlock.versionCode` and `quitlock.versionName`.
+- The phone applies `update` bundles (protocol section 4.3, new acceptance step 10): checks the APK's size and hash, then that it is the same app with the same signer and not an older version; keeps it through the delay; installs it silently as device owner when the delay ends (at once when not armed). The install waits for the session to close so the CLI gets its result first. A cancelled update's APK is deleted. A failed install is shown on the status screen.
+- New result codes `apk_mismatch` and `apk_rejected`. The development-only `not_implemented` is gone: every bundle type is now applied.
+- `quitlock update <apk>` and `quitlock update --github [--tag T] [--repo owner/name]`. The CLI shows the APK's size, hash and signer certificate (read from the APK Signing Block, `cli/src/apk.rs`, checked against `apksigner` output on two fixtures), and compares the signer with the release certificate when the CLI was built with one (`QUITLOCK_RELEASE_CERT_SHA256` at build time).
+- `--github` uses the GitHub API (`cli/src/github.rs`, `ureq` with rustls). It expects a release with exactly one `quitlock-<version>.apk` and a `SHA256SUMS`, checks the download against `SHA256SUMS`, then continues as for a file. A token in `GH_TOKEN` or `GITHUB_TOKEN` is used if set (needed while the repository is private) and is sent only to api.github.com, not to the download host GitHub redirects to.
+- `QUITLOCK_SPEC.md` sections 1, 11 and 17 amended for the download; it is the only network code in the project, it is in the CLI, and the phone stays offline.
+
+Tests: 52 Rust tests (plus one that talks to GitHub, run with `--ignored`), 46 Kotlin unit tests (four new for updates), device tests now 33 per image with `UpdateTest`, all passing on API 36 and API 29. By hand on both images, see `docs/VERIFIED.md` item 6.
+
+Decisions to review:
+
+1. **The GitHub download trusts nothing it fetches.** `SHA256SUMS` comes from the same release, so it only catches a damaged download. What protects the phone is the signer check (in the CLI against the compiled-in release certificate, and on the phone against the installed app), the owner's signature on the bundle, and the delay. Someone who controls the GitHub release but not the release key cannot get an APK installed.
+2. **The default repository is compiled in** (`T342guy/Quitlock`, overridable with `QUITLOCK_GITHUB_REPO` at build time or `--repo`).
+3. **A failed install drops the update.** The pending action is cleared before installing, because a successful install restarts the app and must not repeat. The owner sends the update again.
+4. **`update` still needs a session to learn the device ID**, as `config push` does, even with `--to-file`.
+5. **Partner mode:** an update while armed needs the partner's signature, and that flow is milestone 8. Until then the CLI refuses an armed partner-mode update.
+
+Not done: the release workflow that publishes `quitlock-<version>.apk` and `SHA256SUMS` (milestone 10), so `--github` has nothing to fetch yet and was tested only against parsed sample responses, not against GitHub.
+
+## Milestone 6: app rules (2026-11-15)
+
+Done:
+
+- **App rules** (spec section 5.4). The decisions are a pure function in `android/core` (`AppRules`); the device side is `AppGuard` in the app.
+  - Apps installed at arm are the baseline and are affected only by the blocklist.
+  - An app that appears later is looked at once, when first seen, and what was found is kept: its installer, whether it may have come through adb, and whether it is a browser. Whether it is suspended is worked out from those facts and the config in force, so a config change takes effect on apps already installed, in both directions, and an update to an app is not re-checked.
+  - Order: `blocklist`; then browsers (exempt only Chrome and `browser_allowlist`), whatever the install policy; then `allowlist`; then the install policy (`open`, `trusted_installers`, `approval_required`).
+  - Apps installed through adb are never trusted: on API 30 and later the system records the shell as the initiating package; on API 29, where adb can claim any installer, any app first installed while a session was open counts as installed through adb.
+- **Enforcement:** suspended with `setPackagesSuspended`. An app that was unsuspended behind QuitLock's back is suspended again and reported by the self-check. Packages the system refuses to suspend are reported by the self-check (and so in `status`). The status screen lists suspended apps with the reason, so the owner knows what to put in the config.
+- **When it runs:** at arm, on every config change, in every self-check, and on new installs, through a runtime receiver for package broadcasts and a periodic background job every 15 minutes. The job also brings countdowns up to date, so milestone 5's known gap 1 is closed: an action that comes due while the app is closed is applied within about 15 minutes.
+- **Teardown** unsuspends everything QuitLock suspended, first.
+- Three code-free test apps (`android/testapps`): a browser, a plain app with a launcher icon, and one with no icon.
+
+Tests:
+
+- `./gradlew :core:test`: 54 pass. New `AppRulesTest`: baseline apps touched only by the blocklist; the blocklist beats every exemption; QuitLock never suspended; each install policy; anything that may have come through adb never trusted; browsers need `browser_allowlist` under every policy (`allowlist` is not enough); session windows with slack and with a still-open session; a tightening change never suspends fewer apps.
+- `cargo test`: 52 pass (plus one `--ignored` network test); unchanged in this milestone.
+- Instrumented, API 36 and API 29 emulators: 42 pass. New `AppRulesTest` (9): every installed app is visible and adb installs are reported as from the shell; baseline apps left alone, new ones judged; config changes both ways; an unsuspended app is suspended again; a reinstalled baseline app is new; an app disabled at arm is judged when enabled; a new install is caught by the watcher alone within 15 seconds; an install during a session with a faked Play Store installer is not trusted; teardown unsuspends. `RemovalTest` now also checks that removal unsuspends.
+- Platform findings: `docs/VERIFIED.md` items 3, 4 and 5.
+
+Not verified:
+
+- Play Store and F-Droid installs (the test images have neither), F-Droid's privileged extension and other stores. Their package names come from documentation.
+- Chrome as the exempt browser (no Chrome on the test images; the exemption is by package name and covered by unit tests).
+- How late the periodic job runs under Doze on a real phone.
+- Real phones, as before.
+
+Known gaps:
+
+1. **Approving an app means a config push**, with the delay, since adding to `allowlist` is loosening. There is no command that lists the phone's suspended apps from the CLI yet; they are shown on the phone's status screen.
+2. Nothing of this is in an event log yet (milestone 9). Refused suspensions are shown in the self-check but not logged.
+
+Decisions to review:
+
+1. **`QUERY_ALL_PACKAGES` added.** Without it the app cannot see newly installed apps on API 30 and later, device owner or not (`docs/VERIFIED.md` item 4). The permission allowlist in `scripts/check-invariants.sh` was extended. It would matter only for a Play listing, which QuitLock does not have.
+2. **`allowlist` does not exempt a browser;** only `browser_allowlist` does. The spec lists them separately and says browser detection runs regardless of install policy; `allowlist` is read as approval for the install policy.
+3. **Browsers installed before arming are left alone**, following the spec's "any newly installed app". The README tells the user to uninstall or blocklist them before arming.
+4. **Apps disabled at arm are "dormant":** enabling one later makes it count as newly installed, so a preinstalled but disabled browser cannot simply be switched back on.
+5. **Facts are kept, the verdict is recomputed.** Removing a browser from `browser_allowlist` later suspends it again; adding an app to `allowlist` releases it.
+6. **The session window rule** applies on all API levels, not only 29: any app first installed during a session, plus two seconds either side, is untrusted. A legitimate Play install that happens to finish during a five-minute session is suspended; adding it to `allowlist` fixes that.
+7. **An app installed while QuitLock's process is dead may run for up to about 15 minutes**, the shortest period of a periodic job. The process is normally alive (the runtime receiver lives as long as it does), but Android may kill it.
+
+## Between milestones 6 and 7: the owner's requests (2026-11-15)
+
+Asked for by the project owner after milestone 6: drop the keyless exit in favour of pairing a new key with no wait, keep the signed exit from the CLI, make a Play install during a session not count as untrusted, add a history of changes the CLI can fetch, and make the app and the CLI look better.
+
+Done:
+
+- **"Pair a new key" replaces the keyless exit and keyless key replacement** (invariant 2 and spec section 6 amended, dated 2026-11-15, at the owner's request).
+  - Solo mode: tapping it on the phone takes effect at once. The phone stays armed, keeps its config, and the old keys stay valid until the new enrolment arrives (so tapping it by mistake costs nothing). `quitlock enrol --key <new>` then replaces every key, and the CLI pulls the phone's config to send with it.
+  - Partner mode: the re-pair waits the longer of the tier and 72 hours, as the keyless replacement did, so the owner cannot drop the partner on the spot.
+  - While armed, a re-pair enrolment may only keep or tighten the config (new result path: `not_permitted`), so a new key cannot skip the delay. Shared vectors `enrol_after_re_pair_*`.
+- **The signed exit works in solo mode:** `quitlock exit request` signs an exit with the owner key; while armed it waits out the delay and can be cancelled on the phone. In partner mode it needs both signatures (milestone 8).
+- **Session window only on API 29** (milestone 6 decision 6 changed). On API 30 and later the system records the shell as the initiating installer whatever adb claims, so an install from the Play Store during a session is now trusted there. On API 29 adb can claim any installer, so the window stays. `docs/VERIFIED.md` item 5.
+- **Event log** (brought forward from milestone 9; protocol section 8.5). An append-only, hash-chained log on the phone: sessions, every bundle with its result, countdowns started, cancelled and finished, configs put into force, keys enrolled, re-pairs, arming, removal, updates, self-check problems when they change, and apps suspended or released by the app rules. Entries caused by a bundle come after its entry. The newest 5000 are kept. The phone shows the latest eight; `quitlock log pull` fetches it in pages over the session, describes each entry (a config entry with what changed from the one before) and checks the chain; `log verify` checks a saved copy.
+- **The app restyled:** cards, a coloured status pill, a progress bar under the countdown, a dark theme, an adaptive launcher icon, no action bar, and margins kept clear of the system bars where API 35 and later draw the app under them. Still platform views only.
+- **The CLI restyled:** colour on terminals (honouring `NO_COLOR` and `CLICOLOR_FORCE`), aligned fields, and **`quitlock dash`** (ratatui): an interactive, read-only view with tabs for the overview (countdown as a gauge), the history and the config, refreshed every five seconds and reconnecting by itself.
+- `scripts/check-invariants.sh` now also catches a permission element written across several lines.
+- **Race fixed in the app rules:** every `AppGuard` in the process now shares one lock. Two instances (the long-lived one and one made for a job or a test) could interleave a read and a write of the stored state, which showed as an occasional device test failure on API 36.
+
+Tests: `./gradlew :core:test` 64 pass (re-pair, the solo exit, the event log and its chain, the session window per API level); `cargo test` passes (event log descriptions and chain checks); instrumented 42 per image on API 36 and API 29, with `ExitTest` now a re-pair followed by a signed exit, checked against the event log's order. The API 36 suite passed three times in a row after the lock fix.
+
+Decisions to review:
+
+1. **Partner mode keeps a 72-hour minimum on re-pairing.** Without it, the owner alone could replace the partner at once. Solo mode has no wait, as asked.
+2. **A re-pair while armed cannot loosen the config.** Otherwise "Pair a new key" would be an instant way round the delay.
+3. **App package names are logged** when QuitLock suspends or releases an app. That is QuitLock's own action, not monitoring of use, and the log never records launches or browsing.
+4. The event log is a record, not proof: it is read over an unsigned session, and someone with root could rewrite it whole. The chain only shows edits after the fact.
+
+## Milestone 7: provisioning assistant and preflight (2026-11-15)
+
+Done:
+
+- **`quitlock provision --check`** reads the phone over adb and changes nothing: Android version, users and profiles (`pm list users`), accounts by type and count only (`dumpsys account`; names are dropped as each line is read and never printed or kept), device and profile owners (`dumpsys device_policy`), which QuitLock builds are installed. It lists each blocker with what to do, adds notes for Samsung, Xiaomi and OnePlus and about SIM accounts, and exits non-zero when something blocks.
+- **`quitlock provision <apk> --key <name>`** (or `--github`): the preflight, then help with each blocker. It asks before removing each extra user or profile (`pm remove-user`), reminds the user to be able to sign back in before removing accounts and opens the accounts screen, then checks again. Then it checks the APK (package name read from the binary manifest; a release APK must be signed with the compiled-in release certificate, and a CLI without one refuses release APKs; a dev build gets a warning), installs it, runs `dpm set-device-owner`, confirms the owner from `dumpsys device_policy`, opens QuitLock on the phone and enrols the key (the same code as `enrol`). It ends by telling the user to sign back in and how arming works. If QuitLock is already the owner it goes straight to enrolment.
+- **`dpm` errors** are mapped to plain words (accounts, users, an owner already set, a profile owner, setup complete, unknown admin, Xiaomi's permission error), with Android's own text always printed below.
+- `cli/src/preflight.rs` (parsers and rules, no I/O but `read_facts`), `cli/src/provision.rs` (the assistant), `Adb::shell` and `Adb::install`.
+
+Tests:
+
+- `cargo test`: 66 pass (plus one `--ignored` network test); clippy and fmt clean. New: the parsers against output captured from both emulators (`cli/tests/fixtures/preflight`), account parsing that never keeps names, owner parsing with and without an owner, findings and their order, `dpm` errors as captured on both API levels, manufacturer notes.
+- By hand on the API 29 emulator: `provision --check` with an extra user (listed, exit 1); `provision` removed the user after a yes, installed the dev APK, set the device owner and, after Connect was tapped, enrolled the key; run again, it saw QuitLock as owner and went straight to enrolment; `log pull` showed the enrolment with an intact chain.
+- `docs/VERIFIED.md` item 11.
+
+Not verified:
+
+- **Accounts:** the emulator images have none and cannot add one, so the account line format is from the AOSP source and its test is synthesised. Removing accounts through the assistant was not tried.
+- Profile owners and work profiles, Samsung Secure Folder, Xiaomi and OnePlus phones: the notes and error mappings come from documentation and AOSP, not from a device.
+- A release APK through `provision` (there is no release build yet, milestone 10).
+- Windows.
+
+Decisions to review:
+
+1. **`provision` runs `pm remove-user` itself** after a yes for each user, as the spec allows. Accounts are left for the user to remove by hand on the phone.
+2. **One automatic retry** of `dpm set-device-owner` when it fails with `Not active admin`, seen on API 36 right after a refused attempt.
+3. **A dump that cannot be parsed does not block** provisioning: it is shown as a warning, and Android checks again when the owner is set.
+4. User names from `pm list users` are printed, so the user knows what they are agreeing to delete. They are names of users on the phone, not account names.
+
+## Milestone 8: partner mode, `partner sign`, plain-language summaries (2026-11-15)
+
+The phone already enforced two signatures (milestone 2 vectors, milestone 5 processor). This milestone made the flow usable.
+
+Done:
+
+- **Half-signed bundles.** In partner mode, every command whose action needs the partner (`config push` that loosens, `update`, `exit request`, `key add --owner`, `key remove`) signs with the owner key and writes `quitlock-<type>-<time>.qlb` (or `--to-file`) instead of sending, with the next three steps printed. Such a bundle expires after 7 days instead of 24 hours.
+- **`quitlock partner sign <bundle>`** shows the plain-language summary, refuses expired bundles, enrolments, bundles with no owner signature yet, bundles already carrying this key's signature and updates whose attached APK does not match; asks for a typed `yes`; and appends the partner's signature, keeping the payload and any APK byte for byte (`bundle::add_signature`). The file is replaced atomically, or written to `--out`.
+- **`replaces` in config bundles** (protocol 4.2, step 7d, new code `config_changed`): a config bundle may carry the config it replaces, and the phone accepts it only while that is the config in force. The CLI always sends it, so `inspect` and `partner sign` can show the exact diff from the signed bytes alone, without trusting anything the owner sends with it. Four new shared vectors; Kotlin parser, verifier and processor test.
+- **`quitlock key add --partner <hex> | --owner <hex|name>`** and **`key remove --partner | --owner <hex|name>`**, with the checks the phone would make done first (one partner at most, never the last owner key, not already enrolled).
+- **Plain-language summaries.** `inspect` was rewritten: a headline, what the action does and needs in sentences, the diff with tightens/LOOSENS tags and the delay of the config being replaced, the whole config when the bundle does not name what it replaces, signatures marked valid, invalid or not checkable here, and for an update with the APK attached, whether it matches and who signed it. `send` shows the same summary first and stops early when a partner-mode bundle has one signature.
+- **Status** reports the enrolled public keys (`owner_keys`, `partner_key`, protocol 8.3.1); `quitlock status` lists them and marks which are on this computer.
+- **The log** now says "Partner enrolled: partner mode is on", "Partner removed: back to solo mode" and so on, by comparing each key entry with the one before.
+- **App:** the mode reads "partner · loosening needs both of you"; the leaving hint mentions `partner sign` in partner mode; a pending partner removal says so; `config_changed` is explained. The arm dialog's bullets were run together (raw newlines in a string resource collapse); now explicit line breaks.
+
+Tests:
+
+- `cargo test`: 70 pass (plus one `--ignored` network test); clippy and fmt clean. New: `replaces` parsing, `add_signature`, summaries for config diffs (loosening, tightening, no change, no `replaces`), partner and key bundles, updates with a matching, missing and wrong APK, word wrapping, key log entries.
+- Kotlin core: 67 pass. New: adding a partner is immediate and turns on partner mode; removing it waits, then returns to solo; a `replaces` bundle is accepted against the config in force and refused with `config_changed` once the config has moved on.
+- Instrumented, API 36 and API 29 emulators: the full suite passes on both (no new device tests: partner mode lives in the core and the CLI, which have their own tests).
+- By hand on the API 29 emulator, the whole flow with two key folders (owner, partner): provision; `key add --partner` (immediate); `status` listing both keys; a loosening `config push` wrote a half-signed file; `send` refused it locally with one signature; `partner sign` with `no` left the file unchanged, with `yes` signed it; `send` applied it (unarmed). A bundle approved before a later tightening change was refused by the phone (`stale_sequence`, see below). `key remove --partner` through the same flow returned the phone to solo mode. Then armed: `key add --partner` applied at once, and a loosening change through the partner flow was accepted with a 24-hour countdown. `log pull` showed it all with an intact chain.
+
+Found along the way:
+
+- An approval goes stale as soon as anything newer reaches the phone, because the sequence number check (step 6a) comes before step 7d. This is safe and keeps the protocol simple, but it means the owner must send nothing else while a file is with the partner. The CLI and README say so. `config_changed` still matters for a delayed config change that completes while an approval is out, since completing does not move the sequence number.
+
+Not verified:
+
+- Two people on two computers; the partner flow was run with two key folders on one machine.
+- An update through the partner flow on a device (covered by the summary tests and the existing update tests).
+
+Decisions to review:
+
+1. **`replaces` in config bundles** is a protocol addition (optional field, new result code). The alternative, showing the partner only the new config in full, leaves them to spot what changed by eye.
+2. **Approval files expire after 7 days**, against 24 hours for bundles sent at once.
+3. **`partner sign` replaces the file in place** by default (atomically), since it only appends a signature; `--out` writes a copy instead.
+4. **The phone's status now lists public keys.** They are not secret, and the CLI needs the partner's to remove it.
+5. **In partner mode the CLI writes a file even before arming**, because the phone requires the partner's signature then too (protocol section 6), though nothing is enforced yet and "Remove now" is available.
+
+
+## Milestone 9: people and approvals (2026-11-15)
+
+Added at the owner's request (spec section 6, amended 2026-11-15). Each person, owner and partner, can approve with a key on their computer, a phone PIN or password, or both; a change that lacks an approval waits on the phone; a partner can join and approve in three ways; keys have recovery phrases. App updates stay a loosening change (invariant 10), as agreed.
+
+Done:
+
+- **Spec and protocol.** Section 6 of the main spec rewritten (people and approvals, phone secrets, waiting changes, becoming a partner, partner approvals, lost keys and forgotten secrets); protocol sections 4.6 `partner_remove`, 4.7 `phone_secret_allow`, 5.1 waiting changes, the approval table in section 6, the `waiting` request (8.3.2), effect `waiting` with `needs`, new log kinds, and section 10 for the invite and reply files. `key_remove` no longer removes the partner. A bundle with no signature is a draft; a partner `key_add` must be signed by the key it adds; an enrolment by an owner key it lists.
+- **Core.** The verifier's new steps (3a, 7c, 9a, 9b) and the waiting slot in the processor: one waiting change, merged when the same payload arrives with more signatures, checked again in full when it completes (except the sequence number, which it never consumed), dropped on expiry, cancel, re-pair, teardown and the failures that end it, held while a countdown runs. Phone secrets: Argon2id (BouncyCastle; 64 MiB, 3 iterations), PIN 6–32 digits, password 8–128 printable characters, five free tries then 30 s doubling to an hour, measured by the countdown clock rules, never wiping. Ready for a partner (10 minutes), the 10-minute allowance after `phone_secret_allow`, Request exit on the phone, and the plain diff the phone shows (`ConfigDiff`, checked against the classifier). All of it is stored with the enrolment, in the same commit.
+- **App.** A waiting-change card (what it does, a config item by item marked tightens or loosens, who approved, who still needs to, expiry, why it is held, Approve as each person, Confirm the new partner by fingerprint, Cancel); a People card (both people's key fingerprints and phone secrets; set, change and remove a PIN or password; Add a partner three ways, with the 10-minute wait and Stop; the partner's set-PIN button during the allowance window); Request exit; Arm confirmed with the owner's phone secret when there is one. PINs and passwords are typed on QuitLock's own keypad and keyboard in a `FLAG_SECURE` window that ignores obscured touches and hides its keys from accessibility services. The owner may choose the phone's screen lock instead (`KeyguardManager`). Hashing runs off the main thread. History lines for every new log kind.
+- **CLI.** Key files take a PIN of at least 8 digits (with a warning) or a password of at least 10 characters; `key new` shows the 24-word recovery phrase once (BIP-39 English, encoding the seed itself, `bip39` crate), `key restore` and `key phrase`. `partner invite`, `join` (in person over USB, or from an invite), `accept`, `review`, `sign`, `remove`, and `phone-secret allow [--partner]`. In partner mode a change is sent to the phone, where it waits, and also written to a file, and the CLI lists the ways the partner can approve. `--draft` on every command that changes something. `status` shows phone secrets and the waiting change; `explain` covers `approval_pending`; the log reader describes the new kinds; fingerprints everywhere keys are shown. `key add --partner` and `key remove --partner` now point to the partner commands.
+
+Tests:
+
+- Kotlin core: 82 pass. New: PIN and password rules; a partner with only a PIN approving on the phone; the lockout; changing and removing secrets; Request exit on the phone; joining with a tap; the allowance window; waiting expiry and cancel; a countdown holding back a completed change; a draft approved on the phone; re-pair clearing people; `partner_remove` removing the PIN; people surviving storage; the signature that completes a change logged as an approval; the phone's diff agreeing with the classifier.
+- Shared vectors: 20 new or changed (waiting, drafts, `partner_remove`, `phone_secret_allow`, partner proof), run by both the Kotlin and the Rust suites.
+- `cargo test`: 77 library tests and 4 integration tests pass (plus one `--ignored` network test); clippy and fmt clean. New: recovery phrases against the BIP-39 vectors for all-zero and all-ones entropy, mistakes named by position, the key file rules, invite files, the new log descriptions.
+- Instrumented: the suite of milestone 8 (42) passes on API 36 and API 29. New `SecretPadTest`: listening as an accessibility service that includes views marked not important, it sees the PIN dialog's title but no key label, nothing typed and no click. It failed on the first version of the keypad (see below) and passes now on API 29. After the keypad change the suite was rerun on API 29 only: the first seven classes (40 tests, `SecretPadTest` among them) passed, then the emulator crashed in its host GPU layer before `RemovalTest`, `ExitTest` and `AdbLockTest`. Those three and `SecretPadTest` on API 36 are still to run; the emulators kept crashing on start.
+- By hand on the API 36 emulator, with the real CLI and two key folders: enrol; `partner invite`, `join <invite>`, `accept` (applied at once; both fingerprints matched on the phone); a loosening push waiting on the phone and written to a file; `partner review` completing it; another one completed by `partner sign` on the file and `send`; the owner's phone PIN set on the keypad; a tightening `--draft` refused with a wrong PIN and approved with the right one; `phone-secret allow --partner`, then the partner's PIN set within the window; a loosening change approved by the partner's PIN on the phone; `partner remove` approved with `partner review`, back to solo with the partner's key and PIN gone; Add a partner in person, `partner join` over USB, the fingerprint shown on both sides, confirmed with the owner's PIN; a waiting change cancelled on the phone; `status` with a waiting change; `log pull` with an intact chain describing all of it. The arm dialog asked for the owner's PIN. By hand on the API 29 emulator: with a screen lock set, the owner chose it as their phone secret; a draft was approved through Android's confirm-credential screen (a wrong PIN kept it up, Back approved nothing); the PIN dialog was refused by `screencap` and black in `screenrecord`.
+
+Found along the way:
+
+- **The keypad was not hidden from accessibility services.** `IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS` hides nothing from a service that asks for views marked not important, and any service may ask. `uiautomator dump` listed every key, and a listening test received each key press with its label: the PIN, digit by digit. The keys and the display now carry an accessibility delegate that reports no text and sends no events, the dialog's root lets no event out, and from Android 14 the dialog is marked accessibility-data-sensitive. `docs/VERIFIED.md` item 19.
+- With the screen lock set, the API 29 emulator restarted after a crash and QuitLock's screen "did not exist" until the phone was unlocked: the app is not direct-boot aware. Enforcement does not need the screen, but a phone that reboots shows QuitLock only after unlock.
+- `uiautomator dump` never sees the app idle, because the screen refreshes every second, so screens were driven from screenshots. The secret dialog is black in screenshots (`FLAG_SECURE`), so the keypad's position was measured once on a local build without the flag and the source restored; the real build was used for every step above.
+- When a partner's signature completed a waiting change, the log said only "every approval given". It now records that approval too.
+- Wording fixed after seeing it on the screen: a waiting change on an unarmed phone said it would wait out the delay; a key's fingerprint wrapped inside the headline.
+
+Not verified:
+
+- Arming with a waiting change and a countdown on a device: arming turns adb off, which ends the scripted control of a headless emulator. The core tests cover a change held back by a countdown and completed after it.
+- A low-end phone's Argon2id time (verify item 21), and an accessibility service's own screenshot of the PIN dialog (part of item 18); see `docs/VERIFIED.md`. The screen-lock option (item 20) was checked on API 29 only.
+- Two people on two computers, as in milestone 8.
+
+Decisions to review:
+
+1. **Phone secret rules:** PIN 6–32 digits and password 8–128 printable ASCII characters on the phone; key files on the computer need 8 digits or 10 characters, because a copied file can be attacked offline without the phone's lockout.
+2. **Argon2id 64 MiB, 3 iterations** for phone secrets, stored per secret so they can change.
+3. **The partner cannot use the phone's screen lock**, since the owner knows it.
+4. **Invite files are plain JSON, unsigned.** They only tell the partner's CLI which phone to make a `key_add` for; the phone checks the reply, and the fingerprints are compared by voice.
+5. **`partner join` makes a key called `partner`** unless `--key` names one; an existing key of that name is used as is.
+6. **A partner-mode change is both sent and written to a file**, so a partner far away can approve it without another step from the owner.
+7. **Drafts last 7 days**, like a change waiting for the partner.

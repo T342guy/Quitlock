@@ -9,6 +9,7 @@ import android.os.Bundle
 import android.os.UserManager
 import android.provider.Settings
 import org.quitlock.core.Config
+import org.quitlock.core.Json
 import org.quitlock.core.Hostnames
 import org.quitlock.core.Lifecycle
 
@@ -26,6 +27,10 @@ class Enforcer(context: Context, private val manageAdb: Boolean = !BuildConfig.D
     private val dpm = appContext.getSystemService(DevicePolicyManager::class.java)
     private val admin = ComponentName(appContext, QuitLockAdminReceiver::class.java)
     val store = StateStore(appContext)
+    private val log = Events.get(appContext)
+
+    /** App rules (spec section 5.4), applied while armed. */
+    val apps = AppGuard(appContext) { config }
 
     sealed interface Result {
         data object Ok : Result
@@ -89,21 +94,28 @@ class Enforcer(context: Context, private val manageAdb: Boolean = !BuildConfig.D
         }
         applyRestrictions()
         applyChrome()
+        // Everything installed now is accepted; only the blocklist applies to it.
+        apps.takeBaseline()
+        apps.enforce()
         if (manageAdb) lockAdb()
         store.armed = true
+        log.record("arm", mapOf("dns_host" to Json.Str(config.dnsHost), "delay_tier" to Json.Str(config.delayTier.wire)))
         return Result.Ok
     }
 
     /**
-     * Put a newly stored config into force: the DNS host and Chrome's
-     * configuration. The DNS host only changes through a delayed action; if
-     * the new host cannot be tested right now it is set anyway, which fails
-     * closed. Returns false if something did not take.
+     * Put a newly stored config into force: the DNS host, Chrome's
+     * configuration and app rules. The DNS host only changes through a
+     * delayed action; if the new host cannot be tested right now it is set
+     * anyway, which fails closed. Returns false if something did not take.
+     * An app the system refuses to suspend does not count: that is reported
+     * by the self-check and shown on the phone.
      */
     fun applyConfigChange(): Boolean {
         if (lifecycle != Lifecycle.ARMED) return true // Nothing is enforced yet.
         val dns = dnsInPlace(config.dnsHost) || applyDns(uncheckedFallback = true) == Result.Ok
         applyChrome()
+        apps.enforce()
         return dns && chromeInPlace()
     }
 
@@ -113,6 +125,7 @@ class Enforcer(context: Context, private val manageAdb: Boolean = !BuildConfig.D
      */
     fun exitAfterDelay(): Result {
         store.armed = false
+        log.record("disarm", mapOf("how" to Json.Str("exit")))
         return teardown()
     }
 
@@ -152,6 +165,9 @@ class Enforcer(context: Context, private val manageAdb: Boolean = !BuildConfig.D
         }
         if (chromeRequired && !chromeInstalled) problems += "Chrome is not installed"
 
+        // New apps are judged here too, so this covers installs the app was not running for.
+        problems += apps.enforce()
+
         // A global proxy would route browsing around the DNS filter.
         if (!Settings.Global.getString(appContext.contentResolver, GLOBAL_PROXY).isNullOrEmpty()) {
             dpm.setRecommendedGlobalProxy(admin, null)
@@ -167,7 +183,20 @@ class Enforcer(context: Context, private val manageAdb: Boolean = !BuildConfig.D
             problems += if (adbLocked()) "USB debugging was on outside a session (turned off)"
             else "USB debugging is on outside a session and could not be turned off"
         }
+        logProblems(problems)
         return problems
+    }
+
+    /**
+     * Write self-check problems to the event log when they differ from the
+     * last ones written, and once when they clear, so a problem that is
+     * found on every check does not fill the log.
+     */
+    private fun logProblems(problems: List<String>) {
+        val key = problems.sorted().joinToString("\n")
+        if (key == store.loggedProblems) return
+        store.loggedProblems = key
+        log.record("self_check", mapOf("problems" to Json.Arr(problems.map { Json.Str(it.take(300)) })))
     }
 
     /**
@@ -180,7 +209,7 @@ class Enforcer(context: Context, private val manageAdb: Boolean = !BuildConfig.D
         if (!isDeviceOwner) return Result.Ok // Nothing left to undo.
         if (store.armed) return Result.Failed(Reason.ARMED)
 
-        // (Unsuspending apps comes first once app rules exist, milestone 6.)
+        apps.releaseAll()
         dpm.setApplicationRestrictions(admin, CHROME, Bundle.EMPTY)
         val released = releaseDns()
         if (released != Result.Ok) return released
@@ -198,6 +227,8 @@ class Enforcer(context: Context, private val manageAdb: Boolean = !BuildConfig.D
         // give up device owner without a factory reset. See docs/VERIFIED.md.
         @Suppress("DEPRECATION")
         dpm.clearDeviceOwnerApp(appContext.packageName)
+        store.loggedProblems = ""
+        log.record("teardown", emptyMap())
         return Result.Ok
     }
 
@@ -352,7 +383,7 @@ class Enforcer(context: Context, private val manageAdb: Boolean = !BuildConfig.D
     }
 
     companion object {
-        const val CHROME = "com.android.chrome"
+        const val CHROME = org.quitlock.core.AppRules.CHROME
 
         /**
          * User restrictions applied at arm, besides the Private DNS lock

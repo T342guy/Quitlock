@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A padlock with a check mark. 108dp canvas, art inside the 72dp safe zone. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="@color/icon_fg"
+        android:strokeWidth="5"
+        android:strokeLineCap="round"
+        android:pathData="M42,50 L42,42 A12,12 0 0 1 66,42 L66,50" />
+    <path
+        android:fillColor="@color/icon_fg"
+        android:pathData="M36,50 L72,50 A4,4 0 0 1 76,54 L76,76 A4,4 0 0 1 72,80 L36,80 A4,4 0 0 1 32,76 L32,54 A4,4 0 0 1 36,50 Z" />
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="@color/icon_bg"
+        android:strokeWidth="4.5"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M45,65 L51,71 L63,59" />
+</vector>

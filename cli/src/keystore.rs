@@ -167,8 +167,21 @@ impl KeyStore {
     pub fn create(&self, name: &str, passphrase: &[u8], kdf: KdfParams) -> Result<Entry, Error> {
         let path = self.path(name)?;
         let key = keyfile::generate().map_err(|e| Error::KeyFile(path.clone(), e))?;
+        self.save(name, &key, passphrase, kdf)
+    }
+
+    /// Store `key` encrypted under `name`, which must not exist yet: a new
+    /// key, or one rebuilt from its recovery phrase.
+    pub fn save(
+        &self,
+        name: &str,
+        key: &SigningKey,
+        passphrase: &[u8],
+        kdf: KdfParams,
+    ) -> Result<Entry, Error> {
+        let path = self.path(name)?;
         let file =
-            keyfile::seal(&key, passphrase, kdf).map_err(|e| Error::KeyFile(path.clone(), e))?;
+            keyfile::seal(key, passphrase, kdf).map_err(|e| Error::KeyFile(path.clone(), e))?;
         self.ensure_dir()?;
         write_new(&path, &file)?;
         let public_key = key.verifying_key().to_bytes();

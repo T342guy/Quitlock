@@ -8,15 +8,15 @@ Each item is checked in the milestone that first depends on it. Details for chec
 |---|---|---|---|
 | 1 | `clearDeviceOwnerApp` still works for a non-test device owner | 1 | **Confirmed** on API 36 and API 29 emulators; see below |
 | 2 | Chrome policy names, types and Android support | 4 | **Confirmed** from the Chromium source; behaviour in real Chrome not tested; see below |
-| 3 | How to learn about new installs reliably | 6 | Not yet checked |
-| 4 | Package visibility for listing apps and resolving browser intents | 6 | Not yet checked |
-| 5 | Installer-source API per API level; Play and F-Droid package names; adb installs | 6 | Not yet checked |
-| 6 | Device owner can install an APK without a user prompt | 9 | Not yet checked |
+| 3 | How to learn about new installs reliably | 6 | **Runtime receiver plus periodic job**, checked on API 36 and API 29 emulators; see below |
+| 4 | Package visibility for listing apps and resolving browser intents | 6 | **Needs `QUERY_ALL_PACKAGES`**, even as device owner; checked on API 36; see below |
+| 5 | Installer-source API per API level; Play and F-Droid package names; adb installs | 6 | **Confirmed** for adb installs on API 36 and API 29 emulators; Play and F-Droid names from documentation only; see below |
+| 6 | Device owner can install an APK without a user prompt | 9 (done early) | **Confirmed** on API 36 and API 29 emulators, with release-variant builds; dev builds cannot update themselves; see below |
 | 7 | `DISALLOW_CONFIG_VPN` stops installed VPN apps connecting | 4 | Documentation read; see below. Not yet tested |
 | 8 | Automatic-time API at API 29 versus 30 and later | 4 | **Confirmed** from documentation and by test; see below |
 | 9 | API level of the Private Space restriction | 4 | **API 35**; see below |
 | 10 | Ed25519 verification library for Android API 29 and later | 2 | **Chosen: Bouncy Castle**; see below |
-| 11 | Output formats of `dumpsys account`, `pm list users`, `dumpsys device_policy` | 7 | Not yet checked |
+| 11 | Output formats of `dumpsys account`, `pm list users`, `dumpsys device_policy` | 7 | **Captured** on API 36 and API 29 emulators, with the `dpm set-device-owner` errors; accounts only without any; see below |
 | 12 | Private DNS call with unaffiliated users or profiles; result codes | 1 | **Works only with the INTERNET permission**; see below |
 | 13 | Device owner can toggle adb with no developer-options step | 3 | **Confirmed** on API 36 and API 29 emulators; see below |
 | 14 | adb authorisation survives adb being switched off and on | 3 | Cannot be checked on an emulator; on the manual checklist |
@@ -47,6 +47,44 @@ Source: the policy definitions in the Chromium repository (`components/policy/re
 
 The app passes these to `setApplicationRestrictions` for `com.android.chrome` as an int, a boolean, a string and two string arrays, which are among the value types that method documents. Checked by test: the stored restrictions read back with these keys and values (`PolicyTest`). **Not checked: that Chrome obeys them.** The AOSP emulator images have no Chrome; this is on the manual checklist. Setting restrictions for a package that is not installed works.
 
+### 3. Learning about new installs (checked 2026-11-15)
+
+- **A manifest receiver does not get `PACKAGE_ADDED`.** On the API 29 emulator the system log shows "Background execution not allowed" for it, as expected since API 26 made it an implicit broadcast. A receiver registered at run time does get it, also with `RECEIVER_NOT_EXPORTED` on API 33 and later (system broadcasts still arrive with that flag).
+- The app therefore uses three triggers: a runtime receiver for `PACKAGE_ADDED` and `PACKAGE_CHANGED`, registered whenever the app's process starts; a periodic `JobScheduler` job every 15 minutes (the shortest period allowed), persisted across reboots; and the boot receiver. Each runs the self-check, which includes the app rules. The screen's refresh runs it too.
+- Checked by test (`AppRulesTest.aNewInstallIsCaughtWhileTheAppRuns`): an app installed with the process running is suspended within 15 seconds without anything else being called. Passes on both images.
+- So **an app installed while the process is not running can run for up to about 15 minutes** before the job catches it. Not measured: how late the job runs under Doze on a real phone; the system may defer it further while the phone is idle.
+
+### 4. Package visibility (checked 2026-11-15)
+
+- **Being device owner gives no exemption from package visibility filtering** (API 30 and later). Without a `<queries>` entry, `getPackageInfo` for a test app threw `NameNotFoundException` and `getInstalledPackages` left it out, on the API 36 emulator, with the app as device owner.
+- The app now holds `QUERY_ALL_PACKAGES`. It must see every installed app to judge it, and a `<queries>` element cannot name packages not known in advance. Play restricts this permission to listed uses; QuitLock is not published on Play (it is a device-owner app installed by the CLI), so this is accepted. API 29 has no visibility filtering and the permission does nothing there.
+- **Browser detection** asks the package manager for activities of that one package that handle `ACTION_VIEW` + `CATEGORY_BROWSABLE` for `http://` and `https://` links to a host that cannot exist (`quitlock-browser-check.invalid`, RFC 2606). An app that opens links only for its own sites does not match. `MATCH_ALL` is needed; without it the system answers only with the default browser. Checked by test with a code-free test app that declares only that intent filter (`android/testapps/browser`), on both images.
+- **Cannot be detected:** an app that shows web pages without declaring that it opens links (a "browser" inside another app). That is outside what the rules can see; see the README's known limits.
+
+### 5. Installer source (checked 2026-11-15)
+
+| API level | Call used | adb install (`pm install`) | `pm install -i com.android.vending` |
+|---|---|---|---|
+| 30 and later | `getInstallSourceInfo`: `initiatingPackageName`, else `installingPackageName` | initiating `com.android.shell` (API 36) | initiating still `com.android.shell`; the installer name was not set (API 36, an image without Play) |
+| 29 | `getInstallerPackageName` | not checked separately | **installer recorded as `com.android.vending`**: adb can claim any installer |
+
+- The initiating package is recorded by the system and cannot be claimed by the installer, so on API 30 and later an adb install is always recognised. The app treats `com.android.shell` as never trusted.
+- **On API 29 the installer name can be faked from adb.** Since adb is on only during a session, the app records when sessions are open and, on API 29, treats any app first installed during a session (with two seconds of slack either side) as coming through adb. Checked by test (`AppRulesTest.anInstallDuringASessionIsNeverTrusted`, which installs with `-i com.android.vending` during a session) on both images. From API 30 the window is not applied (changed 2026-11-15 at the owner's request): there the initiating package is recorded by the system and an adb install always shows `com.android.shell` whatever `-i` says, as checked on API 36, so a real Play Store install that happens to finish during a session is judged normally. API 30 to 35 were not run; that they behave like 36 rests on the documentation of `InstallSourceInfo.getInitiatingPackageName` (added in API 30). The decision itself is unit-tested (`AppRulesTest.theSessionWindowCountsOnlyWhereTheInstallerCanBeFaked`).
+- **Package names** of the default trusted installers: `com.android.vending` (Play Store) and `org.fdroid.fdroid` (F-Droid). From documentation only; the test images have neither. Not checked: what is recorded when F-Droid installs through its privileged extension (`org.fdroid.fdroid.privileged`), or by F-Droid forks and other stores. Those can be added to `trusted_installers`. On the manual checklist.
+
+### 6. A device owner installing an APK without a prompt (checked 2026-11-15)
+
+Pulled forward from milestone 9 at the project owner's request.
+
+- **Silent self-update works** on the API 36 and API 29 emulators: a `PackageInstaller` session created and committed by the device owner app installs a newer version of the same app with no prompt. No extra permission was needed (no `REQUEST_INSTALL_PACKAGES`). The app stays device owner, its stored state survives, and the process restarts. Checked by hand with release-variant builds signed with a throwaway key, versions 1 to 2 (API 36) and 1 to 3 (API 29).
+- **A dev build cannot update itself.** It is marked `testOnly`, and the installer then fails with `INSTALL_FAILED_TEST_ONLY`. Setting the hidden `INSTALL_ALLOW_TEST` flag by reflection was allowed by the hidden-API check but had no effect (API 36): the platform evidently honours it only for installs from the shell. Dev builds are updated with `adb install -t -r`; the CLI warns.
+- **Reading an archive's signer:** on API 29, `getPackageArchiveInfo(path, GET_SIGNING_CERTIFICATES)` returns `signingInfo == null`. Adding `GET_SIGNATURES` to the flags fills it. On API 36 the `PackageInfoFlags` form works with `GET_SIGNING_CERTIFICATES` alone. The app passes both flags below API 33; API 30 to 32 were not tested. `UpdateTest` covers this on both test images.
+- Refused, on both images, with `apk_rejected` before anything was consumed: an older version code, the same package signed by another key, and another package. A bundle whose APK was changed after signing was refused with `apk_mismatch`.
+- On API 36 the delayed path was run with a dev build: the APK was kept through the countdown, a cancel deleted it, and when the countdown was made to finish (by editing the dev build's stored state) the install ran and its result (`INSTALL_FAILED_TEST_ONLY`, as expected for a dev build) was shown on the status screen.
+- A side note from testing: `adb uninstall` of a device owner app on API 29 left the device-owner record in place with no active admin, and installs then needed user confirmation (`STATUS_PENDING_USER_ACTION`). That emulator had to be wiped. Normal use never uninstalls a device owner app this way.
+
+Not checked: a real phone; a delayed update reaching a real install (needs a release build armed, which the test images cannot do without Chrome); updates across an Android version upgrade.
+
 ### 7. `DISALLOW_CONFIG_VPN` (documentation read 2026-11-14)
 
 The [UserManager reference](https://developer.android.com/reference/android/os/UserManager#DISALLOW_CONFIG_VPN) says the restriction "also prevents VPNs from starting", and that from Android 12 (API 31) enforcing it "clears currently active VPN if it was configured by the user". So on API 29 and 30 a VPN that is already connected when QuitLock arms may stay up until it next restarts. To be tested with a real VPN app in milestone 4.
@@ -65,6 +103,18 @@ The [UserManager reference](https://developer.android.com/reference/android/os/U
 - Chosen: Bouncy Castle `bcprov-jdk18on` 1.87, using the low-level `org.bouncycastle.math.ec.rfc8032.Ed25519.verify`. It is pure Java with no dependence on the Android version or on any security provider being registered, so the same code runs in JVM unit tests and on the phone.
 - Checked by test: all shared vectors pass in `android/core` on the JVM, including a signature with the group order added to S, which it rejects, as does the Rust side (`verify_strict`).
 - Not checked: the verifier running on a device. Nothing on the phone calls it until milestone 3. The dependency makes the unshrunk release APK about 8 MB; code shrinking for the release build is a milestone 10 matter.
+
+### 11. Preflight command output (checked 2026-11-15)
+
+Captured on the API 36 and API 29 emulators into `cli/tests/fixtures/preflight/api36` and `api29`; the parsers in `cli/src/preflight.rs` are tested against them.
+
+- `pm list users`: the same on both, `Users:` then one `UserInfo{id:name:flags}` line per user, ` running` after it when running. A name given to `pm create-user` through `adb shell` is cut at the first space by the phone's shell (it is not quoted), so the test user is just "Preflight".
+- `dumpsys account`: a block per user (`User UserInfo{0:Owner:...}:`) with `Accounts: N`. **No account could be added on these images** (no Google services), so the line for an account, `Account {name=..., type=...}`, comes from the AOSP source (`AccountManagerService`) and the test using it is synthesised, not captured. The parser keeps the type and drops the name at once. Check against a real phone with accounts.
+- `dumpsys device_policy`: with a device owner, both show a `Device Owner:` heading with `admin=ComponentInfo{package/class}` under it; API 29 also has `package=`. Without one, API 36 still prints `Device Owner Type: -1`, so the parser matches the heading exactly. A profile owner's heading (`Profile Owner (User N):`) is from the AOSP source; not captured, since a work profile could not be made on these images.
+- `dpm set-device-owner` errors. API 36 prints `Exception occurred while executing 'set-device-owner':` and the exception with its stack; API 29 prints only the exception for some errors, and for an unknown component the whole `dpm` usage text, then `Error: Unknown admin: ...` (API 36 says `Invalid component ... for device owner`). The usage text mentions device and profile owners, so errors are matched on the `Error:` and `...Exception:` lines only. Captured: several users, already set, unknown admin.
+- **On API 36, the attempt after a refused one failed** with `Not active admin`, and the one after that worked. The refused attempt seems to leave an admin half set up. `quitlock provision` tries once more after two seconds when it sees that. On API 29 the next attempt simply worked.
+- `dpm list-owners` does not exist on API 29, so the CLI reads `dumpsys device_policy` for owners on every version.
+- The emulators report `ro.product.manufacturer` as `unknown`; the manufacturer notes were not seen on a real phone.
 
 ### 12. Setting Private DNS (checked 2026-11-14)
 
@@ -119,6 +169,29 @@ Not yet examined: everything else a shell can do (other global and secure settin
 ### 17. Getting a bundle file to the file picker (checked 2026-11-14)
 
 A file pushed with `adb push <file> /sdcard/Download/` appears under Downloads in the system file picker opened by `ACTION_OPEN_DOCUMENT`, and importing it worked. It did not appear under Recent. Checked on API 36 only.
+
+### 18. `FLAG_SECURE` against screenshots and recordings (checked 2026-11-15)
+
+- API 36 emulator: `adb exec-out screencap` while the PIN dialog was open gave the rest of the screen with the dialog's area solid black.
+- API 29 emulator: `screencap` refused to capture at all while the dialog was open (no output, exit status 1), as it did for Android's own confirm-credential screen. A 3-second `screenrecord` showed the dialog's area black.
+- Not checked: a screenshot taken by an accessibility service (`AccessibilityService.takeScreenshot`, API 30 and later).
+
+### 19. Hiding views from accessibility services (checked 2026-11-15)
+
+- **`IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS` is not enough.** A service that sets `FLAG_INCLUDE_NOT_IMPORTANT_VIEWS` sees such views anyway, and any service may set it. `uiautomator dump`, which does so by default, listed every key label of the password keyboard on API 29; a test listening that way received `TYPE_VIEW_CLICKED` with the text `7`, then `3`, as the keys were pressed: the PIN, digit by digit.
+- **What works:** an `AccessibilityDelegate` on the keys and the typed-text display that gives their node no text, content description or hint, and sends no events, and on the dialog's root one whose `onRequestSendAccessibilityEvent` returns false, so nothing from inside reaches a service. From Android 14 the root is also marked `ACCESSIBILITY_DATA_SENSITIVE_YES`, which keeps it from every service that is not an accessibility tool.
+- `SecretPadTest` (instrumented) checks it: listening as a service that includes not-important views, it sees the dialog's title but no key label, nothing typed and no click. It fails on the earlier code and passes on the new, on API 29.
+- A service can still see that the dialog has unlabelled clickable boxes, and their positions. Without events it cannot tell which were pressed.
+
+### 20. Confirming the phone's screen lock (checked 2026-11-15)
+
+API 29 emulator, with a PIN set by `locksettings set-pin`: once the phone had a screen lock, "This phone's screen lock" was offered for the owner. `KeyguardManager.createConfirmDeviceCredentialIntent` opened Android's `ConfirmLockPassword` from the device owner app. A wrong PIN kept that screen up; the right one returned `RESULT_OK` and the draft waiting for the owner was approved. Back returned without `RESULT_OK` and the change kept waiting. Not checked on API 36, or with a pattern or biometrics.
+
+A side effect seen on the way: after a restart with a screen lock set, the app's activity "does not exist" until the user unlocks, because the app is not direct-boot aware. Enforcement does not depend on the activity.
+
+### 21. Argon2id time on a low-end phone
+
+Not checked: there is no low-end phone here. On the emulators (x86_64, desktop CPU) setting and checking a phone secret at 64 MiB and 3 iterations took well under the 4 seconds the scripted steps waited. The parameters are stored with each secret, so they can be lowered for new secrets if a real phone is too slow.
 
 ## Other findings
 

@@ -12,9 +12,9 @@ fail=0
 #
 # (a) The permissions in every manifest, source or merged, are exactly the
 #     expected ones.
-allowed='android.permission.INTERNET android.permission.REQUEST_DELETE_PACKAGES android.permission.RECEIVE_BOOT_COMPLETED'
+allowed='android.permission.INTERNET android.permission.REQUEST_DELETE_PACKAGES android.permission.RECEIVE_BOOT_COMPLETED android.permission.QUERY_ALL_PACKAGES'
 while IFS= read -r manifest; do
-    for permission in $(grep -o 'uses-permission[^>]*android:name="[^"]*"' "$manifest" | sed 's/.*android:name="//; s/"$//' | grep -v 'DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION$'); do
+    for permission in $(tr '\n' ' ' < "$manifest" | grep -o 'uses-permission[^>]*android:name="[^"]*"' | sed 's/.*android:name="//; s/"$//' | grep -v 'DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION$'); do
         case " $allowed " in
             *" $permission "*) ;;
             *) echo "FAIL: unexpected permission $permission in $manifest"; fail=1 ;;

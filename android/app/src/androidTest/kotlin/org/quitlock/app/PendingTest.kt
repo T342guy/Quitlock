@@ -16,6 +16,7 @@ import org.quitlock.core.Enrolment
 import org.quitlock.core.Json
 import org.quitlock.core.Lifecycle
 import org.quitlock.core.PendingKind
+import org.quitlock.core.RePair
 
 /** Delayed actions on a real device, with a clock the test moves by hand. */
 @RunWith(AndroidJUnit4::class)
@@ -52,21 +53,22 @@ class PendingTest {
 
     @Test
     fun aPendingActionSurvivesAProcessRestart() {
-        assertNotNull(core.processor.requestKeyReplacement())
+        assertNotNull(core.engine.start(PendingKind.EXIT, Json.Obj(emptyMap()), 3 * hour))
         clock.pass(hour)
 
         // A fresh Core reads everything back from storage, as after the app was killed.
         val restarted = Device.core(clock = clock)
         val pending = restarted.engine.current()
-        assertEquals(PendingKind.KEY_REPLACEMENT, pending?.kind)
+        assertEquals(PendingKind.EXIT, pending?.kind)
         assertEquals(3 * hour, pending?.totalMs)
         assertEquals(2 * hour, pending?.countdown?.remainingMs)
     }
 
     @Test
     fun cancelDropsTheActionAtOnce() {
-        assertNotNull(core.processor.requestKeylessExit())
-        assertTrue(core.engine.cancel())
+        assertNotNull(core.engine.start(PendingKind.EXIT, Json.Obj(emptyMap()), 3 * hour))
+        assertTrue(core.processor.cancelPending())
+        assertEquals("pending_cancel", (Events.get(Device.context).latest(1).single()["kind"] as Json.Str).value)
         clock.pass(100 * hour)
         assertNull(core.upkeep())
         assertEquals(Lifecycle.ARMED, core.enforcer.lifecycle)
@@ -74,21 +76,19 @@ class PendingTest {
     }
 
     @Test
-    fun keyReplacementKeepsProtectionOnAndForgetsTheKeys() {
-        assertNotNull(core.processor.requestKeyReplacement())
-        clock.pass(3 * hour - 1)
-        assertNull(core.upkeep())
-        assertEquals(listOf(ownerKey), core.enforcer.store.load().ownerKeys)
-
-        clock.pass(1)
-        assertEquals(PendingKind.KEY_REPLACEMENT, core.upkeep()?.kind)
+    fun aSoloRePairIsImmediateAndKeepsProtectionAndKeys() {
+        assertEquals(RePair.Ready, core.processor.requestRePair())
+        assertNull(core.engine.current())
         val enrolment = core.enforcer.store.load()
-        assertTrue(enrolment.ownerKeys.isEmpty())
+        assertEquals(listOf(ownerKey), enrolment.ownerKeys)
         assertTrue(enrolment.awaitingReEnrolment)
         // Still armed, still enforced.
         assertEquals(Lifecycle.ARMED, core.enforcer.lifecycle)
         assertTrue(Device.dnsLocked)
         assertEquals(emptyList<String>(), core.enforcer.selfCheck())
+
+        core.processor.cancelRePair()
+        assertFalse(core.enforcer.store.load().awaitingReEnrolment)
     }
 
     @Test
@@ -121,9 +121,8 @@ class PendingTest {
 
     @Test
     fun onlyOneActionCanWait() {
-        assertNotNull(core.processor.requestKeylessExit())
-        assertNull(core.processor.requestKeyReplacement())
-        assertNull(core.processor.requestKeylessExit())
-        assertFalse(core.engine.current() == null)
+        assertNotNull(core.engine.start(PendingKind.EXIT, Json.Obj(emptyMap()), 3 * hour))
+        assertNull(core.engine.start(PendingKind.CONFIG, Json.Obj(emptyMap()), 3 * hour))
+        assertEquals(PendingKind.EXIT, core.engine.current()?.kind)
     }
 }

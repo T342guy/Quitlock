@@ -5,8 +5,10 @@ import android.net.LocalServerSocket
 import android.net.LocalSocket
 import android.os.Process
 import android.os.SystemClock
+import org.quitlock.core.BundleProcessor
 import org.quitlock.core.Json
 import org.quitlock.core.Lifecycle
+import org.quitlock.core.Role
 import org.quitlock.core.SessionBackend
 import org.quitlock.core.SessionServer
 import java.io.IOException
@@ -48,28 +50,37 @@ class SessionManager internal constructor(
     fun open() {
         synchronized(lock) {
             if (server != null) return
+            // Before adb comes on: from here an install may come through adb.
+            enforcer.apps.sessionOpened(System.currentTimeMillis())
             enforcer.openAdbForSession()
             val listening = try {
                 LocalServerSocket(socketName)
             } catch (e: IOException) {
                 enforcer.closeAdbAfterSession()
+                enforcer.apps.sessionsClosed(System.currentTimeMillis())
                 throw e
             }
             server = listening
             openFlag = true
+            Events.get(appContext).record("session_open", mapOf("limit_ms" to Json.Num(limitMs)))
             deadline = SystemClock.elapsedRealtime() + limitMs
-            timeout = timer.schedule({ close() }, limitMs, TimeUnit.MILLISECONDS)
+            timeout = timer.schedule({ close("time_limit") }, limitMs, TimeUnit.MILLISECONDS)
             Thread({ acceptLoop(listening) }, "quitlock-session").start()
         }
     }
 
     /**
      * End the session: stop listening, adb off, restriction back, full
-     * self-check. Safe to call at any time and more than once.
+     * self-check. Safe to call at any time and more than once. [reason] goes
+     * to the event log.
      */
-    fun close() {
+    fun close(reason: String = "disconnected") {
         synchronized(lock) {
             val listening = server ?: return
+            Events.get(appContext).record(
+                "session_close",
+                mapOf("reason" to Json.Str(reason), "open_ms" to Json.Num(limitMs - (deadline - SystemClock.elapsedRealtime()).coerceAtLeast(0))),
+            )
             server = null
             openFlag = false
             timeout?.cancel(false)
@@ -87,6 +98,7 @@ class SessionManager internal constructor(
             closeQuietly { LocalSocket().use { it.connect(listening.localSocketAddress) } }
             closeQuietly { listening.close() }
             enforcer.closeAdbAfterSession()
+            enforcer.apps.sessionsClosed(System.currentTimeMillis())
         }
         core.upkeep()
     }
@@ -113,11 +125,11 @@ class SessionManager internal constructor(
                 SessionServer(backend).serve(socket.inputStream, socket.outputStream)
                 closeQuietly { socket.close() }
                 // The CLI has finished (or the cable went): the session is over.
-                close()
+                close("computer_finished")
                 return
             }
         } catch (e: IOException) {
-            close()
+            close("connection_lost")
         }
     }
 
@@ -148,28 +160,72 @@ class SessionManager internal constructor(
                     "state" to Json.Str(stateName()),
                     "mode" to Json.Str(enrolment.mode),
                     "last_seq" to Json.Num(enrolment.lastSeq),
+                    "pairing" to Json.Bool(enrolment.awaitingReEnrolment),
+                    "partner_ready" to Json.Bool(processor.people().partnerReadyMs != null),
                 )
             )
         }
 
-        override fun request(op: String): Json.Obj? = when (op) {
+        override fun request(op: String, request: Json.Obj): Json.Obj? = when (op) {
             "status" -> Json.Obj(
                 mapOf(
                     "state" to Json.Str(stateName()),
                     "mode" to Json.Str(enforcer.store.load().mode),
+                    // Public keys only: the CLI shows whose they are and needs them to remove one.
+                    "owner_keys" to Json.Arr(enforcer.store.load().ownerKeys.map { Json.Str(it.toHex()) }),
                     "dns_host" to Json.Str(enforcer.config.dnsHost),
                     "delay_tier" to Json.Str(enforcer.config.delayTier.wire),
                     "self_check" to Json.Arr(enforcer.selfCheck().map { Json.Str(it.filter { c -> c >= ' ' }) }),
-                ) + pendingFields()
+                ) + pendingFields() + partnerField() + peopleFields()
             )
             "config" -> Json.Obj(enforcer.store.load().config?.let { mapOf("config" to it) } ?: emptyMap())
-            // The event log arrives in milestone 9.
-            "log" -> Json.Obj(mapOf("entries" to Json.Arr(emptyList())))
+            // The waiting change, so a partner in person can see and sign it (protocol 8.3.2).
+            "waiting" -> processor.waitingInfo()?.let { info ->
+                Json.Obj(
+                    mapOf(
+                        "bundle" to Json.Str(info.envelope.joinToString("") { "%02x".format(it) }),
+                        "approved" to roles(info.approved),
+                        "needs" to roles(info.needs),
+                    )
+                )
+            } ?: Json.Obj(emptyMap())
+            "log" -> {
+                val from = (request["from"] as? Json.Num)?.value ?: 0
+                val page = Events.get(appContext).page(from)
+                val fields = linkedMapOf<String, Json>("entries" to Json.Arr(page.lines.map(Json::Str)))
+                page.next?.let { fields["next"] = Json.Num(it) }
+                Json.Obj(fields)
+            }
             else -> null
         }
 
-        override fun bundle(bytes: ByteArray, apk: ByteArray?) = processor.process(bytes, apk)
+        override fun bundle(bytes: ByteArray, apk: ByteArray?) = processor.process(bytes, apk, BundleProcessor.Via.SESSION)
     }
+
+    private fun roles(set: Set<Role>) = Json.Arr(set.sortedBy { it.wire }.map { Json.Str(it.wire) })
+
+    /** Which phone secrets are set (never the secrets), and the waiting change. */
+    private fun peopleFields(): Map<String, Json> {
+        val people = processor.people()
+        val secrets = linkedMapOf<String, Json>()
+        people.ownerSecret?.let { secrets["owner"] = Json.Str(it.wire) }
+        people.partnerSecret?.let { secrets["partner"] = Json.Str(it.wire) }
+        val fields = linkedMapOf<String, Json>("phone_secrets" to Json.Obj(secrets))
+        processor.waitingInfo()?.let { info ->
+            fields["waiting"] = Json.Obj(
+                mapOf(
+                    "type" to Json.Str(info.typeName),
+                    "approved" to roles(info.approved),
+                    "needs" to roles(info.needs),
+                    "expires" to Json.Num(info.payload.expires),
+                )
+            )
+        }
+        return fields
+    }
+
+    private fun partnerField(): Map<String, Json> =
+        enforcer.store.load().partnerKey?.let { mapOf("partner_key" to Json.Str(it.toHex())) } ?: emptyMap()
 
     private fun pendingFields(): Map<String, Json> {
         val pending = core.engine.current() ?: return emptyMap()

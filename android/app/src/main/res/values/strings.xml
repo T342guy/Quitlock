@@ -61,6 +61,7 @@
     <string name="import_too_large">That file is too large to be a bundle.</string>
     <string name="import_unreadable">Could not read that file.</string>
     <string name="bundle_applied">Accepted and applied.</string>
+    <string name="bundle_waiting">Accepted. It is waiting on this phone for another approval.</string>
     <string name="bundle_delayed">Accepted. It will take effect when the delay has passed.</string>
     <string name="bundle_rejected">Refused (%1$s): %2$s</string>
 
@@ -74,6 +75,7 @@
     <string name="why_signers">it needs another signature. In partner mode, loosening changes need both the owner and the partner.</string>
     <string name="why_config">the config in it is not valid.</string>
     <string name="why_config_changed">it was made for a different config from the one this phone has now, which has changed since. Create it again (and, in partner mode, have it approved again).</string>
+    <string name="why_approval_pending">another change is already waiting for approval on this phone. Approve or cancel that one first.</string>
     <string name="why_pending">another change is already counting down. Cancel it or wait for it to finish.</string>
     <string name="why_apk_mismatch">the app file does not match the signed update. It may be damaged or incomplete.</string>
     <string name="why_apk_rejected">this phone will not install that app file: it is signed by someone else, is a different app, or is an older version.</string>

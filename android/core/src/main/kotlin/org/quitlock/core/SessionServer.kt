@@ -23,12 +23,26 @@ interface SessionBackend {
 }
 
 /** Outcome reported back to the CLI (SPEC section 8.4). */
-data class BundleResult(val code: ResultCode, val delayed: Boolean = false, val deadlineMs: Long? = null) {
+data class BundleResult(
+    val code: ResultCode,
+    val delayed: Boolean = false,
+    val deadlineMs: Long? = null,
+    /** Accepted, but waiting on the phone for the roles in [needs] (protocol/SPEC.md 5.1). */
+    val waiting: Boolean = false,
+    val needs: Set<Role> = emptySet(),
+) {
+    val effect: String get() = when {
+        waiting -> "waiting"
+        delayed -> "delayed"
+        else -> "immediate"
+    }
+
     fun toJson(): Json.Obj {
         val fields = linkedMapOf<String, Json>("code" to Json.Str(code.wire))
         if (code == ResultCode.OK) {
-            fields["effect"] = Json.Str(if (delayed) "delayed" else "immediate")
+            fields["effect"] = Json.Str(effect)
             if (delayed && deadlineMs != null) fields["deadline"] = Json.Num(deadlineMs)
+            if (waiting) fields["needs"] = Json.Arr(needs.sortedBy { it.wire }.map { Json.Str(it.wire) })
         }
         return Json.Obj(fields)
     }

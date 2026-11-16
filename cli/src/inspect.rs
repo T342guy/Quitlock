@@ -16,6 +16,17 @@ use crate::cjson::Value;
 use crate::config::{self, Config};
 use crate::ui::{self, paint, Paint};
 
+/// The short form people compare: the first 8 bytes of the key ID as
+/// `A1B2 C3D4 E5F6 0718` (spec section 6). The phone shows the same.
+pub fn fingerprint(public_key: &[u8; 32]) -> String {
+    let id = hex::encode_upper(&bundle::key_id(public_key)[..8]);
+    id.as_bytes()
+        .chunks(4)
+        .map(|c| String::from_utf8_lossy(c).into_owned())
+        .collect::<Vec<_>>()
+        .join(" ")
+}
+
 /// A public key the caller knows, with a label to show for it.
 pub struct KnownKey {
     pub label: String,
@@ -334,9 +345,15 @@ fn describe_body(
             public_key,
             role: Role::Partner,
         } => {
-            headline(out, "Enrol a partner");
-            wrap(out, "  ", "Turns on partner mode. From then on, every change that loosens protection, every app update, key change and signed exit needs the partner's signature as well as the owner's. It takes effect at once. Removing the partner later needs both signatures and waits out the delay.");
+            headline(out, "Enrol a partner key");
+            wrap(out, "  ", "Turns on partner mode, or gives a partner who has only a phone PIN or password a key as well. From then on, every change that loosens protection, every app update, key change and exit needs the partner's approval as well as the owner's. It takes effect at once. Removing the partner later needs both people and waits out the delay. The new key must sign this bundle itself.");
             key_line(out, "Partner key", public_key, known);
+            let _ = writeln!(
+                out,
+                "    {}  {}",
+                paint(Paint::Dim, format!("{:<13}", "Fingerprint")),
+                fingerprint(public_key)
+            );
             false
         }
         Body::KeyAdd {
@@ -352,10 +369,26 @@ fn describe_body(
             public_key,
             role: Role::Partner,
         } => {
-            headline(out, "Remove the partner");
-            wrap(out, "  ", &format!("Returns the phone to solo mode, where the owner alone can approve every change. {DELAY_NOTE} It needs the partner's signature as well as the owner's."));
+            headline(out, "Remove the partner key (old form)");
+            warning(out, "The phone no longer removes the partner this way and will refuse it. Use `quitlock partner remove`.");
             key_line(out, "Partner key", public_key, known);
             true
+        }
+        Body::PartnerRemove => {
+            headline(out, "Remove the partner");
+            wrap(out, "  ", &format!("Returns the phone to solo mode, where the owner alone can approve every change. It removes the partner's key and their phone PIN or password. {DELAY_NOTE} It needs the partner's approval as well as the owner's."));
+            true
+        }
+        Body::PhoneSecretAllow { role } => {
+            headline(
+                out,
+                match role {
+                    Role::Owner => "Replace the owner's phone PIN or password",
+                    Role::Partner => "Replace the partner's phone PIN or password",
+                },
+            );
+            wrap(out, "  ", &format!("Clears the {}'s phone PIN or password, if there is one, and lets a new one be set on the phone during the next 10 minutes, without the old one. Whoever holds the phone in those 10 minutes could set it, so sign this only while you are with the phone. It takes effect at once.", role.as_str()));
+            false
         }
         Body::KeyRemove {
             public_key,
@@ -444,7 +477,16 @@ pub fn summarise(bytes: &[u8], known: &[KnownKey], now_ms: u64) -> Result<Summar
         &mut out,
         "Signatures",
         match envelope.signatures.len() {
-            0 => paint(Paint::Red, "none; the phone will refuse an unsigned bundle"),
+            0 => match parsed.body {
+                Body::Enrol { .. } => paint(
+                    Paint::Red,
+                    "none; the phone will refuse an unsigned enrolment",
+                ),
+                _ => paint(
+                    Paint::Yellow,
+                    "none: a draft, to be approved on the phone with a PIN or password",
+                ),
+            },
             n => n.to_string(),
         },
     );
@@ -625,13 +667,36 @@ mod tests {
         .unwrap();
         assert!(!add.needs_partner);
         assert!(add.text.contains("Enrol a partner") && add.text.contains("(your key 'pat')"));
+        assert!(add.text.contains(&fingerprint(&partner)));
         let remove = summarise(
-            &bundle_of(BundleType::KeyRemove, body("partner"), &owner),
+            &bundle_of(
+                BundleType::PartnerRemove,
+                Value::object::<String>([]),
+                &owner,
+            ),
             &known,
             NOW,
         )
         .unwrap();
         assert!(remove.needs_partner && remove.text.contains("Remove the partner"));
+        let old_remove = summarise(
+            &bundle_of(BundleType::KeyRemove, body("partner"), &owner),
+            &known,
+            NOW,
+        )
+        .unwrap();
+        assert!(old_remove.text.contains("partner remove"));
+        let allow = summarise(
+            &bundle_of(
+                BundleType::PhoneSecretAllow,
+                Value::object([("role", Value::string("partner"))]),
+                &owner,
+            ),
+            &[],
+            NOW,
+        )
+        .unwrap();
+        assert!(!allow.needs_partner && allow.text.contains("10 minutes"));
         let add_owner = summarise(
             &bundle_of(BundleType::KeyAdd, body("owner"), &owner),
             &[],
@@ -668,6 +733,17 @@ mod tests {
         .unwrap();
         assert_eq!(other.apk_matches, Some(false));
         assert!(other.text.contains("not the one that was signed"));
+    }
+
+    #[test]
+    fn fingerprints_are_four_groups_of_the_key_id() {
+        let key = SigningKey::from_bytes(&[7; 32]).verifying_key().to_bytes();
+        let print = fingerprint(&key);
+        assert_eq!(print.len(), 19);
+        assert_eq!(
+            print.replace(' ', ""),
+            hex::encode_upper(&bundle::key_id(&key)[..8])
+        );
     }
 
     #[test]

@@ -555,6 +555,7 @@ class MainActivity : Activity() {
         PendingKind.KEY_REMOVE -> getString(
             if ((data["role"] as? Json.Str)?.value == "partner") R.string.pending_partner_remove else R.string.pending_key_remove
         )
+        PendingKind.PARTNER_REMOVE -> getString(R.string.pending_partner_remove)
         PendingKind.EXIT -> getString(R.string.pending_exit)
         PendingKind.KEY_REPLACEMENT -> getString(R.string.pending_key_replacement)
         PendingKind.UPDATE -> getString(R.string.pending_update, (data["version"] as? Json.Str)?.value ?: "?")
@@ -689,7 +690,13 @@ class MainActivity : Activity() {
 
     private fun describe(result: BundleResult): String {
         val why = when (result.code) {
-            ResultCode.OK -> return getString(if (result.delayed) R.string.bundle_delayed else R.string.bundle_applied)
+            ResultCode.OK -> return getString(
+                when {
+                    result.waiting -> R.string.bundle_waiting
+                    result.delayed -> R.string.bundle_delayed
+                    else -> R.string.bundle_applied
+                }
+            )
             ResultCode.MALFORMED -> R.string.why_malformed
             ResultCode.UNSUPPORTED_VERSION, ResultCode.UNSUPPORTED_TYPE -> R.string.why_unsupported
             ResultCode.MISSING_SIGNATURE, ResultCode.UNKNOWN_KEY, ResultCode.BAD_SIGNATURE -> R.string.why_signature
@@ -703,6 +710,7 @@ class MainActivity : Activity() {
             ResultCode.PENDING_ACTION_EXISTS -> R.string.why_pending
             ResultCode.APK_MISMATCH -> R.string.why_apk_mismatch
             ResultCode.APK_REJECTED -> R.string.why_apk_rejected
+            ResultCode.APPROVAL_PENDING -> R.string.why_approval_pending
         }
         return getString(R.string.bundle_rejected, result.code.wire, getString(why))
     }

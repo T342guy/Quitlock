@@ -194,14 +194,14 @@ The inputs are the received bytes and the device state: lifecycle state, device 
 | 7c | A `key_add` with role `partner` is signed by the key it adds; an `enrol` is signed by an owner key it lists. | `insufficient_signatures` |
 | 7d | For `config` with `replaces`: `replaces` equals the config in force. | `config_changed` |
 | 8 | For `enrol` and `config`: the config is valid. | `invalid_config` |
-| 9 | If the approvals are complete (step 11) and the action is delayed: no other loosening action is pending. | `pending_action_exists` |
+| 9a | If the approvals are complete and the action is delayed: no other loosening action is pending. | `pending_action_exists` |
+| 9b | If the approvals present do not include every role the action requires (section 6), the bundle will wait (5.1): the waiting slot is free, or holds this same payload. | `approval_pending` |
 | 10a | For `update`: the APK is present, is `apk_size` bytes long and has SHA-256 `apk_sha256`. A session must not also carry bytes after the envelope. When completing a waiting update, an APK may be left out; the one stored with the waiting change is used. | `apk_mismatch` (`malformed` for the second sentence) |
 | 10b | For `update`: the APK may replace the installed app (section 4.3). | `apk_rejected` |
-| 11 | If the approvals present do not include every role the action requires (section 6), the bundle waits (5.1); this needs the waiting slot to be free or to hold this same payload. | `approval_pending` |
 
 **Known keys** in step 3c are the enrolled owner and partner keys, and for a `key_add` with role `partner`, the key it adds. For an `enrol` bundle they are instead the keys listed in its own body, since nothing is enrolled yet; an enrolment is trusted on first use, which is safe because it is only accepted when nothing is enforced, or after the user started a re-pair on the phone itself; and a re-pair while armed cannot loosen the config (step 7b), so the new keys gain nothing that skips the delay.
 
-**Approvals** in steps 9 and 11 are the roles of the signatures that verified, plus, for a waiting change, the roles approved on the phone. A signature by the key a `key_add` adds is not an approval by anyone: it only proves the key is held.
+**Approvals** in step 9 are the roles of the signatures that verified, plus, for a waiting change, the roles approved on the phone. A signature by the key a `key_add` adds is not an approval by anyone: it only proves the key is held.
 
 Step 6b exists because the sequence number is a timestamp. Without it, one bundle with a far-future `seq` would make the phone refuse every later bundle.
 

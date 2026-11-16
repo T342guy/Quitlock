@@ -49,6 +49,7 @@ enum class PendingKind(val wire: String) {
     CONFIG("config"),
     KEY_ADD("key_add"),
     KEY_REMOVE("key_remove"),
+    PARTNER_REMOVE("partner_remove"),
     EXIT("exit"),
 
     /** A re-pair in partner mode. */

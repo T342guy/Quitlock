@@ -64,6 +64,22 @@ class Envelope(val payload: ByteArray, val signatures: List<SignatureEntry>, val
             }
             return Envelope(bytes.copyOfRange(8, payloadEnd), signatures, bytes.size - at)
         }
+
+        /** The envelope for [payload] with [signatures], in the order given. */
+        fun encode(payload: ByteArray, signatures: List<SignatureEntry>): ByteArray {
+            require(payload.size <= MAX_PAYLOAD && signatures.size <= MAX_SIGNATURES)
+            val out = java.io.ByteArrayOutputStream()
+            out.write(MAGIC)
+            val n = payload.size
+            out.write(byteArrayOf((n ushr 24).toByte(), (n ushr 16).toByte(), (n ushr 8).toByte(), n.toByte()))
+            out.write(payload)
+            out.write(signatures.size)
+            for (s in signatures) {
+                out.write(s.keyId.toByteArray())
+                out.write(s.signature)
+            }
+            return out.toByteArray()
+        }
     }
 }
 
@@ -94,6 +110,8 @@ sealed interface Body {
     data class Update(val apkSha256: Bytes, val apkSize: Long) : Body
     data class KeyAdd(val publicKey: Bytes, val role: Role) : Body
     data class KeyRemove(val publicKey: Bytes, val role: Role) : Body
+    data object PartnerRemove : Body
+    data class PhoneSecretAllow(val role: Role) : Body
     data object Exit : Body
 }
 
@@ -134,6 +152,10 @@ data class Payload(val deviceId: Bytes, val seq: Long, val expires: Long, val bo
                 }
                 "key_add" -> keyAndRole(body)?.let { (key, role) -> Body.KeyAdd(key, role) }
                 "key_remove" -> keyAndRole(body)?.let { (key, role) -> Body.KeyRemove(key, role) }
+                "partner_remove" -> if (body.fields.isEmpty()) Body.PartnerRemove else null
+                "phone_secret_allow" -> if (body.fields.keys == setOf("role")) {
+                    Role.entries.firstOrNull { it.wire == (body["role"] as? Json.Str)?.value }?.let(Body::PhoneSecretAllow)
+                } else null
                 "exit" -> if (body.fields.isEmpty()) Body.Exit else null
                 else -> return Parsed.Failed(ResultCode.UNSUPPORTED_TYPE)
             } ?: return malformed

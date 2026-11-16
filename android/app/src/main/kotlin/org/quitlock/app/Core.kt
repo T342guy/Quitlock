@@ -50,6 +50,7 @@ class Core internal constructor(
             override fun discardUpdate() = updater.discard()
         },
         log = Events.get(context),
+        clock = clock,
     )
 
     /** How long a re-pair waits in partner mode. In solo mode it is immediate. */

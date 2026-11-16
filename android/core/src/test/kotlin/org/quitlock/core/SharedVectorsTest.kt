@@ -54,7 +54,20 @@ class SharedVectorsTest {
         pendingAction = device.getValue("pending_action").jsonPrimitive.boolean,
         config = device.getValue("config").orNull()?.let { convert(it) as Json.Obj },
         awaitingReEnrolment = device.getValue("awaiting_re_enrolment").jsonPrimitive.boolean,
+        ownerPhoneSecret = device.flag("owner_phone_secret"),
+        partnerPhoneSecret = device.flag("partner_phone_secret"),
+        partnerReady = device.flag("partner_ready"),
+        waiting = device["waiting"]?.orNull()?.jsonObject?.let { w ->
+            Waiting(
+                Bytes(unhex(w.getValue("bundle_hex").jsonPrimitive.content)),
+                w.getValue("phone_approvals").jsonArray.associate { r ->
+                    Role.entries.first { it.wire == r.jsonPrimitive.content } to PhoneApproval.SECRET
+                },
+            )
+        },
     )
+
+    private fun JsonObject.flag(name: String) = this[name]?.orNull()?.jsonPrimitive?.boolean ?: false
 
     @Test
     fun everyVectorGivesTheExpectedResult() {
@@ -82,7 +95,11 @@ class SharedVectorsTest {
             val got = when (verdict) {
                 is Verdict.Rejected -> verdict.code.wire
                 is Verdict.Accepted ->
-                    if (":" in wanted) "accept:" + (if (verdict.delayed) "delayed" else "immediate") else "accept"
+                    if (":" in wanted) "accept:" + when {
+                        verdict.waits -> "waiting"
+                        verdict.delayed -> "delayed"
+                        else -> "immediate"
+                    } else "accept"
             }
             if (got != wanted) failures += "$name: expected $wanted, got $got"
         }

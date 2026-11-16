@@ -90,7 +90,10 @@ class SessionAndProcessorTest {
         val effects = FakeEffects()
         var lifecycle = v.lifecycle
         val events = mutableListOf<Pair<String, Map<String, Json>>>()
-        val processor = BundleProcessor(store, { lifecycle }, { clock.wall }, engine, effects, log = { kind, data -> events += kind to data })
+        val processor = BundleProcessor(
+            store, { lifecycle }, { clock.wall }, engine, effects,
+            log = { kind, data -> events += kind to data }, clock = clock, hasher = FAST_HASHER,
+        )
 
         init {
             if (v.pending) engine.start(PendingKind.EXIT, Json.Obj(emptyMap()), HOUR)
@@ -128,6 +131,20 @@ class SessionAndProcessorTest {
                         lastSeq = device.getValue("last_seq").jsonPrimitive.long,
                         config = device.getValue("config").orNull()?.let { convert(it) as Json.Obj },
                         awaitingReEnrolment = device["awaiting_re_enrolment"]?.jsonPrimitive?.boolean ?: false,
+                        partnerSecret = if (device.flag("partner_phone_secret")) FAST_HASHER.create(SecretKind.PIN, PARTNER_PIN) else null,
+                        ownerSecret = if (device.flag("owner_phone_secret")) FAST_HASHER.create(SecretKind.PIN, OWNER_PIN) else null,
+                        // The rig's clock starts at the vector's time, with 1 000 ms since boot, boot 1.
+                        partnerReady = if (device.flag("partner_ready")) {
+                            Countdown(BundleProcessor.WINDOW_MS, v.getValue("now_ms").jsonPrimitive.long, 1_000, 1)
+                        } else null,
+                        waiting = device["waiting"]?.orNull()?.jsonObject?.let { w ->
+                            Waiting(
+                                Bytes(unhex(w.getValue("bundle_hex").jsonPrimitive.content)),
+                                w.getValue("phone_approvals").jsonArray.associate { r ->
+                                    Role.entries.first { it.wire == r.jsonPrimitive.content } to PhoneApproval.SECRET
+                                },
+                            )
+                        },
                     ),
                     lifecycle = if (device.getValue("state").jsonPrimitive.content == "armed") Lifecycle.ARMED else Lifecycle.UNARMED,
                     pending = device.getValue("pending_action").jsonPrimitive.boolean,
@@ -137,6 +154,8 @@ class SessionAndProcessorTest {
                 )
             }
     }
+
+    private fun JsonObject.flag(name: String) = this[name]?.orNull()?.jsonPrimitive?.boolean ?: false
 
     private fun vector(name: String) = vectors.first { it.name == name }
 
@@ -235,9 +254,17 @@ class SessionAndProcessorTest {
         for (v in vectors) {
             if (v.expected != "accept" || v.effect == null) continue
             val rig = Rig(v)
+            val hadPending = rig.pending.value != null
             val result = rig.processor.process(v.bytes)
-            assertEquals(v.effect == "delayed", result.delayed, v.name)
-            assertEquals(v.effect == "delayed", rig.pending.value != null, v.name)
+            assertEquals(v.effect, result.effect, v.name)
+            if (v.effect == "delayed") assertTrue(!hadPending && rig.pending.value != null, v.name)
+            if (v.effect == "waiting") assertNotNull(rig.store.value.waiting, v.name)
+            // A bundle that completes the waiting change clears it; any other leaves it alone.
+            if (v.effect != "waiting" && v.enrolment.waiting != null) {
+                val completed = Envelope.decode(v.bytes)!!.payload
+                    .contentEquals(Envelope.decode(v.enrolment.waiting.envelope.toByteArray())!!.payload)
+                assertEquals(if (completed) null else v.enrolment.waiting, rig.store.value.waiting, v.name)
+            }
         }
     }
 
@@ -462,7 +489,7 @@ class SessionAndProcessorTest {
 
     @Test
     fun removingThePartnerWaitsThenReturnsToSoloMode() {
-        val v = vector("key_remove_partner_valid")
+        val v = vector("partner_remove_valid")
         val rig = Rig(v)
         val result = rig.processor.process(v.bytes)
         assertTrue(result.delayed)
@@ -470,7 +497,7 @@ class SessionAndProcessorTest {
         assertNull(rig.processor.runDue())
         assertEquals("partner", rig.store.value.mode)
         rig.clock.advance(1)
-        assertEquals(PendingKind.KEY_REMOVE, rig.processor.runDue()?.kind)
+        assertEquals(PendingKind.PARTNER_REMOVE, rig.processor.runDue()?.kind)
         assertEquals("solo", rig.store.value.mode)
     }
 
@@ -623,7 +650,7 @@ class SessionAndProcessorTest {
         removal.processor.runDue()
         assertEquals(1, removal.store.value.ownerKeys.size)
 
-        val removePartner = vector("key_remove_partner_valid")
+        val removePartner = vector("partner_remove_valid")
         val solo = Rig(removePartner)
         assertTrue(solo.processor.process(removePartner.bytes).delayed)
         solo.clock.advance(24 * HOUR)
@@ -645,7 +672,258 @@ class SessionAndProcessorTest {
         assertEquals(PendingKind.CONFIG, rig.processor.runDue()?.kind)
     }
 
+    // --- People: phone secrets, waiting changes, approvals on the phone ---
+
+    private fun Rig.addPartnerPin(): SecretChange =
+        processor.setSecret(Role.PARTNER, SecretKind.PIN, PARTNER_PIN, null)
+
+    @Test
+    fun aPinRuleAndTheWaitAfterWrongTries() {
+        assertTrue(SecretRules.valid(SecretKind.PIN, "123456"))
+        assertFalse(SecretRules.valid(SecretKind.PIN, "12345"))
+        assertFalse(SecretRules.valid(SecretKind.PIN, "12345a"))
+        assertTrue(SecretRules.valid(SecretKind.PASSWORD, "correct horse"))
+        assertFalse(SecretRules.valid(SecretKind.PASSWORD, "short"))
+        assertFalse(SecretRules.valid(SecretKind.PASSWORD, "naïve password"))
+        assertEquals(listOf(0L, 0L, 0L, 0L, 30_000L, 60_000L, 120_000L), (1..7).map(SecretRules::waitAfter))
+        assertEquals(HOUR, SecretRules.waitAfter(100))
+
+        val stored = FAST_HASHER.create(SecretKind.PIN, "246810")
+        assertNotEquals(null, stored.hash)
+        assertTrue(FAST_HASHER.matches(stored, "246810"))
+        assertFalse(FAST_HASHER.matches(stored, "246811"))
+        // A different salt each time: the same PIN never gives the same record.
+        assertNotEquals(stored.hash, FAST_HASHER.create(SecretKind.PIN, "246810").hash)
+    }
+
+    @Test
+    fun aPartnerWithOnlyAPinApprovesOnThePhone() {
+        val v = vector("config_loosening_solo_valid")
+        val rig = Rig(v)
+        // Solo: no partner, so setting a partner PIN adds one, at once.
+        assertEquals(SecretChange.Done, rig.addPartnerPin())
+        assertEquals("partner", rig.store.value.mode)
+        assertTrue(rig.events.any { (kind, data) -> kind == "phone_secret" && data["step"] == Json.Str("set") })
+        // The owner's loosening change now waits for the partner.
+        val result = rig.processor.process(v.bytes)
+        assertEquals("waiting", result.effect)
+        assertEquals(setOf(Role.PARTNER), result.needs)
+        assertNull(rig.pending.value)
+        val info = assertNotNull(rig.processor.waitingInfo())
+        assertEquals(setOf(Role.OWNER), info.approved)
+        assertEquals(setOf(Role.PARTNER), info.needs)
+
+        // The owner's PIN is not the partner's, and the owner cannot approve twice.
+        assertEquals(Approval.NotNeeded, rig.processor.approveWaiting(Role.OWNER, BundleProcessor.Proof.Secret(OWNER_PIN)))
+        val wrong = rig.processor.approveWaiting(Role.PARTNER, BundleProcessor.Proof.Secret("000000"))
+        assertEquals(Approval.Refused(SecretCheck.Wrong(0)), wrong)
+        assertNull(rig.pending.value)
+
+        val done = rig.processor.approveWaiting(Role.PARTNER, BundleProcessor.Proof.Secret(PARTNER_PIN))
+        assertTrue(done is Approval.Done && done.result.delayed, "$done")
+        assertNotNull(rig.pending.value)
+        assertNull(rig.store.value.waiting)
+        assertTrue(rig.store.value.lastSeq > v.enrolment.lastSeq)
+        val steps = rig.events.filter { it.first == "waiting" }.map { (it.second["step"] as Json.Str).value }
+        assertEquals(listOf("started", "approved", "approved", "completed"), steps)
+    }
+
+    @Test
+    fun wrongTriesSlowDownAndNeverWipe() {
+        val rig = Rig(vector("config_loosening_solo_valid"))
+        rig.addPartnerPin()
+        repeat(4) { assertEquals(SecretCheck.Wrong(0), rig.processor.checkSecret(Role.PARTNER, "000000")) }
+        assertEquals(SecretCheck.Wrong(30_000), rig.processor.checkSecret(Role.PARTNER, "000000"))
+        // Locked: even the right PIN is not checked until the wait is over.
+        assertTrue(rig.processor.checkSecret(Role.PARTNER, PARTNER_PIN) is SecretCheck.Locked)
+        // A wall-clock jump earns nothing; only real time does.
+        rig.clock.wall += 10 * HOUR
+        assertTrue(rig.processor.checkSecret(Role.PARTNER, PARTNER_PIN) is SecretCheck.Locked)
+        rig.clock.elapsed += 30_000
+        assertEquals(SecretCheck.Right, rig.processor.checkSecret(Role.PARTNER, PARTNER_PIN))
+        // The PIN and the partner are still there, and the count starts again.
+        assertNotNull(rig.store.value.partnerSecret)
+        assertEquals(SecretCheck.Wrong(0), rig.processor.checkSecret(Role.PARTNER, "000000"))
+        assertEquals(6, rig.events.count { it.first == "phone_secret_wrong" })
+    }
+
+    @Test
+    fun changingOrRemovingAPhoneSecretNeedsTheOldOne() {
+        val rig = Rig(vector("config_loosening_solo_valid"))
+        assertEquals(SecretChange.Done, rig.processor.setSecret(Role.OWNER, SecretKind.PIN, OWNER_PIN, null))
+        assertEquals(SecretChange.NeedsApproval, rig.processor.setSecret(Role.OWNER, SecretKind.PASSWORD, "a longer password", null))
+        assertTrue(rig.processor.setSecret(Role.OWNER, SecretKind.PASSWORD, "a longer password", BundleProcessor.Proof.Secret("999999")) is SecretChange.Refused)
+        assertEquals(SecretChange.Done, rig.processor.setSecret(Role.OWNER, SecretKind.PASSWORD, "a longer password", BundleProcessor.Proof.Secret(OWNER_PIN)))
+        assertEquals(SecretKind.PASSWORD, rig.store.value.ownerSecret?.kind)
+        assertEquals(SecretChange.Invalid, rig.processor.setSecret(Role.PARTNER, SecretKind.SCREEN_LOCK, "", null))
+
+        // A partner with only a PIN cannot drop it: that would remove the partner.
+        rig.addPartnerPin()
+        assertEquals(SecretChange.NeedsApproval, rig.processor.removeSecret(Role.PARTNER, BundleProcessor.Proof.Secret(PARTNER_PIN)))
+        assertNotNull(rig.store.value.partnerSecret)
+        // A second partner PIN cannot be set over it without the first.
+        assertEquals(SecretChange.NeedsApproval, rig.processor.setSecret(Role.PARTNER, SecretKind.PIN, "111111", null))
+        assertEquals(SecretChange.Done, rig.processor.removeSecret(Role.OWNER, BundleProcessor.Proof.Secret("a longer password")))
+        assertNull(rig.store.value.ownerSecret)
+    }
+
+    @Test
+    fun requestExitOnThePhoneNeedsTheOwnerSecretAndThenThePartner() {
+        val rig = Rig(vector("config_loosening_solo_valid"))
+        assertEquals(Approval.Refused(SecretCheck.NotSet), rig.processor.requestExitOnPhone(BundleProcessor.Proof.Secret(OWNER_PIN)))
+        rig.processor.setSecret(Role.OWNER, SecretKind.PIN, OWNER_PIN, null)
+
+        // Solo mode: approved by the owner, so it counts down at once.
+        val solo = rig.processor.requestExitOnPhone(BundleProcessor.Proof.Secret(OWNER_PIN))
+        assertTrue(solo is Approval.Done && solo.result.delayed, "$solo")
+        assertEquals(PendingKind.EXIT, rig.pending.value?.kind)
+        rig.processor.cancelPending()
+
+        // Partner mode: it waits for the partner, who approves on the phone too.
+        val partnered = Rig(vector("config_loosening_solo_valid"))
+        partnered.processor.setSecret(Role.OWNER, SecretKind.PIN, OWNER_PIN, null)
+        partnered.addPartnerPin()
+        val waiting = partnered.processor.requestExitOnPhone(BundleProcessor.Proof.Secret(OWNER_PIN))
+        assertTrue(waiting is Approval.Done && waiting.result.waiting, "$waiting")
+        assertNull(partnered.pending.value)
+        assertEquals(setOf(Role.PARTNER), partnered.processor.waitingInfo()?.needs)
+        val done = partnered.processor.approveWaiting(Role.PARTNER, BundleProcessor.Proof.Secret(PARTNER_PIN))
+        assertTrue(done is Approval.Done && done.result.delayed, "$done")
+        assertEquals(PendingKind.EXIT, partnered.pending.value?.kind)
+    }
+
+    @Test
+    fun aPartnerJoiningInPersonIsConfirmedWithATap() {
+        val v = vector("key_add_partner_in_person")
+        val rig = Rig(v)
+        assertEquals("waiting", rig.processor.process(v.bytes).effect)
+        val info = assertNotNull(rig.processor.waitingInfo())
+        assertTrue(info.tapAllowed)
+        val done = rig.processor.approveWaiting(Role.OWNER, BundleProcessor.Proof.Tap)
+        assertTrue(done is Approval.Done && done.result.code == ResultCode.OK && !done.result.delayed, "$done")
+        assertNotNull(rig.store.value.partnerKey)
+        assertNull(rig.store.value.partnerReady)
+        assertEquals("partner", rig.store.value.mode)
+
+        // Not ready for a partner (the window lapsed): a tap is not enough.
+        val late = Rig(v)
+        late.clock.advance(BundleProcessor.WINDOW_MS)
+        late.processor.runDue()
+        assertNull(late.store.value.partnerReady)
+        assertEquals("waiting", late.processor.process(v.bytes).effect)
+        assertEquals(Approval.Refused(SecretCheck.NotSet), late.processor.approveWaiting(Role.OWNER, BundleProcessor.Proof.Tap))
+        assertNull(late.store.value.partnerKey)
+        // A tap never stands in for anyone else's approval.
+        val other = Rig(vector("config_loosening_partner_mode_owner_only"))
+        other.processor.process(other.let { vector("config_loosening_partner_mode_owner_only").bytes })
+        assertEquals(Approval.Refused(SecretCheck.NotSet), other.processor.approveWaiting(Role.PARTNER, BundleProcessor.Proof.Tap))
+    }
+
+    @Test
+    fun aKeyOnlyPartnerSetsAPinOnlyAfterSigningTheAllowance() {
+        val allow = vector("phone_secret_allow_partner")
+        val rig = Rig(allow)
+        assertEquals(SecretChange.NeedsApproval, rig.addPartnerPin())
+        assertEquals(ResultCode.OK, rig.processor.process(allow.bytes).code)
+        assertTrue(rig.processor.people().allowMs.containsKey(Role.PARTNER))
+        assertEquals(SecretChange.Done, rig.addPartnerPin())
+        assertNotNull(rig.store.value.partnerSecret)
+        // The allowance is used up.
+        assertEquals(SecretChange.NeedsApproval, rig.processor.setSecret(Role.PARTNER, SecretKind.PIN, "111111", null))
+
+        // And it lapses after 10 minutes.
+        val late = Rig(allow)
+        late.processor.process(allow.bytes)
+        late.clock.advance(BundleProcessor.WINDOW_MS)
+        late.processor.runDue()
+        assertEquals(SecretChange.NeedsApproval, late.addPartnerPin())
+    }
+
+    @Test
+    fun aWaitingChangeExpiresAndCanBeCancelled() {
+        val v = vector("config_loosening_partner_mode_owner_only")
+        val rig = Rig(v)
+        assertEquals("waiting", rig.processor.process(v.bytes).effect)
+        rig.clock.advance(24 * HOUR)
+        rig.processor.runDue()
+        assertNull(rig.store.value.waiting)
+        assertTrue(rig.events.any { (kind, data) -> kind == "waiting" && data["step"] == Json.Str("expired") })
+
+        val again = Rig(v)
+        again.processor.process(v.bytes)
+        assertTrue(again.processor.cancelWaiting())
+        assertNull(again.store.value.waiting)
+        assertFalse(again.processor.cancelWaiting())
+        // Cancelling consumed nothing: the same bundle may wait again.
+        assertEquals("waiting", again.processor.process(v.bytes).effect)
+    }
+
+    @Test
+    fun aCompleteChangeHeldBackByACountdownGoesAheadWhenItEnds() {
+        val v = vector("config_loosening_solo_valid")
+        val rig = Rig(v)
+        rig.addPartnerPin()
+        rig.engine.start(PendingKind.EXIT, Json.Obj(emptyMap()), HOUR)
+        assertEquals("waiting", rig.processor.process(v.bytes).effect)
+        // The partner approves, but another action is counting down.
+        val held = rig.processor.approveWaiting(Role.PARTNER, BundleProcessor.Proof.Secret(PARTNER_PIN))
+        assertEquals(Approval.Done(BundleResult(ResultCode.PENDING_ACTION_EXISTS)), held)
+        assertNotNull(rig.store.value.waiting)
+        assertEquals(ResultCode.PENDING_ACTION_EXISTS, rig.processor.waitingInfo()?.blockedBy)
+        // The other action is cancelled: the approved change starts its countdown.
+        rig.processor.cancelPending()
+        rig.processor.runDue()
+        assertNull(rig.store.value.waiting)
+        assertEquals(PendingKind.CONFIG, rig.pending.value?.kind)
+    }
+
+    @Test
+    fun aDraftIsApprovedByTheOwnerOnThePhone() {
+        val v = vector("config_unsigned")
+        val rig = Rig(v)
+        rig.processor.setSecret(Role.OWNER, SecretKind.PIN, OWNER_PIN, null)
+        val result = rig.processor.process(v.bytes)
+        assertEquals("waiting", result.effect)
+        assertEquals(setOf(Role.OWNER), result.needs)
+        val done = rig.processor.approveWaiting(Role.OWNER, BundleProcessor.Proof.Secret(OWNER_PIN))
+        assertEquals(Approval.Done(BundleResult(ResultCode.OK)), done)
+        assertNull(rig.store.value.waiting)
+        assertTrue(rig.events.any { it.first == "config" })
+    }
+
+    @Test
+    fun aRePairClearsPhoneSecretsAndTheWaitingChange() {
+        val v = vector("enrol_after_re_pair_valid")
+        val rig = Rig(v)
+        rig.processor.setSecret(Role.OWNER, SecretKind.PIN, OWNER_PIN, null)
+        rig.store.value = rig.store.value.copy(
+            partnerSecret = FAST_HASHER.create(SecretKind.PIN, PARTNER_PIN),
+            waiting = Waiting(Bytes(vector("exit_partner_mode_owner_only").bytes)),
+        )
+        assertEquals(ResultCode.OK, rig.processor.process(v.bytes).code)
+        assertNull(rig.store.value.ownerSecret)
+        assertNull(rig.store.value.partnerSecret)
+        assertNull(rig.store.value.waiting)
+        assertEquals("solo", rig.store.value.mode)
+    }
+
+    @Test
+    fun removingThePartnerRemovesTheirPinToo() {
+        val v = vector("partner_remove_phone_partner_valid")
+        val rig = Rig(v)
+        assertTrue(rig.processor.process(v.bytes).delayed)
+        rig.clock.advance(24 * HOUR)
+        assertEquals(PendingKind.PARTNER_REMOVE, rig.processor.runDue()?.kind)
+        assertNull(rig.store.value.partnerSecret)
+        assertEquals("solo", rig.store.value.mode)
+    }
+
     private companion object {
         const val HOUR = 60L * 60 * 1000
+
+        /** Real Argon2id, at parameters small enough for unit tests. */
+        val FAST_HASHER = SecretHasher(memoryKib = 8, iterations = 1)
+        const val OWNER_PIN = "246810"
+        const val PARTNER_PIN = "135799"
     }
 }

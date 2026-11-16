@@ -154,6 +154,8 @@ pub enum BundleType {
     Update,
     KeyAdd,
     KeyRemove,
+    PartnerRemove,
+    PhoneSecretAllow,
     Exit,
 }
 
@@ -165,6 +167,8 @@ impl BundleType {
             BundleType::Update => "update",
             BundleType::KeyAdd => "key_add",
             BundleType::KeyRemove => "key_remove",
+            BundleType::PartnerRemove => "partner_remove",
+            BundleType::PhoneSecretAllow => "phone_secret_allow",
             BundleType::Exit => "exit",
         }
     }
@@ -256,6 +260,12 @@ pub enum Body {
         public_key: [u8; 32],
         role: Role,
     },
+    /// Removes the partner: key and phone secret (protocol 4.6).
+    PartnerRemove,
+    /// Clears that role's phone secret and lets a new one be set on the phone (4.7).
+    PhoneSecretAllow {
+        role: Role,
+    },
     Exit,
 }
 
@@ -267,6 +277,8 @@ impl Body {
             Body::Update { .. } => BundleType::Update,
             Body::KeyAdd { .. } => BundleType::KeyAdd,
             Body::KeyRemove { .. } => BundleType::KeyRemove,
+            Body::PartnerRemove => BundleType::PartnerRemove,
+            Body::PhoneSecretAllow { .. } => BundleType::PhoneSecretAllow,
             Body::Exit => BundleType::Exit,
         }
     }
@@ -343,17 +355,19 @@ pub fn parse_payload(bytes: &[u8]) -> Result<ParsedPayload, PayloadError> {
         return Err(Malformed("body is not an object"));
     }
 
+    let role_of = |body: &Value| -> Result<Role, PayloadError> {
+        match body.get("role") {
+            Some(Value::String(r)) if r == "owner" => Ok(Role::Owner),
+            Some(Value::String(r)) if r == "partner" => Ok(Role::Partner),
+            _ => Err(Malformed("bad role")),
+        }
+    };
     let key_and_role = |body: &Value| -> Result<([u8; 32], Role), PayloadError> {
         if !exact_keys(body, &["public_key", "role"], &[]) {
             return Err(Malformed("wrong keys in body"));
         }
         let key = fixed_hex(body.get("public_key")).ok_or(Malformed("bad public_key"))?;
-        let role = match body.get("role") {
-            Some(Value::String(r)) if r == "owner" => Role::Owner,
-            Some(Value::String(r)) if r == "partner" => Role::Partner,
-            _ => return Err(Malformed("bad role")),
-        };
-        Ok((key, role))
+        Ok((key, role_of(body)?))
     };
 
     let body = match type_name.as_str() {
@@ -437,6 +451,20 @@ pub fn parse_payload(bytes: &[u8]) -> Result<ParsedPayload, PayloadError> {
         "key_remove" => {
             let (public_key, role) = key_and_role(body)?;
             Body::KeyRemove { public_key, role }
+        }
+        "partner_remove" => {
+            if !exact_keys(body, &[], &[]) {
+                return Err(Malformed("partner_remove body must be empty"));
+            }
+            Body::PartnerRemove
+        }
+        "phone_secret_allow" => {
+            if !exact_keys(body, &["role"], &[]) {
+                return Err(Malformed("wrong keys in phone_secret_allow body"));
+            }
+            Body::PhoneSecretAllow {
+                role: role_of(body)?,
+            }
         }
         "exit" => {
             if !exact_keys(body, &[], &[]) {

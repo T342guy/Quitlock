@@ -23,7 +23,8 @@ enum class ResultCode(val wire: String) {
     INVALID_CONFIG("invalid_config"),
     PENDING_ACTION_EXISTS("pending_action_exists"),
     APK_MISMATCH("apk_mismatch"),
-    APK_REJECTED("apk_rejected");
+    APK_REJECTED("apk_rejected"),
+    APPROVAL_PENDING("approval_pending");
 
     companion object {
         fun fromWire(wire: String): ResultCode? = entries.firstOrNull { it.wire == wire }

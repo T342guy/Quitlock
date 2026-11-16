@@ -135,6 +135,7 @@ fn vector(name: &str, description: &str, device: Json, bundle: Vec<u8>, expect: 
         "accept" => json!({ "result": "accept" }),
         "accept:immediate" => json!({ "result": "accept", "effect": "immediate" }),
         "accept:delayed" => json!({ "result": "accept", "effect": "delayed" }),
+        "accept:waiting" => json!({ "result": "accept", "effect": "waiting" }),
         code => json!({ "result": "reject", "code": code }),
     };
     json!({
@@ -378,10 +379,10 @@ fn build() -> (Json, Json) {
     ));
     vectors.push(vector(
         "config_unsigned",
-        "Well-formed bundle carrying no signatures.",
+        "Well-formed bundle carrying no signatures: a draft. It waits on the phone for the owner's approval there.",
         solo(),
         Envelope::new(tighten.encode().unwrap()).encode(),
-        "missing_signature",
+        "accept:waiting",
     ));
 
     let mut spaced = Envelope::new(tighten.encode().unwrap());
@@ -455,10 +456,10 @@ fn build() -> (Json, Json) {
     ));
     vectors.push(vector(
         "exit_partner_mode_owner_only",
-        "Partner mode. Signed exit carrying only the owner signature.",
+        "Partner mode. Signed exit carrying only the owner signature: it waits on the phone for the partner.",
         partnered(),
         signed(&exit, &[&keys.owner]).encode(),
-        "insufficient_signatures",
+        "accept:waiting",
     ));
     vectors.push(vector(
         "exit_solo_mode",
@@ -514,14 +515,14 @@ fn build() -> (Json, Json) {
     ));
     vectors.push(vector(
         "config_invalid_partner_mode_owner_only",
-        "Partner mode, invalid config, owner signature only. The signature requirement (step 7) is reported before config validity (step 8).",
+        "Partner mode, invalid config, owner signature only. A bundle that would wait must pass every other check first, so the invalid config is reported.",
         partnered(),
         signed(
             &payload(BundleType::Config, Value::object([("config", bad_tier.clone())])),
             &[&keys.owner],
         )
         .encode(),
-        "insufficient_signatures",
+        "invalid_config",
     ));
     let mut bad_enrol_body = enrol_body(&[&keys.owner]);
     if let Value::Object(map) = &mut bad_enrol_body {
@@ -607,10 +608,10 @@ fn build() -> (Json, Json) {
     ));
     vectors.push(vector(
         "config_loosening_partner_mode_owner_only",
-        "Partner mode. A loosening change signed by the owner alone.",
+        "Partner mode. A loosening change signed by the owner alone: it waits on the phone for the partner.",
         partnered(),
         signed(&loosen, &[&keys.owner]).encode(),
-        "insufficient_signatures",
+        "accept:waiting",
     ));
     vectors.push(vector(
         "config_loosening_partner_mode_valid",
@@ -646,10 +647,10 @@ fn build() -> (Json, Json) {
     ));
     vectors.push(vector(
         "config_replaces_other_config_owner_only",
-        "Partner mode, owner alone, and a stale `replaces`: the missing signature is reported first.",
+        "Partner mode, owner alone, and a stale `replaces`: it cannot wait, because the config it replaces is not the one in force.",
         partnered(),
         signed(&replacing(config(&["com.example.gone"])), &[&keys.owner]).encode(),
-        "insufficient_signatures",
+        "config_changed",
     ));
     vectors.push(vector(
         "config_replaces_not_an_object",
@@ -735,10 +736,10 @@ fn build() -> (Json, Json) {
     ));
     vectors.push(vector(
         "update_partner_mode_owner_only",
-        "Partner mode. An update signed by the owner alone.",
+        "Partner mode. An update signed by the owner alone, followed by its APK: it waits for the partner.",
         partnered(),
-        signed(&update, &[&keys.owner]).encode(),
-        "insufficient_signatures",
+        [signed(&update, &[&keys.owner]).encode().as_slice(), apk].concat(),
+        "accept:waiting",
     ));
 
     // --- key_add and key_remove ------------------------------------------
@@ -764,14 +765,58 @@ fn build() -> (Json, Json) {
     ));
     vectors.push(vector(
         "key_add_partner_valid",
-        "Solo mode. Enrols a partner: accepted, immediate.",
+        "Solo mode. Enrols a partner, signed by the owner and by the new partner key itself: accepted, immediate.",
+        solo(),
+        signed(
+            &payload(BundleType::KeyAdd, key_body(&keys.partner, "partner")),
+            &[&keys.owner, &keys.partner],
+        )
+        .encode(),
+        "accept:immediate",
+    ));
+    vectors.push(vector(
+        "key_add_partner_without_proof",
+        "Solo mode. Enrols a partner key that has not signed the bundle itself.",
         solo(),
         signed(
             &payload(BundleType::KeyAdd, key_body(&keys.partner, "partner")),
             &[&keys.owner],
         )
         .encode(),
-        "accept:immediate",
+        "insufficient_signatures",
+    ));
+    let mut ready = solo();
+    ready["partner_ready"] = json!(true);
+    vectors.push(vector(
+        "key_add_partner_in_person",
+        "Solo mode, ready for a partner key. A partner key signed only by itself: it waits for the owner to confirm on the phone.",
+        ready,
+        signed(
+            &payload(BundleType::KeyAdd, key_body(&keys.partner, "partner")),
+            &[&keys.partner],
+        )
+        .encode(),
+        "accept:waiting",
+    ));
+    let mut phone_partner = solo();
+    phone_partner["partner_phone_secret"] = json!(true);
+    vectors.push(vector(
+        "key_add_partner_with_phone_partner",
+        "Partner mode with a phone PIN partner and no partner key. The partner adds a key signed only by itself: it waits for the partner's approval on the phone.",
+        phone_partner.clone(),
+        signed(
+            &payload(BundleType::KeyAdd, key_body(&keys.partner, "partner")),
+            &[&keys.partner],
+        )
+        .encode(),
+        "accept:waiting",
+    ));
+    vectors.push(vector(
+        "config_loosening_phone_partner_owner_only",
+        "Partner mode through a partner phone PIN alone. A loosening change signed by the owner waits for the partner.",
+        phone_partner.clone(),
+        signed(&loosen, &[&keys.owner]).encode(),
+        "accept:waiting",
     ));
     vectors.push(vector(
         "key_add_already_enrolled",
@@ -797,25 +842,167 @@ fn build() -> (Json, Json) {
     ));
     vectors.push(vector(
         "key_add_owner_partner_mode_owner_only",
-        "Partner mode. Adding an owner key needs the partner's signature too.",
+        "Partner mode. Adding an owner key needs the partner too: it waits for them.",
         partnered(),
         signed(
             &payload(BundleType::KeyAdd, key_body(&keys.owner2, "owner")),
             &[&keys.owner],
         )
         .encode(),
-        "insufficient_signatures",
+        "accept:waiting",
     ));
     vectors.push(vector(
-        "key_remove_partner_valid",
-        "Partner mode. Removes the partner with both signatures: accepted, delayed.",
+        "key_remove_partner_role",
+        "Partner mode, both signatures, but key_remove no longer removes the partner (partner_remove does).",
         partnered(),
         signed(
             &payload(BundleType::KeyRemove, key_body(&keys.partner, "partner")),
             &[&keys.owner, &keys.partner],
         )
         .encode(),
+        "not_permitted",
+    ));
+    let partner_remove = payload(BundleType::PartnerRemove, Value::object::<String>([]));
+    vectors.push(vector(
+        "partner_remove_valid",
+        "Partner mode. Removes the partner with both signatures: accepted, delayed.",
+        partnered(),
+        signed(&partner_remove, &[&keys.owner, &keys.partner]).encode(),
         "accept:delayed",
+    ));
+    vectors.push(vector(
+        "partner_remove_owner_only",
+        "Partner mode. The owner alone asks to remove the partner: it waits for the partner.",
+        partnered(),
+        signed(&partner_remove, &[&keys.owner]).encode(),
+        "accept:waiting",
+    ));
+    vectors.push(vector(
+        "partner_remove_phone_partner_valid",
+        "Partner mode through a phone PIN alone. The owner signs and the partner has approved on the phone (a waiting change completed with the same bytes): accepted, delayed.",
+        {
+            let mut device = phone_partner.clone();
+            device["waiting"] = json!({
+                "bundle_hex": hex::encode(signed(&partner_remove, &[&keys.owner]).encode()),
+                "phone_approvals": ["partner"],
+            });
+            device
+        },
+        signed(&partner_remove, &[&keys.owner]).encode(),
+        "accept:delayed",
+    ));
+    vectors.push(vector(
+        "partner_remove_solo",
+        "Solo mode: there is no partner to remove.",
+        solo(),
+        signed(&partner_remove, &[&keys.owner]).encode(),
+        "not_permitted",
+    ));
+    let allow = |role: &str| {
+        payload(
+            BundleType::PhoneSecretAllow,
+            Value::object([("role", Value::string(role))]),
+        )
+    };
+    vectors.push(vector(
+        "phone_secret_allow_owner",
+        "Solo mode. The owner's key lets a new owner phone PIN be set: immediate.",
+        solo(),
+        signed(&allow("owner"), &[&keys.owner]).encode(),
+        "accept:immediate",
+    ));
+    vectors.push(vector(
+        "phone_secret_allow_partner",
+        "Partner mode. The partner's key lets a new partner phone PIN be set: immediate.",
+        partnered(),
+        signed(&allow("partner"), &[&keys.partner]).encode(),
+        "accept:immediate",
+    ));
+    vectors.push(vector(
+        "phone_secret_allow_partner_by_owner",
+        "Partner mode. The owner's key cannot stand in for the partner: it waits for the partner's own approval.",
+        partnered(),
+        signed(&allow("partner"), &[&keys.owner]).encode(),
+        "accept:waiting",
+    ));
+    vectors.push(vector(
+        "phone_secret_allow_partner_solo",
+        "Solo mode: there is no partner whose phone PIN could be replaced.",
+        solo(),
+        signed(&allow("partner"), &[&keys.owner]).encode(),
+        "not_permitted",
+    ));
+
+    // --- waiting changes (protocol 5.1) ------------------------------------
+    let owner_signed_loosen = signed(&loosen, &[&keys.owner]).encode();
+    let waiting_for_partner = || {
+        let mut device = partnered();
+        device["waiting"] = json!({
+            "bundle_hex": hex::encode(&owner_signed_loosen),
+            "phone_approvals": [],
+        });
+        device
+    };
+    vectors.push(vector(
+        "waiting_completed_by_partner_signature",
+        "A loosening change waits for the partner. The same payload arrives signed by the partner alone: the stored owner signature and the new one together complete it.",
+        waiting_for_partner(),
+        signed(&loosen, &[&keys.partner]).encode(),
+        "accept:delayed",
+    ));
+    vectors.push(vector(
+        "waiting_completed_after_a_newer_bundle",
+        "As above, but a newer bundle was accepted while it waited, so its sequence number is now old. A waiting change is not checked for that again.",
+        {
+            let mut device = waiting_for_partner();
+            device["last_seq"] = json!(NOW_MS - 1);
+            device
+        },
+        signed(&loosen, &[&keys.partner]).encode(),
+        "accept:delayed",
+    ));
+    vectors.push(vector(
+        "waiting_completed_with_phone_approval",
+        "The waiting change has the partner's approval from the phone; the same bundle sent again completes it.",
+        {
+            let mut device = waiting_for_partner();
+            device["waiting"]["phone_approvals"] = json!(["partner"]);
+            device
+        },
+        owner_signed_loosen.clone(),
+        "accept:delayed",
+    ));
+    vectors.push(vector(
+        "waiting_another_change_arrives",
+        "A change is already waiting; a different one that would also wait is refused.",
+        waiting_for_partner(),
+        signed(&exit, &[&keys.owner]).encode(),
+        "approval_pending",
+    ));
+    vectors.push(vector(
+        "waiting_tightening_still_applies",
+        "A change is waiting; a tightening change needs no one else and applies as usual.",
+        waiting_for_partner(),
+        signed(&tighten, &[&keys.owner]).encode(),
+        "accept:immediate",
+    ));
+    vectors.push(vector(
+        "waiting_while_a_countdown_runs",
+        "A countdown is running. A loosening change that still lacks the partner may wait; only a complete one is refused for the countdown.",
+        {
+            let mut device = partnered();
+            device["pending_action"] = json!(true);
+            device
+        },
+        signed(&loosen, &[&keys.owner]).encode(),
+        "accept:waiting",
+    ));
+    vectors.push(vector(
+        "draft_enrol",
+        "An enrolment with no signature: never accepted, not even to wait.",
+        fresh_device(),
+        Envelope::new(enrol.encode().unwrap()).encode(),
+        "missing_signature",
     ));
     vectors.push(vector(
         "key_remove_owner_valid",
@@ -905,7 +1092,9 @@ fn vector_names_are_unique_and_envelopes_decode_as_expected() {
         match name {
             "config_truncated" | "config_bad_magic" => assert!(decoded.is_err(), "{name}"),
             "config_trailing_bytes" => assert_eq!(decoded.unwrap().1, [0x00], "{name}"),
-            "update_valid" => assert_eq!(decoded.unwrap().1, b"not really an APK", "{name}"),
+            "update_valid" | "update_partner_mode_owner_only" => {
+                assert_eq!(decoded.unwrap().1, b"not really an APK", "{name}")
+            }
             _ => assert!(decoded.unwrap().1.is_empty(), "{name}"),
         }
     }

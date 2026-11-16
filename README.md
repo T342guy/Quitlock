@@ -96,7 +96,7 @@ App rules apply to apps installed after arming. With the default `install_policy
 
 An app update is a loosening change too: while armed it waits out the delay and can be cancelled on the phone. The phone installs it only if it is the same app, signed with the same key as the installed one, and not an older version; it then installs without asking and restarts. `update --github` checks the download against the release's `SHA256SUMS`; for a private repository, set `GH_TOKEN` or `GITHUB_TOKEN`. A dev build cannot update itself (Android refuses to update a test-only app that way); reinstall it with `adb install -t -r`.
 
-While a session is open, adb is on and anyone at the computer has an adb shell. Sessions are opened only by hand on the phone and end after five minutes at most.
+While a session is open, adb is on and anyone at the computer has an adb shell. Sessions are opened only by hand on the phone and end after five minutes at most. While one is open, QuitLock checks every second for what that shell could change against it (a proxy, an app installed over USB, a suspended app released, its own checks cancelled or restricted) and ends the session at once if it finds one; the self-check then undoes it and the log records it. `docs/VERIFIED.md` item 16 lists what a shell can and cannot change. If the phone reports a proxy stored in the old `http_proxy` setting, remove it during a session with `adb shell settings delete global http_proxy`.
 
 Output is in colour on a terminal; set `NO_COLOR=1` to turn that off. `quitlock dash` keeps a session open and refreshes every few seconds: tabs for an overview (with the countdown as a progress bar), the history and the config; `q` quits and ends the session.
 
@@ -132,7 +132,7 @@ Tightening changes need only you. `quitlock partner remove` needs both of you an
 
 ### History of changes
 
-The phone keeps an event log of every change to QuitLock: sessions, bundles accepted and refused, countdowns started, cancelled and finished, each config put into force, keys enrolled, self-check problems, apps the app rules suspended or released, updates, arming and removal. It records nothing about browsing or app use; an app appears only when QuitLock acts on it. `quitlock log pull` shows it with what each config change did, and checks that each entry carries the hash of the one before, so later edits or removals show. The phone's screen shows the latest entries. It keeps the newest 5000.
+The phone keeps an event log of every change to QuitLock: sessions and anything that ended one early, bundles accepted and refused, countdowns started, cancelled and finished, each config put into force, keys enrolled, self-check problems, apps the app rules suspended or released, updates, arming and removal. It records nothing about browsing or app use; an app appears only when QuitLock acts on it. `quitlock log pull` shows it with what each config change did, and checks that each entry carries the hash of the one before, so later edits or removals show. The phone's screen shows the latest entries. It keeps the newest 5000.
 
 ## Getting out
 

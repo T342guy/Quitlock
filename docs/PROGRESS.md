@@ -466,3 +466,72 @@ Decisions to review:
 5. **`partner join` makes a key called `partner`** unless `--key` names one; an existing key of that name is used as is.
 6. **A partner-mode change is both sent and written to a file**, so a partner far away can approve it without another step from the owner.
 7. **Drafts last 7 days**, like a change waiting for the partner.
+
+## Milestone 10: updates, event log and verification, session tamper watch, self-check hardening (2026-11-16)
+
+App updates (between milestones 5 and 6) and the event log with `log pull` and `log verify` (between milestones 6 and 7) were built early. This milestone did the rest: what an adb shell can do during a session, and the defences against it.
+
+Done:
+
+- **What a shell can change** (`docs/VERIFIED.md` item 16, checked on both emulators). Android already refuses most of it to a shell facing a device owner: Private DNS, automatic time, force-stopping, clearing, disabling, suspending, hiding or uninstalling QuitLock, unsuspending an app QuitLock suspended, new users, safe mode. Four things got through:
+  - a global proxy;
+  - cancelling QuitLock's jobs;
+  - restricting QuitLock in the background, which stops its periodic job;
+  - killing its process with `am kill` once it is off screen.
+
+  The last two together would have left adb on after a session until the next boot.
+- **Tamper watch** (`TamperWatch`). While a session is open on an armed phone, it checks the following every second, and at once on any global setting change, install, unsuspension or restriction change:
+  - a proxy;
+  - Private DNS mode and lock;
+  - the restrictions, automatic time and the uninstall block;
+  - wireless debugging;
+  - a background restriction;
+  - the periodic job;
+  - released apps;
+  - an install over adb.
+
+  The first finding ends the session, is logged (new kind `tamper`, `session_close` reason `tamper`), and is undone by the closing self-check where QuitLock can undo it. It judges whether policy still holds, not what changed, so QuitLock's own work during a session never counts, and the session runs the self-check as it opens, so only changes made during it count.
+- **Keeping the session's process alive.** A foreground service runs for exactly the session's length; with it, `am kill` leaves the process alone. A one-off job runs 30 to 60 seconds after the time limit, so a process that dies anyway still has adb turned off. A session the process did not live to close is logged as closed (`app_stopped`) when the app starts again.
+- **Self-check hardening.**
+  - It reschedules a cancelled periodic job.
+  - It reports a background restriction, which a device owner cannot lift.
+  - It turns wireless debugging off outside a session.
+  - It reports a proxy stored in the old `http_proxy` setting. Android restores that proxy at every boot and a device owner cannot clear it, so the self-check names the command that removes it.
+  - Arming schedules the periodic job.
+  - Applying and checking policy share one lock.
+- **The log** on the phone and in `quitlock log pull` describes tamper entries and the new close reasons in plain words. Protocol section 8.5 lists the codes.
+- Closes milestone 3's known gaps 2 to 4 (tamper watch, boot and periodic self-checks, the app kept alive during a session) and the last item from milestone 9's device tests: `RemovalTest`, `ExitTest`, `AdbLockTest` and `SecretPadTest` now pass on both images.
+
+Tests:
+
+- Instrumented: 50 per image, all passing on API 36 and API 29 (the full suite run twice on each over the milestone). New `TamperTest` (7) uses the instrumentation's own adb shell. It covers:
+  - a proxy;
+  - the job cancelled;
+  - a new background restriction ending the session, and one from before not ending it;
+  - an install over adb, which is logged with its package and suspended;
+  - drift from before the session being repaired, not counted;
+  - QuitLock's own self-check and config work during a session not counting.
+- Kotlin core: 82 pass (unchanged). `cargo test`: 78 library and 4 integration tests pass (new: tamper descriptions), plus one `--ignored` network test; clippy and fmt clean. Lint: nothing new. `scripts/check-invariants.sh` passes with the two new permissions allowed.
+- By hand on the API 36 emulator, with the real CLI: a job cancelled in a session, then `log pull` showing the tamper, the closing self-check and an intact chain. On both emulators: `am kill` with and without a session. On API 29: a session whose process was killed (as root) logged as `app_stopped` by the one-off job about 6 minutes after it opened, with nobody opening the app.
+
+Found along the way:
+
+- **A stored `http_proxy` survives clearing the proxy, and Android turns it back into a global proxy at the next boot** (seen after a cold start of the API 36 emulator). A device owner cannot clear it. The boot self-check clears the proxy each time, and the status screen says how to remove the setting.
+- **The emulators on this host** started crashing in the host GPU layer during milestone 9. SwiftShader and `-gpu guest` crash too: SwiftShader's render thread jumps into memory that is not executable. They run with `-gpu host -feature -Vulkan` and Mesa's software renderer (`LIBGL_ALWAYS_SOFTWARE=1 GALLIUM_DRIVER=llvmpipe`). A reboot from inside the guest still crashes the API 36 emulator, so a cold start stood in for a reboot.
+- A probe of mine (`settings put global adb_enabled 0`) cut adb on an unarmed dev build and the emulator had to be wiped. Nothing in QuitLock was involved.
+
+Not verified:
+
+- Wireless debugging: the emulator has no real Wi-Fi to debug over, so turning it off at a session's end is untested.
+- Shell commands not tried (`device_config`, `cmd overlay`, `cmd role`, `cmd netpolicy`, secure and system settings); see item 16.
+- The tamper watch in a release build with adb really switched off. It does not depend on adb management; the dev build leaves adb on, and `AdbLockTest` covers the switching.
+- Real phones, Windows, CI, a signed release build: as before. Items 18 (an accessibility service's screenshot) and 21 (Argon2id on a low-end phone) are still open.
+
+Decisions to review:
+
+1. **Two permissions added:** `FOREGROUND_SERVICE` and `FOREGROUND_SERVICE_SPECIAL_USE`, for the session's foreground service. Neither is a network permission. The service type is "special use" because the closer types (`connectedDevice`) need a network or radio permission.
+2. **No notification permission.** On Android 13 and later the service's notification may not show, since QuitLock does not ask to post notifications; the service keeps the process alive regardless, and the screen shows the session.
+3. **A tamper ends the session; it does not lock sessions out.** The user can open another one at once; every tamper is in the log for a partner to see.
+4. **On API 29 any install during a session ends it**, a Play Store install included, because adb can claim any installer there. From API 30 only installs started by the shell do.
+5. **A background restriction already in place when a session opens does not end it.** Settings can set one without adb, and QuitLock cannot lift it; ending every session would make the CLI unusable. The self-check reports it until it is lifted.
+6. **The session runs the self-check as it opens**, which can make opening a session take a few seconds if DNS has to be set again.

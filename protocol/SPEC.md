@@ -379,7 +379,8 @@ A reader checks that each line's `prev` is the SHA-256 of the line before it and
 | `disarm` | `how`: `exit` or `dev_removal` |
 | `teardown` | (empty) |
 | `session_open` | `limit_ms` |
-| `session_close` | `reason` (`time_limit`, `computer_finished`, `connection_lost`, `disconnected`), `open_ms` |
+| `session_close` | `reason` (`time_limit`, `computer_finished`, `connection_lost`, `disconnected`, `tamper`, `app_stopped`), `open_ms`. `app_stopped`: the app's process ended during the session and this entry was written when it next started. |
+| `tamper` | `what`: a list of codes, one for each change against policy found while a session was open; `package` for `adb_install`. Codes: `proxy`, `private_dns`, `restrictions`, `auto_time`, `uninstall_block`, `wireless_debugging`, `background_restricted`, `job_cancelled`, `app_unsuspended`, `adb_install`. Always followed by a `session_close` with reason `tamper`. A reader shows a code it does not know as it is. |
 | `bundle` | `type` (as the bundle claims, or `unreadable`), `via` (`session` or `file`), `code` (section 5), `effect` when `ok` |
 | `pending_start` | `kind` (as in 8.3.1), `delay_ms` |
 | `pending_cancel`, `pending_done` | `kind` |

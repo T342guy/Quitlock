@@ -95,6 +95,17 @@ class TamperTest {
     }
 
     @Test
+    fun driftFromBeforeTheSessionIsRepairedNotCountedAsTampering() {
+        Device.shell("settings put global http_proxy 10.0.2.2:" + (30000 + System.nanoTime() % 10000))
+        Thread.sleep(500)
+        session.open()
+        Thread.sleep(2_000)
+        assertNotNull("still open", session.remainingMs)
+        assertNull(lastOf("tamper", since = sessionOpenIndex()))
+        assertTrue(Device.shell("settings get global global_http_proxy_host").trim() in setOf("", "null"))
+    }
+
+    @Test
     fun quitLocksOwnWorkDuringASessionIsNotTampering() {
         session.open()
         // What QuitLock itself does while a session is open: the self-check,

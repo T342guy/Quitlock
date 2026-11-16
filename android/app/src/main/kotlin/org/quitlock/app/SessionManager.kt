@@ -69,6 +69,8 @@ class SessionManager internal constructor(
             timeout = timer.schedule({ close("time_limit") }, limitMs, TimeUnit.MILLISECONDS)
             keepAlive()
             if (enforcer.lifecycle == Lifecycle.ARMED) {
+                // Repair first, so the watch judges only what happens during this session.
+                enforcer.selfCheck()
                 watch = TamperWatch(appContext, enforcer) { what, pkg -> tampered(what, pkg) }
             }
             Thread({ acceptLoop(listening) }, "quitlock-session").start()

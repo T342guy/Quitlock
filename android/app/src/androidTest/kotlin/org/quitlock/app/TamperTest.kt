@@ -86,6 +86,23 @@ class TamperTest {
     }
 
     @Test
+    fun removingTheBatteryExemptionEndsTheSession() {
+        assertTrue(Battery.exempt(Device.context))
+        session.open()
+        Device.shell("cmd deviceidle whitelist -$pkg")
+        assertEndedFor("battery_optimized")
+        assertTrue(core.enforcer.selfCheck().any { "Battery optimization applies to QuitLock" in it })
+    }
+
+    @Test
+    fun noBatteryExemptionBeforeTheSessionIsLeftToTheSelfCheck() {
+        Device.shell("cmd deviceidle whitelist -$pkg")
+        session.open()
+        Thread.sleep(3_000)
+        assertNotNull("still open", session.remainingMs)
+    }
+
+    @Test
     fun anInstallThroughAdbEndsTheSession() {
         session.open()
         Device.shell("pm install -t /data/local/tmp/quitlock-testapps/plain.apk")

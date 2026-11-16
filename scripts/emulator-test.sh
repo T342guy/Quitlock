@@ -41,6 +41,9 @@ done
 adb install -t -r app/build/outputs/apk/debug/app-debug.apk
 adb install -t -r app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
 adb shell dpm set-device-owner "$ADMIN"
+# What the user agrees to in a system dialog before arming. Tests with a
+# shell grant it again; the detached one relies on this.
+adb shell cmd deviceidle whitelist "+$APP" >/dev/null
 
 # `am instrument` exits 0 even when tests fail, so read its report.
 run() {

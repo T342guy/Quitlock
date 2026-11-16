@@ -47,18 +47,27 @@ quitlock provision <apk> --key <name>
 quitlock provision --github --key <name>
                                    the same, with the APK from the latest GitHub release
 
-quitlock key new <name>            create a key, encrypted with a passphrase
-quitlock key list                  show keys with public keys and key IDs
+quitlock key new <name>            create a key, locked by a PIN or password; shows its
+                                   recovery phrase once
+quitlock key restore <name>        rebuild a key from its 24-word recovery phrase
+quitlock key phrase <name>         show a key's recovery phrase again
+quitlock key list                  show keys with public keys and fingerprints
 quitlock key export <name> <file>  copy the encrypted key file out, for backup
 quitlock key import <name> <file>  copy an encrypted key file in
-quitlock key add --partner <hex>   enrol a partner (turns on partner mode)
 quitlock key add --owner <hex|name>
                                    enrol another owner key
-quitlock key remove --partner      remove the partner (needs both signatures)
 quitlock key remove --owner <hex|name>
                                    remove an owner key
 quitlock inspect <bundle>          show what a bundle would change, in plain words
-quitlock partner sign <bundle>     for a partner: check a change and approve it
+
+quitlock partner invite            owner: write an invite file for a partner far away
+quitlock partner join [<invite>]   partner: make your key and join, in person or from an invite
+quitlock partner accept <reply>    owner: enrol a remote partner from their reply
+quitlock partner review            partner, with the phone: approve the change waiting on it
+quitlock partner sign <bundle>     partner, far away: check a change and approve it
+quitlock partner remove            owner: remove the partner (needs both of you)
+quitlock phone-secret allow [--partner]
+                                   replace a forgotten phone PIN or password
 
 quitlock config init [file]        write a config file with the defaults, to edit
 quitlock config validate [file]    check a config file
@@ -79,7 +88,7 @@ quitlock update --github           the same, with the APK downloaded from the la
                 [--tag <tag>]      a specific release instead of the latest
 ```
 
-Everything except `key`, `inspect` and `config init`/`validate` talks to the phone over USB. Apart from `provision`, they need a session: on the phone, open QuitLock and tap Connect to PC; the command waits until you do. `enrol --to-file <path>` writes the bundle to a file instead, to be copied to the phone and opened with Import bundle from file.
+Everything except `key`, `inspect`, `config init`/`validate`, `partner sign` and `partner join <invite>` talks to the phone over USB. Apart from `provision`, they need a session: on the phone, open QuitLock and tap Connect to PC; the command waits until you do. `enrol --to-file <path>` writes the bundle to a file instead, to be copied to the phone and opened with Import bundle from file. `--draft` on a command that changes something sends it unsigned, to be approved on the phone with your phone PIN or password.
 
 A config change that only tightens applies at once. Anything else waits out the delay on the phone (3 to 72 hours, set in the config), where it is shown with a countdown and can be cancelled with one tap. Only one such change can wait at a time. Shortening the delay is itself a loosening change and waits out the old delay. Domain lists in the config apply inside Chrome only, and an allowlist entry cannot unblock a domain the DNS provider blocks.
 
@@ -97,20 +106,29 @@ Android lets an app become device owner only on a phone with no accounts and no 
 
 Before removing an account, make sure you can sign back in: password, and a backup code or second device for two-step verification.
 
+### Keys, PINs and recovery phrases
+
+A key file on your computer is unlocked by a password of at least 10 characters, or a PIN of at least 8 digits. A password is better: anyone who copies the file can try every PIN on their own computer. When a key is made, the CLI shows its **recovery phrase**: 24 words that are the key itself. `quitlock key restore` rebuilds the key from them on any computer. Anyone with the words can sign as you, so write them on paper or keep them in a password manager, never in a photo or a chat.
+
+On the phone, each person can also have a **phone PIN or password** (People, on the phone's screen). It is typed on QuitLock's own keypad, which no keyboard app sees, in a window that screenshots show as black. Five wrong tries are free; after that each try waits longer, up to an hour, and nothing is ever wiped. The owner may use the phone's own screen lock instead. With a phone PIN, the owner confirms arming with it, and can approve a draft or request an exit on the phone itself. A forgotten phone PIN is replaced with `quitlock phone-secret allow` (or `--partner`), signed by that person's key: for the next 10 minutes a new one can be set on the phone.
+
 ### Partner mode
 
-A partner is someone you trust to approve loosening changes with you. They install the CLI on their own computer, run `quitlock key new <name>` and send you only the public key that `quitlock key list` shows. You enrol it with `quitlock key add --partner <hex>` (or `enrol --partner <hex>` on a new phone); that takes effect at once, since it only makes things stricter.
+A partner is someone you trust to approve loosening changes with you. Each of you can approve with a key on your own computer, a phone PIN or password, or both. There are three ways to add a partner, all on the phone's People card under **Add a partner**:
 
-From then on, a change that loosens protection, an app update, a key change and a signed exit all need the partner's signature as well as yours:
+- **A PIN or password on this phone.** Hand the phone to your partner; they choose one there in private. No computer needed.
+- **Their computer, in person.** The phone waits 10 minutes for a key. Plug it into your partner's computer, tap Connect to PC, and they run `quitlock partner join`. It makes their key (with its recovery phrase) and sends it. The phone and their computer show the same fingerprint, such as `266B 5A11 059C 338D`; you check them and confirm on the phone.
+- **Their computer, far away.** You run `quitlock partner invite` and send them the file it writes. They run `quitlock partner join <invite>`, which makes their key and writes a reply file to send back. You run `quitlock partner accept <reply>`. Then compare fingerprints over a call. Your partner cannot see the phone from where they are: only checking it in person once proves that it is really your phone and that they are its partner.
 
-1. You run the command as usual, for example `quitlock config push looser.toml`. The CLI signs with your key and writes a file such as `quitlock-config-20261116-0136.qlb` instead of sending it.
-2. You send that file to your partner. It holds no secrets.
-3. They run `quitlock partner sign <file>`. It shows in plain words exactly what the file does (for a config change, each setting that changes and whether it tightens or loosens), asks them to type `yes`, and adds their signature to the file.
-4. They send it back, and you run `quitlock send <file>`.
+Adding a partner takes effect at once, since it only makes things stricter. From then on, a change that loosens protection, an app update, an owner key change and an exit all need both of you. You run the command as usual, for example `quitlock config push looser.toml`. The phone keeps it as a **waiting change**, shown on its screen with what it does, who has approved it and who still needs to, and a Cancel button. The CLI also writes it to a file such as `quitlock-config-20261116-0136.qlb`. Your partner approves it in one of three ways:
 
-The partner's approval does not shorten the delay: the change still waits it out on the phone and can still be cancelled there. A config bundle names the config it replaces, so what the partner is shown is exactly what the phone will change; if the phone's config has moved on, the phone refuses the bundle. While a file is out for approval, send nothing else to the phone: the phone only accepts bundles newer than the last one it took, so any other change makes it stale. An approval file expires after 7 days.
+1. **On the phone:** they tap Approve as the partner and type their phone PIN or password.
+2. **In person, with their computer:** plug the phone into it, tap Connect to PC, and they run `quitlock partner review`. It shows the change in plain words, asks them to type `yes`, and sends their signature.
+3. **Far away:** send them the file. It holds no secrets. They run `quitlock partner sign <file>`, which shows the same summary and adds their signature; they send it back and you run `quitlock send <file>`.
 
-Tightening changes need only your signature, as in solo mode. Removing the partner needs both signatures and waits out the delay. If you lose your key in partner mode, "Pair a new key" on the phone waits at least 72 hours before a new key can be enrolled, so a partner cannot be dropped at once.
+The phone holds one waiting change at a time, and it expires after 7 days. Approval does not shorten the delay: once both of you have approved, a loosening change still waits it out on the phone and can still be cancelled there. A config change names the config it replaces, so what your partner is shown is exactly what the phone will change; if the phone's config has moved on, it is dropped.
+
+Tightening changes need only you. `quitlock partner remove` needs both of you and waits out the delay; it removes the partner's key and phone PIN. If you lose your key in partner mode, "Pair a new key" on the phone waits at least 72 hours before a new key can be enrolled, so a partner cannot be dropped at once.
 
 ### History of changes
 
@@ -119,7 +137,7 @@ The phone keeps an event log of every change to QuitLock: sessions, bundles acce
 ## Getting out
 
 - **`quitlock exit request`** signs an exit with your key. While armed it waits out the config's delay, shown on the phone with a countdown and a cancel button; then QuitLock undoes all of its settings and stops being the device owner. Countdowns survive a reboot, and changing the phone's clock does not speed them up.
-- **Lost your key?** On the phone, tap **Pair a new key**, then run `quitlock enrol --key <new key>`. The new key replaces every key on the phone at once (in partner mode, only after at least 72 hours, so a partner cannot be dropped instantly). The phone stays armed and keeps its config, so the new key can loosen nothing without waiting out the delay; it can then send `exit request` like any key.
+- **Lost your key?** If you have its recovery phrase, `quitlock key restore` brings it back and nothing else is needed. Otherwise, on the phone, tap **Pair a new key**, then run `quitlock enrol --key <new key>`. The new key replaces every key on the phone at once (in partner mode, only after at least 72 hours, so a partner cannot be dropped instantly). The phone stays armed and keeps its config, so the new key can loosen nothing without waiting out the delay; it can then send `exit request` like any key.
 
 ## Building and testing
 

@@ -18,7 +18,7 @@ Each item is checked in the milestone that first depends on it. Details for chec
 | 10 | Ed25519 verification library for Android API 29 and later | 2 | **Chosen: Bouncy Castle**; see below |
 | 11 | Output formats of `dumpsys account`, `pm list users`, `dumpsys device_policy` | 7 | **Captured** on API 36 and API 29 emulators, with the `dpm set-device-owner` errors; accounts only without any; see below |
 | 12 | Private DNS call with unaffiliated users or profiles; result codes | 1 | **Works only with the INTERNET permission**; see below |
-| 13 | Device owner can toggle adb with no developer-options step | 3 | **Confirmed** on API 36 and API 29 emulators; see below |
+| 13 | Device owner can toggle adb with no developer-options step | 3 | **Confirmed** on API 36 and API 29 emulators, and in a release build on API 36; see below |
 | 14 | adb authorisation survives adb being switched off and on | 3 | Cannot be checked on an emulator; on the manual checklist |
 | 15 | App-local socket reachable through adb forwarding; peer is checkable as shell | 3 | **Confirmed** on the API 36 emulator, partly on API 29; see below |
 | 16 | What an adb shell can change against a device owner | 3, 10 | **Examined** on API 36 and API 29 emulators: four ways through, each now caught by the tamper watch or the self-check; see below |
@@ -87,7 +87,7 @@ Pulled forward from milestone 9 at the project owner's request.
 - On API 36 the delayed path was run with a dev build: the APK was kept through the countdown, a cancel deleted it, and when the countdown was made to finish (by editing the dev build's stored state) the install ran and its result (`INSTALL_FAILED_TEST_ONLY`, as expected for a dev build) was shown on the status screen.
 - A side note from testing: `adb uninstall` of a device owner app on API 29 left the device-owner record in place with no active admin, and installs then needed user confirmation (`STATUS_PENDING_USER_ACTION`). That emulator had to be wiped. Normal use never uninstalls a device owner app this way.
 
-Not checked: a real phone; a delayed update reaching a real install (needs a release build armed, which the test images cannot do without Chrome); updates across an Android version upgrade.
+Not checked: a real phone; a delayed update reaching a real install (needs a release build armed; on the emulator a stub app named `com.android.chrome` makes that possible, see item 13, but the update itself was not run); updates across an Android version upgrade.
 
 ### 7. `DISALLOW_CONFIG_VPN` (documentation read 2026-11-14)
 
@@ -148,7 +148,8 @@ Not checked: real devices; teardown with an unaffiliated user present was tested
 
 - Documentation: the `setGlobalSetting` reference lists `Settings.Global.ADB_ENABLED` as supported and says to use it "to turn adb on", with `UserManager.DISALLOW_DEBUGGING_FEATURES` to stop the user enabling it. The restriction's own entry says that set by a device owner "it disables debugging features altogether, including USB debugging".
 - Experiment (`AdbLockTest`): arming set `adb_enabled` to 0 with the restriction on, and the host lost its adb connection. Opening a session cleared the restriction and set `adb_enabled` to 1; closing it, and the time limit, reversed that. No developer-options step was involved. Setting adb on by hand while no session was open was caught and reversed by the self-check.
-- Not checked: a real phone, where developer options may additionally have to be enabled once for adb to start. This goes on the manual checklist.
+- **Release build** (2026-11-16, API 36 emulator): a release APK signed with a throwaway key, made device owner, enrolled with a CLI carrying that key's certificate hash, and armed (with a stub app installed as `com.android.chrome`, since arming needs Chrome). On arming, `adb devices` showed the emulator `offline`. A tap on Connect to PC, sent through the emulator console, brought adb back; `quitlock status` reported "0.1.0 (release build)", all policies in place; adb was `offline` again as soon as the CLI finished.
+- Not checked: a real phone, where developer options may additionally have to be enabled once for adb to start. On the manual checklist (`docs/MANUAL_CHECKS.md`).
 
 ### 14. adb authorisation surviving an off/on cycle
 
@@ -204,6 +205,8 @@ Not checked:
 - **Wireless debugging.** `settings put global adb_wifi_enabled 1` stayed 0 on the API 36 emulator, which has no real Wi-Fi to debug over. Whether a device owner may write it with `setGlobalSetting` is not known; the code tries and relies on `DISALLOW_DEBUGGING_FEATURES` otherwise.
 - **Commands not tried**: `device_config`, `cmd overlay`, `cmd role`, `cmd netpolicy`, and settings in the secure and system tables beyond those above. The watch looks only at global settings. None of those found so far affects DNS, restrictions or app suspension, but the list of shell commands is long and changes with each Android version.
 - **Real phones.** Manufacturer builds add their own shell commands and may treat a device owner differently.
+
+**In a release build** (2026-11-16, API 36 emulator, the build described under item 13): `dpm remove-active-admin` was refused ("Attempt to remove non-test admin"), and `adb uninstall` and `pm uninstall --user 0` gave `DELETE_FAILED_DEVICE_POLICY_MANAGER`, all before arming. Armed, in a session opened on the phone, `settings put global http_proxy` ended the session: adb was `offline` 222 ms later. The next session's `quitlock log pull` showed the tamper entry, the closing self-check clearing the proxy, and an intact chain.
 
 Known and not closed here: `adb reboot recovery` reaches recovery mode, where a factory reset removes QuitLock (a known limit in the README); a phone can also be put into recovery with its buttons.
 

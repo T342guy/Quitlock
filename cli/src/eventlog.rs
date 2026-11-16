@@ -196,6 +196,23 @@ fn bundle_type(kind: &str) -> &str {
     }
 }
 
+/// What a tamper code means (protocol/SPEC.md section 8.5).
+fn tamper_words(code: &str) -> &str {
+    match code {
+        "proxy" => "a global proxy was set",
+        "private_dns" => "Private DNS was changed",
+        "restrictions" => "a restriction was lifted",
+        "auto_time" => "automatic time was turned off",
+        "uninstall_block" => "QuitLock could be uninstalled",
+        "wireless_debugging" => "wireless debugging was turned on",
+        "background_restricted" => "QuitLock was restricted in the background",
+        "job_cancelled" => "QuitLock's periodic check was cancelled",
+        "app_unsuspended" => "a suspended app was released",
+        "adb_install" => "an app was installed over USB",
+        other => other,
+    }
+}
+
 /// Describe every entry. A new config is compared with the one logged
 /// before it, so its details say exactly what changed.
 pub fn describe_all(entries: &[Entry]) -> Vec<Described> {
@@ -254,6 +271,8 @@ fn describe(
                 "time_limit" => "time limit reached",
                 "computer_finished" => "the computer was done",
                 "connection_lost" => "connection lost",
+                "tamper" => "something was changed over USB",
+                "app_stopped" => "QuitLock was stopped during the session",
                 _ => "Disconnect tapped on the phone",
             };
             let open = int_of(data, "open_ms")
@@ -466,6 +485,23 @@ fn describe(
             ),
             _ => ("Stopped waiting for a partner key".to_string(), Tone::Plain),
         },
+        "tamper" => {
+            if let Some(Value::Array(what)) = data.get("what") {
+                for code in what {
+                    if let Value::String(code) = code {
+                        details.push(tamper_words(code).to_string());
+                    }
+                }
+            }
+            let pkg = s("package");
+            if !pkg.is_empty() {
+                details.push(format!("app: {pkg}"));
+            }
+            (
+                "Session ended: a change against policy was made over USB".to_string(),
+                Tone::Alert,
+            )
+        }
         "self_check" => match data.get("problems") {
             Some(Value::Array(problems)) if !problems.is_empty() => {
                 for problem in problems {
@@ -737,6 +773,57 @@ mod tests {
             ]
         );
         assert_eq!(described[3].tone, Tone::Alert);
+    }
+
+    #[test]
+    fn tampering_during_a_session_is_described() {
+        let obj = |fields: Vec<(&str, Value)>| Value::object(fields);
+        let lines = chain(
+            &[
+                (
+                    "tamper",
+                    obj(vec![
+                        ("what", Value::strings(["adb_install", "something_new"])),
+                        ("package", Value::string("org.example.browser")),
+                    ]),
+                ),
+                (
+                    "session_close",
+                    obj(vec![
+                        ("reason", Value::string("tamper")),
+                        ("open_ms", Value::Int(2_000)),
+                    ]),
+                ),
+                (
+                    "session_close",
+                    obj(vec![("reason", Value::string("app_stopped"))]),
+                ),
+            ],
+            0,
+        );
+        let entries: Vec<Entry> = lines.iter().map(|l| parse(l).unwrap()).collect();
+        let described = describe_all(&entries);
+        assert_eq!(
+            described[0].text,
+            "Session ended: a change against policy was made over USB"
+        );
+        assert_eq!(described[0].tone, Tone::Alert);
+        assert_eq!(
+            described[0].details,
+            [
+                "an app was installed over USB",
+                "something_new",
+                "app: org.example.browser"
+            ]
+        );
+        assert_eq!(
+            described[1].text,
+            "Session closed: something was changed over USB, open 2 s"
+        );
+        assert_eq!(
+            described[2].text,
+            "Session closed: QuitLock was stopped during the session"
+        );
     }
 
     #[test]

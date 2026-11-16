@@ -8,6 +8,7 @@ import android.os.SystemClock
 import org.quitlock.core.BundleProcessor
 import org.quitlock.core.Json
 import org.quitlock.core.Lifecycle
+import org.quitlock.core.Role
 import org.quitlock.core.SessionBackend
 import org.quitlock.core.SessionServer
 import java.io.IOException
@@ -160,6 +161,7 @@ class SessionManager internal constructor(
                     "mode" to Json.Str(enrolment.mode),
                     "last_seq" to Json.Num(enrolment.lastSeq),
                     "pairing" to Json.Bool(enrolment.awaitingReEnrolment),
+                    "partner_ready" to Json.Bool(processor.people().partnerReadyMs != null),
                 )
             )
         }
@@ -174,9 +176,19 @@ class SessionManager internal constructor(
                     "dns_host" to Json.Str(enforcer.config.dnsHost),
                     "delay_tier" to Json.Str(enforcer.config.delayTier.wire),
                     "self_check" to Json.Arr(enforcer.selfCheck().map { Json.Str(it.filter { c -> c >= ' ' }) }),
-                ) + pendingFields() + partnerField()
+                ) + pendingFields() + partnerField() + peopleFields()
             )
             "config" -> Json.Obj(enforcer.store.load().config?.let { mapOf("config" to it) } ?: emptyMap())
+            // The waiting change, so a partner in person can see and sign it (protocol 8.3.2).
+            "waiting" -> processor.waitingInfo()?.let { info ->
+                Json.Obj(
+                    mapOf(
+                        "bundle" to Json.Str(info.envelope.joinToString("") { "%02x".format(it) }),
+                        "approved" to roles(info.approved),
+                        "needs" to roles(info.needs),
+                    )
+                )
+            } ?: Json.Obj(emptyMap())
             "log" -> {
                 val from = (request["from"] as? Json.Num)?.value ?: 0
                 val page = Events.get(appContext).page(from)
@@ -188,6 +200,28 @@ class SessionManager internal constructor(
         }
 
         override fun bundle(bytes: ByteArray, apk: ByteArray?) = processor.process(bytes, apk, BundleProcessor.Via.SESSION)
+    }
+
+    private fun roles(set: Set<Role>) = Json.Arr(set.sortedBy { it.wire }.map { Json.Str(it.wire) })
+
+    /** Which phone secrets are set (never the secrets), and the waiting change. */
+    private fun peopleFields(): Map<String, Json> {
+        val people = processor.people()
+        val secrets = linkedMapOf<String, Json>()
+        people.ownerSecret?.let { secrets["owner"] = Json.Str(it.wire) }
+        people.partnerSecret?.let { secrets["partner"] = Json.Str(it.wire) }
+        val fields = linkedMapOf<String, Json>("phone_secrets" to Json.Obj(secrets))
+        processor.waitingInfo()?.let { info ->
+            fields["waiting"] = Json.Obj(
+                mapOf(
+                    "type" to Json.Str(info.typeName),
+                    "approved" to roles(info.approved),
+                    "needs" to roles(info.needs),
+                    "expires" to Json.Num(info.payload.expires),
+                )
+            )
+        }
+        return fields
     }
 
     private fun partnerField(): Map<String, Json> =

@@ -918,6 +918,24 @@ class SessionAndProcessorTest {
         assertEquals("solo", rig.store.value.mode)
     }
 
+    @Test
+    fun peopleSurviveBeingStored() {
+        val countdown = Countdown(600_000, 1_800_000_000_000, 5_000, 3)
+        val e = Enrolment(
+            ownerSecret = FAST_HASHER.create(SecretKind.PASSWORD, "a longer password"),
+            partnerSecret = FAST_HASHER.create(SecretKind.PIN, PARTNER_PIN),
+            waiting = Waiting(Bytes(vector("exit_partner_mode_owner_only").bytes), mapOf(Role.PARTNER to PhoneApproval.TAP), "0.2.0"),
+            partnerReady = countdown,
+            secretAllow = mapOf(Role.OWNER to countdown),
+            lockouts = mapOf(Role.PARTNER to Lockout(6, countdown)),
+        )
+        val text = CanonicalJson.encode(PeopleCodec.encode(e))
+        val back = PeopleCodec.decode(CanonicalJson.parse(text) as Json.Obj, Enrolment())
+        assertEquals(e, back)
+        assertFalse(String(text).contains(PARTNER_PIN))
+        assertEquals(Enrolment(), PeopleCodec.decode(PeopleCodec.encode(Enrolment()), Enrolment()))
+    }
+
     private companion object {
         const val HOUR = 60L * 60 * 1000
 

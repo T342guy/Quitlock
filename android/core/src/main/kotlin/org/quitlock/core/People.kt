@@ -122,3 +122,104 @@ class SecretHasher(
 /** The short form people compare: the first 8 bytes of the key ID, `A1B2 C3D4 E5F6 0718`. */
 fun fingerprint(publicKey: Bytes): String =
     keyId(publicKey).toHex().take(16).uppercase().chunked(4).joinToString(" ")
+
+/**
+ * The people part of an [Enrolment] (phone secrets, the waiting change, the
+ * short windows and lockouts) as one canonical JSON object, for storage. It
+ * is saved together with the rest of the enrolment, in one commit.
+ */
+object PeopleCodec {
+    private fun countdown(c: Countdown) = Json.Obj(
+        mapOf(
+            "remaining_ms" to Json.Num(c.remainingMs.coerceAtLeast(0)),
+            "wall_ms" to Json.Num(c.wallMs.coerceAtLeast(0)),
+            "elapsed_ms" to Json.Num(c.elapsedMs.coerceAtLeast(0)),
+            "boot_count" to Json.Num(c.bootCount.coerceAtLeast(0)),
+        )
+    )
+
+    private fun countdown(j: Json?): Countdown? {
+        val o = j as? Json.Obj ?: return null
+        fun n(k: String) = (o[k] as? Json.Num)?.value
+        return Countdown(n("remaining_ms") ?: return null, n("wall_ms") ?: return null, n("elapsed_ms") ?: return null, n("boot_count") ?: return null)
+    }
+
+    private fun secret(s: PhoneSecret): Json.Obj {
+        val f = linkedMapOf<String, Json>("kind" to Json.Str(s.kind.wire))
+        s.salt?.let { f["salt"] = Json.Str(it.toHex()) }
+        s.hash?.let { f["hash"] = Json.Str(it.toHex()) }
+        f["memory_kib"] = Json.Num(s.memoryKib.toLong())
+        f["iterations"] = Json.Num(s.iterations.toLong())
+        return Json.Obj(f)
+    }
+
+    private fun secret(j: Json?): PhoneSecret? {
+        val o = j as? Json.Obj ?: return null
+        val kind = SecretKind.of((o["kind"] as? Json.Str)?.value ?: return null) ?: return null
+        return PhoneSecret(
+            kind,
+            (o["salt"] as? Json.Str)?.let { Bytes.fromHex(it.value, 16) },
+            (o["hash"] as? Json.Str)?.let { Bytes.fromHex(it.value, 32) },
+            ((o["memory_kib"] as? Json.Num)?.value ?: 0).toInt(),
+            ((o["iterations"] as? Json.Num)?.value ?: 0).toInt(),
+        )
+    }
+
+    private fun <T> byRole(map: Map<Role, T>, encode: (T) -> Json) = Json.Obj(map.entries.associate { (r, v) -> r.wire to encode(v) })
+    private fun <T> byRole(j: Json?, decode: (Json?) -> T?): Map<Role, T> =
+        (j as? Json.Obj)?.fields?.mapNotNull { (k, v) -> Role.entries.firstOrNull { it.wire == k }?.let { r -> decode(v)?.let { r to it } } }?.toMap().orEmpty()
+
+    private fun hex(bytes: Bytes): String = bytes.toHex()
+    private fun unhex(text: String): Bytes? {
+        if (text.length % 2 != 0 || !text.all { it in '0'..'9' || it in 'a'..'f' }) return null
+        return Bytes(ByteArray(text.length / 2) { text.substring(it * 2, it * 2 + 2).toInt(16).toByte() })
+    }
+
+    fun encode(e: Enrolment): Json.Obj {
+        val f = linkedMapOf<String, Json>()
+        e.ownerSecret?.let { f["owner_secret"] = secret(it) }
+        e.partnerSecret?.let { f["partner_secret"] = secret(it) }
+        e.waiting?.let { w ->
+            val wf = linkedMapOf<String, Json>(
+                "envelope" to Json.Str(hex(w.envelope)),
+                "approvals" to byRole(w.phoneApprovals) { Json.Str(it.wire) },
+            )
+            w.updateVersion?.let { wf["update_version"] = Json.Str(it) }
+            f["waiting"] = Json.Obj(wf)
+        }
+        e.partnerReady?.let { f["partner_ready"] = countdown(it) }
+        if (e.secretAllow.isNotEmpty()) f["secret_allow"] = byRole(e.secretAllow, ::countdown)
+        if (e.lockouts.isNotEmpty()) {
+            f["lockouts"] = byRole(e.lockouts) { l ->
+                val lf = linkedMapOf<String, Json>("failures" to Json.Num(l.failures.toLong()))
+                l.wait?.let { lf["wait"] = countdown(it) }
+                Json.Obj(lf)
+            }
+        }
+        return Json.Obj(f)
+    }
+
+    /** [base] with the people fields from [j]. Anything unreadable is left out, never guessed. */
+    fun decode(j: Json.Obj, base: Enrolment): Enrolment {
+        val w = j["waiting"] as? Json.Obj
+        val waiting = w?.let {
+            val envelope = (it["envelope"] as? Json.Str)?.value?.let(::unhex) ?: return@let null
+            Waiting(
+                envelope,
+                byRole(it["approvals"]) { a -> PhoneApproval.entries.firstOrNull { p -> p.wire == (a as? Json.Str)?.value } },
+                (it["update_version"] as? Json.Str)?.value,
+            )
+        }
+        return base.copy(
+            ownerSecret = secret(j["owner_secret"]),
+            partnerSecret = secret(j["partner_secret"]),
+            waiting = waiting,
+            partnerReady = countdown(j["partner_ready"]),
+            secretAllow = byRole(j["secret_allow"], ::countdown),
+            lockouts = byRole(j["lockouts"]) { l ->
+                val o = l as? Json.Obj ?: return@byRole null
+                Lockout(((o["failures"] as? Json.Num)?.value ?: 0).toInt(), countdown(o["wait"]))
+            },
+        )
+    }
+}

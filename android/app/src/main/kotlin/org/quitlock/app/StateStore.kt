@@ -8,6 +8,7 @@ import org.quitlock.core.EnrolmentStore
 import org.quitlock.core.Countdown
 import org.quitlock.core.Json
 import org.quitlock.core.Pending
+import org.quitlock.core.PeopleCodec
 import org.quitlock.core.PendingKind
 import org.quitlock.core.PendingStore
 
@@ -51,7 +52,7 @@ class StateStore(context: Context) : EnrolmentStore, PendingStore {
 
     override fun load(): Enrolment {
         fun key(text: String) = checkNotNull(Bytes.fromHex(text, 32)) { "corrupt stored key" }
-        return Enrolment(
+        val base = Enrolment(
             deviceId = prefs.getString(KEY_DEVICE_ID, null)?.let { checkNotNull(Bytes.fromHex(it, 16)) },
             ownerKeys = prefs.getString(KEY_OWNER_KEYS, null)?.split(',')?.filter { it.isNotEmpty() }?.map(::key).orEmpty(),
             partnerKey = prefs.getString(KEY_PARTNER_KEY, null)?.let(::key),
@@ -59,6 +60,8 @@ class StateStore(context: Context) : EnrolmentStore, PendingStore {
             config = prefs.getString(KEY_CONFIG, null)?.let(::json),
             awaitingReEnrolment = prefs.getBoolean(KEY_AWAITING, false),
         )
+        // Phone secrets are hashes only; never the secret itself.
+        return prefs.getString(KEY_PEOPLE, null)?.let { PeopleCodec.decode(json(it), base) } ?: base
     }
 
     /** One commit, so a crash cannot leave keys from one enrolment with the config of another. */
@@ -71,6 +74,7 @@ class StateStore(context: Context) : EnrolmentStore, PendingStore {
         put(KEY_CONFIG, enrolment.config?.let { String(CanonicalJson.encode(it), Charsets.UTF_8) })
         editor.putLong(KEY_LAST_SEQ, enrolment.lastSeq)
         editor.putBoolean(KEY_AWAITING, enrolment.awaitingReEnrolment)
+        put(KEY_PEOPLE, String(CanonicalJson.encode(PeopleCodec.encode(enrolment)), Charsets.UTF_8))
         check(editor.commit()) { "could not save enrolment" }
     }
 
@@ -122,6 +126,7 @@ class StateStore(context: Context) : EnrolmentStore, PendingStore {
         const val KEY_LAST_SEQ = "last_seq"
         const val KEY_CONFIG = "config"
         const val KEY_AWAITING = "awaiting_re_enrolment"
+        const val KEY_PEOPLE = "people"
         const val KEY_UPDATE_ERROR = "last_update_error"
         const val KEY_VERSION = "last_version_code"
         const val KEY_LOGGED_PROBLEMS = "logged_problems"

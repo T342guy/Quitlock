@@ -301,16 +301,7 @@ class BundleProcessor(
 
     private fun typeOfWaiting(waiting: Waiting): String = typeOf(waiting.envelope.toByteArray())
 
-    private fun typeName(body: Body): String = when (body) {
-        is Body.Enrol -> "enrol"
-        is Body.Config -> "config"
-        is Body.Update -> "update"
-        is Body.KeyAdd -> "key_add"
-        is Body.KeyRemove -> "key_remove"
-        Body.PartnerRemove -> "partner_remove"
-        is Body.PhoneSecretAllow -> "phone_secret_allow"
-        Body.Exit -> "exit"
-    }
+    private fun typeName(body: Body): String = body.wireType
 
     /** Step 10 for an update: the APK itself, then stage it. Null when it passed. */
     private fun checkAndStage(body: Body.Update, accepted: Verdict.Accepted, received: ByteArray, sessionApk: ByteArray?): ResultCode? {
@@ -875,7 +866,10 @@ class WaitingInfo(
     val tapAllowed: Boolean,
     /** The config in force, to show what a config change would change. */
     val currentConfig: Json.Obj?,
-)
+) {
+    /** The bundle type, as on the wire. */
+    val typeName: String get() = payload.body.wireType
+}
 
 /** Who can approve, and how, for the screen and the session status. */
 data class People(

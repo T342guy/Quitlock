@@ -115,6 +115,18 @@ sealed interface Body {
     data object Exit : Body
 }
 
+/** The bundle type of a body, as on the wire. */
+val Body.wireType: String get() = when (this) {
+    is Body.Enrol -> "enrol"
+    is Body.Config -> "config"
+    is Body.Update -> "update"
+    is Body.KeyAdd -> "key_add"
+    is Body.KeyRemove -> "key_remove"
+    Body.PartnerRemove -> "partner_remove"
+    is Body.PhoneSecretAllow -> "phone_secret_allow"
+    Body.Exit -> "exit"
+}
+
 data class Payload(val deviceId: Bytes, val seq: Long, val expires: Long, val body: Body) {
     companion object {
         private val TOP_LEVEL = setOf("v", "type", "device_id", "seq", "expires", "body")

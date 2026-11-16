@@ -57,6 +57,8 @@
     <string name="session_open">Session open · %1$s left</string>
     <string name="session_open_hint">Plug in the USB cable and run a quitlock command on your computer.</string>
     <string name="session_failed">Could not open a session: %1$s</string>
+    <string name="session_channel">Session with your computer</string>
+    <string name="session_notice">Session open: USB debugging is on until it ends</string>
 
     <string name="import_too_large">That file is too large to be a bundle.</string>
     <string name="import_unreadable">Could not read that file.</string>
@@ -117,6 +119,19 @@
     <string name="ev_close_finished">the computer finished</string>
     <string name="ev_close_lost">the connection ended</string>
     <string name="ev_close_here">disconnected here</string>
+    <string name="ev_close_tamper">something was changed over USB</string>
+    <string name="ev_close_app_stopped">QuitLock was stopped during the session</string>
+    <string name="ev_tamper">Session ended because %1$s</string>
+    <string name="tamper_proxy">a global proxy was set</string>
+    <string name="tamper_private_dns">Private DNS was changed</string>
+    <string name="tamper_restrictions">a restriction was lifted</string>
+    <string name="tamper_auto_time">automatic time was turned off</string>
+    <string name="tamper_uninstall_block">QuitLock could be uninstalled</string>
+    <string name="tamper_wireless_debugging">wireless debugging was turned on</string>
+    <string name="tamper_background_restricted">QuitLock was restricted in the background</string>
+    <string name="tamper_job_cancelled">QuitLock\'s periodic check was cancelled</string>
+    <string name="tamper_app_unsuspended">a suspended app was released</string>
+    <string name="tamper_adb_install">an app was installed over USB</string>
     <string name="ev_bundle_applied">%1$s: accepted and applied</string>
     <string name="ev_bundle_delayed">%1$s: accepted, waiting out the delay</string>
     <string name="ev_bundle_refused">%1$s: refused (%2$s)</string>

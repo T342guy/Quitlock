@@ -37,6 +37,7 @@ class SessionManager internal constructor(
     private var connection: LocalSocket? = null
     private var timeout: ScheduledFuture<*>? = null
     private var deadline = 0L
+    private var watch: TamperWatch? = null
 
     /** Milliseconds left before the time limit closes the session, or null if none is open. */
     val remainingMs: Long?
@@ -62,11 +63,41 @@ class SessionManager internal constructor(
             }
             server = listening
             openFlag = true
+            enforcer.store.sessionOpenedAt = System.currentTimeMillis()
             Events.get(appContext).record("session_open", mapOf("limit_ms" to Json.Num(limitMs)))
             deadline = SystemClock.elapsedRealtime() + limitMs
             timeout = timer.schedule({ close("time_limit") }, limitMs, TimeUnit.MILLISECONDS)
+            keepAlive()
+            if (enforcer.lifecycle == Lifecycle.ARMED) {
+                watch = TamperWatch(appContext, enforcer) { what, pkg -> tampered(what, pkg) }
+            }
             Thread({ acceptLoop(listening) }, "quitlock-session").start()
         }
+    }
+
+    /**
+     * Guards for the length of the session, should the app's process be
+     * killed during it (docs/VERIFIED.md, item 16): a foreground service so
+     * the process is not killed lightly, and a one-off job after the time
+     * limit, so a process that did die still has adb turned off.
+     */
+    private fun keepAlive() {
+        try {
+            SessionService.start(appContext)
+        } catch (e: IllegalStateException) {
+            // Refused when the app is not in the foreground. A session is
+            // opened from the screen, so this is a test calling open() directly.
+        }
+        UpkeepJob.scheduleAfterSession(appContext, limitMs)
+    }
+
+    /** The tamper watch found a change against policy: log it and end the session at once. */
+    private fun tampered(what: List<String>, pkg: String?) {
+        synchronized(lock) { if (server == null) return }
+        val data = linkedMapOf<String, Json>("what" to Json.Arr(what.map(Json::Str)))
+        pkg?.let { data["package"] = Json.Str(it) }
+        Events.get(appContext).record("tamper", data)
+        close("tamper")
     }
 
     /**
@@ -83,8 +114,12 @@ class SessionManager internal constructor(
             )
             server = null
             openFlag = false
+            enforcer.store.sessionOpenedAt = null
             timeout?.cancel(false)
             timeout = null
+            watch?.stop()
+            watch = null
+            SessionService.stop(appContext)
             try {
                 connection?.shutdownInput()
             } catch (e: IOException) {
@@ -263,6 +298,20 @@ class SessionManager internal constructor(
 
         /** Whether a session is open in this process. If the process died, none is. */
         val isOpen: Boolean get() = openFlag
+
+        /**
+         * At process start: a session the last process did not live to close
+         * is logged as closed now. The self-check that follows turns adb off.
+         */
+        fun closeOrphan(context: Context, store: StateStore) {
+            val since = store.sessionOpenedAt ?: return
+            if (openFlag) return
+            store.sessionOpenedAt = null
+            Events.get(context).record(
+                "session_close",
+                mapOf("reason" to Json.Str("app_stopped"), "open_ms" to Json.Num((System.currentTimeMillis() - since).coerceAtLeast(0))),
+            )
+        }
 
         @Volatile
         private var instance: SessionManager? = null

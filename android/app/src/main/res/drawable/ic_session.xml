@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Status bar icon while a session is open: the launcher padlock, in one colour. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="48"
+    android:viewportHeight="48"
+    android:tint="#FFFFFFFF">
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="4"
+        android:strokeLineCap="round"
+        android:pathData="M16,20 L16,14 A8,8 0 0 1 32,14 L32,20" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M12,20 L36,20 A3,3 0 0 1 39,23 L39,40 A3,3 0 0 1 36,43 L12,43 A3,3 0 0 1 9,40 L9,23 A3,3 0 0 1 12,20 Z" />
+</vector>

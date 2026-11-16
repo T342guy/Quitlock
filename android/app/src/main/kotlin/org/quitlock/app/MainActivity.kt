@@ -488,6 +488,19 @@ class MainActivity : Activity() {
         }
     }
 
+    private val tamperWords = mapOf(
+        "proxy" to R.string.tamper_proxy,
+        "private_dns" to R.string.tamper_private_dns,
+        "restrictions" to R.string.tamper_restrictions,
+        "auto_time" to R.string.tamper_auto_time,
+        "uninstall_block" to R.string.tamper_uninstall_block,
+        "wireless_debugging" to R.string.tamper_wireless_debugging,
+        "background_restricted" to R.string.tamper_background_restricted,
+        "job_cancelled" to R.string.tamper_job_cancelled,
+        "app_unsuspended" to R.string.tamper_app_unsuspended,
+        "adb_install" to R.string.tamper_adb_install,
+    )
+
     private fun describe(entry: Json.Obj): String {
         val data = entry["data"] as? Json.Obj ?: Json.Obj(emptyMap())
         fun str(key: String) = (data[key] as? Json.Str)?.value.orEmpty()
@@ -504,10 +517,18 @@ class MainActivity : Activity() {
                         "time_limit" -> R.string.ev_close_time_limit
                         "computer_finished" -> R.string.ev_close_finished
                         "connection_lost" -> R.string.ev_close_lost
+                        "tamper" -> R.string.ev_close_tamper
+                        "app_stopped" -> R.string.ev_close_app_stopped
                         else -> R.string.ev_close_here
                     }
                 ),
             )
+            "tamper" -> {
+                val what = (data["what"] as? Json.Arr)?.items.orEmpty().mapNotNull { (it as? Json.Str)?.value }
+                val words = what.map { code -> tamperWords[code]?.let(::getString) ?: code }
+                val pkg = str("package").ifEmpty { null }
+                getString(R.string.ev_tamper, words.joinToString("; ") + (pkg?.let { " ($it)" } ?: ""))
+            }
             "bundle" -> {
                 val type = getString(
                     when (str("type")) {

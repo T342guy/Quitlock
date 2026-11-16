@@ -31,6 +31,16 @@
     -->
     <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES" tools:ignore="QueryAllPackagesPermission" />
 
+    <!--
+      While a session is open, and only then, a foreground service keeps the
+      app's process from being killed from the adb shell the session opens,
+      which would leave adb on (docs/VERIFIED.md, item 16). Special use: no
+      other foreground service type fits, and the types that come close need
+      network permissions.
+    -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+
     <application
         android:allowBackup="false"
         android:label="@string/app_name"
@@ -77,6 +87,16 @@
             android:name=".UpkeepJob"
             android:exported="false"
             android:permission="android.permission.BIND_JOB_SERVICE" />
+
+        <!-- Runs only while a session is open; see SessionService. -->
+        <service
+            android:name=".SessionService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Keeps a short, user-opened USB session with the QuitLock computer program alive until it closes, so that USB debugging is always turned off again." />
+        </service>
 
         <!-- Receives the installer's report on an update; only the system sends to it. -->
         <receiver

@@ -1,0 +1,133 @@
+package org.quitlock.app
+
+import android.annotation.SuppressLint
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
+import android.database.ContentObserver
+import android.net.Uri
+import android.os.Build
+import android.os.Handler
+import android.os.HandlerThread
+import android.provider.Settings
+
+/**
+ * Watches for tampering while a session is open on an armed phone (spec
+ * section 9, "During"). A session gives the computer an adb shell, and a
+ * shell can change some things a device owner has set; docs/VERIFIED.md,
+ * item 16, lists what it can and cannot change.
+ *
+ * Policy is checked every second, and at once when a global setting
+ * changes, an app is installed or released from suspension, or a user
+ * restriction changes. The first thing found is reported once to
+ * [onTamper], which ends the session; the self-check that follows repairs
+ * what it can.
+ *
+ * Checks look at whether policy still holds ([Enforcer.drift]), not at what
+ * changed, so QuitLock's own changes during a session never count.
+ */
+class TamperWatch(
+    context: Context,
+    private val enforcer: Enforcer,
+    private val onTamper: (what: List<String>, pkg: String?) -> Unit,
+) {
+    private val appContext = context.applicationContext
+    private val thread = HandlerThread("quitlock-tamper").apply { start() }
+    private val handler = Handler(thread.looper)
+
+    @Volatile
+    private var running = true
+
+    /**
+     * A background restriction is the one change QuitLock cannot undo, and
+     * the user can set it in Settings without adb. If it was already there
+     * when the session opened, it does not end the session; the self-check
+     * keeps reporting it.
+     */
+    private val accepted = enforcer.drift().filter { it == "background_restricted" }.toSet()
+
+    private val observer = object : ContentObserver(handler) {
+        override fun onChange(selfChange: Boolean, uri: Uri?) = check()
+    }
+
+    private val receiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) {
+            if (intent.action == Intent.ACTION_PACKAGE_ADDED) {
+                val name = intent.data?.schemeSpecificPart
+                if (name != null && enforcer.apps.cameThroughAdb(name)) {
+                    report(listOf("adb_install"), name)
+                    return
+                }
+            }
+            check()
+        }
+    }
+
+    private val poll = object : Runnable {
+        override fun run() {
+            check()
+            if (running) handler.postDelayed(this, POLL_MS)
+        }
+    }
+
+    init {
+        // Every global setting: the proxy, Private DNS, automatic time and
+        // wireless debugging all live there, and checking costs little.
+        appContext.contentResolver.registerContentObserver(Settings.Global.CONTENT_URI, true, observer)
+        val packages = IntentFilter().apply {
+            addAction(Intent.ACTION_PACKAGE_ADDED)
+            addDataScheme("package")
+        }
+        val system = IntentFilter().apply {
+            addAction(Intent.ACTION_PACKAGES_UNSUSPENDED)
+            addAction(ACTION_USER_RESTRICTIONS_CHANGED)
+        }
+        listen(packages)
+        listen(system)
+        handler.post(poll)
+    }
+
+    /** Only the system sends these broadcasts. Before API 33 there is no flag to say so. */
+    @SuppressLint("UnspecifiedRegisterReceiverFlag")
+    private fun listen(filter: IntentFilter) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            appContext.registerReceiver(receiver, filter, null, handler, Context.RECEIVER_NOT_EXPORTED)
+        } else {
+            appContext.registerReceiver(receiver, filter, null, handler)
+        }
+    }
+
+    /** Stop watching. Safe to call more than once and from any thread. */
+    fun stop() {
+        if (!running) return
+        running = false
+        appContext.contentResolver.unregisterContentObserver(observer)
+        try {
+            appContext.unregisterReceiver(receiver)
+        } catch (e: IllegalArgumentException) {
+            // Already unregistered.
+        }
+        handler.removeCallbacksAndMessages(null)
+        thread.quitSafely()
+    }
+
+    private fun check() {
+        if (!running) return
+        val found = enforcer.drift() - accepted
+        if (found.isNotEmpty()) report(found, null)
+    }
+
+    private fun report(what: List<String>, pkg: String?) {
+        if (!running) return
+        running = false
+        // Off this thread: ending the session stops this watch.
+        Thread({ onTamper(what, pkg) }, "quitlock-tamper-end").start()
+    }
+
+    private companion object {
+        const val POLL_MS = 1_000L
+        /** Sent by the system when a user restriction changes; not named in the public SDK. */
+        const val ACTION_USER_RESTRICTIONS_CHANGED = "android.os.action.USER_RESTRICTIONS_CHANGED"
+    }
+}

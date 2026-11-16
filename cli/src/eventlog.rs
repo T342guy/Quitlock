@@ -206,6 +206,7 @@ fn tamper_words(code: &str) -> &str {
         "uninstall_block" => "QuitLock could be uninstalled",
         "wireless_debugging" => "wireless debugging was turned on",
         "background_restricted" => "QuitLock was restricted in the background",
+        "battery_optimized" => "QuitLock was put back under battery optimization",
         "job_cancelled" => "QuitLock's periodic check was cancelled",
         "app_unsuspended" => "a suspended app was released",
         "adb_install" => "an app was installed over USB",

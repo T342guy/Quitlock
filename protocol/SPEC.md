@@ -421,3 +421,25 @@ A key file is exactly 136 bytes:
 - The public key is readable without the passphrase, so `quitlock key list` can show key IDs.
 - The default file extension is `.qlkey`.
 - A key file may be rebuilt from its **recovery phrase**: the 32-byte seed as 24 words of the BIP-39 English word list, with BIP-39's 8-bit checksum. The words encode the seed itself; BIP-39's own seed derivation is not used. *(Added 2026-11-15, milestone 9.)*
+
+---
+
+## 10. Partner invite and reply files
+
+These carry a remote partner's key to the owner (main specification, section 6, "Becoming a partner"). Neither holds a secret, and neither is trusted: the phone checks the bundle in full, and the two people compare fingerprints.
+
+**Invite.** Written by `quitlock partner invite`; the default name is `quitlock-invite-<time>.json`. One canonical JSON object (section 3) followed by a newline:
+
+| Key | Type | Meaning |
+|---|---|---|
+| `quitlock_invite` | integer | Format version, `1`. A reader refuses any other. |
+| `device_id` | string | The phone's device ID, 32 hex characters. |
+| `owner_keys` | array of strings | The owner public keys enrolled when the invite was made, 64 hex characters each, 1 to 8 of them, so the partner can read out their fingerprints. |
+| `created` | integer | Unix milliseconds. |
+| `expires` | integer | Unix milliseconds; 7 days after `created`. A partner's CLI refuses an expired invite. |
+
+**Reply.** Written by `quitlock partner join <invite>`; the default name is `quitlock-partner-reply-<time>.qlb`. It is an ordinary bundle (section 2): a `key_add` with role `partner` for the invite's device, signed by the key it adds and by nothing else. It expires at the invite's expiry or 7 days after it was made, whichever is first. `quitlock partner accept` checks that it is exactly that, then adds an owner signature and sends it; the phone applies it at once (section 6).
+
+**Fingerprint.** The form people compare, here and on the phone: the first 8 bytes of the key ID in upper-case hex, in groups of four, for example `A1B2 C3D4 E5F6 0718`.
+
+*(Added 2026-11-15, milestone 9.)*

@@ -585,7 +585,10 @@ fn build() -> (Json, Json) {
             Value::object([("provider_host", Value::string("dns.example.org"))]),
         );
     }
-    let loosen = payload(BundleType::Config, Value::object([("config", other_dns)]));
+    let loosen = payload(
+        BundleType::Config,
+        Value::object([("config", other_dns.clone())]),
+    );
     vectors.push(vector(
         "config_loosening_solo_valid",
         "Solo mode. Changes the DNS host, which is loosening: accepted, but delayed.",
@@ -616,6 +619,46 @@ fn build() -> (Json, Json) {
         signed(&loosen, &[&keys.partner, &keys.owner]).encode(),
         "accept:delayed",
     ));
+    // `replaces` names the config in force; the bundle holds only while it is.
+    let replacing = |replaces: Value| {
+        payload(
+            BundleType::Config,
+            Value::object([("config", other_dns.clone()), ("replaces", replaces)]),
+        )
+    };
+    vectors.push(vector(
+        "config_replaces_current_partner_mode_valid",
+        "Partner mode. A loosening change that names the config in force as the one it replaces, with both signatures: accepted, delayed.",
+        partnered(),
+        signed(&replacing(config(&[])), &[&keys.owner, &keys.partner]).encode(),
+        "accept:delayed",
+    ));
+    vectors.push(vector(
+        "config_replaces_other_config",
+        "Partner mode, both signatures, but the config it says it replaces is not the one in force (it was approved against an older config).",
+        partnered(),
+        signed(
+            &replacing(config(&["com.example.gone"])),
+            &[&keys.owner, &keys.partner],
+        )
+        .encode(),
+        "config_changed",
+    ));
+    vectors.push(vector(
+        "config_replaces_other_config_owner_only",
+        "Partner mode, owner alone, and a stale `replaces`: the missing signature is reported first.",
+        partnered(),
+        signed(&replacing(config(&["com.example.gone"])), &[&keys.owner]).encode(),
+        "insufficient_signatures",
+    ));
+    vectors.push(vector(
+        "config_replaces_not_an_object",
+        "A config body whose `replaces` is a string.",
+        solo(),
+        signed(&replacing(Value::string("anything")), &[&keys.owner]).encode(),
+        "malformed",
+    ));
+
     let mut unarmed = solo();
     unarmed["state"] = json!("unarmed");
     vectors.push(vector(

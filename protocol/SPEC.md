@@ -97,6 +97,9 @@ The device ID is 16 random bytes chosen by the CLI. The phone adopts it on first
 | Key | Type | Meaning |
 |---|---|---|
 | `config` | object | The full replacement config. |
+| `replaces` | object | Optional. The config this one replaces, exactly as the phone reported it. The phone accepts the bundle only while that is the config in force (step 7d). |
+
+`replaces` makes a config bundle say what it changes, inside the signed bytes. A partner asked to approve a change can then be shown the difference from the current config without trusting anything the owner sends alongside, and an approval cannot be reused once the config has moved on. The CLI always includes it. *(Added 2026-11-15, milestone 8. Comparison is by value: the same JSON object, as canonical JSON compares.)*
 
 The config object mirrors the TOML config file:
 
@@ -173,6 +176,7 @@ The inputs are the received bytes and the device state: lifecycle state, device 
 | 7a | The type is allowed in the current lifecycle state (section 6). | `wrong_state` |
 | 7b | The action exists in the current mode (section 6). For `enrol` on an ARMED device (a re-pair): its config equals the config in force or is tightening. | `not_permitted` |
 | 7c | The signatures present include every role the action requires (section 6). | `insufficient_signatures` |
+| 7d | For `config` with `replaces`: `replaces` equals the config in force. | `config_changed` |
 | 8 | For `enrol` and `config`: the config is valid. | `invalid_config` |
 | 9 | If the action is delayed: no other loosening action is pending. | `pending_action_exists` |
 | 10a | For `update`: the APK is present, is `apk_size` bytes long and has SHA-256 `apk_sha256`. A session must not also carry bytes after the envelope. | `apk_mismatch` (`malformed` for the second sentence) |

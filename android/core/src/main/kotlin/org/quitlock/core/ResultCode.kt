@@ -19,6 +19,7 @@ enum class ResultCode(val wire: String) {
     WRONG_STATE("wrong_state"),
     NOT_PERMITTED("not_permitted"),
     INSUFFICIENT_SIGNATURES("insufficient_signatures"),
+    CONFIG_CHANGED("config_changed"),
     INVALID_CONFIG("invalid_config"),
     PENDING_ACTION_EXISTS("pending_action_exists"),
     APK_MISMATCH("apk_mismatch"),

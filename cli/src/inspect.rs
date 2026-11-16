@@ -159,7 +159,7 @@ fn describe_body(out: &mut String, body: &Body) {
             }
             describe_config(out, config);
         }
-        Body::Config { config } => {
+        Body::Config { config, .. } => {
             let _ = writeln!(
                 out,
                 "  Action: CONFIG. Replace the phone's whole config with this one."
@@ -380,7 +380,10 @@ mod tests {
             let unparseable = matches!(
                 (name, v["expect"]["code"].as_str()),
                 (
-                    "config_truncated" | "config_bad_magic" | "config_non_canonical_payload",
+                    "config_truncated"
+                        | "config_bad_magic"
+                        | "config_non_canonical_payload"
+                        | "config_replaces_not_an_object",
                     _
                 ) | (_, Some("unsupported_version" | "unsupported_type"))
             );

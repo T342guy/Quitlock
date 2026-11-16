@@ -693,6 +693,7 @@ class MainActivity : Activity() {
             ResultCode.STALE_SEQUENCE, ResultCode.SEQUENCE_IN_FUTURE -> R.string.why_sequence
             ResultCode.WRONG_STATE, ResultCode.NOT_PERMITTED -> R.string.why_state
             ResultCode.INSUFFICIENT_SIGNATURES -> R.string.why_signers
+            ResultCode.CONFIG_CHANGED -> R.string.why_config_changed
             ResultCode.INVALID_CONFIG -> R.string.why_config
             ResultCode.PENDING_ACTION_EXISTS -> R.string.why_pending
             ResultCode.APK_MISMATCH -> R.string.why_apk_mismatch

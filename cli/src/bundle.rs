@@ -240,6 +240,9 @@ pub enum Body {
     },
     Config {
         config: Value,
+        /// The config this one replaces, if the bundle says (protocol 4.2):
+        /// the phone accepts it only while that is the config in force.
+        replaces: Option<Value>,
     },
     Update {
         apk_sha256: [u8; 32],
@@ -398,12 +401,23 @@ pub fn parse_payload(bytes: &[u8]) -> Result<ParsedPayload, PayloadError> {
                 config: config.clone(),
             }
         }
-        "config" => match body.get("config") {
-            Some(config @ Value::Object(_)) if exact_keys(body, &["config"], &[]) => Body::Config {
+        "config" => {
+            if !exact_keys(body, &["config"], &["replaces"]) {
+                return Err(Malformed("wrong keys in config body"));
+            }
+            let Some(config @ Value::Object(_)) = body.get("config") else {
+                return Err(Malformed("config is not an object"));
+            };
+            let replaces = match body.get("replaces") {
+                None => None,
+                Some(replaces @ Value::Object(_)) => Some(replaces.clone()),
+                Some(_) => return Err(Malformed("replaces is not an object")),
+            };
+            Body::Config {
                 config: config.clone(),
-            },
-            _ => return Err(Malformed("wrong keys in config body")),
-        },
+                replaces,
+            }
+        }
         "update" => {
             if !exact_keys(body, &["apk_sha256", "apk_size"], &[]) {
                 return Err(Malformed("wrong keys in update body"));

@@ -85,7 +85,12 @@ object Signatures {
 /** What a bundle asks for, with its shape already checked (SPEC section 4). */
 sealed interface Body {
     data class Enrol(val ownerKeys: List<Bytes>, val partnerKey: Bytes?, val config: Json.Obj) : Body
-    data class Config(val config: Json.Obj) : Body
+    /**
+     * [replaces], if present, is the config this one is meant to replace: the
+     * phone accepts the bundle only while that is the config in force, so
+     * whoever approves the bundle sees exactly what changes.
+     */
+    data class Config(val config: Json.Obj, val replaces: Json.Obj? = null) : Body
     data class Update(val apkSha256: Bytes, val apkSize: Long) : Body
     data class KeyAdd(val publicKey: Bytes, val role: Role) : Body
     data class KeyRemove(val publicKey: Bytes, val role: Role) : Body
@@ -119,7 +124,7 @@ data class Payload(val deviceId: Bytes, val seq: Long, val expires: Long, val bo
 
             val parsedBody: Body = when (type.value) {
                 "enrol" -> enrol(body, deviceId)
-                "config" -> if (body.fields.keys == setOf("config")) (body["config"] as? Json.Obj)?.let(Body::Config) else null
+                "config" -> config(body)
                 "update" -> {
                     val hash = hex(body["apk_sha256"], 32)
                     val size = body["apk_size"] as? Json.Num
@@ -134,6 +139,14 @@ data class Payload(val deviceId: Bytes, val seq: Long, val expires: Long, val bo
             } ?: return malformed
 
             return Parsed.Ok(Payload(deviceId, seq.value, expires.value, parsedBody))
+        }
+
+        private fun config(body: Json.Obj): Body? {
+            if (!setOf("config", "replaces").containsAll(body.fields.keys)) return null
+            val config = body["config"] as? Json.Obj ?: return null
+            val replaces = body["replaces"]
+            if (replaces != null && replaces !is Json.Obj) return null
+            return Body.Config(config, replaces)
         }
 
         private fun enrol(body: Json.Obj, deviceId: Bytes): Body? {

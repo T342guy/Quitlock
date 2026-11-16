@@ -450,6 +450,45 @@ class SessionAndProcessorTest {
     }
 
     @Test
+    fun addingAPartnerIsImmediateAndTurnsOnPartnerMode() {
+        val v = vector("key_add_partner_valid")
+        val rig = Rig(v)
+        assertEquals("solo", rig.store.value.mode)
+        val result = rig.processor.process(v.bytes)
+        assertEquals(BundleResult(ResultCode.OK), result)
+        assertEquals("partner", rig.store.value.mode)
+        assertTrue(rig.events.any { (kind, data) -> kind == "keys" && "partner_key_id" in data })
+    }
+
+    @Test
+    fun removingThePartnerWaitsThenReturnsToSoloMode() {
+        val v = vector("key_remove_partner_valid")
+        val rig = Rig(v)
+        val result = rig.processor.process(v.bytes)
+        assertTrue(result.delayed)
+        rig.clock.advance(24 * HOUR - 1)
+        assertNull(rig.processor.runDue())
+        assertEquals("partner", rig.store.value.mode)
+        rig.clock.advance(1)
+        assertEquals(PendingKind.KEY_REMOVE, rig.processor.runDue()?.kind)
+        assertEquals("solo", rig.store.value.mode)
+    }
+
+    @Test
+    fun aConfigNamingTheOneItReplacesHoldsOnlyWhileThatIsInForce() {
+        val v = vector("config_replaces_current_partner_mode_valid")
+        // Accepted against the config in force.
+        assertTrue(Rig(v).processor.process(v.bytes).delayed)
+        // Once a tightening change has moved the config on, the approval is void.
+        val rig = Rig(v)
+        rig.store.value = rig.store.value.copy(config = vector("config_replaces_other_config").enrolment.config!!.let {
+            Json.Obj(it.fields + ("apps" to Json.Obj(mapOf("install_policy" to Json.Str("approval_required")))))
+        })
+        assertEquals(ResultCode.CONFIG_CHANGED, rig.processor.process(v.bytes).code)
+        assertNull(rig.pending.value)
+    }
+
+    @Test
     fun signedExitInSoloModeRunsAfterTheDelay() {
         val v = vector("exit_solo_mode")
         val rig = Rig(v)

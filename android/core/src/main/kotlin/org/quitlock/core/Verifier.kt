@@ -154,6 +154,13 @@ class Verifier(private val rules: ConfigRules = ConfigRulesV1) {
         }
         if (!signedBy.containsAll(required)) return reject(ResultCode.INSUFFICIENT_SIGNATURES)
 
+        // Step 7d: a config change that names the config it replaces was
+        // approved as a change from that one, so it holds only while that is
+        // the config in force.
+        if (body is Body.Config && body.replaces != null && body.replaces != device.config) {
+            return reject(ResultCode.CONFIG_CHANGED)
+        }
+
         // Step 8: config validity.
         val config = when (body) {
             is Body.Enrol -> body.config

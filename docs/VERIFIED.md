@@ -170,6 +170,29 @@ Not yet examined: everything else a shell can do (other global and secure settin
 
 A file pushed with `adb push <file> /sdcard/Download/` appears under Downloads in the system file picker opened by `ACTION_OPEN_DOCUMENT`, and importing it worked. It did not appear under Recent. Checked on API 36 only.
 
+### 18. `FLAG_SECURE` against screenshots and recordings (checked 2026-11-15)
+
+- API 36 emulator: `adb exec-out screencap` while the PIN dialog was open gave the rest of the screen with the dialog's area solid black.
+- API 29 emulator: `screencap` refused to capture at all while the dialog was open (no output, exit status 1), as it did for Android's own confirm-credential screen. A 3-second `screenrecord` showed the dialog's area black.
+- Not checked: a screenshot taken by an accessibility service (`AccessibilityService.takeScreenshot`, API 30 and later).
+
+### 19. Hiding views from accessibility services (checked 2026-11-15)
+
+- **`IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS` is not enough.** A service that sets `FLAG_INCLUDE_NOT_IMPORTANT_VIEWS` sees such views anyway, and any service may set it. `uiautomator dump`, which does so by default, listed every key label of the password keyboard on API 29; a test listening that way received `TYPE_VIEW_CLICKED` with the text `7`, then `3`, as the keys were pressed: the PIN, digit by digit.
+- **What works:** an `AccessibilityDelegate` on the keys and the typed-text display that gives their node no text, content description or hint, and sends no events, and on the dialog's root one whose `onRequestSendAccessibilityEvent` returns false, so nothing from inside reaches a service. From Android 14 the root is also marked `ACCESSIBILITY_DATA_SENSITIVE_YES`, which keeps it from every service that is not an accessibility tool.
+- `SecretPadTest` (instrumented) checks it: listening as a service that includes not-important views, it sees the dialog's title but no key label, nothing typed and no click. It fails on the earlier code and passes on the new, on API 29.
+- A service can still see that the dialog has unlabelled clickable boxes, and their positions. Without events it cannot tell which were pressed.
+
+### 20. Confirming the phone's screen lock (checked 2026-11-15)
+
+API 29 emulator, with a PIN set by `locksettings set-pin`: once the phone had a screen lock, "This phone's screen lock" was offered for the owner. `KeyguardManager.createConfirmDeviceCredentialIntent` opened Android's `ConfirmLockPassword` from the device owner app. A wrong PIN kept that screen up; the right one returned `RESULT_OK` and the draft waiting for the owner was approved. Back returned without `RESULT_OK` and the change kept waiting. Not checked on API 36, or with a pattern or biometrics.
+
+A side effect seen on the way: after a restart with a screen lock set, the app's activity "does not exist" until the user unlocks, because the app is not direct-boot aware. Enforcement does not depend on the activity.
+
+### 21. Argon2id time on a low-end phone
+
+Not checked: there is no low-end phone here. On the emulators (x86_64, desktop CPU) setting and checking a phone secret at 64 MiB and 3 iterations took well under the 4 seconds the scripted steps waited. The parameters are stored with each secret, so they can be lowered for new secrets if a real phone is too slow.
+
 ## Other findings
 
 - **`DISALLOW_ADD_MANAGED_PROFILE` is always in force on a device with a device owner,** armed or not, and clearing it as device owner has no effect (API 36 and API 29 emulators). The app still applies it at arm, which is harmless, and it goes away when device owner is cleared.

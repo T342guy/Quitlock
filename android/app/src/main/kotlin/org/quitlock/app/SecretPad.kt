@@ -7,10 +7,14 @@ import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.RippleDrawable
 import android.view.Gravity
+import android.os.Build
 import android.view.View
+import android.view.ViewGroup
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
 import android.view.WindowManager
+import android.view.accessibility.AccessibilityEvent
+import android.view.accessibility.AccessibilityNodeInfo
 import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.TextView
@@ -25,6 +29,34 @@ import org.quitlock.core.SecretRules
  * keys from accessibility services.
  */
 class SecretPad(private val activity: Activity) {
+
+    /**
+     * Keeps a view's content out of accessibility: it describes itself with
+     * no text and sends no events, and as a parent it lets no event from
+     * inside it through. Marking views not important for accessibility is
+     * not enough on its own: any service may ask to see such views, and
+     * uiautomator does (docs/VERIFIED.md, item 19).
+     */
+    private object Silent : View.AccessibilityDelegate() {
+        override fun onInitializeAccessibilityNodeInfo(host: View, info: AccessibilityNodeInfo) {
+            super.onInitializeAccessibilityNodeInfo(host, info)
+            info.text = null
+            info.contentDescription = null
+            info.hintText = null
+            info.className = View::class.java.name
+        }
+
+        override fun sendAccessibilityEvent(host: View, eventType: Int) {}
+        override fun sendAccessibilityEventUnchecked(host: View, event: AccessibilityEvent) {}
+        override fun dispatchPopulateAccessibilityEvent(host: View, event: AccessibilityEvent): Boolean = true
+        override fun onPopulateAccessibilityEvent(host: View, event: AccessibilityEvent) {}
+        override fun onRequestSendAccessibilityEvent(host: ViewGroup, child: View, event: AccessibilityEvent): Boolean = false
+    }
+
+    private fun View.silence() {
+        importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+        accessibilityDelegate = Silent
+    }
 
     private fun dp(value: Int) = (value * activity.resources.displayMetrics.density).toInt()
     private fun color(id: Int) = activity.getColor(id)
@@ -92,6 +124,11 @@ class SecretPad(private val activity: Activity) {
             setPadding(dp(20), dp(8), dp(20), dp(4))
             // Keys and what is typed are not reported to accessibility services.
             importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
+            accessibilityDelegate = Silent
+            // From Android 14, only accessibility tools a person relies on may see it at all.
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+                setAccessibilityDataSensitive(View.ACCESSIBILITY_DATA_SENSITIVE_YES)
+            }
             filterTouchesWhenObscured = true
         }
         val prompt = TextView(activity).apply {
@@ -108,6 +145,7 @@ class SecretPad(private val activity: Activity) {
             letterSpacing = 0.2f
             minHeight = dp(52)
             background = rounded(R.color.surface, R.color.outline)
+            silence()
         }
         root.addView(display, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = dp(10) })
         val note = TextView(activity).apply {
@@ -116,7 +154,10 @@ class SecretPad(private val activity: Activity) {
             visibility = View.GONE
         }
         root.addView(note, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = dp(6) })
-        val keys = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
+        val keys = LinearLayout(activity).apply {
+            orientation = LinearLayout.VERTICAL
+            silence()
+        }
         root.addView(keys, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = dp(10) })
 
         fun refresh() {
@@ -146,7 +187,7 @@ class SecretPad(private val activity: Activity) {
                 setPadding(0, 0, 0, 0)
                 background = RippleDrawable(ColorStateList.valueOf(color(R.color.ripple)), rounded(R.color.surface, R.color.outline), null)
                 filterTouchesWhenObscured = true
-                importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+                silence()
                 isHapticFeedbackEnabled = false
                 setOnClickListener {
                     onPress()
@@ -159,6 +200,7 @@ class SecretPad(private val activity: Activity) {
 
         fun row(): LinearLayout = LinearLayout(activity).apply {
             orientation = LinearLayout.HORIZONTAL
+            silence()
             keys.addView(this, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
         }
 

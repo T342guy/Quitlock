@@ -383,3 +383,43 @@ Decisions to review:
 2. **One automatic retry** of `dpm set-device-owner` when it fails with `Not active admin`, seen on API 36 right after a refused attempt.
 3. **A dump that cannot be parsed does not block** provisioning: it is shown as a warning, and Android checks again when the owner is set.
 4. User names from `pm list users` are printed, so the user knows what they are agreeing to delete. They are names of users on the phone, not account names.
+
+## Milestone 8: partner mode, `partner sign`, plain-language summaries (2026-11-15)
+
+The phone already enforced two signatures (milestone 2 vectors, milestone 5 processor). This milestone made the flow usable.
+
+Done:
+
+- **Half-signed bundles.** In partner mode, every command whose action needs the partner (`config push` that loosens, `update`, `exit request`, `key add --owner`, `key remove`) signs with the owner key and writes `quitlock-<type>-<time>.qlb` (or `--to-file`) instead of sending, with the next three steps printed. Such a bundle expires after 7 days instead of 24 hours.
+- **`quitlock partner sign <bundle>`** shows the plain-language summary, refuses expired bundles, enrolments, bundles with no owner signature yet, bundles already carrying this key's signature and updates whose attached APK does not match; asks for a typed `yes`; and appends the partner's signature, keeping the payload and any APK byte for byte (`bundle::add_signature`). The file is replaced atomically, or written to `--out`.
+- **`replaces` in config bundles** (protocol 4.2, step 7d, new code `config_changed`): a config bundle may carry the config it replaces, and the phone accepts it only while that is the config in force. The CLI always sends it, so `inspect` and `partner sign` can show the exact diff from the signed bytes alone, without trusting anything the owner sends with it. Four new shared vectors; Kotlin parser, verifier and processor test.
+- **`quitlock key add --partner <hex> | --owner <hex|name>`** and **`key remove --partner | --owner <hex|name>`**, with the checks the phone would make done first (one partner at most, never the last owner key, not already enrolled).
+- **Plain-language summaries.** `inspect` was rewritten: a headline, what the action does and needs in sentences, the diff with tightens/LOOSENS tags and the delay of the config being replaced, the whole config when the bundle does not name what it replaces, signatures marked valid, invalid or not checkable here, and for an update with the APK attached, whether it matches and who signed it. `send` shows the same summary first and stops early when a partner-mode bundle has one signature.
+- **Status** reports the enrolled public keys (`owner_keys`, `partner_key`, protocol 8.3.1); `quitlock status` lists them and marks which are on this computer.
+- **The log** now says "Partner enrolled: partner mode is on", "Partner removed: back to solo mode" and so on, by comparing each key entry with the one before.
+- **App:** the mode reads "partner · loosening needs both of you"; the leaving hint mentions `partner sign` in partner mode; a pending partner removal says so; `config_changed` is explained. The arm dialog's bullets were run together (raw newlines in a string resource collapse); now explicit line breaks.
+
+Tests:
+
+- `cargo test`: 70 pass (plus one `--ignored` network test); clippy and fmt clean. New: `replaces` parsing, `add_signature`, summaries for config diffs (loosening, tightening, no change, no `replaces`), partner and key bundles, updates with a matching, missing and wrong APK, word wrapping, key log entries.
+- Kotlin core: 67 pass. New: adding a partner is immediate and turns on partner mode; removing it waits, then returns to solo; a `replaces` bundle is accepted against the config in force and refused with `config_changed` once the config has moved on.
+- Instrumented, API 36 and API 29 emulators: the full suite passes on both (no new device tests: partner mode lives in the core and the CLI, which have their own tests).
+- By hand on the API 29 emulator, the whole flow with two key folders (owner, partner): provision; `key add --partner` (immediate); `status` listing both keys; a loosening `config push` wrote a half-signed file; `send` refused it locally with one signature; `partner sign` with `no` left the file unchanged, with `yes` signed it; `send` applied it (unarmed). A bundle approved before a later tightening change was refused by the phone (`stale_sequence`, see below). `key remove --partner` through the same flow returned the phone to solo mode. Then armed: `key add --partner` applied at once, and a loosening change through the partner flow was accepted with a 24-hour countdown. `log pull` showed it all with an intact chain.
+
+Found along the way:
+
+- An approval goes stale as soon as anything newer reaches the phone, because the sequence number check (step 6a) comes before step 7d. This is safe and keeps the protocol simple, but it means the owner must send nothing else while a file is with the partner. The CLI and README say so. `config_changed` still matters for a delayed config change that completes while an approval is out, since completing does not move the sequence number.
+
+Not verified:
+
+- Two people on two computers; the partner flow was run with two key folders on one machine.
+- An update through the partner flow on a device (covered by the summary tests and the existing update tests).
+
+Decisions to review:
+
+1. **`replaces` in config bundles** is a protocol addition (optional field, new result code). The alternative, showing the partner only the new config in full, leaves them to spot what changed by eye.
+2. **Approval files expire after 7 days**, against 24 hours for bundles sent at once.
+3. **`partner sign` replaces the file in place** by default (atomically), since it only appends a signature; `--out` writes a copy instead.
+4. **The phone's status now lists public keys.** They are not secret, and the CLI needs the partner's to remove it.
+5. **In partner mode the CLI writes a file even before arming**, because the phone requires the partner's signature then too (protocol section 6), though nothing is enforced yet and "Remove now" is available.
+

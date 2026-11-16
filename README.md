@@ -51,7 +51,14 @@ quitlock key new <name>            create a key, encrypted with a passphrase
 quitlock key list                  show keys with public keys and key IDs
 quitlock key export <name> <file>  copy the encrypted key file out, for backup
 quitlock key import <name> <file>  copy an encrypted key file in
+quitlock key add --partner <hex>   enrol a partner (turns on partner mode)
+quitlock key add --owner <hex|name>
+                                   enrol another owner key
+quitlock key remove --partner      remove the partner (needs both signatures)
+quitlock key remove --owner <hex|name>
+                                   remove an owner key
 quitlock inspect <bundle>          show what a bundle would change, in plain words
+quitlock partner sign <bundle>     for a partner: check a change and approve it
 
 quitlock config init [file]        write a config file with the defaults, to edit
 quitlock config validate [file]    check a config file
@@ -89,6 +96,21 @@ Output is in colour on a terminal; set `NO_COLOR=1` to turn that off. `quitlock 
 Android lets an app become device owner only on a phone with no accounts and no other users or profiles (a work profile, Samsung's Secure Folder, a guest). `quitlock provision --check` reads the phone over adb and lists what is in the way: accounts by type only (never their names), users and profiles, another device owner, an Android older than 10, plus notes for Samsung, Xiaomi and OnePlus phones. `quitlock provision` then walks through it: it asks before removing each user or profile (their contents are lost), opens the accounts screen for you to remove accounts by hand, checks the APK (a release APK must carry the release certificate; a dev build gets a warning), installs it, makes it device owner and enrols your key. If Android still refuses, the CLI says what the message means and shows Android's own words. Afterwards, sign back in to your accounts; nothing is enforced until you tap Arm.
 
 Before removing an account, make sure you can sign back in: password, and a backup code or second device for two-step verification.
+
+### Partner mode
+
+A partner is someone you trust to approve loosening changes with you. They install the CLI on their own computer, run `quitlock key new <name>` and send you only the public key that `quitlock key list` shows. You enrol it with `quitlock key add --partner <hex>` (or `enrol --partner <hex>` on a new phone); that takes effect at once, since it only makes things stricter.
+
+From then on, a change that loosens protection, an app update, a key change and a signed exit all need the partner's signature as well as yours:
+
+1. You run the command as usual, for example `quitlock config push looser.toml`. The CLI signs with your key and writes a file such as `quitlock-config-20261116-0136.qlb` instead of sending it.
+2. You send that file to your partner. It holds no secrets.
+3. They run `quitlock partner sign <file>`. It shows in plain words exactly what the file does (for a config change, each setting that changes and whether it tightens or loosens), asks them to type `yes`, and adds their signature to the file.
+4. They send it back, and you run `quitlock send <file>`.
+
+The partner's approval does not shorten the delay: the change still waits it out on the phone and can still be cancelled there. A config bundle names the config it replaces, so what the partner is shown is exactly what the phone will change; if the phone's config has moved on, the phone refuses the bundle. While a file is out for approval, send nothing else to the phone: the phone only accepts bundles newer than the last one it took, so any other change makes it stale. An approval file expires after 7 days.
+
+Tightening changes need only your signature, as in solo mode. Removing the partner needs both signatures and waits out the delay. If you lose your key in partner mode, "Pair a new key" on the phone waits at least 72 hours before a new key can be enrolled, so a partner cannot be dropped at once.
 
 ### History of changes
 

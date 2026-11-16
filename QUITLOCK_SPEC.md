@@ -249,7 +249,7 @@ The normative format goes in `protocol/SPEC.md`. Requirements:
 | Type | Body |
 |---|---|
 | `enrol` | Device ID, owner public keys, optional partner public key, initial config. Accepted only when UNARMED with no keys, or after "Pair a new key" on the phone; while armed, a re-pair's config must not loosen. |
-| `config` | Full replacement config |
+| `config` | Full replacement config, and optionally the config it replaces: then accepted only while that is the config in force, so a partner approving it sees exactly what changes *(added 2026-11-15, milestone 8)* |
 | `update` | SHA-256 and size of the new APK. The APK follows the bundle and is checked against the hash. |
 | `key_add` / `key_remove` | Public key and role |
 | `exit` | None |
@@ -356,7 +356,7 @@ quitlock log pull | verify       fetch the event log; check its hash chain
 
 - Commands that change something show a plain-language summary and say whether it is tightening (immediate) or loosening (delayed, with the delay length) before sending.
 - In partner mode, a loosening command signs with the owner key, writes the half-signed bundle to a file for the partner and explains the next step. The partner runs `partner sign`; the owner then runs `send`.
-- `partner sign` shows the same summary as `inspect` and requires confirmation, so a partner knows what they are approving.
+- `partner sign` shows the same summary as `inspect` and requires confirmation, so a partner knows what they are approving. A half-signed bundle expires after 7 days; one sent at once, after 24 hours.
 - The CLI needs `adb`. Find it on `PATH` or take a path flag; do not bundle it.
 
 ### Provisioning assistant

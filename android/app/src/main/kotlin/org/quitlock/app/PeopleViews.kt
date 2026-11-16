@@ -208,10 +208,12 @@ class PeopleViews(private val host: MainActivity, column: LinearLayout) {
                 Setting.UNKNOWN -> R.string.setting_unknown
             }
         )
+        // Tier names are written with underscores in the config: "very_long".
+        val value = if (change.setting == Setting.DELAY_TIER) change.value.replace('_', ' ') else change.value
         val what = when (change.op) {
-            ConfigChange.Op.ADDED -> host.getString(R.string.change_added, change.value)
-            ConfigChange.Op.REMOVED -> host.getString(R.string.change_removed, change.value)
-            ConfigChange.Op.SET -> if (change.setting == Setting.UNKNOWN) "" else host.getString(R.string.change_set, change.value)
+            ConfigChange.Op.ADDED -> host.getString(R.string.change_added, value)
+            ConfigChange.Op.REMOVED -> host.getString(R.string.change_removed, value)
+            ConfigChange.Op.SET -> if (change.setting == Setting.UNKNOWN) "" else host.getString(R.string.change_set, value)
         }
         return if (what.isEmpty()) "$tag · $setting" else "$tag · $setting: $what"
     }

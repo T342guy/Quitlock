@@ -17,7 +17,7 @@
     <string name="label_version">Version</string>
     <string name="mode_none">no keys</string>
     <string name="mode_solo">solo</string>
-    <string name="mode_partner">partner</string>
+    <string name="mode_partner">partner · loosening needs both of you</string>
 
     <string name="arm_needs_enrolment">Arming needs an owner key and a config. Enrol them from your computer first.</string>
     <string name="check_ok">All policies in place</string>
@@ -33,18 +33,7 @@
     <string name="button_remove">Remove now</string>
 
     <string name="arm_title">Arm QuitLock?</string>
-    <string name="arm_summary">This will be enforced:
-
-• DNS locked to %1$s (adult content blocked). The phone must be online now so this can be checked.
-• VPN, Private DNS and date and time settings locked
-• No new users or profiles, no factory reset from Settings, no safe mode
-• Chrome: incognito, SafeSearch and site lists as configured
-• USB debugging off except while connected to your PC
-• Loosening any of this, or removing QuitLock, waits out the delay: %2$s
-
-Once armed, QuitLock cannot be removed instantly.
-
-Type %3$s to confirm.</string>
+    <string name="arm_summary">This will be enforced:\n\n• DNS locked to %1$s (adult content blocked). The phone must be online now so this can be checked.\n• VPN, Private DNS and date and time settings locked\n• No new users or profiles, no factory reset from Settings, no safe mode\n• Chrome: incognito, SafeSearch and site lists as configured\n• USB debugging off except while connected to your PC\n• Loosening any of this, or removing QuitLock, waits out the delay: %2$s\n\nOnce armed, QuitLock cannot be removed instantly.\n\nType %3$s to confirm.</string>
     <string name="arm_word">ARM</string>
     <string name="arm_working">Arming…</string>
     <string name="arm_failed">Could not arm: %1$s</string>
@@ -93,7 +82,8 @@ Type %3$s to confirm.</string>
     <string name="pending_takes_effect">Takes effect in</string>
     <string name="pending_config">A config change that loosens protection</string>
     <string name="pending_key_add">Adding an owner key</string>
-    <string name="pending_key_remove">Removing a key</string>
+    <string name="pending_key_remove">Removing an owner key</string>
+    <string name="pending_partner_remove">Removing the partner key (back to solo mode)</string>
     <string name="pending_exit">Removing QuitLock</string>
     <string name="pending_key_replacement">Allowing a new key to be paired</string>
     <string name="pending_update">Updating QuitLock to version %1$s</string>
@@ -110,6 +100,7 @@ Type %3$s to confirm.</string>
     <string name="re_pair_waiting_title">Waiting for a new key</string>
     <string name="re_pair_waiting">On your computer, run:\n\nquitlock enrol --key &lt;name&gt;\n\nthen tap Connect to PC. The config on this phone is kept.</string>
     <string name="button_stop_re_pair">Stop waiting</string>
+    <string name="leaving_hint_partner">To remove QuitLock while armed, run “quitlock exit request” on your computer and have your partner approve it with “quitlock partner sign”. It waits out the delay and can be cancelled here. Lost your key? Pair a new one first.</string>
     <string name="leaving_hint">To remove QuitLock while armed, run “quitlock exit request” on your computer. It waits out the delay and can be cancelled here. Lost your key? Pair a new one first.</string>
 
     <string name="section_history">Recent changes</string>

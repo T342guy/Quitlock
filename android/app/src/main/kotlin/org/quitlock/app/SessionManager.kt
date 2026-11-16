@@ -169,10 +169,12 @@ class SessionManager internal constructor(
                 mapOf(
                     "state" to Json.Str(stateName()),
                     "mode" to Json.Str(enforcer.store.load().mode),
+                    // Public keys only: the CLI shows whose they are and needs them to remove one.
+                    "owner_keys" to Json.Arr(enforcer.store.load().ownerKeys.map { Json.Str(it.toHex()) }),
                     "dns_host" to Json.Str(enforcer.config.dnsHost),
                     "delay_tier" to Json.Str(enforcer.config.delayTier.wire),
                     "self_check" to Json.Arr(enforcer.selfCheck().map { Json.Str(it.filter { c -> c >= ' ' }) }),
-                ) + pendingFields()
+                ) + pendingFields() + partnerField()
             )
             "config" -> Json.Obj(enforcer.store.load().config?.let { mapOf("config" to it) } ?: emptyMap())
             "log" -> {
@@ -187,6 +189,9 @@ class SessionManager internal constructor(
 
         override fun bundle(bytes: ByteArray, apk: ByteArray?) = processor.process(bytes, apk, BundleProcessor.Via.SESSION)
     }
+
+    private fun partnerField(): Map<String, Json> =
+        enforcer.store.load().partnerKey?.let { mapOf("partner_key" to Json.Str(it.toHex())) } ?: emptyMap()
 
     private fun pendingFields(): Map<String, Json> {
         val pending = core.engine.current() ?: return emptyMap()

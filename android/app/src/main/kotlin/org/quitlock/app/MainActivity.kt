@@ -73,6 +73,7 @@ class MainActivity : Activity() {
 
     private lateinit var keysCard: LinearLayout
     private lateinit var rePairButton: Button
+    private lateinit var leavingHint: TextView
 
     private lateinit var appsCard: LinearLayout
     private lateinit var appsList: TextView
@@ -162,7 +163,8 @@ class MainActivity : Activity() {
         // Keys and leaving.
         keysCard = card(column)
         keysCard.addView(sectionTitle(R.string.section_keys))
-        keysCard.addView(text(getString(R.string.leaving_hint), 14f, R.color.text_muted).apply { setPadding(0, dp(6), 0, 0) })
+        leavingHint = text(getString(R.string.leaving_hint), 14f, R.color.text_muted).apply { setPadding(0, dp(6), 0, 0) }
+        keysCard.addView(leavingHint)
         rePairButton = button(keysCard, R.string.button_re_pair, Style.SECONDARY, ::confirmRePair)
 
         // Suspended apps.
@@ -401,6 +403,7 @@ class MainActivity : Activity() {
 
         // Pairing a new key replaces the keyless exit: with a new key, `quitlock exit` is the way out.
         keysCard.shown(lifecycle != Lifecycle.NOT_OWNER && enrolment.ownerKeys.isNotEmpty())
+        leavingHint.setText(if (enrolment.partnerKey != null) R.string.leaving_hint_partner else R.string.leaving_hint)
         rePairButton.shown(!enrolment.awaitingReEnrolment)
         rePairButton.usable(!busy && !(waiting != null && enrolment.partnerKey != null))
 
@@ -549,7 +552,9 @@ class MainActivity : Activity() {
     private fun describe(kind: PendingKind, data: Json.Obj): String = when (kind) {
         PendingKind.CONFIG -> getString(R.string.pending_config)
         PendingKind.KEY_ADD -> getString(R.string.pending_key_add)
-        PendingKind.KEY_REMOVE -> getString(R.string.pending_key_remove)
+        PendingKind.KEY_REMOVE -> getString(
+            if ((data["role"] as? Json.Str)?.value == "partner") R.string.pending_partner_remove else R.string.pending_key_remove
+        )
         PendingKind.EXIT -> getString(R.string.pending_exit)
         PendingKind.KEY_REPLACEMENT -> getString(R.string.pending_key_replacement)
         PendingKind.UPDATE -> getString(R.string.pending_update, (data["version"] as? Json.Str)?.value ?: "?")

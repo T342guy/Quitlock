@@ -300,6 +300,8 @@ The answer to `{"op":"status"}`:
 | Key | Meaning |
 |---|---|
 | `state`, `mode` | As in the hello. |
+| `owner_keys` | The enrolled owner public keys, 64 hex characters each; empty before enrolment. Added 2026-11-15. |
+| `partner_key` | The enrolled partner public key; present only in partner mode. Added 2026-11-15. |
 | `dns_host`, `delay_tier` | From the config in force. |
 | `self_check` | A list of strings, one per problem the self-check found just now; empty if every policy was in place. |
 | `pending` | Present only while an action is counting down: `kind` (`config`, `key_add`, `key_remove`, `exit`, `key_replacement` or `update`), `remaining_ms`, and `deadline` (Unix milliseconds, an estimate). |

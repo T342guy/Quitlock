@@ -469,10 +469,51 @@ pub fn signature_is_valid(payload: &[u8], public_key: &[u8; 32], signature: &Sig
             .is_ok()
 }
 
+/// Add `key`'s signature to an already signed bundle file, for
+/// `quitlock partner sign`. The payload and any bytes after the envelope (an
+/// update's APK) are kept exactly as they are; only a signature is appended.
+pub fn add_signature(bytes: &[u8], key: &SigningKey) -> Result<Vec<u8>, String> {
+    let (mut envelope, rest) = Envelope::decode(bytes).map_err(|e| e.to_string())?;
+    let id = key_id(&key.verifying_key().to_bytes());
+    if envelope.signatures.iter().any(|s| s.key_id == id) {
+        return Err("it already carries this key's signature".into());
+    }
+    if envelope.signatures.len() >= MAX_SIGNATURES {
+        return Err("it already carries the most signatures a bundle can have".into());
+    }
+    envelope.sign(key);
+    Ok([envelope.encode().as_slice(), rest].concat())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
     use ed25519_dalek::Verifier;
+
+    #[test]
+    fn a_second_signature_keeps_the_payload_and_what_follows() {
+        let mut envelope = Envelope::new(payload().encode().unwrap());
+        envelope.sign(&key());
+        let file = [envelope.encode().as_slice(), b"apk bytes"].concat();
+        let partner = SigningKey::from_bytes(&[9; 32]);
+
+        let both = add_signature(&file, &partner).unwrap();
+        let (decoded, rest) = Envelope::decode(&both).unwrap();
+        assert_eq!(decoded.payload, envelope.payload);
+        assert_eq!(rest, b"apk bytes");
+        assert_eq!(decoded.signatures.len(), 2);
+        assert_eq!(decoded.signatures[0], envelope.signatures[0]);
+        assert!(signature_is_valid(
+            &decoded.payload,
+            &partner.verifying_key().to_bytes(),
+            &decoded.signatures[1]
+        ));
+
+        assert!(add_signature(&both, &partner)
+            .unwrap_err()
+            .contains("already"));
+        assert!(add_signature(b"junk", &partner).is_err());
+    }
 
     fn key() -> SigningKey {
         SigningKey::from_bytes(&[7; 32])

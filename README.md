@@ -2,7 +2,14 @@
 
 QuitLock is an open-source commitment tool for people quitting porn. An Android app, set up as device owner, blocks most adult content and makes its own removal slow. A desktop command-line tool (Linux and Windows) sets it up and authorises changes over a USB cable.
 
-**Status: early development. Nothing here is usable yet.** See [docs/PROGRESS.md](docs/PROGRESS.md) for what exists.
+**Status: version 1 is built and tested on Android emulators (Android 10 and 16), but not yet on real phones, and no signed release has been published.** Until real phones have been checked ([docs/MANUAL_CHECKS.md](docs/MANUAL_CHECKS.md)), treat it as a preview. [docs/PROGRESS.md](docs/PROGRESS.md) records what was built and how it was tested.
+
+| Read | For |
+|---|---|
+| [docs/THREAT_MODEL.md](docs/THREAT_MODEL.md) | Who QuitLock defends against, every way around it and how each is handled |
+| [docs/UNINSTALL.md](docs/UNINSTALL.md) | Removing QuitLock, in every state |
+| [docs/RELEASING.md](docs/RELEASING.md) | What a release contains, and how to check one against the source |
+| [docs/VERIFIED.md](docs/VERIFIED.md) | The Android behaviour QuitLock relies on, and how each was checked |
 
 ## What it is and is not
 
@@ -25,6 +32,10 @@ QuitLock is for someone restricting their own phone. The person it guards agains
 - Other devices are unaffected.
 - Becoming device owner requires temporarily removing accounts, and permanently removing extra users and profiles such as Samsung Secure Folder.
 - DNS filtering fails closed: on a network that blocks DNS over TLS, the phone has no internet until it leaves that network. Arming checks that the DNS host works, so the phone must be online to arm.
+- Arming needs Chrome installed: it is the one browser QuitLock manages.
+- A remote partner cannot see the phone, so they cannot be sure the key enrolled as "partner" is theirs until they check the phone in person once.
+- A phone PIN or password is only as private as the moment it is typed: someone watching the screen learns it. The approval screen keeps keyboards, screenshots and accessibility services out, and hides its keys from screen readers too.
+- Anyone with a recovery phrase can sign as that person. It belongs on paper or in a password manager, never in a photo or a chat.
 
 ## Repository
 
@@ -34,10 +45,15 @@ QuitLock is for someone restricting their own phone. The person it guards agains
 | `android/` | The Android app (Kotlin). `core/` is plain Kotlin logic; `app/` is the application. |
 | `cli/` | The `quitlock` command-line tool (Rust) |
 | `protocol/` | The bundle and session formats, and test vectors shared by both test suites |
-| `docs/` | Progress log, verified platform facts, threat model, uninstall guide |
-| `scripts/` | Build script, repository checks used by CI, emulator test runner |
+| `docs/` | Progress log, verified platform facts, threat model, uninstall guide, release guide, manual checks for real phones |
+| `scripts/` | Build script, repository checks used by CI, emulator test runner, release verification |
+| `.github/workflows/` | CI on every push; the release build on every version tag |
 
-## The command-line tool so far
+## Installing
+
+Releases are on the project's GitHub releases page: the app (`quitlock-<version>.apk`), the CLI for Linux and Windows, and `SHA256SUMS`. Check your downloads with `sha256sum -c SHA256SUMS --ignore-missing`; [docs/RELEASING.md](docs/RELEASING.md) shows how to check further, down to rebuilding them from the source. Put the CLI on your path, plug in the phone with USB debugging on, and run `quitlock provision --github --key <name>` (or `quitlock provision <apk> --key <name>` with the APK you downloaded): see "Setting up a phone" below. The CLI refuses a QuitLock APK that is not signed with the release key.
+
+## The command-line tool
 
 ```
 quitlock provision --check         what stops this phone from being set up; changes nothing
@@ -136,6 +152,8 @@ The phone keeps an event log of every change to QuitLock: sessions and anything 
 
 ## Getting out
 
+[docs/UNINSTALL.md](docs/UNINSTALL.md) covers every case step by step.
+
 - **`quitlock exit request`** signs an exit with your key. While armed it waits out the config's delay, shown on the phone with a countdown and a cancel button; then QuitLock undoes all of its settings and stops being the device owner. Countdowns survive a reboot, and changing the phone's clock does not speed them up.
 - **Lost your key?** If you have its recovery phrase, `quitlock key restore` brings it back and nothing else is needed. Otherwise, on the phone, tap **Pair a new key**, then run `quitlock enrol --key <new key>`. The new key replaces every key on the phone at once (in partner mode, only after at least 72 hours, so a partner cannot be dropped instantly). The phone stays armed and keeps its config, so the new key can loosen nothing without waiting out the delay; it can then send `exit request` like any key.
 
@@ -170,6 +188,8 @@ ANDROID_HOME=~/Android/Sdk scripts/emulator-test.sh
 ```
 
 The script refuses to run against anything that is not an emulator.
+
+Releases are built and signed by `.github/workflows/release.yml` when a version tag is pushed; `scripts/verify-release.sh` checks a published release against the source. See [docs/RELEASING.md](docs/RELEASING.md).
 
 ## Licence
 

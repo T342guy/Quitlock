@@ -45,7 +45,7 @@ import java.util.concurrent.Executors
  * Colours come from res/values(-night)/colors.xml.
  */
 class MainActivity : Activity() {
-    private lateinit var core: Core
+    internal lateinit var core: Core
     private lateinit var enforcer: Enforcer
     private val worker = Executors.newSingleThreadExecutor()
     private val main = Handler(Looper.getMainLooper())
@@ -71,6 +71,7 @@ class MainActivity : Activity() {
     private lateinit var connectButton: Button
     private lateinit var importButton: Button
 
+    private lateinit var people: PeopleViews
     private lateinit var keysCard: LinearLayout
     private lateinit var rePairButton: Button
     private lateinit var leavingHint: TextView
@@ -139,6 +140,9 @@ class MainActivity : Activity() {
         pendingCard.addView(pendingBar, LinearLayout.LayoutParams(MATCH_PARENT, dp(10)).apply { topMargin = dp(8) })
         cancelButton = button(pendingCard, R.string.button_cancel_pending, Style.SECONDARY, ::confirmCancel)
 
+        // A change waiting for approval, and who can approve and how.
+        people = PeopleViews(this, column)
+
         // Waiting for a re-pair.
         rePairCard = card(column, accent = R.color.accent)
         rePairCard.addView(text(getString(R.string.re_pair_waiting_title), 17f, R.color.accent, bold = true))
@@ -165,6 +169,7 @@ class MainActivity : Activity() {
         keysCard.addView(sectionTitle(R.string.section_keys))
         leavingHint = text(getString(R.string.leaving_hint), 14f, R.color.text_muted).apply { setPadding(0, dp(6), 0, 0) }
         keysCard.addView(leavingHint)
+        people.requestExitButton = button(keysCard, R.string.request_exit, Style.SECONDARY) { people.requestExit() }
         rePairButton = button(keysCard, R.string.button_re_pair, Style.SECONDARY, ::confirmRePair)
 
         // Suspended apps.
@@ -204,9 +209,9 @@ class MainActivity : Activity() {
 
     // --- Building blocks ------------------------------------------------
 
-    private fun dp(value: Int) = (value * resources.displayMetrics.density).toInt()
+    internal fun dp(value: Int) = (value * resources.displayMetrics.density).toInt()
 
-    private fun text(value: String, size: Float, color: Int, bold: Boolean = false) = TextView(this).apply {
+    internal fun text(value: String, size: Float, color: Int, bold: Boolean = false) = TextView(this).apply {
         text = value
         textSize = size
         setTextColor(getColor(color))
@@ -214,7 +219,7 @@ class MainActivity : Activity() {
         setLineSpacing(0f, 1.15f)
     }
 
-    private fun sectionTitle(label: Int) =
+    internal fun sectionTitle(label: Int) =
         text(getString(label).uppercase(), 12f, R.color.text_muted, bold = true).apply { letterSpacing = 0.08f }
 
     private fun rounded(fill: Int, radius: Int, stroke: Int? = null, strokeWidth: Int = 1) = GradientDrawable().apply {
@@ -223,7 +228,7 @@ class MainActivity : Activity() {
         if (stroke != null) setStroke(dp(strokeWidth), getColor(stroke))
     }
 
-    private fun card(parent: LinearLayout, accent: Int? = null) = LinearLayout(this).apply {
+    internal fun card(parent: LinearLayout, accent: Int? = null) = LinearLayout(this).apply {
         orientation = LinearLayout.VERTICAL
         setPadding(dp(18), dp(16), dp(18), dp(18))
         background = rounded(R.color.surface, 18, accent ?: R.color.outline, if (accent != null) 2 else 1)
@@ -242,9 +247,9 @@ class MainActivity : Activity() {
         view.background = rounded(bg, 99)
     }
 
-    private enum class Style { PRIMARY, SECONDARY, DANGER }
+    internal enum class Style { PRIMARY, SECONDARY, DANGER }
 
-    private fun button(parent: LinearLayout, label: Int, style: Style, onClick: () -> Unit) = Button(this).apply {
+    internal fun button(parent: LinearLayout, label: Int, style: Style, onClick: () -> Unit) = Button(this).apply {
         setText(label)
         isAllCaps = false
         textSize = 15f
@@ -269,11 +274,11 @@ class MainActivity : Activity() {
         addView(text(value, 14f, R.color.text), LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
     }
 
-    private fun View.shown(visible: Boolean) {
+    internal fun View.shown(visible: Boolean) {
         visibility = if (visible) View.VISIBLE else View.GONE
     }
 
-    private fun Button.usable(enabled: Boolean) {
+    internal fun Button.usable(enabled: Boolean) {
         isEnabled = enabled
         alpha = if (enabled) 1f else 0.45f
     }
@@ -307,6 +312,7 @@ class MainActivity : Activity() {
             }
             val current = core.engine.current()
             val events = Events.get(this).latest(HISTORY_ROWS)
+            people.load()
             main.post {
                 ticking = false
                 if (isDestroyed) return@post
@@ -382,6 +388,8 @@ class MainActivity : Activity() {
             pendingBar.progress = (done * 1000).toInt().coerceIn(0, 1000)
         }
 
+        people.render(lifecycle, busy)
+
         rePairCard.shown(enrolment.awaitingReEnrolment && lifecycle != Lifecycle.NOT_OWNER)
         stopRePairButton.usable(!busy)
 
@@ -403,9 +411,9 @@ class MainActivity : Activity() {
 
         // Pairing a new key replaces the keyless exit: with a new key, `quitlock exit` is the way out.
         keysCard.shown(lifecycle != Lifecycle.NOT_OWNER && enrolment.ownerKeys.isNotEmpty())
-        leavingHint.setText(if (enrolment.partnerKey != null) R.string.leaving_hint_partner else R.string.leaving_hint)
+        leavingHint.setText(if (enrolment.hasPartner) R.string.leaving_hint_partner else R.string.leaving_hint)
         rePairButton.shown(!enrolment.awaitingReEnrolment)
-        rePairButton.usable(!busy && !(waiting != null && enrolment.partnerKey != null))
+        rePairButton.usable(!busy && !(waiting != null && enrolment.hasPartner))
 
         // Remove now: when UNARMED in every build; when ARMED only if this
         // build has the dev hook, which a release build does not.
@@ -508,6 +516,8 @@ class MainActivity : Activity() {
                         "update" -> R.string.ev_type_update
                         "key_add" -> R.string.ev_type_key_add
                         "key_remove" -> R.string.ev_type_key_remove
+                        "partner_remove" -> R.string.ev_type_partner_remove
+                        "phone_secret_allow" -> R.string.ev_type_secret_allow
                         "exit" -> R.string.ev_type_exit
                         else -> R.string.ev_type_other
                     }
@@ -515,6 +525,7 @@ class MainActivity : Activity() {
                 when {
                     str("code") != "ok" -> getString(R.string.ev_bundle_refused, type, str("code"))
                     str("effect") == "delayed" -> getString(R.string.ev_bundle_delayed, type)
+                    str("effect") == "waiting" -> getString(R.string.ev_bundle_waiting, type)
                     else -> getString(R.string.ev_bundle_applied, type)
                 }
             }
@@ -526,10 +537,46 @@ class MainActivity : Activity() {
                 when (str("reason")) {
                     "enrolment" -> R.string.ev_keys_enrolment
                     "re_pair" -> R.string.ev_keys_re_pair
+                    "partner_remove" -> R.string.ev_keys_partner_removed
                     else -> R.string.ev_keys_changed
                 }
             )
             "re_pair" -> getString(if (str("step") == "cancelled") R.string.ev_re_pair_cancelled else R.string.ev_re_pair_ready)
+            "waiting" -> {
+                val role = getString(if (str("role") == "partner") R.string.role_partner else R.string.role_owner)
+                when (str("step")) {
+                    "started" -> getString(R.string.ev_waiting_started)
+                    "approved" -> getString(R.string.ev_waiting_approved, role)
+                    "completed" -> getString(R.string.ev_waiting_completed)
+                    "cancelled" -> getString(R.string.ev_waiting_cancelled)
+                    "expired" -> getString(R.string.ev_waiting_expired)
+                    else -> getString(R.string.ev_waiting_dropped, str("code"))
+                }
+            }
+            "phone_secret" -> {
+                val role = getString(if (str("role") == "partner") R.string.role_partner else R.string.role_owner)
+                getString(
+                    when (str("step")) {
+                        "set" -> R.string.ev_secret_set
+                        "changed" -> R.string.ev_secret_changed
+                        "removed" -> R.string.ev_secret_removed
+                        "allowed" -> R.string.ev_secret_allowed
+                        else -> R.string.ev_secret_cleared
+                    },
+                    role,
+                )
+            }
+            "phone_secret_wrong" -> getString(
+                R.string.ev_secret_wrong,
+                getString(if (str("role") == "partner") R.string.role_partner else R.string.role_owner),
+            )
+            "partner_ready" -> getString(
+                when (str("step")) {
+                    "ready" -> R.string.ev_partner_ready
+                    "expired" -> R.string.ev_partner_ready_expired
+                    else -> R.string.ev_partner_ready_stopped
+                }
+            )
             "self_check" -> {
                 val problems = (data["problems"] as? Json.Arr)?.items.orEmpty().mapNotNull { (it as? Json.Str)?.value }
                 if (problems.isEmpty()) getString(R.string.ev_self_check_ok)
@@ -562,7 +609,7 @@ class MainActivity : Activity() {
     }
 
     /** "2 d 3 h", "23 h 59 min", "4 min 10 s": two units, rounded up so it never shows zero early. */
-    private fun duration(ms: Long): String {
+    internal fun duration(ms: Long): String {
         val seconds = (ms + 999) / 1000
         val (d, h, m) = Triple(seconds / 86_400, seconds % 86_400 / 3600, seconds % 3600 / 60)
         return when {
@@ -598,7 +645,7 @@ class MainActivity : Activity() {
      * waits, so the partner cannot be dropped at once.
      */
     private fun confirmRePair() {
-        val partner = enforcer.store.load().partnerKey != null && enforcer.lifecycle == Lifecycle.ARMED
+        val partner = enforcer.store.load().hasPartner && enforcer.lifecycle == Lifecycle.ARMED
         val message = if (partner) getString(R.string.re_pair_message_partner, duration(core.partnerRePairDelayMs))
         else getString(R.string.re_pair_message)
         AlertDialog.Builder(this)
@@ -651,6 +698,12 @@ class MainActivity : Activity() {
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         @Suppress("DEPRECATION")
         super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == REQUEST_SCREEN_LOCK) {
+            val then = afterScreenLock
+            afterScreenLock = null
+            if (resultCode == RESULT_OK) then?.invoke()
+            return
+        }
         val uri = data?.data
         if (requestCode != REQUEST_IMPORT || resultCode != RESULT_OK || uri == null) return
         worker.execute {
@@ -688,7 +741,7 @@ class MainActivity : Activity() {
         return out.toByteArray()
     }
 
-    private fun describe(result: BundleResult): String {
+    internal fun describe(result: BundleResult): String {
         val why = when (result.code) {
             ResultCode.OK -> return getString(
                 when {
@@ -715,11 +768,25 @@ class MainActivity : Activity() {
         return getString(R.string.bundle_rejected, result.code.wire, getString(why))
     }
 
-    private fun message(text: String) {
+    internal fun message(text: String) {
         AlertDialog.Builder(this).setMessage(text).setPositiveButton(android.R.string.ok, null).show()
     }
 
     private fun confirmArm() {
+        if (enforcer.store.load().ownerSecret != null) {
+            // The owner's phone PIN or password stands in for typing ARM.
+            AlertDialog.Builder(this)
+                .setTitle(R.string.arm_title)
+                .setMessage(getString(R.string.arm_summary_secret, enforcer.config.dnsHost, tierText()))
+                .setPositiveButton(R.string.button_arm) { _, _ ->
+                    people.proveOwnerThen(getString(R.string.arm_title)) {
+                        run(R.string.arm_working, R.string.arm_failed) { enforcer.arm() }
+                    }
+                }
+                .setNegativeButton(R.string.cancel, null)
+                .show()
+            return
+        }
         val word = getString(R.string.arm_word)
         val input = EditText(this).apply {
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS
@@ -802,6 +869,38 @@ class MainActivity : Activity() {
         else -> failure.reason.name
     }
 
+    /** Run [action] off the main thread, then [after] with its result and a fresh screen. */
+    internal fun background(action: () -> Any?, after: (Any?) -> Unit) {
+        worker.execute {
+            val result = try {
+                action()
+            } catch (e: RuntimeException) {
+                null
+            }
+            main.post {
+                if (isDestroyed) return@post
+                after(result)
+                tick()
+            }
+        }
+    }
+
+    private var afterScreenLock: (() -> Unit)? = null
+
+    /** Ask Android to confirm the phone's screen lock, then run [then]. */
+    internal fun confirmScreenLock(title: String, then: () -> Unit) {
+        val keyguard = getSystemService(android.app.KeyguardManager::class.java)
+        @Suppress("DEPRECATION") // The platform API, available from API 21; avoids a biometric library.
+        val intent = keyguard?.createConfirmDeviceCredentialIntent(title, null)
+        if (intent == null) {
+            message(getString(R.string.secret_no_screen_lock))
+            return
+        }
+        afterScreenLock = then
+        @Suppress("DEPRECATION")
+        startActivityForResult(intent, REQUEST_SCREEN_LOCK)
+    }
+
     /** Only after teardown has finished and device owner is cleared. */
     private fun offerUninstall() {
         if (enforcer.isDeviceOwner) return
@@ -811,6 +910,7 @@ class MainActivity : Activity() {
     private companion object {
         const val REFRESH_MS = 1000L
         const val REQUEST_IMPORT = 1
+        const val REQUEST_SCREEN_LOCK = 2
         const val HISTORY_ROWS = 8
 
         /** The largest envelope, plus the APK an update carries after it. */

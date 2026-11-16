@@ -52,6 +52,20 @@ class ConfigTest {
         assertEquals(emptyList(), wrong)
     }
 
+    /** What the phone shows must agree with what it decides: tightening exactly when every change is. */
+    @Test
+    fun theDiffShownOnThePhoneAgreesWithTheClassifier() {
+        val wrong = root.getValue("changes").jsonArray.map { it.jsonObject }.mapNotNull { case ->
+            val name = case.getValue("name").jsonPrimitive.content
+            val current = Config.parse(obj(case.getValue("current"))) ?: return@mapNotNull null
+            val proposed = Config.parse(obj(case.getValue("proposed"))) ?: return@mapNotNull null
+            val changes = ConfigDiff.of(current, proposed)
+            val shown = changes.all { it.tightening }
+            if (shown == Config.isTightening(current, proposed)) null else "$name: $changes"
+        }
+        assertEquals(emptyList(), wrong)
+    }
+
     @Test
     fun validationAgreesWithEverySharedCase() {
         val cases = root.getValue("configs").jsonArray.map { it.jsonObject }

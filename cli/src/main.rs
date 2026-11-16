@@ -996,7 +996,7 @@ fn status(link: &mut Link, store: &KeyStore) -> Result<(), AnyError> {
         match mode {
             "partner" => format!(
                 "partner {}",
-                paint(Paint::Dim, "(loosening needs both signatures)")
+                paint(Paint::Dim, "(loosening needs both of you)")
             ),
             "none" => "no keys yet".to_string(),
             other => other.to_string(),
@@ -1023,16 +1023,18 @@ fn status(link: &mut Link, store: &KeyStore) -> Result<(), AnyError> {
             Some("screen_lock") => "the phone's screen lock".to_string(),
             Some(other) => other.to_string(),
         };
+        let owner_secret = secret_name(phone_secret_of(&status, "owner"));
         ui::field(
-            "Owner phone",
-            secret_name(phone_secret_of(&status, "owner")),
+            "Phone PINs",
+            if mode == "partner" {
+                format!(
+                    "owner: {owner_secret}; partner: {}",
+                    secret_name(phone_secret_of(&status, "partner"))
+                )
+            } else {
+                format!("owner: {owner_secret}")
+            },
         );
-        if mode == "partner" {
-            ui::field(
-                "Partner phone",
-                secret_name(phone_secret_of(&status, "partner")),
-            );
-        }
     }
     ui::field("Delay", text_of(&status, "delay_tier").replace('_', " "));
     ui::field("DNS filter", text_of(&status, "dns_host"));

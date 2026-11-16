@@ -19,7 +19,12 @@ use crate::ui::{self, paint, Paint};
 /// The short form people compare: the first 8 bytes of the key ID as
 /// `A1B2 C3D4 E5F6 0718` (spec section 6). The phone shows the same.
 pub fn fingerprint(public_key: &[u8; 32]) -> String {
-    let id = hex::encode_upper(&bundle::key_id(public_key)[..8]);
+    id_fingerprint(&bundle::key_id(public_key))
+}
+
+/// The fingerprint from a key ID, as signatures carry it.
+pub fn id_fingerprint(key_id: &[u8]) -> String {
+    let id = hex::encode_upper(&key_id[..8]);
     id.as_bytes()
         .chunks(4)
         .map(|c| String::from_utf8_lossy(c).into_owned())
@@ -175,9 +180,9 @@ fn key_line(out: &mut String, label: &str, key: &[u8; 32], known: &[KnownKey]) {
     let whose = label_for(key, known).map_or(String::new(), |l| format!(" ({l})"));
     let _ = writeln!(
         out,
-        "    {}  key ID {}{whose}",
+        "    {}  {}{whose}",
         paint(Paint::Dim, format!("{label:<13}")),
-        short(&bundle::key_id(key))
+        fingerprint(key)
     );
 }
 
@@ -348,12 +353,6 @@ fn describe_body(
             headline(out, "Enrol a partner key");
             wrap(out, "  ", "Turns on partner mode, or gives a partner who has only a phone PIN or password a key as well. From then on, every change that loosens protection, every app update, key change and exit needs the partner's approval as well as the owner's. It takes effect at once. Removing the partner later needs both people and waits out the delay. The new key must sign this bundle itself.");
             key_line(out, "Partner key", public_key, known);
-            let _ = writeln!(
-                out,
-                "    {}  {}",
-                paint(Paint::Dim, format!("{:<13}", "Fingerprint")),
-                fingerprint(public_key)
-            );
             false
         }
         Body::KeyAdd {
@@ -505,7 +504,7 @@ pub fn summarise(bytes: &[u8], known: &[KnownKey], now_ms: u64) -> Result<Summar
                 paint(Paint::Dim, "?")
             ),
         };
-        let _ = writeln!(out, "    {}  {verdict}", short(&sig.key_id));
+        let _ = writeln!(out, "    {}  {verdict}", id_fingerprint(&sig.key_id));
     }
     Ok(Summary {
         signer_ids: envelope.signatures.iter().map(|s| s.key_id).collect(),

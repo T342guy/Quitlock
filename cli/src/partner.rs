@@ -295,8 +295,18 @@ pub fn accept(
 
 /// Show the bundle `bytes`, ask the partner to approve it, and return it
 /// with their signature added. An error when they do not.
-fn approve(store: &KeyStore, bytes: &[u8], partner: &Entry) -> Result<Vec<u8>, AnyError> {
-    let summary = inspect::summarise(bytes, &local_keys(store)?, now_ms()?)?;
+fn approve(
+    store: &KeyStore,
+    bytes: &[u8],
+    partner: &Entry,
+    phone_owners: &[[u8; 32]],
+) -> Result<Vec<u8>, AnyError> {
+    let mut known = local_keys(store)?;
+    known.extend(phone_owners.iter().map(|k| inspect::KnownKey {
+        label: "an owner key on the phone".into(),
+        public_key: *k,
+    }));
+    let summary = inspect::summarise(bytes, &known, now_ms()?)?;
     println!("{}", paint(Paint::Dim, "You are asked to approve this:"));
     println!();
     print!("{}", summary.text);
@@ -345,7 +355,7 @@ fn approve(store: &KeyStore, bytes: &[u8], partner: &Entry) -> Result<Vec<u8>, A
 pub fn review(adb: Option<&Path>, store: &KeyStore, key: Option<&str>) -> Result<(), AnyError> {
     let partner = pick_key(store, key)?;
     with_link(connect(adb)?, |link| {
-        let (_, enrolled) = enrolled_keys(link)?;
+        let (owners, enrolled) = enrolled_keys(link)?;
         match enrolled {
             None => return Err("this phone has no partner key. If you have a phone PIN or password, approve on the phone; or add a key with `quitlock partner join`.".into()),
             Some(k) if k != partner.public_key => {
@@ -372,7 +382,7 @@ pub fn review(adb: Option<&Path>, store: &KeyStore, key: Option<&str>) -> Result
             ui::info("This change does not wait for you: the owner still has to approve it on the phone.");
             return Ok(());
         }
-        let signed = approve(store, &bytes, &partner)?;
+        let signed = approve(store, &bytes, &partner, &owners)?;
         report(&link.session.send_bundle(&signed, None)?)?;
         Ok(())
     })
@@ -399,7 +409,7 @@ pub fn sign(
                 .into(),
         );
     }
-    let signed = approve(store, &bytes, &partner)?;
+    let signed = approve(store, &bytes, &partner, &[])?;
     let target = match out {
         Some(path) => {
             write_new(&path, &signed)?;

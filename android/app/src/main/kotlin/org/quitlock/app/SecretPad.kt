@@ -57,9 +57,9 @@ class SecretPad(private val activity: Activity) {
         val labels = kinds.map {
             activity.getString(
                 when (it) {
-                    SecretKind.PIN -> R.string.secret_kind_pin
-                    SecretKind.PASSWORD -> R.string.secret_kind_password
-                    SecretKind.SCREEN_LOCK -> R.string.secret_kind_screen_lock
+                    SecretKind.PIN -> R.string.secret_choice_pin
+                    SecretKind.PASSWORD -> R.string.secret_choice_password
+                    SecretKind.SCREEN_LOCK -> R.string.secret_choice_screen_lock
                 }
             )
         }.toTypedArray()

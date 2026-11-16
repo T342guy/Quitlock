@@ -102,7 +102,7 @@
     <string name="re_pair_waiting_title">Waiting for a new key</string>
     <string name="re_pair_waiting">On your computer, run:\n\nquitlock enrol --key &lt;name&gt;\n\nthen tap Connect to PC. The config on this phone is kept.</string>
     <string name="button_stop_re_pair">Stop waiting</string>
-    <string name="leaving_hint_partner">To remove QuitLock while armed, run “quitlock exit request” on your computer and have your partner approve it with “quitlock partner sign”. It waits out the delay and can be cancelled here. Lost your key? Pair a new one first.</string>
+    <string name="leaving_hint_partner">To remove QuitLock while armed, run “quitlock exit request” on your computer (or tap Request exit above, if you have a phone PIN or password); your partner then approves it. It waits out the delay and can be cancelled here. Lost your key? Pair a new one first.</string>
     <string name="leaving_hint">To remove QuitLock while armed, run “quitlock exit request” on your computer. It waits out the delay and can be cancelled here. Lost your key? Pair a new one first.</string>
 
     <string name="section_history">Recent changes</string>
@@ -158,6 +158,9 @@
     <string name="secret_kind_pin">PIN</string>
     <string name="secret_kind_password">password</string>
     <string name="secret_kind_screen_lock">this phone\'s screen lock</string>
+    <string name="secret_choice_pin">A PIN</string>
+    <string name="secret_choice_password">A password</string>
+    <string name="secret_choice_screen_lock">This phone\'s screen lock</string>
     <string name="secret_rule_pin">At least %1$d digits.</string>
     <string name="secret_rule_password">At least %1$d characters.</string>
     <string name="secret_next">Next</string>
@@ -194,9 +197,11 @@
     <string name="waiting_blocked_pending">Everyone has approved, but another change is counting down. This one starts when that one ends or is cancelled.</string>
     <string name="waiting_config">A config change</string>
     <string name="waiting_update">An update of the QuitLock app</string>
-    <string name="waiting_partner_key">A partner key, fingerprint %1$s</string>
-    <string name="waiting_owner_key">Another owner key, fingerprint %1$s</string>
-    <string name="waiting_key_remove">Removing an owner key, fingerprint %1$s</string>
+    <string name="waiting_partner_key">A new partner key</string>
+    <string name="waiting_owner_key">Another owner key</string>
+    <string name="waiting_key_remove">Removing an owner key</string>
+    <string name="waiting_fingerprint">Fingerprint: %1$s</string>
+    <string name="waiting_unarmed">Nothing is enforced yet, so it applies as soon as it is approved.</string>
     <string name="waiting_secret_allow">Letting %1$s set a new phone PIN or password</string>
     <string name="waiting_no_changes">No changes from the config in force.</string>
     <string name="waiting_loosening">This loosens protection. Once approved it waits out the delay, %1$s, and can be cancelled until then.</string>

@@ -100,7 +100,7 @@ class PeopleViews(private val host: MainActivity, column: LinearLayout) {
         val enrolled = lifecycle != Lifecycle.NOT_OWNER && p != null && p.ownerKeys.isNotEmpty()
 
         waitingCard.shown(enrolled && w != null)
-        if (enrolled && w != null) renderWaiting(w, busy)
+        if (enrolled && w != null) renderWaiting(w, busy, lifecycle == Lifecycle.ARMED)
 
         peopleCard.shown(enrolled)
         if (!enrolled || p == null) {
@@ -140,9 +140,9 @@ class PeopleViews(private val host: MainActivity, column: LinearLayout) {
 
     private fun roleName(role: Role) = host.getString(if (role == Role.OWNER) R.string.role_owner else R.string.role_partner)
 
-    private fun renderWaiting(w: WaitingInfo, busy: Boolean) {
+    private fun renderWaiting(w: WaitingInfo, busy: Boolean, armed: Boolean) {
         waitingWhat.text = headline(w)
-        waitingDetail.text = detail(w)
+        waitingDetail.text = detail(w, armed)
         waitingDetail.shown(waitingDetail.text.isNotEmpty())
         val approved = w.approved.sortedBy { it.wire }.joinToString(", ") { roleName(it) }.ifEmpty { host.getString(R.string.nobody) }
         val needs = w.needs.sortedBy { it.wire }.joinToString(", ") { roleName(it) }.ifEmpty { host.getString(R.string.nobody) }
@@ -160,19 +160,21 @@ class PeopleViews(private val host: MainActivity, column: LinearLayout) {
     private fun headline(w: WaitingInfo): String = when (val body = w.payload.body) {
         is Body.Config -> host.getString(R.string.waiting_config)
         is Body.Update -> host.getString(R.string.waiting_update)
-        is Body.KeyAdd -> host.getString(
-            if (body.role == Role.PARTNER) R.string.waiting_partner_key else R.string.waiting_owner_key,
-            fingerprint(body.publicKey),
-        )
-        is Body.KeyRemove -> host.getString(R.string.waiting_key_remove, fingerprint(body.publicKey))
+        is Body.KeyAdd -> host.getString(if (body.role == Role.PARTNER) R.string.waiting_partner_key else R.string.waiting_owner_key)
+        is Body.KeyRemove -> host.getString(R.string.waiting_key_remove)
         Body.PartnerRemove -> host.getString(R.string.pending_partner_remove)
         is Body.PhoneSecretAllow -> host.getString(R.string.waiting_secret_allow, roleName(body.role))
         Body.Exit -> host.getString(R.string.pending_exit)
         is Body.Enrol -> host.getString(R.string.ev_type_enrol)
     }
 
-    /** For a config: every change, marked as tightening or loosening. */
-    private fun detail(w: WaitingInfo): String {
+    /** For a key, its fingerprint; for a config, every change, marked as tightening or loosening. */
+    private fun detail(w: WaitingInfo, armed: Boolean): String {
+        when (val key = w.payload.body) {
+            is Body.KeyAdd -> return host.getString(R.string.waiting_fingerprint, fingerprint(key.publicKey))
+            is Body.KeyRemove -> return host.getString(R.string.waiting_fingerprint, fingerprint(key.publicKey))
+            else -> {}
+        }
         val body = w.payload.body as? Body.Config ?: return ""
         val current = w.currentConfig?.let(Config::parse)
         val proposed = Config.parse(body.config) ?: return host.getString(R.string.why_config)
@@ -181,8 +183,11 @@ class PeopleViews(private val host: MainActivity, column: LinearLayout) {
         if (changes.isEmpty()) return host.getString(R.string.waiting_no_changes)
         val lines = changes.joinToString("\n") { "•  " + describe(it) }
         val loosening = changes.any { !it.tightening }
-        return lines + "\n\n" + if (loosening) host.getString(R.string.waiting_loosening, host.duration(current.delayTier.millis))
-        else host.getString(R.string.waiting_tightening)
+        return lines + "\n\n" + when {
+            !armed -> host.getString(R.string.waiting_unarmed)
+            loosening -> host.getString(R.string.waiting_loosening, host.duration(current.delayTier.millis))
+            else -> host.getString(R.string.waiting_tightening)
+        }
     }
 
     private fun describe(change: ConfigChange): String {
@@ -208,7 +213,7 @@ class PeopleViews(private val host: MainActivity, column: LinearLayout) {
             ConfigChange.Op.REMOVED -> host.getString(R.string.change_removed, change.value)
             ConfigChange.Op.SET -> if (change.setting == Setting.UNKNOWN) "" else host.getString(R.string.change_set, change.value)
         }
-        return "$tag · $setting $what".trim()
+        return if (what.isEmpty()) "$tag · $setting" else "$tag · $setting: $what"
     }
 
     // --- Proving who is there ---

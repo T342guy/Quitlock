@@ -1,3 +1,69 @@
 # Uninstalling QuitLock
 
-To be written in milestone 10, once teardown exists. No build of QuitLock can enforce anything yet.
+How to remove QuitLock depends on its state, which the phone's status screen always shows at the top.
+
+| State on the phone | How to remove it | Wait |
+|---|---|---|
+| Not the device owner (setup never finished) | Uninstall it like any app | None |
+| **Not armed** | Tap **Remove now** in QuitLock, then confirm the uninstall prompt | None |
+| **Armed** | Request an exit, wait out the delay, then confirm the uninstall prompt | The delay tier in your config |
+| Armed, key lost | Pair a new key first, then request an exit | As above; in partner mode at least 72 hours more first |
+
+Removal always ends the same way: QuitLock undoes everything it set (see the last section), stops being the device owner, and only then opens Android's uninstall prompt. If that prompt is dismissed, uninstall QuitLock later from Settings like any app.
+
+## Not armed
+
+Nothing is enforced yet, so removal is instant. Open QuitLock, tap **Remove now** and confirm. If it reports that removal did not finish (for example, the phone went offline while Private DNS was being returned to automatic), tap it again: each step is safe to repeat.
+
+## Armed: requesting an exit
+
+An exit is a loosening change, so it waits out the delay tier of the config in force (3, 12, 24 or 72 hours). Shortening the tier first does not help: that is itself a loosening change and waits out the old delay.
+
+1. Start the exit, one of two ways:
+   - **From your computer.** Connect the phone with a USB cable, open QuitLock, tap **Connect to PC**, and run:
+     ```
+     quitlock exit request
+     ```
+     If adb does not work on this computer, `quitlock exit request --to-file exit.qlb` writes the exit to a file instead. Copy it to the phone and use **Import bundle from file**.
+   - **On the phone**, if you set an owner phone PIN or password (People): tap **Request exit** and type it.
+2. **In partner mode**, your partner must approve it before the countdown starts: on the phone with their phone PIN or password, with `quitlock partner review` on their computer while the phone is plugged in, or remotely with `quitlock partner sign` on the file the CLI wrote (send it back and run `quitlock send <file>`). See the README's partner section.
+3. **Wait.** The phone shows "Removing QuitLock" with a countdown. It survives reboots, and changing the clock does not shorten it. **Cancel this change** stops it at once if you change your mind.
+4. When the countdown ends, QuitLock tears itself down: at once if the app is open, otherwise at its next periodic check (within about 15 minutes) or when you open it. Android's uninstall prompt then appears; confirm it.
+
+Only one change can be counting down at a time. If another one is already pending, cancel it on the phone or wait for it to finish, then request the exit.
+
+## Armed, and the key is lost
+
+- **If you have the key's recovery phrase** (24 words), restore the key on any computer with `quitlock key restore <name>` and request the exit as above.
+- **Otherwise**, tap **Pair a new key** on the phone, make a new key with `quitlock key new <name>`, and run `quitlock enrol --key <name>` in a session. The new key replaces every key on the phone. In solo mode this is immediate. In partner mode the phone first waits the longer of the delay tier and 72 hours, so a partner cannot be dropped at once; **Stop waiting** cancels it. Then request the exit with the new key. Protection stays on throughout, and the exit still waits out the delay.
+
+A forgotten phone PIN or password does not block an exit: the key is enough in solo mode. To replace one, see `quitlock phone-secret allow` in the README.
+
+## A dev build
+
+A dev build (package `org.quitlock.app.dev`, marked DEV on its screen) can always be removed at once with **Remove now**, armed or not. It is for development only and not protection.
+
+## What removal undoes, and what it leaves
+
+Teardown, in this order:
+
+1. Releases every app QuitLock suspended.
+2. Clears Chrome's managed settings (incognito, SafeSearch, DNS-over-HTTPS, site lists).
+3. Returns Private DNS to automatic.
+4. Lifts every user restriction it set: Private DNS, VPN, debugging, safe mode, factory reset, network reset, adding users and profiles, date and time.
+5. Lifts the block on uninstalling QuitLock.
+6. Stops being the device owner.
+
+Left as they were, for you to change if you want: automatic time stays on, and USB debugging stays in whatever state it was (off, on an armed phone outside a session). QuitLock's own data, including its history of changes, goes with the uninstall. Save the history first with `quitlock log pull --out <file>` if you want to keep it.
+
+If teardown is interrupted (the phone switched off, or Private DNS could not be returned to automatic while offline), QuitLock is left not armed: open it and tap **Remove now**. Every step is safe to repeat.
+
+## What does not work
+
+- **Uninstalling from Settings or the launcher** while QuitLock is the device owner. Android blocks it.
+- **`adb uninstall`**, or removing the device owner over adb (`dpm remove-active-admin`). Android refuses both for a release build that is the device owner (`docs/VERIFIED.md` item 16).
+- **Safe mode.** It is turned off while armed.
+
+## The last resort: factory reset
+
+A factory reset from **recovery mode** (started with the phone's buttons) removes QuitLock along with everything else on the phone. The Settings menu's reset is blocked while armed, but recovery mode cannot be. QuitLock does not try to stop this; it is the documented way out when nothing else is possible, and it wipes the phone. Back up what you need first, and know your account passwords: after a reset Android may ask for the Google account that was on the phone (factory reset protection).

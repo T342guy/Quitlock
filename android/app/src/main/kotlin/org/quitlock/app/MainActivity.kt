@@ -2,6 +2,7 @@ package org.quitlock.app
 
 import android.app.Activity
 import android.app.AlertDialog
+import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.content.res.ColorStateList
 import android.graphics.Typeface
@@ -119,6 +120,10 @@ class MainActivity : Activity() {
         factsView = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(0, dp(8), 0, 0) }
         status.addView(factsView)
         checkView = text("", 14f, R.color.text_muted).apply { setPadding(0, dp(12), 0, 0) }
+        // The one problem the user can fix from here: the battery exemption.
+        checkView.setOnClickListener {
+            if (enforcer.lifecycle == Lifecycle.ARMED && !Battery.exempt(this)) askBatteryExemption { runSelfCheck() }
+        }
         status.addView(checkView)
         updateErrorView = text("", 14f, R.color.danger).apply { setPadding(0, dp(8), 0, 0) }
         status.addView(updateErrorView)
@@ -488,6 +493,20 @@ class MainActivity : Activity() {
         }
     }
 
+    private val tamperWords = mapOf(
+        "proxy" to R.string.tamper_proxy,
+        "private_dns" to R.string.tamper_private_dns,
+        "restrictions" to R.string.tamper_restrictions,
+        "auto_time" to R.string.tamper_auto_time,
+        "uninstall_block" to R.string.tamper_uninstall_block,
+        "wireless_debugging" to R.string.tamper_wireless_debugging,
+        "background_restricted" to R.string.tamper_background_restricted,
+        "battery_optimized" to R.string.tamper_battery_optimized,
+        "job_cancelled" to R.string.tamper_job_cancelled,
+        "app_unsuspended" to R.string.tamper_app_unsuspended,
+        "adb_install" to R.string.tamper_adb_install,
+    )
+
     private fun describe(entry: Json.Obj): String {
         val data = entry["data"] as? Json.Obj ?: Json.Obj(emptyMap())
         fun str(key: String) = (data[key] as? Json.Str)?.value.orEmpty()
@@ -504,10 +523,18 @@ class MainActivity : Activity() {
                         "time_limit" -> R.string.ev_close_time_limit
                         "computer_finished" -> R.string.ev_close_finished
                         "connection_lost" -> R.string.ev_close_lost
+                        "tamper" -> R.string.ev_close_tamper
+                        "app_stopped" -> R.string.ev_close_app_stopped
                         else -> R.string.ev_close_here
                     }
                 ),
             )
+            "tamper" -> {
+                val what = (data["what"] as? Json.Arr)?.items.orEmpty().mapNotNull { (it as? Json.Str)?.value }
+                val words = what.map { code -> tamperWords[code]?.let(::getString) ?: code }
+                val pkg = str("package").ifEmpty { null }
+                getString(R.string.ev_tamper, words.joinToString("; ") + (pkg?.let { " ($it)" } ?: ""))
+            }
             "bundle" -> {
                 val type = getString(
                     when (str("type")) {
@@ -698,6 +725,13 @@ class MainActivity : Activity() {
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         @Suppress("DEPRECATION")
         super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == REQUEST_BATTERY) {
+            // Whatever the user chose: the self-check reports a refusal.
+            val then = afterBattery
+            afterBattery = null
+            then?.invoke()
+            return
+        }
         if (requestCode == REQUEST_SCREEN_LOCK) {
             val then = afterScreenLock
             afterScreenLock = null
@@ -772,7 +806,29 @@ class MainActivity : Activity() {
         AlertDialog.Builder(this).setMessage(text).setPositiveButton(android.R.string.ok, null).show()
     }
 
+    /**
+     * Before arming, ask once to be left out of battery optimization
+     * ([Battery]). Arming goes ahead even if the user declines; the
+     * self-check then says so and a tap asks again.
+     */
     private fun confirmArm() {
+        if (Battery.exempt(this)) showArmDialog() else askBatteryExemption(::showArmDialog)
+    }
+
+    private fun askBatteryExemption(then: () -> Unit) {
+        try {
+            afterBattery = then
+            @Suppress("DEPRECATION")
+            startActivityForResult(Battery.request(this), REQUEST_BATTERY)
+        } catch (e: ActivityNotFoundException) {
+            afterBattery = null
+            then()
+        }
+    }
+
+    private var afterBattery: (() -> Unit)? = null
+
+    private fun showArmDialog() {
         if (enforcer.store.load().ownerSecret != null) {
             // The owner's phone PIN or password stands in for typing ARM.
             AlertDialog.Builder(this)
@@ -911,6 +967,7 @@ class MainActivity : Activity() {
         const val REFRESH_MS = 1000L
         const val REQUEST_IMPORT = 1
         const val REQUEST_SCREEN_LOCK = 2
+        const val REQUEST_BATTERY = 3
         const val HISTORY_ROWS = 8
 
         /** The largest envelope, plus the APK an update carries after it. */

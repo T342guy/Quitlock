@@ -466,3 +466,139 @@ Decisions to review:
 5. **`partner join` makes a key called `partner`** unless `--key` names one; an existing key of that name is used as is.
 6. **A partner-mode change is both sent and written to a file**, so a partner far away can approve it without another step from the owner.
 7. **Drafts last 7 days**, like a change waiting for the partner.
+
+## Milestone 10: updates, event log and verification, session tamper watch, self-check hardening (2026-11-16)
+
+App updates (between milestones 5 and 6) and the event log with `log pull` and `log verify` (between milestones 6 and 7) were built early. This milestone did the rest: what an adb shell can do during a session, and the defences against it.
+
+Done:
+
+- **What a shell can change** (`docs/VERIFIED.md` item 16, checked on both emulators). Android already refuses most of it to a shell facing a device owner: Private DNS, automatic time, force-stopping, clearing, disabling, suspending, hiding or uninstalling QuitLock, unsuspending an app QuitLock suspended, new users, safe mode. Four things got through:
+  - a global proxy;
+  - cancelling QuitLock's jobs;
+  - restricting QuitLock in the background, which stops its periodic job;
+  - killing its process with `am kill` once it is off screen.
+
+  The last two together would have left adb on after a session until the next boot.
+- **Tamper watch** (`TamperWatch`). While a session is open on an armed phone, it checks the following every second, and at once on any global setting change, install, unsuspension or restriction change:
+  - a proxy;
+  - Private DNS mode and lock;
+  - the restrictions, automatic time and the uninstall block;
+  - wireless debugging;
+  - a background restriction;
+  - the periodic job;
+  - released apps;
+  - an install over adb.
+
+  The first finding ends the session, is logged (new kind `tamper`, `session_close` reason `tamper`), and is undone by the closing self-check where QuitLock can undo it. It judges whether policy still holds, not what changed, so QuitLock's own work during a session never counts, and the session runs the self-check as it opens, so only changes made during it count.
+- **Keeping the session's process alive.** A foreground service runs for exactly the session's length; with it, `am kill` leaves the process alone. A one-off job runs 30 to 60 seconds after the time limit, so a process that dies anyway still has adb turned off. A session the process did not live to close is logged as closed (`app_stopped`) when the app starts again.
+- **Self-check hardening.**
+  - It reschedules a cancelled periodic job.
+  - It reports a background restriction, which a device owner cannot lift.
+  - It turns wireless debugging off outside a session.
+  - It reports a proxy stored in the old `http_proxy` setting. Android restores that proxy at every boot and a device owner cannot clear it, so the self-check names the command that removes it.
+  - Arming schedules the periodic job.
+  - Applying and checking policy share one lock.
+- **The log** on the phone and in `quitlock log pull` describes tamper entries and the new close reasons in plain words. Protocol section 8.5 lists the codes.
+- Closes milestone 3's known gaps 2 to 4 (tamper watch, boot and periodic self-checks, the app kept alive during a session) and the last item from milestone 9's device tests: `RemovalTest`, `ExitTest`, `AdbLockTest` and `SecretPadTest` now pass on both images.
+
+Tests:
+
+- Instrumented: 50 per image, all passing on API 36 and API 29 (the full suite run twice on each over the milestone). New `TamperTest` (7) uses the instrumentation's own adb shell. It covers:
+  - a proxy;
+  - the job cancelled;
+  - a new background restriction ending the session, and one from before not ending it;
+  - an install over adb, which is logged with its package and suspended;
+  - drift from before the session being repaired, not counted;
+  - QuitLock's own self-check and config work during a session not counting.
+- Kotlin core: 82 pass (unchanged). `cargo test`: 78 library and 4 integration tests pass (new: tamper descriptions), plus one `--ignored` network test; clippy and fmt clean. Lint: nothing new. `scripts/check-invariants.sh` passes with the two new permissions allowed.
+- By hand on the API 36 emulator, with the real CLI: a job cancelled in a session, then `log pull` showing the tamper, the closing self-check and an intact chain. On both emulators: `am kill` with and without a session. On API 29: a session whose process was killed (as root) logged as `app_stopped` by the one-off job about 6 minutes after it opened, with nobody opening the app.
+
+Found along the way:
+
+- **A stored `http_proxy` survives clearing the proxy, and Android turns it back into a global proxy at the next boot** (seen after a cold start of the API 36 emulator). A device owner cannot clear it. The boot self-check clears the proxy each time, and the status screen says how to remove the setting.
+- **The emulators on this host** started crashing in the host GPU layer during milestone 9. SwiftShader and `-gpu guest` crash too: SwiftShader's render thread jumps into memory that is not executable. They run with `-gpu host -feature -Vulkan` and Mesa's software renderer (`LIBGL_ALWAYS_SOFTWARE=1 GALLIUM_DRIVER=llvmpipe`). A reboot from inside the guest still crashes the API 36 emulator, so a cold start stood in for a reboot.
+- A probe of mine (`settings put global adb_enabled 0`) cut adb on an unarmed dev build and the emulator had to be wiped. Nothing in QuitLock was involved.
+
+Not verified:
+
+- Wireless debugging: the emulator has no real Wi-Fi to debug over, so turning it off at a session's end is untested.
+- Shell commands not tried (`device_config`, `cmd overlay`, `cmd role`, `cmd netpolicy`, secure and system settings); see item 16.
+- The tamper watch in a release build with adb really switched off. It does not depend on adb management; the dev build leaves adb on, and `AdbLockTest` covers the switching.
+- Real phones, Windows, CI, a signed release build: as before. Items 18 (an accessibility service's screenshot) and 21 (Argon2id on a low-end phone) are still open.
+
+Decisions to review:
+
+1. **Two permissions added:** `FOREGROUND_SERVICE` and `FOREGROUND_SERVICE_SPECIAL_USE`, for the session's foreground service. Neither is a network permission. The service type is "special use" because the closer types (`connectedDevice`) need a network or radio permission.
+2. **No notification permission.** On Android 13 and later the service's notification may not show, since QuitLock does not ask to post notifications; the service keeps the process alive regardless, and the screen shows the session.
+3. **A tamper ends the session; it does not lock sessions out.** The user can open another one at once; every tamper is in the log for a partner to see.
+4. **On API 29 any install during a session ends it**, a Play Store install included, because adb can claim any installer there. From API 30 only installs started by the shell do.
+5. **A background restriction already in place when a session opens does not end it.** QuitLock cannot lift it and only an adb shell can, so ending every session would leave no way to fix it. The self-check reports it with that command until it is lifted. (First written as "Settings can set one"; that was wrong, see the follow-up below.)
+6. **The session runs the self-check as it opens**, which can make opening a session take a few seconds if DNS has to be set again.
+
+Follow-up after review (2026-11-16), on the owner's go-ahead for the permissions and to take QuitLock out of battery management:
+
+- **Settings cannot restrict a device owner's battery use** on either API level: both battery pages show the controls greyed out, and the optimization list says "not available" (`docs/VERIFIED.md` item 16, corrected). Only adb can set a background restriction. On API 36 it does not even stop the periodic job (a device owner is in the `EXEMPTED` standby bucket); on API 29 it does.
+- **QuitLock now asks to leave battery optimization** before arming, through the system dialog. On Android's power allowlist, Doze cannot hold back its jobs and a restriction set over adb no longer stops them (checked on API 29). A device owner cannot join the allowlist on its own (the device-policy call for it is reserved to a system role). New permission `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS`, allowed in `scripts/check-invariants.sh`.
+- **Removing the exemption over adb during a session is tampering** (new code `battery_optimized` in the app, the CLI and protocol section 8.5). Missing at the start of a session, it is left to the self-check, like a restriction. The self-check reports it, and tapping that line on the status screen asks again.
+- Tests: `TamperTest` has two more cases (the exemption removed during a session, and missing before one). The device reset in tests grants the exemption through the shell, standing in for the dialog. The full suite (52 per image) passes on API 36 and API 29. By hand on both emulators: tapping Arm brings up the system dialog, Allow puts QuitLock on the allowlist (`dumpsys deviceidle whitelist`) and the arm dialog follows. On API 29 also: Deny, arm anyway, the status screen reports it, a tap on that line asks again, and after Allow the self-check is clean.
+
+7. **Arming goes ahead if the user declines the battery dialog.** The self-check then reports it on every check. Refusing to arm instead would be stricter; say if you want that.
+
+## Milestone 11: release pipeline, checksums, README, threat model, uninstall guide (2026-11-16)
+
+Done:
+
+- **Release workflow** (`.github/workflows/release.yml`), on a `vMAJOR.MINOR.PATCH` tag:
+  - reads the version from the tag; the app's `versionCode` follows from it (1.2.3 becomes 1002003), so updates always go up;
+  - runs the Kotlin and Rust tests, and the invariant checks on the merged release manifest;
+  - builds the release APK and checks that it is `org.quitlock.app` at that version and not test-only;
+  - signs it with `apksigner` (v2 and v3, v1 off). The keystore exists only as secrets of a `release` environment, written to the runner's temporary directory for that step and deleted after it;
+  - checks the signature against the public certificate hash `QUITLOCK_RELEASE_CERT_SHA256`;
+  - builds the CLI for Linux (static, musl) and Windows with that hash compiled in, with a pinned Rust version and path remapping;
+  - writes `SHA256SUMS` (the names `update --github` expects), attests every file's build provenance, and creates a **draft** release.
+- **`scripts/verify-release.sh`**: anyone can check a published APK, and the Linux CLI, against the source at its tag. The APK check rebuilds the unsigned release at the same version and compares every file inside; the CLI check rebuilds it the way the workflow does and compares hashes.
+- **`docs/RELEASING.md`**: what a release contains; four levels of checking one; making the release key once on a system that is not a developer machine, uploading it, backing it up offline; making a release.
+- **`docs/THREAT_MODEL.md`**: who QuitLock defends against; what it protects; a table of every way out and how it is handled; the session window; secrets; partners; supply chain.
+- **`docs/UNINSTALL.md`**: removal in each state (not owner, not armed, armed, key lost, dev build); what teardown undoes and leaves; what does not work; factory reset as the last resort.
+- **`docs/MANUAL_CHECKS.md`**: the checklist for real phones (spec section 14), gathering every "not checked on an emulator" item from `VERIFIED.md`.
+- **README**: status, where to read what, installing, the full list of known limits from the spec, links to the new documents.
+
+Tests and checks:
+
+- The workflow has not run: nothing was pushed, and the repository has no signing secrets. Its steps were rehearsed locally instead:
+  - the release build, `zipalign` check, `aapt2` package, version and test-only checks;
+  - signing with a throwaway key made in a temporary directory and deleted afterwards;
+  - the certificate check. This caught a bug before it shipped: `apksigner` labels its output "V3.0 Signer", not "Signer #1", so the first version of the check would have failed every release;
+  - the tag parsing, on eight valid and invalid tags.
+- **Two `pipefail` traps fixed before use**: `aapt2 ... | head` and `aapt2 ... | grep -q` can fail on SIGPIPE. In the test-only check, that would have let a test-only APK through.
+- **Reproducibility, locally:**
+  - two CLI builds from copies in different directories gave identical binaries, with no local paths left inside;
+  - a release APK built in a fresh copy at another path had exactly the same files as the signed one;
+  - `verify-release.sh` passes against that signed APK.
+- **A release build end to end** on the API 36 emulator (VERIFIED items 13 and 16), never done before:
+  - made device owner, it refused `dpm remove-active-admin` and `adb uninstall`;
+  - the CLI enrolled a key over a session;
+  - arming (with a stub `com.android.chrome`, since arming needs Chrome) turned adb off;
+  - a session opened by a tap brought adb back for `quitlock status`, and it went off when the CLI finished;
+  - a proxy set in a session ended it, with adb gone 222 ms later;
+  - `log pull` showed the tamper, the repair and an intact chain.
+  
+  The emulator image now holds an armed release build and will be wiped before its next use.
+- `cargo test`, `:core:test`, lint and `scripts/check-invariants.sh` pass. The device suite was not re-run, since no app code changed after the battery follow-up, which passed on both images.
+
+Not verified:
+
+- The workflow on GitHub: the actions, the runners' build tools, the musl and Windows builds, the attestation, the draft. The first tag will be its first run; read its log closely.
+- The musl and Windows CLI builds, and reproducing CI's own builds rather than local ones.
+- Everything in `docs/MANUAL_CHECKS.md`.
+
+Decisions to review:
+
+1. **The package ID is still the placeholder `org.quitlock.app`** (spec section 18). It cannot change once phones run a release; decide before the first tag.
+2. **Releases are drafts until a maintainer publishes them**, after checking the files. `update --github` sees only published ones.
+3. **`versionCode` from the tag**: MAJOR×1,000,000 + MINOR×1,000 + PATCH, each part at most 999; `v0.0.0` is refused.
+4. **The signing key is made on a live system**, not on a developer machine or in CI, and backed up offline on two encrypted drives. The secrets live in a `release` environment that only `v*` tags may use.
+5. **APK signature schemes v2 and v3 only.** Android 10 and later need nothing else, and without v1 the files inside a signed APK equal those of the unsigned build, which is what makes `verify-release.sh` simple.
+6. **Linux CLI built static against musl**, so one file runs on any distribution. Windows with MSVC. No macOS build (spec: Linux and Windows).
+7. **Provenance attestations are skipped while the repository is private**, since GitHub offers them only for public repositories on ordinary plans.

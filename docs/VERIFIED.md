@@ -18,11 +18,15 @@ Each item is checked in the milestone that first depends on it. Details for chec
 | 10 | Ed25519 verification library for Android API 29 and later | 2 | **Chosen: Bouncy Castle**; see below |
 | 11 | Output formats of `dumpsys account`, `pm list users`, `dumpsys device_policy` | 7 | **Captured** on API 36 and API 29 emulators, with the `dpm set-device-owner` errors; accounts only without any; see below |
 | 12 | Private DNS call with unaffiliated users or profiles; result codes | 1 | **Works only with the INTERNET permission**; see below |
-| 13 | Device owner can toggle adb with no developer-options step | 3 | **Confirmed** on API 36 and API 29 emulators; see below |
+| 13 | Device owner can toggle adb with no developer-options step | 3 | **Confirmed** on API 36 and API 29 emulators, and in a release build on API 36; see below |
 | 14 | adb authorisation survives adb being switched off and on | 3 | Cannot be checked on an emulator; on the manual checklist |
 | 15 | App-local socket reachable through adb forwarding; peer is checkable as shell | 3 | **Confirmed** on the API 36 emulator, partly on API 29; see below |
-| 16 | What an adb shell can change against a device owner | 3, 9 | Partly examined (global proxy, force-stop); see below. Full review in milestone 9 |
+| 16 | What an adb shell can change against a device owner | 3, 10 | **Examined** on API 36 and API 29 emulators: four ways through, each now caught by the tamper watch or the self-check; see below |
 | 17 | Where adb can push a file the system file picker can see | 3 | **Confirmed** on the API 36 emulator; see below |
+| 18 | `FLAG_SECURE` keeps screenshots and recordings out | 9 | **Confirmed** for `screencap` and `screenrecord` on API 36 and API 29; an accessibility service's screenshot not checked; see below |
+| 19 | Views marked not important for accessibility are hidden from services | 9 | **False**; fixed with an accessibility delegate, tested on API 36 and API 29; see below |
+| 20 | Confirm-credential screen usable by the device owner app | 9 | **Confirmed** on API 29 with a PIN; see below |
+| 21 | Argon2id time on a low-end phone | 9 | Not checked: no such phone; see below |
 
 ## Findings
 
@@ -83,7 +87,7 @@ Pulled forward from milestone 9 at the project owner's request.
 - On API 36 the delayed path was run with a dev build: the APK was kept through the countdown, a cancel deleted it, and when the countdown was made to finish (by editing the dev build's stored state) the install ran and its result (`INSTALL_FAILED_TEST_ONLY`, as expected for a dev build) was shown on the status screen.
 - A side note from testing: `adb uninstall` of a device owner app on API 29 left the device-owner record in place with no active admin, and installs then needed user confirmation (`STATUS_PENDING_USER_ACTION`). That emulator had to be wiped. Normal use never uninstalls a device owner app this way.
 
-Not checked: a real phone; a delayed update reaching a real install (needs a release build armed, which the test images cannot do without Chrome); updates across an Android version upgrade.
+Not checked: a real phone; a delayed update reaching a real install (needs a release build armed; on the emulator a stub app named `com.android.chrome` makes that possible, see item 13, but the update itself was not run); updates across an Android version upgrade.
 
 ### 7. `DISALLOW_CONFIG_VPN` (documentation read 2026-11-14)
 
@@ -144,7 +148,8 @@ Not checked: real devices; teardown with an unaffiliated user present was tested
 
 - Documentation: the `setGlobalSetting` reference lists `Settings.Global.ADB_ENABLED` as supported and says to use it "to turn adb on", with `UserManager.DISALLOW_DEBUGGING_FEATURES` to stop the user enabling it. The restriction's own entry says that set by a device owner "it disables debugging features altogether, including USB debugging".
 - Experiment (`AdbLockTest`): arming set `adb_enabled` to 0 with the restriction on, and the host lost its adb connection. Opening a session cleared the restriction and set `adb_enabled` to 1; closing it, and the time limit, reversed that. No developer-options step was involved. Setting adb on by hand while no session was open was caught and reversed by the self-check.
-- Not checked: a real phone, where developer options may additionally have to be enabled once for adb to start. This goes on the manual checklist.
+- **Release build** (2026-11-16, API 36 emulator): a release APK signed with a throwaway key, made device owner, enrolled with a CLI carrying that key's certificate hash, and armed (with a stub app installed as `com.android.chrome`, since arming needs Chrome). On arming, `adb devices` showed the emulator `offline`. A tap on Connect to PC, sent through the emulator console, brought adb back; `quitlock status` reported "0.1.0 (release build)", all policies in place; adb was `offline` again as soon as the CLI finished.
+- Not checked: a real phone, where developer options may additionally have to be enabled once for adb to start. On the manual checklist (`docs/MANUAL_CHECKS.md`).
 
 ### 14. adb authorisation surviving an off/on cycle
 
@@ -157,14 +162,53 @@ The AOSP emulator images have `ro.adb.secure=0`, so there is no authorisation to
 - On API 29 the full path through adb was not exercised with the CLI; only the listening socket, the refusal of a non-shell peer, and that `adb shell` runs as UID 2000 there.
 - Closing a `LocalServerSocket` does not wake a thread blocked in `accept()`; the app wakes it with a throwaway connection.
 
-### 16. What an adb shell can change (partly examined 2026-11-14)
+### 16. What an adb shell can change (checked 2026-11-16)
 
-Examined so far, on the API 36 emulator:
+Checked on the API 36 and API 29 AOSP emulators, with the dev build armed as device owner, by running each command from `adb shell` (UID 2000, the same as a session gives).
 
-- **Global HTTP proxy.** `settings put global http_proxy host:port` from a shell takes effect: the system copies it into `global_http_proxy_host` and `global_http_proxy_port`. The self-check looks at `global_http_proxy_host` and clears the proxy with `setRecommendedGlobalProxy(null)`, which empties those two settings. The device owner cannot write or clear the `http_proxy` setting itself (`SecurityException: device owners cannot update http_proxy`), so that string stays behind. Whether the system re-applies it from that string after a reboot was not tested; the self-check would clear it again, but it only runs at boot from milestone 9 on.
-- **`am force-stop`** does not stop a device owner app.
+**Refused, on both API levels:**
 
-Not yet examined: everything else a shell can do (other global and secure settings, `pm` commands such as disabling or suspending packages, `appops`, `device_config`, `cmd` services). This is milestone 9 work.
+| Command | Result |
+|---|---|
+| `settings put global private_dns_mode off`, `... private_dns_specifier <host>` | Silently ignored: the value stays (the `DISALLOW_CONFIG_PRIVATE_DNS` restriction covers shell writes) |
+| `settings put global auto_time 0` | Silently ignored |
+| `am force-stop`, `am stop-app` (API 36) | Ignored: logcat says "Ignoring request to force stop protected package" |
+| `pm clear` | Refused (API 36: no `CLEAR_APP_USER_DATA`; API 29: "protected package") |
+| `pm disable-user` | Refused: "Cannot disable a protected package" |
+| `pm suspend` of QuitLock; `pm unsuspend` of an app QuitLock suspended | API 36: no change; API 29: "Cannot suspend/unsuspend packages. User 0 has an active DO or PO" |
+| `pm hide` | Needs `MANAGE_USERS` |
+| `pm uninstall [-k] --user 0` | `DELETE_FAILED_DEVICE_POLICY_MANAGER` (36), `DELETE_FAILED_OWNER_BLOCKED` (29) |
+| `pm create-user` | Refused: `no_add_user` |
+| `setprop persist.sys.safemode 1` | Refused |
+| `pm revoke` of `QUERY_ALL_PACKAGES` | Not a changeable permission |
+| `am set-standby-bucket` | Ignored: a device owner stays `EXEMPTED` (36) or `ACTIVE` (29) |
+| `am crash` (API 36) | No effect |
+
+**Allowed:**
+
+1. **A global proxy** (`settings put global http_proxy host:port`). The system copies it into `global_http_proxy_host`, and the shell can also write that directly. The self-check clears it with `setRecommendedGlobalProxy(null)`, but the `http_proxy` string stays, a device owner cannot clear it, and **at the next boot Android turns it back into a global proxy** (seen on API 36 after a cold start). The boot receiver's self-check clears that each time. The self-check now also reports the stored string, with the command that removes it (`adb shell settings delete global http_proxy`, in a session).
+2. **Cancelling QuitLock's jobs** (`cmd jobscheduler cancel <package>`). Without the periodic job nothing checks while the app is closed. The self-check now schedules it again.
+3. **Restricting QuitLock in the background** (`cmd appops set <package> RUN_ANY_IN_BACKGROUND ignore`). Settings cannot do this for a device owner: on both API levels its battery page shows the control greyed out ("Background usage can't be restricted" on 29, "This app requires unrestricted battery usage" on 36), and its battery optimization list says "Battery optimization not available" for QuitLock. Only a shell can set it, and a device owner cannot lift it. What it does differs:
+   - API 29: the periodic job never runs (`dumpsys jobscheduler` shows `readyNotRestrictedInBg: false`).
+   - API 36: no effect on the job (`readyNotRestrictedInBg: true`, job marked "User BG restricted"), since a device owner sits in the `EXEMPTED` standby bucket.
+   - On Android's power allowlist (`cmd deviceidle whitelist +<package>`), the job is ready again on API 29 with the restriction in place.
+
+   A device owner cannot add itself to that allowlist: `DevicePolicyManager.setApplicationExemptions` needs `MANAGE_DEVICE_POLICY_APP_EXEMPTIONS`, which is `internal|role` (API 36 emulator). Settings showing QuitLock as not optimized does not put it on the list either (`dumpsys deviceidle whitelist` does not name it). So QuitLock asks once before arming, through the system dialog (`ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS`, permission `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS`). A shell can take it back (`cmd deviceidle whitelist -<package>`), which the tamper watch counts (`battery_optimized`). The self-check reports a restriction with the adb command that lifts it, and a missing exemption with a tap that asks again.
+4. **Killing QuitLock's process** with `am kill` once the app is not on screen. Combined with 3 (on API 29, without the battery exemption), during a session this would leave adb on until the next boot or until the app is opened. Now, a foreground service runs for the length of each session, and `am kill` left the process alone with it running (both API levels). A process that dies anyway is followed by a one-off job just after the session's time limit, and its session is logged as closed (`app_stopped`) when the app starts again.
+
+**The tamper watch** (`TamperWatch`) checks, every second and at once on any global setting change, install, unsuspension or restriction change, for: a proxy, Private DNS mode or lock, the restrictions, automatic time, the uninstall block, wireless debugging, a background restriction, the periodic job, released apps, and an install that came through adb. The first finding ends the session, is logged and is repaired by the closing self-check. A background restriction or missing battery exemption that was already there when the session opened does not end it: QuitLock cannot undo either, and the restriction can only be lifted from a session. `TamperTest` covers the proxy, the job, the background restriction and the battery exemption (each new and existing), an install over adb, drift from before the session and QuitLock's own changes, on both API levels.
+
+Checked by hand only: that `am kill` leaves the process alone during a session (the instrumented test runs in the app's own process); that a session whose process was killed (as root, standing in for a crash or a low-memory kill) is logged as `app_stopped` when the app next starts. On API 29, with the process killed and the app left alone, the one-off job started it again 6 minutes after the session opened (the limit is 5 minutes; the job may run from 30 to 60 seconds after it), which logged the session as closed; the self-check that turns adb off in that case is covered by `AdbLockTest`.
+
+Not checked:
+
+- **Wireless debugging.** `settings put global adb_wifi_enabled 1` stayed 0 on the API 36 emulator, which has no real Wi-Fi to debug over. Whether a device owner may write it with `setGlobalSetting` is not known; the code tries and relies on `DISALLOW_DEBUGGING_FEATURES` otherwise.
+- **Commands not tried**: `device_config`, `cmd overlay`, `cmd role`, `cmd netpolicy`, and settings in the secure and system tables beyond those above. The watch looks only at global settings. None of those found so far affects DNS, restrictions or app suspension, but the list of shell commands is long and changes with each Android version.
+- **Real phones.** Manufacturer builds add their own shell commands and may treat a device owner differently.
+
+**In a release build** (2026-11-16, API 36 emulator, the build described under item 13): `dpm remove-active-admin` was refused ("Attempt to remove non-test admin"), and `adb uninstall` and `pm uninstall --user 0` gave `DELETE_FAILED_DEVICE_POLICY_MANAGER`, all before arming. Armed, in a session opened on the phone, `settings put global http_proxy` ended the session: adb was `offline` 222 ms later. The next session's `quitlock log pull` showed the tamper entry, the closing self-check clearing the proxy, and an intact chain.
+
+Known and not closed here: `adb reboot recovery` reaches recovery mode, where a factory reset removes QuitLock (a known limit in the README); a phone can also be put into recovery with its buttons.
 
 ### 17. Getting a bundle file to the file picker (checked 2026-11-14)
 
@@ -180,7 +224,7 @@ A file pushed with `adb push <file> /sdcard/Download/` appears under Downloads i
 
 - **`IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS` is not enough.** A service that sets `FLAG_INCLUDE_NOT_IMPORTANT_VIEWS` sees such views anyway, and any service may set it. `uiautomator dump`, which does so by default, listed every key label of the password keyboard on API 29; a test listening that way received `TYPE_VIEW_CLICKED` with the text `7`, then `3`, as the keys were pressed: the PIN, digit by digit.
 - **What works:** an `AccessibilityDelegate` on the keys and the typed-text display that gives their node no text, content description or hint, and sends no events, and on the dialog's root one whose `onRequestSendAccessibilityEvent` returns false, so nothing from inside reaches a service. From Android 14 the root is also marked `ACCESSIBILITY_DATA_SENSITIVE_YES`, which keeps it from every service that is not an accessibility tool.
-- `SecretPadTest` (instrumented) checks it: listening as a service that includes not-important views, it sees the dialog's title but no key label, nothing typed and no click. It fails on the earlier code and passes on the new, on API 29.
+- `SecretPadTest` (instrumented) checks it: listening as a service that includes not-important views, it sees the dialog's title but no key label, nothing typed and no click. It fails on the earlier code and passes on the new, on API 29 and (from 2026-11-16) API 36.
 - A service can still see that the dialog has unlabelled clickable boxes, and their positions. Without events it cannot tell which were pressed.
 
 ### 20. Confirming the phone's screen lock (checked 2026-11-15)

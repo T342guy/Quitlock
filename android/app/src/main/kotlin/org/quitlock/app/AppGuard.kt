@@ -128,6 +128,40 @@ class AppGuard(context: Context, private val config: () -> Config) {
         }
     }
 
+    /** Apps QuitLock suspended that are no longer suspended: released behind its back. */
+    fun unsuspended(): List<String> = synchronized(APP_RULES_LOCK) {
+        val state = store.load()
+        state.suspended.filter { name -> installedNow(name) && !isSuspended(name) }
+    }
+
+    /**
+     * Whether [name], just installed, may have come through adb, by the same
+     * rule the app rules use. For the tamper watch during a session.
+     */
+    fun cameThroughAdb(name: String): Boolean = synchronized(APP_RULES_LOCK) {
+        val info = packageInfo(name) ?: return false
+        AppRules.viaAdb(
+            installerOf(name),
+            installerSpoofable = Build.VERSION.SDK_INT < Build.VERSION_CODES.R,
+            installedAtMs = info.lastUpdateTime,
+            sessions = store.load().sessions,
+            nowMs = System.currentTimeMillis(),
+        )
+    }
+
+    private fun packageInfo(name: String): PackageInfo? = try {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            pm.getPackageInfo(name, PackageManager.PackageInfoFlags.of(0))
+        } else {
+            @Suppress("DEPRECATION")
+            pm.getPackageInfo(name, 0)
+        }
+    } catch (e: PackageManager.NameNotFoundException) {
+        null
+    }
+
+    private fun installedNow(name: String) = packageInfo(name) != null
+
     /** Apps the rules want suspended that the system refused (some system apps). */
     fun failedApps(): Set<String> = store.load().failed
 

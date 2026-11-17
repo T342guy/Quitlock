@@ -94,7 +94,10 @@ class Core internal constructor(
      * while the process lives, and make sure the periodic job is scheduled.
      */
     private fun startWatching(context: Context) {
-        if (!SessionManager.isOpen) enforcer.apps.sessionsClosed(System.currentTimeMillis())
+        if (!SessionManager.isOpen) {
+            SessionManager.closeOrphan(context.applicationContext, enforcer.store)
+            enforcer.apps.sessionsClosed(System.currentTimeMillis())
+        }
         noteVersion(context)
         PackageWatcher.register(context.applicationContext, this)
         UpkeepJob.schedule(context.applicationContext)

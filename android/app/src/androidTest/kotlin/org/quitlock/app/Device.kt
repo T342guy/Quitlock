@@ -46,6 +46,11 @@ object Device {
         dpm.clearUserRestriction(admin, UserManager.DISALLOW_CONFIG_PRIVATE_DNS)
         dpm.setGlobalSetting(admin, "private_dns_mode", "opportunistic")
         dpm.setGlobalSetting(admin, "private_dns_specifier", "")
+        // What the user agrees to in a system dialog when arming. A detached
+        // run has no shell; scripts/emulator-test.sh grants it beforehand.
+        if (InstrumentationRegistry.getInstrumentation().uiAutomation != null) {
+            shell("cmd deviceidle whitelist +${context.packageName}")
+        }
     }
 
     fun shell(command: String): String {

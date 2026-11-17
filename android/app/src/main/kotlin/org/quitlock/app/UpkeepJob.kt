@@ -32,6 +32,7 @@ class UpkeepJob : JobService() {
 
     companion object {
         private const val ID = 1
+        private const val SESSION_END_ID = 2
         private const val PERIOD_MS = 15L * 60 * 1000
 
         /** Idempotent. The job survives reboots (it is persisted). */
@@ -45,6 +46,27 @@ class UpkeepJob : JobService() {
                     .build()
             )
         }
+
+        /** Whether the periodic job is scheduled. An adb shell can cancel it. */
+        fun scheduled(context: Context): Boolean =
+            context.getSystemService(JobScheduler::class.java).getPendingJob(ID) != null
+
+        /**
+         * A one-off run just after a session's time limit. If the app's
+         * process died during the session, nothing in it is left to turn adb
+         * off; this run does, without waiting for the periodic job.
+         */
+        fun scheduleAfterSession(context: Context, limitMs: Long) {
+            context.getSystemService(JobScheduler::class.java).schedule(
+                JobInfo.Builder(SESSION_END_ID, ComponentName(context, UpkeepJob::class.java))
+                    .setMinimumLatency(limitMs + SESSION_SLACK_MS)
+                    .setOverrideDeadline(limitMs + 2 * SESSION_SLACK_MS)
+                    .setPersisted(true)
+                    .build()
+            )
+        }
+
+        private const val SESSION_SLACK_MS = 30_000L
     }
 }
 

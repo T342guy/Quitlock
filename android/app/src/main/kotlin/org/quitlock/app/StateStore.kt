@@ -43,6 +43,16 @@ class StateStore(context: Context) : EnrolmentStore, PendingStore {
             prefs.edit().apply { if (value == null) remove(KEY_VERSION) else putLong(KEY_VERSION, value) }.commit()
         }
 
+    /**
+     * When the open session started (wall clock), or null. Lets a new process
+     * log a session the old one did not live to close.
+     */
+    var sessionOpenedAt: Long?
+        get() = if (prefs.contains(KEY_SESSION)) prefs.getLong(KEY_SESSION, 0) else null
+        set(value) {
+            prefs.edit().apply { if (value == null) remove(KEY_SESSION) else putLong(KEY_SESSION, value) }.commit()
+        }
+
     /** The self-check problems last written to the event log, so a repeat is not logged again. */
     var loggedProblems: String
         get() = prefs.getString(KEY_LOGGED_PROBLEMS, null).orEmpty()
@@ -130,6 +140,7 @@ class StateStore(context: Context) : EnrolmentStore, PendingStore {
         const val KEY_UPDATE_ERROR = "last_update_error"
         const val KEY_VERSION = "last_version_code"
         const val KEY_LOGGED_PROBLEMS = "logged_problems"
+        const val KEY_SESSION = "session_opened_at"
         const val KEY_PENDING_KIND = "pending_kind"
         const val KEY_PENDING_DATA = "pending_data"
         const val KEY_PENDING_TOTAL = "pending_total_ms"

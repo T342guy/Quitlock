@@ -1,5 +1,6 @@
 package org.quitlock.app
 
+import android.app.ActivityManager
 import android.app.admin.DevicePolicyManager
 import android.content.ComponentName
 import android.content.Context
@@ -76,7 +77,9 @@ class Enforcer(context: Context, private val manageAdb: Boolean = !BuildConfig.D
     private val chromeRequired: Boolean get() = !BuildConfig.DEBUG
 
     /** UNARMED to ARMED. Nothing is recorded as armed unless every policy was applied. */
-    fun arm(): Result {
+    fun arm(): Result = synchronized(POLICY_LOCK) { armLocked() }
+
+    private fun armLocked(): Result {
         when (lifecycle) {
             Lifecycle.NOT_OWNER -> return Result.Failed(Reason.NOT_OWNER)
             Lifecycle.ARMED -> return Result.Failed(Reason.ALREADY_ARMED)
@@ -98,6 +101,7 @@ class Enforcer(context: Context, private val manageAdb: Boolean = !BuildConfig.D
         apps.takeBaseline()
         apps.enforce()
         if (manageAdb) lockAdb()
+        UpkeepJob.schedule(appContext)
         store.armed = true
         log.record("arm", mapOf("dns_host" to Json.Str(config.dnsHost), "delay_tier" to Json.Str(config.delayTier.wire)))
         return Result.Ok
@@ -111,7 +115,9 @@ class Enforcer(context: Context, private val manageAdb: Boolean = !BuildConfig.D
      * An app the system refuses to suspend does not count: that is reported
      * by the self-check and shown on the phone.
      */
-    fun applyConfigChange(): Boolean {
+    fun applyConfigChange(): Boolean = synchronized(POLICY_LOCK) { applyConfigChangeLocked() }
+
+    private fun applyConfigChangeLocked(): Boolean {
         if (lifecycle != Lifecycle.ARMED) return true // Nothing is enforced yet.
         val dns = dnsInPlace(config.dnsHost) || applyDns(uncheckedFallback = true) == Result.Ok
         applyChrome()
@@ -123,7 +129,9 @@ class Enforcer(context: Context, private val manageAdb: Boolean = !BuildConfig.D
      * The end of a delayed exit: disarm, then the ordinary teardown. This is
      * only ever reached after the delay has been waited out.
      */
-    fun exitAfterDelay(): Result {
+    fun exitAfterDelay(): Result = synchronized(POLICY_LOCK) { exitAfterDelayLocked() }
+
+    private fun exitAfterDelayLocked(): Result {
         store.armed = false
         log.record("disarm", mapOf("how" to Json.Str("exit")))
         return teardown()
@@ -134,7 +142,9 @@ class Enforcer(context: Context, private val manageAdb: Boolean = !BuildConfig.D
      * Returns a description of each problem found, empty if all was in
      * place. Does nothing unless armed.
      */
-    fun selfCheck(): List<String> {
+    fun selfCheck(): List<String> = synchronized(POLICY_LOCK) { selfCheckLocked() }
+
+    private fun selfCheckLocked(): List<String> {
         if (lifecycle != Lifecycle.ARMED) return emptyList()
         val problems = mutableListOf<String>()
         fun repaired(what: String, ok: Boolean) {
@@ -169,23 +179,89 @@ class Enforcer(context: Context, private val manageAdb: Boolean = !BuildConfig.D
         problems += apps.enforce()
 
         // A global proxy would route browsing around the DNS filter.
-        if (!Settings.Global.getString(appContext.contentResolver, GLOBAL_PROXY).isNullOrEmpty()) {
+        if (proxySet()) {
             dpm.setRecommendedGlobalProxy(admin, null)
-            repaired(
-                "A global HTTP proxy was set",
-                Settings.Global.getString(appContext.contentResolver, GLOBAL_PROXY).isNullOrEmpty(),
-            )
+            repaired("A global HTTP proxy was set", !proxySet())
+        }
+        // The older setting an adb shell can write. Android turns it back
+        // into a global proxy at every boot, and a device owner cannot clear
+        // it; the line above clears the proxy each time (VERIFIED item 16).
+        if (!Settings.Global.getString(appContext.contentResolver, LEGACY_PROXY).isNullOrEmpty()) {
+            problems += "A proxy is stored in the old http_proxy setting and comes back at every restart " +
+                "(QuitLock clears it each time). To remove it, open a session and run: " +
+                "adb shell settings delete global http_proxy"
         }
 
         // Covers the app having been killed in the middle of a session.
         if (manageAdb && !SessionManager.isOpen && !adbLocked()) {
+            val wireless = wirelessAdbOn()
             lockAdb()
-            problems += if (adbLocked()) "USB debugging was on outside a session (turned off)"
-            else "USB debugging is on outside a session and could not be turned off"
+            val what = if (wireless) "Wireless debugging" else "USB debugging"
+            problems += if (adbLocked()) "$what was on outside a session (turned off)"
+            else "$what is on outside a session and could not be turned off"
+        }
+
+        // An adb shell can cancel the periodic job; without it nothing checks
+        // while the app is closed.
+        if (!UpkeepJob.scheduled(appContext)) {
+            UpkeepJob.schedule(appContext)
+            repaired("QuitLock's periodic check had been cancelled", UpkeepJob.scheduled(appContext))
+        }
+        // Only an adb shell can set this for a device owner, and a device
+        // owner cannot undo it (VERIFIED item 16).
+        if (backgroundRestricted()) {
+            problems += "Android restricts QuitLock in the background, which can stop its periodic check. " +
+                "Settings cannot lift it; open a session and run: " +
+                "adb shell cmd appops set ${appContext.packageName} RUN_ANY_IN_BACKGROUND allow"
+        }
+        // The user agrees to this in a system dialog when arming; only an adb
+        // shell can take it back. The status screen asks again on a tap.
+        if (!Battery.exempt(appContext)) {
+            problems += "Battery optimization applies to QuitLock, so Android can hold back its checks. " +
+                "Tap here to turn it off for QuitLock."
         }
         logProblems(problems)
         return problems
     }
+
+    /**
+     * What has been changed against policy, without repairing anything. The
+     * tamper watch asks this during a session (spec section 9). Each item is
+     * a code for the event log.
+     *
+     * Only things QuitLock never does to itself are looked at, so its own
+     * changes during a session (a config that came due, say) are never
+     * mistaken for tampering. The Private DNS host is therefore not compared,
+     * only its mode and lock; Chrome's configuration is left out because only
+     * the device owner can change it.
+     */
+    fun drift(): List<String> = synchronized(POLICY_LOCK) { driftLocked() }
+
+    private fun driftLocked(): List<String> {
+        if (lifecycle != Lifecycle.ARMED) return emptyList()
+        val found = mutableListOf<String>()
+        if (proxySet()) found += "proxy"
+        val resolver = appContext.contentResolver
+        if (Settings.Global.getString(resolver, PRIVATE_DNS_MODE) != MODE_HOSTNAME ||
+            !restricted(UserManager.DISALLOW_CONFIG_PRIVATE_DNS)
+        ) {
+            found += "private_dns"
+        }
+        if (!RESTRICTIONS.all(::restricted)) found += "restrictions"
+        if (!autoTimeOn()) found += "auto_time"
+        if (!dpm.isUninstallBlocked(admin, appContext.packageName)) found += "uninstall_block"
+        if (wirelessAdbOn()) found += "wireless_debugging"
+        if (backgroundRestricted()) found += "background_restricted"
+        if (!Battery.exempt(appContext)) found += "battery_optimized"
+        if (!UpkeepJob.scheduled(appContext)) found += "job_cancelled"
+        if (apps.unsuspended().isNotEmpty()) found += "app_unsuspended"
+        return found
+    }
+
+    private fun proxySet() = !Settings.Global.getString(appContext.contentResolver, GLOBAL_PROXY).isNullOrEmpty()
+
+    private fun backgroundRestricted() =
+        appContext.getSystemService(ActivityManager::class.java).isBackgroundRestricted
 
     /**
      * Write self-check problems to the event log when they differ from the
@@ -205,7 +281,9 @@ class Enforcer(context: Context, private val manageAdb: Boolean = !BuildConfig.D
      * dev removal) disarm first. Every step is safe to repeat, so an
      * interrupted teardown can simply be run again.
      */
-    fun teardown(): Result {
+    fun teardown(): Result = synchronized(POLICY_LOCK) { teardownLocked() }
+
+    private fun teardownLocked(): Result {
         if (!isDeviceOwner) return Result.Ok // Nothing left to undo.
         if (store.armed) return Result.Failed(Reason.ARMED)
 
@@ -301,12 +379,25 @@ class Enforcer(context: Context, private val manageAdb: Boolean = !BuildConfig.D
 
     private fun lockAdb() {
         dpm.setGlobalSetting(admin, Settings.Global.ADB_ENABLED, "0")
+        if (wirelessAdbOn()) {
+            try {
+                dpm.setGlobalSetting(admin, ADB_WIFI_ENABLED, "0")
+            } catch (e: SecurityException) {
+                // Not settable by a device owner on this version; the
+                // restriction below turns it off as well.
+            }
+        }
         dpm.addUserRestriction(admin, UserManager.DISALLOW_DEBUGGING_FEATURES)
     }
 
     private fun adbLocked(): Boolean =
         Settings.Global.getInt(appContext.contentResolver, Settings.Global.ADB_ENABLED, 0) == 0 &&
+            !wirelessAdbOn() &&
             restricted(UserManager.DISALLOW_DEBUGGING_FEATURES)
+
+    /** Wireless debugging (API 30 and later). Never needed for a session, which uses the cable. */
+    private fun wirelessAdbOn(): Boolean =
+        Settings.Global.getInt(appContext.contentResolver, ADB_WIFI_ENABLED, 0) != 0
 
     // --- DNS (spec section 5.1) --------------------------------------------
 
@@ -417,5 +508,16 @@ class Enforcer(context: Context, private val manageAdb: Boolean = !BuildConfig.D
          * system, and clearing the recommended global proxy empties it.
          */
         private const val GLOBAL_PROXY = "global_http_proxy_host"
+        /** Settings.Global.HTTP_PROXY: written by `settings put global http_proxy`. */
+        private const val LEGACY_PROXY = "http_proxy"
+        /** Settings.Global.ADB_WIFI_ENABLED, hidden in the SDK. */
+        private const val ADB_WIFI_ENABLED = "adb_wifi_enabled"
+
+        /**
+         * One lock for applying and checking policy in the whole process, so
+         * the tamper watch never sees policy half-way through a change
+         * QuitLock is making itself. Taken before [AppGuard]'s lock, never after.
+         */
+        private val POLICY_LOCK = Any()
     }
 }

@@ -60,24 +60,41 @@ The release signing key never exists on a developer machine (`QUITLOCK_SPEC.md` 
    keytool -genkeypair -keystore quitlock-release.p12 -storetype PKCS12 \
        -alias quitlock -keyalg RSA -keysize 4096 -validity 18250 -dname "CN=QuitLock"
    ```
-   Choose a long random password. With PKCS12, the key password is the same as the keystore password. The key is valid for 50 years: Android refuses to update an app with a different key, so this one has to last.
-3. **Put it into the repository**, in an environment named `release`:
-   - In the repository settings, create the environment `release`. Under deployment branches and tags, allow only tags matching `v*`. Optionally, add required reviewers.
+   Choose a long random password (`openssl rand -base64 30`, written on paper). With PKCS12, the key password is the same as the keystore password. The key is valid for 50 years: Android refuses to update an app with a different key, so this one has to last.
+
+   The distinguished name is written into the certificate, which anyone can read from every release with `apksigner verify --print-certs`. Android does not check it, and it cannot change without a new key. `CN=QuitLock` is enough; leave out personal names, email addresses and places.
+
+   The alias does not matter either: the workflow signs with the keystore's only key, whatever it is called. A keystore with more than one key is refused.
+3. **Read the certificate hash** (it shows the alias too):
+   ```
+   keytool -list -v -keystore quitlock-release.p12
+   ```
+   It is the `SHA256:` line, in upper case with colons. The workflow wants it as 64 lower-case hex digits with no colons:
+   ```
+   keytool -list -v -keystore quitlock-release.p12 | sed -n 's/.*SHA256: //p' | tr -d : | tr A-F a-f
+   ```
+   The certificate hash is public. It is a repository variable, not a secret, so it shows in logs and can be published.
+4. **Put it into the repository.** The secrets belong in an environment named `release`, not in the repository's own secrets: repository secrets can be read by a workflow run from any branch, environment secrets only by jobs that the environment allows, here version tags.
+   - In the repository settings, create the environment `release` (Settings → Environments). Under deployment branches and tags, allow only tags matching `v*`. Optionally, add required reviewers.
    - Add a ruleset protecting tags `v*`, so only maintainers can push them.
-   - Upload the secrets and the certificate hash:
+   - A secret is text, and the keystore is a binary file, so it is stored in base64. Turn it into text first:
+     ```
+     base64 -w0 quitlock-release.p12 > keystore.txt
+     ```
+   - **In the browser:** in the `release` environment, add the environment secrets `QUITLOCK_KEYSTORE` (paste the whole of `keystore.txt`, one line), `QUITLOCK_KEYSTORE_PASSWORD` and `QUITLOCK_KEY_PASSWORD` (the same password). Under Settings → Secrets and variables → Actions → Variables, add the repository variable `QUITLOCK_RELEASE_CERT_SHA256` with the hash from step 3.
+   - **Or with the [GitHub CLI](https://cli.github.com/)**, which needs `--repo` on a system without a clone of the repository:
      ```
      gh auth login
-     base64 -w0 quitlock-release.p12 | gh secret set QUITLOCK_KEYSTORE --env release
-     gh secret set QUITLOCK_KEYSTORE_PASSWORD --env release     # prompts
-     gh secret set QUITLOCK_KEY_PASSWORD --env release          # the same password
-     echo quitlock | gh secret set QUITLOCK_KEY_ALIAS --env release
-     keytool -exportcert -keystore quitlock-release.p12 -alias quitlock | sha256sum
-     gh variable set QUITLOCK_RELEASE_CERT_SHA256 --body <the 64 hex digits above>
+     R=<owner>/<repo>
+     gh secret set QUITLOCK_KEYSTORE --env release --repo $R < keystore.txt
+     gh secret set QUITLOCK_KEYSTORE_PASSWORD --env release --repo $R   # prompts
+     gh secret set QUITLOCK_KEY_PASSWORD --env release --repo $R        # the same password
+     gh variable set QUITLOCK_RELEASE_CERT_SHA256 --repo $R --body <the 64 hex digits>
      ```
-     The certificate hash is public. It is a repository variable, not a secret, so it shows in logs and can be published.
-4. **Back it up offline**: the `.p12` file on two encrypted USB drives kept in different places, and the password on paper with each. If this key is lost, phones running QuitLock can never be updated again. They would need an exit (which waits out the delay) and a fresh install of a new key's build.
-5. **Shut the system down.** Nothing of the key may stay on it or be copied to another computer.
-6. Write the certificate hash at the top of this document and in the README, and commit that.
+   - Delete `keystore.txt`: it is the key, only encoded.
+5. **Back it up offline**: the `.p12` file on two encrypted USB drives kept in different places, and the password on paper with each. If this key is lost, phones running QuitLock can never be updated again. They would need an exit (which waits out the delay) and a fresh install of a new key's build.
+6. **Shut the system down.** Nothing of the key may stay on it or be copied to another computer. To read the backup again later (for its hash or alias), use a live system again, not a developer machine.
+7. Write the certificate hash at the top of this document and in the README, and commit that.
 
 ## Making a release
 

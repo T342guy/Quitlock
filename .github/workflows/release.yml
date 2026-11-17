@@ -11,10 +11,11 @@ name: Release
 # runner's temporary directory for the signing step alone and deleted after
 # it. Needed:
 #
-#   secrets.QUITLOCK_KEYSTORE           the keystore (PKCS12), base64
+#   secrets.QUITLOCK_KEYSTORE           the keystore (PKCS12), base64. It must
+#                                       hold exactly one key; its alias does
+#                                       not matter.
 #   secrets.QUITLOCK_KEYSTORE_PASSWORD
-#   secrets.QUITLOCK_KEY_ALIAS
-#   secrets.QUITLOCK_KEY_PASSWORD
+#   secrets.QUITLOCK_KEY_PASSWORD       (the same password, for PKCS12)
 #   vars.QUITLOCK_RELEASE_CERT_SHA256   the signing certificate's SHA-256, hex.
 #                                       Public. Compiled into the CLI, and the
 #                                       signed APK must match it.
@@ -112,7 +113,6 @@ jobs:
         env:
           KEYSTORE: ${{ secrets.QUITLOCK_KEYSTORE }}
           KEYSTORE_PASSWORD: ${{ secrets.QUITLOCK_KEYSTORE_PASSWORD }}
-          KEY_ALIAS: ${{ secrets.QUITLOCK_KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.QUITLOCK_KEY_PASSWORD }}
         run: |
           [ -n "$KEYSTORE" ] || { echo "::error::The signing secrets are not set; see docs/RELEASING.md"; exit 1; }
@@ -122,8 +122,10 @@ jobs:
           (umask 077 && printf '%s' "$KEYSTORE" | base64 -d > "$ks")
           out="$GITHUB_WORKSPACE/quitlock-$VERSION.apk"
           # Android 10 and later read v2 and v3 signatures; v1 (JAR) would
-          # add files to the APK and make comparing builds harder.
-          "$bt/apksigner" sign --ks "$ks" --ks-key-alias "$KEY_ALIAS" \
+          # add files to the APK and make comparing builds harder. No key
+          # alias is given: apksigner uses the keystore's only key, and
+          # refuses a keystore with more than one.
+          "$bt/apksigner" sign --ks "$ks" \
               --ks-pass env:KEYSTORE_PASSWORD --key-pass env:KEY_PASSWORD \
               --v1-signing-enabled false --v2-signing-enabled true --v3-signing-enabled true \
               --out "$out" app/build/outputs/apk/release/app-release-unsigned.apk

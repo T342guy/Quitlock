@@ -376,7 +376,7 @@ pub fn run(
 
     // Bring QuitLock to the front, so Connect to PC is one tap away.
     let _ = adb.shell(&format!(
-        "am start -n {package}/org.quitlock.app.MainActivity"
+        "am start -n {package}/dev.t342.quitlock.MainActivity"
     ));
     // adb is already up (the phone is not armed yet), so enrol over it: the
     // USB accessory switch would make the phone drop off USB and come back.

@@ -8,6 +8,7 @@ QuitLock was built in milestones. Each entry says what it added; the reasons for
 - **Phone:** Settings (theme, history, keep the screen on, notification settings, the protection in force, saving the history and a status report, About). Config changes proposed on the phone, and Allow for a suspended app. Developer tools in dev builds. The session notification opens the app and has Disconnect.
 - **Fixes:** the main screen no longer reads the phone's state on the main thread every second; no crash when work finishes after the screen closes; rotation keeps an arm or approval in progress; buttons are disabled while a phone secret is checked; plain-language refusals; the USB accessory's session hand-offs (a claimed session that never started, a sync sent twice, a dead CLI blocking the next one).
 - **Sessions over the accessory last 15 minutes;** with adb, still 5.
+- **The package ID is `dev.t342.quitlock`,** under the owner's domain, in place of the placeholder `org.quitlock.app`.
 - **Docs:** this book replaces the build specification, the protocol specification and the docs folder; the README is short and for users.
 - Not run: the device suite and every UI check, because neither emulator image would boot on the development computer.
 

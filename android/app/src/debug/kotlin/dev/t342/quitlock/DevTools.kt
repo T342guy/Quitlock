@@ -1,0 +1,16 @@
+package dev.t342.quitlock
+
+import android.app.Activity
+import android.content.Intent
+
+/**
+ * Dev builds only: the developer tools screen. This file is in the debug
+ * source set, so none of it is compiled into a release build.
+ */
+object DevTools {
+    val hook: DevToolsHook? = object : DevToolsHook {
+        override fun open(activity: Activity) {
+            activity.startActivity(Intent(activity, DevToolsActivity::class.java))
+        }
+    }
+}

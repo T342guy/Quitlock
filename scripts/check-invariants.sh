@@ -42,7 +42,7 @@ fi
 # Invariant 5: instant removal and the developer tools live only in the
 # debug source set. Each release stub must stay a stub: a null hook, no code.
 for name in DevRemoval DevTools; do
-    stub=android/app/src/release/kotlin/org/quitlock/app/$name.kt
+    stub=android/app/src/release/kotlin/dev/t342/quitlock/$name.kt
     if [ ! -f "$stub" ]; then
         echo "FAIL: $stub is missing"
         fail=1
@@ -50,7 +50,7 @@ for name in DevRemoval DevTools; do
         echo "FAIL: $stub contains code; the release stub must have no functions"
         fail=1
     fi
-    if [ -e "android/app/src/main/kotlin/org/quitlock/app/$name.kt" ]; then
+    if [ -e "android/app/src/main/kotlin/dev/t342/quitlock/$name.kt" ]; then
         echo "FAIL: $name must not exist in the main source set"
         fail=1
     fi

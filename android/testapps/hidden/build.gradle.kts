@@ -5,11 +5,11 @@ plugins {
 }
 
 android {
-    namespace = "org.quitlock.testapp.hidden"
+    namespace = "dev.t342.quitlock.testapp.hidden"
     compileSdk = 37
 
     defaultConfig {
-        applicationId = "org.quitlock.testapp.hidden"
+        applicationId = "dev.t342.quitlock.testapp.hidden"
         minSdk = 29
         targetSdk = 37
         versionCode = 1

@@ -4,7 +4,7 @@ QuitLock is an open-source commitment tool for people quitting porn. An Android 
 
 > **Preview:** tested on Android emulators (Android 10 and 16), not yet on real phones, and no signed release has been published yet.
 
-**[Read the documentation](https://t342guy.github.io/Quitlock/)** (source in [`docs/src`](docs/src/index.md)).
+**[Read the documentation](https://quitlock.t342.dev/)** (source in [`docs/src`](docs/src/index.md)).
 
 ## What it is and is not
 

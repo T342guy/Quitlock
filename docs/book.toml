@@ -9,7 +9,7 @@ build-dir = "book"
 create-missing = false
 
 [output.html]
-site-url = "/Quitlock/"
+site-url = "/"
 git-repository-url = "https://github.com/T342guy/Quitlock"
 edit-url-template = "https://github.com/T342guy/Quitlock/edit/main/docs/{path}"
 no-section-label = true

@@ -14,8 +14,8 @@ cd "$(dirname "$0")/../android"
 : "${ANDROID_HOME:?set ANDROID_HOME to the Android SDK}"
 PATH="$ANDROID_HOME/platform-tools:$PATH"
 
-APP=org.quitlock.app.dev
-ADMIN="$APP/org.quitlock.app.QuitLockAdminReceiver"
+APP=dev.t342.quitlock.dev
+ADMIN="$APP/dev.t342.quitlock.QuitLockAdminReceiver"
 RUNNER="$APP.test/androidx.test.runner.AndroidJUnitRunner"
 
 if [ "$(adb shell getprop ro.kernel.qemu | tr -d '\r')" != 1 ] &&
@@ -36,7 +36,7 @@ adb shell rm -rf /data/local/tmp/quitlock-testapps
 adb shell mkdir -p /data/local/tmp/quitlock-testapps
 for app in browser plain hidden; do
     adb push "testapps/$app/build/outputs/apk/debug/$app-debug.apk" "/data/local/tmp/quitlock-testapps/$app.apk" >/dev/null
-    adb uninstall "org.quitlock.testapp.$app" >/dev/null 2>&1 || true
+    adb uninstall "dev.t342.quitlock.testapp.$app" >/dev/null 2>&1 || true
 done
 adb install -t -r app/build/outputs/apk/debug/app-debug.apk
 adb install -t -r app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
@@ -67,19 +67,19 @@ run_detached() {
 }
 
 status=0
-run org.quitlock.app.ArmTest || status=1
-run org.quitlock.app.PolicyTest || status=1
-run org.quitlock.app.PendingTest || status=1
-run org.quitlock.app.SessionTest || status=1
-run org.quitlock.app.UpdateTest || status=1
-run org.quitlock.app.AppRulesTest || status=1
-run org.quitlock.app.SecretPadTest || status=1
-run org.quitlock.app.TamperTest || status=1
-run_detached org.quitlock.app.AdbLockTest || status=1
+run dev.t342.quitlock.ArmTest || status=1
+run dev.t342.quitlock.PolicyTest || status=1
+run dev.t342.quitlock.PendingTest || status=1
+run dev.t342.quitlock.SessionTest || status=1
+run dev.t342.quitlock.UpdateTest || status=1
+run dev.t342.quitlock.AppRulesTest || status=1
+run dev.t342.quitlock.SecretPadTest || status=1
+run dev.t342.quitlock.TamperTest || status=1
+run_detached dev.t342.quitlock.AdbLockTest || status=1
 # These two give up device owner, so each runs alone, last.
-run org.quitlock.app.RemovalTest || status=1
+run dev.t342.quitlock.RemovalTest || status=1
 adb shell dpm set-device-owner "$ADMIN" >/dev/null
-run org.quitlock.app.ExitTest || status=1
+run dev.t342.quitlock.ExitTest || status=1
 
 if adb shell dpm list-owners 2>/dev/null | grep -q "$APP"; then
     if [ "$status" -eq 0 ]; then

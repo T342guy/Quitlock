@@ -17,7 +17,7 @@ A session offers both transports while it is open. The first connection to reach
 
 ### adb
 
-- The app listens on a Unix socket in the abstract namespace named `<application id>.session` (so `org.quitlock.app.session`, or `org.quitlock.app.dev.session` for a dev build). It listens only while a session is open.
+- The app listens on a Unix socket in the abstract namespace named `<application id>.session` (so `dev.t342.quitlock.session`, or `dev.t342.quitlock.dev.session` for a dev build). It listens only while a session is open.
 - The CLI reaches it with `adb forward tcp:<port> localabstract:<name>` and removes the forward when done.
 - The app checks the peer credentials of each connection and closes any whose UID is not the adb shell user (2000). A refused connection gets no hello and does not end the session. A dev build also accepts UID 0, because adbd runs as root on some emulator images.
 - The session ends when the accepted connection ends, for any reason.

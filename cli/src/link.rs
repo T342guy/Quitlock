@@ -13,8 +13,8 @@ use crate::adb::{Adb, DeviceState};
 use crate::aoa;
 use crate::session::{self, Session};
 
-pub const RELEASE_SOCKET: &str = "org.quitlock.app.session";
-pub const DEV_SOCKET: &str = "org.quitlock.app.dev.session";
+pub const RELEASE_SOCKET: &str = "dev.t342.quitlock.session";
+pub const DEV_SOCKET: &str = "dev.t342.quitlock.dev.session";
 
 /// How long between attempts when nothing else paces the wait.
 const POLL: Duration = Duration::from_millis(700);

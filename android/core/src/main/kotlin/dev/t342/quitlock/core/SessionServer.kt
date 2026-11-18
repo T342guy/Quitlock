@@ -1,0 +1,129 @@
+package dev.t342.quitlock.core
+
+import java.io.InputStream
+import java.io.OutputStream
+
+/** What the phone side of a session needs from the rest of the app. */
+interface SessionBackend {
+    /** Fields of the hello frame (SPEC section 8.3). */
+    fun hello(): Json.Obj
+
+    /**
+     * Answer a read-only request, or null if the operation is unknown.
+     * [request] is the whole request object, for operations that take
+     * arguments. Nothing in it is trusted.
+     */
+    fun request(op: String, request: Json.Obj): Json.Obj?
+
+    /**
+     * Offer a bundle to the single acceptance path. [apk] is the data that
+     * followed an update bundle, otherwise null.
+     */
+    fun bundle(bytes: ByteArray, apk: ByteArray?): BundleResult
+}
+
+/** Outcome reported back to the CLI (SPEC section 8.4). */
+data class BundleResult(
+    val code: ResultCode,
+    val delayed: Boolean = false,
+    val deadlineMs: Long? = null,
+    /** Accepted, but waiting on the phone for the roles in [needs] (docs/src/protocol/verification.md, "Waiting changes"). */
+    val waiting: Boolean = false,
+    val needs: Set<Role> = emptySet(),
+) {
+    val effect: String get() = when {
+        waiting -> "waiting"
+        delayed -> "delayed"
+        else -> "immediate"
+    }
+
+    fun toJson(): Json.Obj {
+        val fields = linkedMapOf<String, Json>("code" to Json.Str(code.wire))
+        if (code == ResultCode.OK) {
+            fields["effect"] = Json.Str(effect)
+            if (delayed && deadlineMs != null) fields["deadline"] = Json.Num(deadlineMs)
+            if (waiting) fields["needs"] = Json.Arr(needs.sortedBy { it.wire }.map { Json.Str(it.wire) })
+        }
+        return Json.Obj(fields)
+    }
+}
+
+/** Why [SessionServer.serve] returned. */
+enum class SessionEnd {
+    /** The computer said BYE. */
+    BYE,
+
+    /** The stream ended or broke. */
+    CLOSED,
+
+    /** The computer sent something that is not the session protocol. */
+    PROTOCOL_ERROR,
+}
+
+/**
+ * Serves one session connection. Everything read from the stream is
+ * untrusted: this class only frames and routes; bundles are judged by the
+ * backend exactly as an imported file would be.
+ */
+class SessionServer(private val backend: SessionBackend) {
+
+    /** Runs until the peer says BYE, the stream ends, or a protocol error. Never throws for bad input. */
+    fun serve(input: InputStream, output: OutputStream): SessionEnd {
+        try {
+            Frame.write(output, FrameType.HELLO, CanonicalJson.encode(backend.hello()))
+            while (true) {
+                val frame = Frame.read(input) ?: return SessionEnd.CLOSED
+                when (frame.type) {
+                    FrameType.REQUEST -> {
+                        val request = CanonicalJson.parse(frame.body) as? Json.Obj ?: return SessionEnd.PROTOCOL_ERROR
+                        val op = (request["op"] as? Json.Str)?.value ?: return SessionEnd.PROTOCOL_ERROR
+                        val answer = backend.request(op, request) ?: return SessionEnd.PROTOCOL_ERROR
+                        Frame.write(output, FrameType.RESPONSE, CanonicalJson.encode(answer))
+                    }
+                    FrameType.BUNDLE -> {
+                        val apk = if (isUpdate(frame.body)) readApk(input) ?: return SessionEnd.PROTOCOL_ERROR else null
+                        val result = backend.bundle(frame.body, apk)
+                        Frame.write(output, FrameType.RESULT, CanonicalJson.encode(result.toJson()))
+                    }
+                    FrameType.BYE -> return SessionEnd.BYE
+                    // Frames only the app sends, or APK data with no update before it.
+                    else -> return SessionEnd.PROTOCOL_ERROR
+                }
+            }
+        } catch (e: Frame.Companion.ProtocolError) {
+            return SessionEnd.PROTOCOL_ERROR
+        } catch (e: java.io.IOException) {
+            // Broken or hostile stream: the session simply ends.
+            return SessionEnd.CLOSED
+        }
+    }
+
+    /** Framing only: does this bundle announce APK data to follow? Nothing is trusted from it. */
+    private fun isUpdate(bundle: ByteArray): Boolean {
+        val envelope = Envelope.decode(bundle) ?: return false
+        val parsed = Payload.parse(envelope.payload) as? Payload.Companion.Parsed.Ok ?: return false
+        return parsed.payload.body is Body.Update
+    }
+
+    private fun readApk(input: InputStream): ByteArray? {
+        val out = java.io.ByteArrayOutputStream()
+        while (true) {
+            val frame = Frame.read(input) ?: return null
+            when (frame.type) {
+                FrameType.APK_DATA -> {
+                    if (frame.body.size > MAX_APK_CHUNK || out.size() + frame.body.size > MAX_APK) return null
+                    out.write(frame.body)
+                }
+                FrameType.APK_END -> return out.toByteArray()
+                else -> return null
+            }
+        }
+    }
+
+    companion object {
+        const val MAX_APK_CHUNK = 64 * 1024
+
+        /** The largest APK a phone accepts (docs/src/protocol/bundles.md, "update"). */
+        const val MAX_APK = 64 * 1024 * 1024
+    }
+}

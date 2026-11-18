@@ -143,12 +143,12 @@ pub fn parse_owners(output: &str) -> Option<Owners> {
     Some(owners)
 }
 
-pub const RELEASE_PACKAGE: &str = "org.quitlock.app";
-pub const DEV_PACKAGE: &str = "org.quitlock.app.dev";
+pub const RELEASE_PACKAGE: &str = "dev.t342.quitlock";
+pub const DEV_PACKAGE: &str = "dev.t342.quitlock.dev";
 
 /// The admin component to make device owner, for a package.
 pub fn admin_component(package: &str) -> String {
-    format!("{package}/org.quitlock.app.QuitLockAdminReceiver")
+    format!("{package}/dev.t342.quitlock.QuitLockAdminReceiver")
 }
 
 /// Everything the preflight reads from the phone.
@@ -177,7 +177,7 @@ pub fn read_facts(adb: &Adb) -> Result<Facts, adb::Error> {
     // keeps types only, and is never printed or saved.
     let accounts = parse_account_types(&adb.shell("dumpsys account")?.1);
     let owners = parse_owners(&adb.shell("dumpsys device_policy")?.1);
-    let listed = adb.shell("pm list packages org.quitlock.app")?.1;
+    let listed = adb.shell("pm list packages dev.t342.quitlock")?.1;
     let installed = [RELEASE_PACKAGE, DEV_PACKAGE]
         .into_iter()
         .filter(|p| listed.lines().any(|l| l.trim() == format!("package:{p}")))

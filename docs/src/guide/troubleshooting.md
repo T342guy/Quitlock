@@ -38,7 +38,7 @@ The phone's history says why. "Something was changed over USB" means the tamper 
 ## Problems the self-check reports
 
 - **A proxy in the old `http_proxy` setting:** remove it during a session with USB debugging, `adb shell settings delete global http_proxy`.
-- **QuitLock is restricted in the background** (only adb can set that; Settings cannot lift it): during a session with USB debugging, `adb shell cmd appops set org.quitlock.app RUN_ANY_IN_BACKGROUND allow`.
+- **QuitLock is restricted in the background** (only adb can set that; Settings cannot lift it): during a session with USB debugging, `adb shell cmd appops set dev.t342.quitlock RUN_ANY_IN_BACKGROUND allow`.
 - **Battery optimization:** tap the line on the main screen and allow the exemption.
 
 ## "The key file is damaged" or "wrong PIN or password"

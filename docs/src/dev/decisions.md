@@ -2,11 +2,13 @@
 
 Every decision the design pages do not explain on their own, with its date and reason. **Open** ones wait for the project owner; the rest are settled until someone reopens them. When a decision changes, its entry is updated, and the old reasoning is kept in a sentence.
 
+## Package ID
+
+Settled 2026-11-17: **`dev.t342.quitlock`** (dev builds `dev.t342.quitlock.dev`), under the owner's domain `t342.dev`. The Kotlin packages follow it (`dev.t342.quitlock`, `dev.t342.quitlock.core`). It replaced the placeholder `org.quitlock.app`, which claimed `quitlock.org`, a domain the project does not own, and could have been registered first by someone else with Google or a store.
+
+It cannot change once phones run a release: Android treats another package ID as another app, and device owner cannot move to it, so every phone would need an exit and a fresh setup. The domain must stay renewed, so no one else can appear to own the name.
+
 ## Open
-
-### Package ID
-
-`org.quitlock.app`, kept at the owner's wish (2026-11-17). It cannot change once phones run a release: Android treats another package ID as another app, and device owner cannot move to it, so every phone would need an exit and a fresh setup. Risks: the name implies owning `quitlock.org`, and an app store or F-Droid listing could clash with it. Alternatives, if it changes before the first release: `io.github.t342guy.quitlock` or `dev.quitlock.app`. To change it: `namespace` and `applicationId` in `android/app/build.gradle.kts`, `RELEASE_PACKAGE` and `DEV_PACKAGE` in `cli/src/preflight.rs`, and the package checks in `release.yml`.
 
 ### Arming without Chrome
 

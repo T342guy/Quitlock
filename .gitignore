@@ -30,3 +30,6 @@ keystore.properties
 
 # Build output from scripts/build.sh
 /dist/
+
+# Built book
+docs/book/

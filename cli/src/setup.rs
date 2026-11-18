@@ -78,10 +78,12 @@ fn owner(reach: &Reach, store: &KeyStore) -> Result<(), AnyError> {
         crate::provision::Options {
             key: key.name.clone(),
             partner: None,
-            config: Some(config),
+            config: Some(config.clone()),
         },
         &mut || source.take(),
     )?;
+    // Only now: these are the settings the phone has.
+    save_config(&config)?;
 
     ui::heading("You are set up");
     println!(
@@ -352,7 +354,6 @@ fn choose_config() -> Result<Config, AnyError> {
         println!("  Your settings:");
         crate::show_config(&config);
     }
-    save_config(&config)?;
     Ok(config)
 }
 

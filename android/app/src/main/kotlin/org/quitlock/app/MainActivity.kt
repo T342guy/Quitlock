@@ -420,7 +420,7 @@ class MainActivity : Activity() {
         val remaining = sessions.remainingMs
         if (remaining == null) {
             sessionTitle.shown(false)
-            sessionHint.text = getString(R.string.session_idle)
+            sessionHint.text = getString(R.string.session_idle, duration(SessionManager.LIMIT_MS), duration(SessionManager.ADB_LIMIT_MS))
         } else {
             val seconds = (remaining + 999) / 1000
             sessionTitle.shown(true)

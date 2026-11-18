@@ -33,7 +33,7 @@ class TamperTest {
         core = Device.core()
         assertEquals(Enforcer.Result.Ok, core.enforcer.arm())
         assertTrue("clean after arming", core.enforcer.selfCheck().isEmpty())
-        session = SessionManager(Device.context, core, limitMs = 60_000)
+        session = SessionManager(Device.context, core, limitOverrideMs = 60_000)
     }
 
     @After

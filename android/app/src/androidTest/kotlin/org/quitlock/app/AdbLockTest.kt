@@ -41,7 +41,7 @@ class AdbLockTest {
             expect("adb off once armed", locked())
             expect("self-check clean", enforcer.selfCheck().isEmpty())
 
-            val session = SessionManager(Device.context, core, limitMs = 1500)
+            val session = SessionManager(Device.context, core, limitOverrideMs = 1500)
             session.open(adb = true)
             expect("adb on during session", unlocked())
             expect("self-check leaves an open session alone", enforcer.selfCheck().isEmpty() && unlocked())

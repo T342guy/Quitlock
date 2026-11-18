@@ -33,7 +33,8 @@ import java.util.concurrent.TimeUnit
 class SessionManager internal constructor(
     context: Context,
     private val core: Core,
-    private val limitMs: Long = LIMIT_MS,
+    /** Overrides the time limit, for tests. */
+    private val limitOverrideMs: Long? = null,
 ) {
     private val enforcer = core.enforcer
     private val appContext = context.applicationContext
@@ -55,17 +56,26 @@ class SessionManager internal constructor(
     /** Whether adb was turned on (or already on) for the current session. */
     private var adbOn = false
 
+    /** The current session's time limit. */
+    private var limitMs = 0L
+
+    // What the screen shows, readable without the lock, which open() and
+    // close() hold through slow work. Written only under the lock.
+    @Volatile
+    private var shownDeadline: Long? = null
+
+    @Volatile
+    private var shownAdb = false
+
     private var link: AccessoryLink? = null
     private val accessories by lazy { UsbAccessories(appContext, ::linked, ::linkEnded) }
 
-    /** Milliseconds left before the time limit closes the session, or null if none is open. */
+    /** Milliseconds left before the time limit closes the session, or null if none is open. Takes no lock. */
     val remainingMs: Long?
-        get() = synchronized(lock) {
-            if (server == null) null else (deadline - SystemClock.elapsedRealtime()).coerceAtLeast(0)
-        }
+        get() = shownDeadline?.let { (it - SystemClock.elapsedRealtime()).coerceAtLeast(0) }
 
-    /** Whether adb is on for the open session; false when none is open. */
-    val usesAdb: Boolean get() = synchronized(lock) { server != null && adbOn }
+    /** Whether adb is on for the open session; false when none is open. Takes no lock. */
+    val usesAdb: Boolean get() = shownDeadline != null && shownAdb
 
     val socketName: String get() = appContext.packageName + ".session"
 
@@ -78,6 +88,10 @@ class SessionManager internal constructor(
         val gen: Long
         synchronized(lock) {
             if (server != null) return
+            // The short limit is for a session that turns adb on: that is a
+            // shell on the phone. Over the USB accessory a session carries
+            // only the session protocol, so it may last longer.
+            limitMs = limitOverrideMs ?: if (adb && enforcer.keepsAdbOff) ADB_LIMIT_MS else LIMIT_MS
             adbOn = adb || !enforcer.keepsAdbOff
             // Before adb comes on: from here an install may come through adb.
             if (adbOn) enforcer.apps.sessionOpened(System.currentTimeMillis())
@@ -99,6 +113,8 @@ class SessionManager internal constructor(
                 mapOf("limit_ms" to Json.Num(limitMs), "adb" to Json.Bool(adbOn)),
             )
             deadline = SystemClock.elapsedRealtime() + limitMs
+            shownAdb = adbOn
+            shownDeadline = deadline
             timeout = timer.schedule({ close("time_limit") }, limitMs, TimeUnit.MILLISECONDS)
             keepAlive()
             if (enforcer.lifecycle == Lifecycle.ARMED) {
@@ -216,6 +232,7 @@ class SessionManager internal constructor(
                 mapOf("reason" to Json.Str(reason), "open_ms" to Json.Num(limitMs - (deadline - SystemClock.elapsedRealtime()).coerceAtLeast(0))),
             )
             server = null
+            shownDeadline = null
             generation++
             openFlag = false
             enforcer.store.sessionOpenedAt = null
@@ -407,8 +424,11 @@ class SessionManager internal constructor(
     }
 
     companion object {
-        /** Hard limit on how long a session stays open (spec section 18 default). */
-        const val LIMIT_MS = 5 * 60 * 1000L
+        /** Hard limit on how long a session stays open over the USB accessory. */
+        const val LIMIT_MS = 15 * 60 * 1000L
+
+        /** Hard limit for a session that turned adb on, which is a shell on the phone. */
+        const val ADB_LIMIT_MS = 5 * 60 * 1000L
 
         private const val RETRY_MS = 1000L
 

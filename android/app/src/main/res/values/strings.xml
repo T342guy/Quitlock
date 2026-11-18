@@ -54,7 +54,7 @@
     <string name="button_disconnect">Disconnect</string>
     <string name="button_import">Import bundle from file</string>
     <string name="section_computer">Computer</string>
-    <string name="session_idle">Connect when you want to send a change from your computer. Sessions end by themselves after 5 minutes.</string>
+    <string name="session_idle">Connect when you want to send a change from your computer. A session ends by itself after %1$s, or after %2$s with USB debugging on.</string>
     <string name="session_open">Session open · %1$s left</string>
     <string name="session_open_hint">Plug in the USB cable and run a quitlock command on your computer. If the phone asks which app to open for the QuitLock CLI, choose QuitLock and Always.</string>
     <string name="session_open_hint_adb">USB debugging is on until the session ends. Plug in the USB cable and run a quitlock command on your computer.</string>

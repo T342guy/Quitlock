@@ -21,7 +21,7 @@ import org.junit.runner.RunWith
 class SessionTest {
     private lateinit var session: SessionManager
 
-    private fun manager(limitMs: Long) =
+    private fun manager(limitMs: Long?) =
         SessionManager(Device.context, Device.core(manageAdb = false), limitMs).also { session = it }
 
     @Before
@@ -54,6 +54,14 @@ class SessionTest {
 
         session.open(adb = true)
         assertTrue(SessionManager.isOpen)
+    }
+
+    @Test
+    fun aSessionWithoutAdbGetsTheLongerLimit() {
+        manager(null)
+        session.open(adb = false)
+        val left = session.remainingMs!!
+        assertTrue("$left", left > SessionManager.ADB_LIMIT_MS && left <= SessionManager.LIMIT_MS)
     }
 
     @Test

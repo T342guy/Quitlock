@@ -53,7 +53,11 @@ abstract class QuitLockActivity : Activity() {
     /** [busy] changed. */
     internal open fun busyChanged() {}
 
-    /** After any [background] work has reported back, on the main thread. */
+    /**
+     * After any [background] work has reported back, on the main thread. It
+     * must not start [background] work itself, or it runs again when that
+     * finishes, without end.
+     */
     internal open fun afterWork() {}
 
     // --- Theme --------------------------------------------------------------

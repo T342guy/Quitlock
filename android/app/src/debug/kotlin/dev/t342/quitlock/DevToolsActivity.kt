@@ -118,11 +118,6 @@ class DevToolsActivity : QuitLockActivity() {
         refreshLog()
     }
 
-    override fun afterWork() {
-        refreshState()
-        refreshLog()
-    }
-
     private fun mono() = text("", 12f, R.color.text).apply {
         typeface = Typeface.MONOSPACE
         setTextIsSelectable(true)
@@ -134,6 +129,10 @@ class DevToolsActivity : QuitLockActivity() {
         button(parent, label, Style.SECONDARY) {
             background(work, markBusy = true) { result ->
                 AlertDialog.Builder(this).setTitle(label).setMessage(result).setPositiveButton(android.R.string.ok, null).show()
+                // Only here, not in afterWork: the refreshes are background
+                // work too, so refreshing after every job never stops.
+                refreshState()
+                refreshLog()
             }
         }
     }

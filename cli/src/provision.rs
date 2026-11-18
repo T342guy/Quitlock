@@ -309,12 +309,12 @@ impl Drop for TempApk {
 
 /// `quitlock provision`.
 pub fn run(
-    adb_path: Option<&Path>,
+    reach: &quitlock::link::Reach,
     store: &KeyStore,
     options: Options,
     source: &mut dyn FnMut() -> Result<ApkSource, AnyError>,
 ) -> Result<(), AnyError> {
-    let adb = find_phone(adb_path)?;
+    let adb = find_phone(reach.adb.as_deref())?;
     let facts = preflight::read_facts(&adb)?;
     show(&facts, &preflight::check(&facts));
 
@@ -376,13 +376,7 @@ pub fn run(
     let _ = adb.shell(&format!(
         "am start -n {package}/org.quitlock.app.MainActivity"
     ));
-    crate::enrol(
-        adb_path,
-        store,
-        &options.key,
-        options.partner.as_deref(),
-        None,
-    )?;
+    crate::enrol(reach, store, &options.key, options.partner.as_deref(), None)?;
 
     ui::heading("Next");
     println!(

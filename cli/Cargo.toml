@@ -27,5 +27,10 @@ ratatui = { version = "0.30.2", default-features = false, features = ["crossterm
 miniz_oxide = "0.9.1"
 bip39 = { version = "2.2.2", default-features = false, features = ["std"] }
 
+# The USB accessory transport (src/aoa.rs), Linux only: pure Rust, through
+# the kernel's usbfs, so the static musl build needs no C library.
+[target.'cfg(target_os = "linux")'.dependencies]
+nusb = "0.2.9"
+
 [dev-dependencies]
 tempfile = "3.27.0"

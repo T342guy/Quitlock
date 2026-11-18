@@ -266,7 +266,13 @@ fn describe(
             "All QuitLock settings undone; no longer device owner".to_string(),
             Tone::Alert,
         ),
-        "session_open" => ("Session opened on the phone".to_string(), Tone::Plain),
+        "session_open" => match data.get("adb") {
+            Some(Value::Bool(true)) => (
+                "Session opened on the phone, with USB debugging on".to_string(),
+                Tone::Notice,
+            ),
+            _ => ("Session opened on the phone".to_string(), Tone::Plain),
+        },
         "session_close" => {
             let why = match s("reason") {
                 "time_limit" => "time limit reached",
@@ -774,6 +780,35 @@ mod tests {
             ]
         );
         assert_eq!(described[3].tone, Tone::Alert);
+    }
+
+    #[test]
+    fn sessions_with_usb_debugging_stand_out() {
+        let lines = chain(
+            &[
+                ("session_open", Value::object([("adb", Value::Bool(true))])),
+                ("session_open", Value::object([("adb", Value::Bool(false))])),
+                ("session_open", empty()),
+            ],
+            0,
+        );
+        let entries: Vec<Entry> = lines.iter().map(|l| parse(l).unwrap()).collect();
+        let described = describe_all(&entries);
+        let seen: Vec<(&str, Tone)> = described
+            .iter()
+            .map(|d| (d.text.as_str(), d.tone))
+            .collect();
+        assert_eq!(
+            seen,
+            [
+                (
+                    "Session opened on the phone, with USB debugging on",
+                    Tone::Notice
+                ),
+                ("Session opened on the phone", Tone::Plain),
+                ("Session opened on the phone", Tone::Plain),
+            ]
+        );
     }
 
     #[test]

@@ -9,7 +9,7 @@ use quitlock::eventlog::{self, Chain, Tone};
 use quitlock::inspect::{self, fingerprint, KnownKey};
 use quitlock::keyfile::{self, KdfParams};
 use quitlock::keystore::KeyStore;
-use quitlock::link::{self, Link};
+use quitlock::link::{self, Link, Reach, Transport};
 use quitlock::phrase::{self, Unlock};
 use quitlock::session::BundleResult;
 use quitlock::ui::{self, paint, Paint};
@@ -37,6 +37,10 @@ struct Cli {
     /// Path to the adb program (default: found on PATH)
     #[arg(long, global = true, value_name = "PATH")]
     adb: Option<PathBuf>,
+
+    /// How to reach the phone: auto uses the USB accessory on Linux, and adb
+    #[arg(long, global = true, value_enum, default_value_t = Transport::Auto)]
+    transport: Transport,
 
     #[command(subcommand)]
     command: Command,
@@ -550,10 +554,10 @@ fn compact_time(unix_ms: u64) -> String {
         .replace(' ', "-")
 }
 
-/// Reach the app over adb. If no session is open yet, say what to do once and wait.
-fn connect(adb_path: Option<&Path>) -> Result<Link, AnyError> {
+/// Reach the app. If no session is open yet, say what to do once and wait.
+fn connect(reach: &Reach) -> Result<Link, AnyError> {
     let link = link::connect(
-        adb_path,
+        reach,
         CONNECT_WAIT,
         &mut |w| ui::waiting(w.instruction()),
         &|| false,
@@ -1132,7 +1136,7 @@ fn status(link: &mut Link, store: &KeyStore) -> Result<(), AnyError> {
 }
 
 fn enrol(
-    cli_adb: Option<&Path>,
+    reach: &Reach,
     store: &KeyStore,
     key: &str,
     partner: Option<&str>,
@@ -1161,7 +1165,7 @@ fn enrol(
     let mut link = match to_file {
         Some(_) => None,
         None => {
-            let link = connect(cli_adb)?;
+            let link = connect(reach)?;
             let hello = &link.session.hello;
             if hello.state == "not_owner" {
                 link.finish();
@@ -1326,7 +1330,7 @@ fn config_validate(file: &Path) -> Result<(), AnyError> {
 }
 
 fn config_push(
-    cli_adb: Option<&Path>,
+    reach: &Reach,
     store: &KeyStore,
     file: &Path,
     key: Option<&str>,
@@ -1339,7 +1343,7 @@ fn config_push(
     let owner = signer(store, key, draft)?;
 
     // The diff needs the phone's current config, so a session comes first.
-    with_link(connect(cli_adb)?, |link| {
+    with_link(connect(reach)?, |link| {
         let (current_raw, current) = pull_config_raw(link)?;
         let hello = link.session.hello.clone();
         let changes = quitlock::config::diff(&current, &proposed);
@@ -1388,14 +1392,14 @@ fn config_push(
 }
 
 fn exit_request(
-    cli_adb: Option<&Path>,
+    reach: &Reach,
     store: &KeyStore,
     key: Option<&str>,
     to_file: Option<PathBuf>,
     draft: bool,
 ) -> Result<(), AnyError> {
     let owner = signer(store, key, draft)?;
-    with_link(connect(cli_adb)?, |link| {
+    with_link(connect(reach)?, |link| {
         let hello = link.session.hello.clone();
         if hello.state == "not_owner" || hello.mode == "none" {
             return Err("this phone has no keys enrolled; there is nothing to sign an exit for. If it is not armed, use Remove now on the phone.".into());
@@ -1441,7 +1445,7 @@ enum KeyChange {
 }
 
 fn key_change(
-    cli_adb: Option<&Path>,
+    reach: &Reach,
     store: &KeyStore,
     change: KeyChange,
     key: Option<&str>,
@@ -1464,7 +1468,7 @@ fn key_change(
         }
     };
 
-    with_link(connect(cli_adb)?, |link| {
+    with_link(connect(reach)?, |link| {
         let hello = link.session.hello.clone();
         if hello.state == "not_owner" || hello.mode == "none" {
             return Err(
@@ -1656,7 +1660,10 @@ fn run(cli: Cli) -> Result<(), AnyError> {
         Some(dir) => dir,
         None => KeyStore::default_dir()?,
     });
-    let adb = cli.adb.as_deref();
+    let reach = &Reach {
+        adb: cli.adb.clone(),
+        transport: cli.transport,
+    };
 
     match cli.command {
         Command::Key(KeyCommand::New { name }) => {
@@ -1748,7 +1755,7 @@ fn run(cli: Cli) -> Result<(), AnyError> {
             }
             let owner = owner.ok_or("say which key to add with --owner <hex|name>")?;
             key_change(
-                adb,
+                reach,
                 &store,
                 KeyChange::AddOwner(owner),
                 key.as_deref(),
@@ -1768,7 +1775,7 @@ fn run(cli: Cli) -> Result<(), AnyError> {
             }
             let owner = owner.ok_or("say which key to remove with --owner <hex|name>")?;
             key_change(
-                adb,
+                reach,
                 &store,
                 KeyChange::RemoveOwner(owner),
                 key.as_deref(),
@@ -1777,16 +1784,16 @@ fn run(cli: Cli) -> Result<(), AnyError> {
             )?
         }
         Command::Partner(PartnerCommand::Invite { key, out }) => {
-            partner::invite(adb, &store, key.as_deref(), out)?
+            partner::invite(reach, &store, key.as_deref(), out)?
         }
         Command::Partner(PartnerCommand::Join { invite, key, out }) => {
-            partner::join(adb, &store, invite.as_deref(), &key, out)?
+            partner::join(reach, &store, invite.as_deref(), &key, out)?
         }
         Command::Partner(PartnerCommand::Accept { reply, key }) => {
-            partner::accept(adb, &store, &reply, key.as_deref())?
+            partner::accept(reach, &store, &reply, key.as_deref())?
         }
         Command::Partner(PartnerCommand::Review { key }) => {
-            partner::review(adb, &store, key.as_deref())?
+            partner::review(reach, &store, key.as_deref())?
         }
         Command::Partner(PartnerCommand::Sign { bundle, key, out }) => {
             partner::sign(&store, &bundle, key.as_deref(), out)?
@@ -1796,7 +1803,7 @@ fn run(cli: Cli) -> Result<(), AnyError> {
             to_file,
             draft,
         }) => key_change(
-            adb,
+            reach,
             &store,
             KeyChange::RemovePartner,
             key.as_deref(),
@@ -1807,8 +1814,8 @@ fn run(cli: Cli) -> Result<(), AnyError> {
             partner,
             key,
             to_file,
-        }) => partner::allow_phone_secret(adb, &store, partner, key.as_deref(), to_file)?,
-        Command::Provision { check: true, .. } => provision::check(adb)?,
+        }) => partner::allow_phone_secret(reach, &store, partner, key.as_deref(), to_file)?,
+        Command::Provision { check: true, .. } => provision::check(reach.adb.as_deref())?,
         Command::Provision {
             check: false,
             apk,
@@ -1837,7 +1844,7 @@ fn run(cli: Cli) -> Result<(), AnyError> {
                 }
             };
             provision::run(
-                adb,
+                reach,
                 &store,
                 provision::Options {
                     key: owner.name,
@@ -1846,13 +1853,13 @@ fn run(cli: Cli) -> Result<(), AnyError> {
                 &mut source,
             )?;
         }
-        Command::Status => with_link(connect(adb)?, |link| status(link, &store))?,
-        Command::Dash => quitlock::tui::run(cli.adb.clone())?,
+        Command::Status => with_link(connect(reach)?, |link| status(link, &store))?,
+        Command::Dash => quitlock::tui::run(reach.clone())?,
         Command::Enrol {
             key,
             partner,
             to_file,
-        } => enrol(adb, &store, &key, partner.as_deref(), to_file)?,
+        } => enrol(reach, &store, &key, partner.as_deref(), to_file)?,
         Command::Config(ConfigCommand::Init { file }) => {
             write_new(
                 &file,
@@ -1868,7 +1875,7 @@ fn run(cli: Cli) -> Result<(), AnyError> {
         }
         Command::Config(ConfigCommand::Validate { file }) => config_validate(&file)?,
         Command::Config(ConfigCommand::Pull { file }) => {
-            let config = with_link(connect(adb)?, pull_config)?;
+            let config = with_link(connect(reach)?, pull_config)?;
             for key in &config.unknown_keys {
                 ui::warn(format!("the phone's config has a setting this tool does not know: {key}. It is not in the output."));
             }
@@ -1885,14 +1892,14 @@ fn run(cli: Cli) -> Result<(), AnyError> {
             key,
             to_file,
             draft,
-        }) => config_push(adb, &store, &file, key.as_deref(), to_file, draft)?,
+        }) => config_push(reach, &store, &file, key.as_deref(), to_file, draft)?,
         Command::Exit(ExitCommand::Request {
             key,
             to_file,
             draft,
-        }) => exit_request(adb, &store, key.as_deref(), to_file, draft)?,
+        }) => exit_request(reach, &store, key.as_deref(), to_file, draft)?,
         Command::Log(LogCommand::Pull { out, last }) => {
-            let lines = with_link(connect(adb)?, |link| Ok(link.session.fetch_log()?))?;
+            let lines = with_link(connect(reach)?, |link| Ok(link.session.fetch_log()?))?;
             if let Some(path) = &out {
                 write_new(
                     path,
@@ -1936,7 +1943,7 @@ fn run(cli: Cli) -> Result<(), AnyError> {
                     "this bundle has expired, and the phone would refuse it; make it again".into(),
                 );
             }
-            with_link(connect(adb)?, |link| {
+            with_link(connect(reach)?, |link| {
                 let result = link
                     .session
                     .send_bundle(envelope_bytes, is_update.then_some(rest))?;
@@ -1980,14 +1987,14 @@ fn run(cli: Cli) -> Result<(), AnyError> {
                 )?,
                 None => unreachable!("clap requires an APK or --github"),
             };
-            update(adb, &store, owner.as_ref(), source, to_file)?;
+            update(reach, &store, owner.as_ref(), source, to_file)?;
         }
     }
     Ok(())
 }
 
 fn update(
-    adb: Option<&Path>,
+    reach: &Reach,
     store: &KeyStore,
     owner: Option<&quitlock::keystore::Entry>,
     source: ApkSource,
@@ -2025,7 +2032,7 @@ fn update(
         }
     }
 
-    with_link(connect(adb)?, |link| {
+    with_link(connect(reach)?, |link| {
         let hello = link.session.hello.clone();
         if hello.state == "not_owner" || hello.mode == "none" {
             return Err("this phone has no keys enrolled; there is nothing to sign an update for. Enrol it first with `quitlock enrol`.".into());

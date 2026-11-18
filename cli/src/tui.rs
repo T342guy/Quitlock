@@ -7,7 +7,6 @@
 //! limit, Disconnect, the cable) the last data stays on screen and the
 //! thread waits for the next Connect to PC.
 
-use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{self, Receiver, RecvTimeoutError, Sender};
 use std::sync::Arc;
@@ -42,7 +41,7 @@ struct Snapshot {
 
 enum Update {
     Waiting(Waiting),
-    Connected,
+    Connected(link::Via),
     Data(Box<Snapshot>),
     /// The session ended or failed; the text says why.
     Lost(String),
@@ -78,18 +77,13 @@ fn fetch(link: &mut link::Link) -> Result<Snapshot, String> {
 }
 
 /// The session side: connect, fetch, refresh every few seconds, reconnect.
-fn worker(
-    adb: Option<PathBuf>,
-    updates: Sender<Update>,
-    asks: Receiver<Ask>,
-    quit: Arc<AtomicBool>,
-) {
+fn worker(reach: link::Reach, updates: Sender<Update>, asks: Receiver<Ask>, quit: Arc<AtomicBool>) {
     while !quit.load(Ordering::Relaxed) {
         let mut told = |w: Waiting| {
             let _ = updates.send(Update::Waiting(w));
         };
         let stop = || quit.load(Ordering::Relaxed);
-        let mut link = match link::connect(adb.as_deref(), CONNECT_WAIT, &mut told, &stop) {
+        let mut link = match link::connect(&reach, CONNECT_WAIT, &mut told, &stop) {
             Ok(link) => link,
             Err(e) => {
                 if !quit.load(Ordering::Relaxed) {
@@ -99,7 +93,7 @@ fn worker(
                 continue;
             }
         };
-        let _ = updates.send(Update::Connected);
+        let _ = updates.send(Update::Connected(link.via));
         loop {
             match fetch(&mut link) {
                 Ok(snapshot) => {
@@ -151,12 +145,12 @@ struct App {
 }
 
 /// Run the dashboard until the user quits.
-pub fn run(adb: Option<PathBuf>) -> Result<(), String> {
+pub fn run(reach: link::Reach) -> Result<(), String> {
     let (updates_tx, updates) = mpsc::channel();
     let (asks, asks_rx) = mpsc::channel();
     let quit = Arc::new(AtomicBool::new(false));
     let thread_quit = quit.clone();
-    let handle = std::thread::spawn(move || worker(adb, updates_tx, asks_rx, thread_quit));
+    let handle = std::thread::spawn(move || worker(reach, updates_tx, asks_rx, thread_quit));
 
     let mut terminal =
         ratatui::try_init().map_err(|e| format!("could not open the terminal: {e}"))?;
@@ -174,18 +168,11 @@ pub fn run(adb: Option<PathBuf>) -> Result<(), String> {
                 match update {
                     Update::Waiting(w) => {
                         app.linked = false;
-                        app.link = match w {
-                            Waiting::Connect => {
-                                "Waiting: on the phone, open QuitLock and tap Connect to PC".into()
-                            }
-                            Waiting::Authorise => {
-                                "Waiting: accept the USB debugging prompt on the phone".into()
-                            }
-                        }
+                        app.link = format!("Waiting: {}", w.short());
                     }
-                    Update::Connected => {
+                    Update::Connected(via) => {
                         app.linked = true;
-                        app.link = "Session open".into();
+                        app.link = format!("Session open over {via}");
                     }
                     Update::Data(snapshot) => {
                         if app.history.selected().is_none() && !snapshot.history.is_empty() {

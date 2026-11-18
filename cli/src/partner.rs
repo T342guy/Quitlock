@@ -8,6 +8,7 @@ use quitlock::cjson::Value;
 use quitlock::inspect::{self, fingerprint};
 use quitlock::invite::{self, Invite};
 use quitlock::keystore::{Entry, KeyStore};
+use quitlock::link::Reach;
 use quitlock::session;
 use quitlock::ui::{self, paint, Paint};
 
@@ -19,13 +20,13 @@ use crate::{
 
 /// `quitlock partner invite`: the owner writes an invite for a remote partner.
 pub fn invite(
-    adb: Option<&Path>,
+    reach: &Reach,
     store: &KeyStore,
     key: Option<&str>,
     out: Option<PathBuf>,
 ) -> Result<(), AnyError> {
     let owner = pick_key(store, key)?;
-    with_link(connect(adb)?, |link| {
+    with_link(connect(reach)?, |link| {
         let hello = link.session.hello.clone();
         if hello.state == "not_owner" || hello.mode == "none" {
             return Err(
@@ -124,7 +125,7 @@ fn show_fingerprint(public_key: &[u8; 32]) {
 
 /// `quitlock partner join`: in person over USB, or from an invite file.
 pub fn join(
-    adb: Option<&Path>,
+    reach: &Reach,
     store: &KeyStore,
     invite_file: Option<&Path>,
     key: &str,
@@ -132,14 +133,14 @@ pub fn join(
 ) -> Result<(), AnyError> {
     match invite_file {
         Some(file) => join_remote(store, file, key, out),
-        None => join_in_person(adb, store, key),
+        None => join_in_person(reach, store, key),
     }
 }
 
-fn join_in_person(adb: Option<&Path>, store: &KeyStore, key: &str) -> Result<(), AnyError> {
+fn join_in_person(reach: &Reach, store: &KeyStore, key: &str) -> Result<(), AnyError> {
     // The key comes first: making it takes a while, and a session has a time limit.
     let entry = partner_key(store, key)?;
-    with_link(connect(adb)?, |link| {
+    with_link(connect(reach)?, |link| {
         let hello = link.session.hello.clone();
         if hello.state == "not_owner" || hello.mode == "none" {
             return Err("this phone has no owner enrolled yet, so it cannot take a partner".into());
@@ -254,7 +255,7 @@ fn check_reply(bytes: &[u8]) -> Result<([u8; 32], bundle::ParsedPayload), AnyErr
 
 /// `quitlock partner accept`: the owner enrols a remote partner from their reply.
 pub fn accept(
-    adb: Option<&Path>,
+    reach: &Reach,
     store: &KeyStore,
     file: &Path,
     key: Option<&str>,
@@ -267,7 +268,7 @@ pub fn accept(
         );
     }
     let owner = pick_key(store, key)?;
-    with_link(connect(adb)?, |link| {
+    with_link(connect(reach)?, |link| {
         if device_id_of(link)? != parsed.device_id {
             return Err("this reply was made for a different phone".into());
         }
@@ -352,9 +353,9 @@ fn approve(
 }
 
 /// `quitlock partner review`: in person, approve the change waiting on the phone.
-pub fn review(adb: Option<&Path>, store: &KeyStore, key: Option<&str>) -> Result<(), AnyError> {
+pub fn review(reach: &Reach, store: &KeyStore, key: Option<&str>) -> Result<(), AnyError> {
     let partner = pick_key(store, key)?;
-    with_link(connect(adb)?, |link| {
+    with_link(connect(reach)?, |link| {
         let (owners, enrolled) = enrolled_keys(link)?;
         match enrolled {
             None => return Err("this phone has no partner key. If you have a phone PIN or password, approve on the phone; or add a key with `quitlock partner join`.".into()),
@@ -434,7 +435,7 @@ pub fn sign(
 /// `quitlock phone-secret allow`: a key of a role clears that role's phone
 /// secret, so a new one can be set on the phone within 10 minutes.
 pub fn allow_phone_secret(
-    adb: Option<&Path>,
+    reach: &Reach,
     store: &KeyStore,
     partner: bool,
     key: Option<&str>,
@@ -442,7 +443,7 @@ pub fn allow_phone_secret(
 ) -> Result<(), AnyError> {
     let signer = pick_key(store, key)?;
     let role = if partner { "partner" } else { "owner" };
-    with_link(connect(adb)?, |link| {
+    with_link(connect(reach)?, |link| {
         let hello = link.session.hello.clone();
         if hello.state == "not_owner" || hello.mode == "none" {
             return Err("this phone has no keys enrolled yet".into());

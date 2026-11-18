@@ -8,6 +8,11 @@
 - The first time, Android asks which app to open for the QuitLock CLI. Choose QuitLock and tick **Always**. If you dismissed it, unplug and plug in again.
 - **Windows,** or `--transport adb`: on an armed phone, tap **Connect with USB debugging**, not Connect to PC.
 
+## Installing the APK by tapping it fails
+
+- **"The package appears to be invalid"** with a dev build: dev builds are marked test-only, and Android's installer refuses those on purpose, so a dev build cannot be mistaken for a real install. Install it over USB instead: `quitlock setup` or `quitlock provision <apk>` do that, or `adb install -t -r <apk>`.
+- **"This app may be harmful"** (Play Protect): Google has not seen the app before, it is not from the Play Store, and it asks for device-admin powers. Tap More details, then Install anyway. Play Protect may offer to send the app to Google for scanning; QuitLock does not need that. Installing with `adb` or the CLI shows the same warning on some phones.
+
 ## adb says "unauthorized" or "offline"
 
 - **Unauthorized:** unlock the phone and accept "Allow USB debugging?", ticking "Always allow from this computer". If no prompt appears, unplug and plug in again, or revoke USB debugging authorisations in Developer options and retry.

@@ -806,6 +806,61 @@ class SessionAndProcessorTest {
         assertEquals(PendingKind.EXIT, partnered.pending.value?.kind)
     }
 
+    /** [config] with [key] in [section] set to [value]. */
+    private fun Json.Obj.with(section: String, key: String, value: Json): Json.Obj {
+        val inner = (this[section] as Json.Obj).fields + (key to value)
+        return Json.Obj(fields + (section to Json.Obj(inner)))
+    }
+
+    @Test
+    fun aConfigProposedOnThePhoneFollowsTheUsualRules() {
+        val rig = Rig(vector("config_loosening_solo_valid"))
+        val current = assertNotNull(rig.store.value.config)
+        val tighter = current.with("apps", "blocklist", Json.Arr(listOf(Json.Str("com.example.game"))))
+        val looser = current.with("chrome", "force_safesearch", Json.Bool(false))
+        val proof = BundleProcessor.Proof.Secret(OWNER_PIN)
+
+        // Only with the owner phone secret, and only the right one.
+        assertEquals(Approval.Refused(SecretCheck.NotSet), rig.processor.proposeConfigOnPhone(tighter, proof))
+        rig.processor.setSecret(Role.OWNER, SecretKind.PIN, OWNER_PIN, null)
+        assertTrue(rig.processor.proposeConfigOnPhone(tighter, BundleProcessor.Proof.Secret("999999")) is Approval.Refused)
+        assertEquals(current, rig.store.value.config)
+
+        // Nothing to do, and nonsense, are refused before anything is made.
+        assertEquals(Approval.NotNeeded, rig.processor.proposeConfigOnPhone(current, proof))
+        val invalid = current.with("dns", "provider_host", Json.Str("not a host"))
+        assertEquals(Approval.Done(BundleResult(ResultCode.INVALID_CONFIG)), rig.processor.proposeConfigOnPhone(invalid, proof))
+        assertNull(rig.store.value.waiting)
+
+        // Tightening applies at once.
+        val tightened = rig.processor.proposeConfigOnPhone(tighter, proof)
+        assertTrue(tightened is Approval.Done && tightened.result.code == ResultCode.OK && !tightened.result.delayed, "$tightened")
+        assertEquals(tighter, rig.store.value.config)
+        assertNull(rig.store.value.waiting)
+
+        // Loosening (in solo mode) counts down, from the config now in force.
+        val loosened = rig.processor.proposeConfigOnPhone(tighter.with("chrome", "force_safesearch", Json.Bool(false)), proof)
+        assertTrue(loosened is Approval.Done && loosened.result.delayed, "$loosened")
+        assertEquals(PendingKind.CONFIG, rig.pending.value?.kind)
+        assertEquals(tighter, rig.store.value.config)
+        assertTrue(rig.events.any { it.first == "waiting" && it.second["type"] == Json.Str("config") })
+
+        // Partner mode: it waits for the partner, and nothing else can start meanwhile.
+        val partnered = Rig(vector("config_loosening_solo_valid"))
+        partnered.processor.setSecret(Role.OWNER, SecretKind.PIN, OWNER_PIN, null)
+        partnered.addPartnerPin()
+        val waiting = partnered.processor.proposeConfigOnPhone(looser, proof)
+        assertTrue(waiting is Approval.Done && waiting.result.waiting, "$waiting")
+        assertEquals(setOf(Role.PARTNER), partnered.processor.waitingInfo()?.needs)
+        assertEquals(
+            Approval.Done(BundleResult(ResultCode.APPROVAL_PENDING)),
+            partnered.processor.proposeConfigOnPhone(tighter, proof),
+        )
+        val done = partnered.processor.approveWaiting(Role.PARTNER, BundleProcessor.Proof.Secret(PARTNER_PIN))
+        assertTrue(done is Approval.Done && done.result.delayed, "$done")
+        assertEquals(PendingKind.CONFIG, partnered.pending.value?.kind)
+    }
+
     @Test
     fun aPartnerJoiningInPersonIsConfirmedWithATap() {
         val v = vector("key_add_partner_in_person")

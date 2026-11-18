@@ -583,7 +583,30 @@ class BundleProcessor(
      * once; in partner mode it waits for the partner.
      */
     @Synchronized
-    fun requestExitOnPhone(proof: Proof): Approval {
+    fun requestExitOnPhone(proof: Proof): Approval = startOnPhone("exit", Json.Obj(emptyMap()), proof)
+
+    /**
+     * Propose a config change, from the phone (docs/src/design/authorisation.md,
+     * "Changes made on the phone"): like `quitlock config push --draft`
+     * approved there with the owner phone secret. It names the config in force
+     * as the one it replaces, so it holds only while that one is in force.
+     * The usual rules decide the rest: a tightening change applies at once; a
+     * loosening one counts down in solo mode and waits for the partner in
+     * partner mode. [Approval.NotNeeded] if [proposed] is the config in force.
+     */
+    @Synchronized
+    fun proposeConfigOnPhone(proposed: Json.Obj, proof: Proof): Approval {
+        val current = store.load().config ?: return Approval.Done(BundleResult(ResultCode.WRONG_STATE))
+        val parsed = Config.parse(proposed) ?: return Approval.Done(BundleResult(ResultCode.INVALID_CONFIG))
+        if (parsed == Config.parse(current)) return Approval.NotNeeded
+        return startOnPhone("config", Json.Obj(mapOf("config" to proposed, "replaces" to current)), proof)
+    }
+
+    /**
+     * A draft of [type] with [body], made on the phone and approved there by
+     * the owner: needs the owner phone secret, and nothing else waiting.
+     */
+    private fun startOnPhone(type: String, body: Json.Obj, proof: Proof): Approval {
         val enrolment = store.load()
         val deviceId = enrolment.deviceId ?: return Approval.Done(BundleResult(ResultCode.WRONG_STATE))
         if (enrolment.waiting != null) return Approval.Done(BundleResult(ResultCode.APPROVAL_PENDING))
@@ -593,11 +616,11 @@ class BundleProcessor(
         val payload = CanonicalJson.encode(
             Json.Obj(
                 mapOf(
-                    "body" to Json.Obj(emptyMap()),
+                    "body" to body,
                     "device_id" to Json.Str(deviceId.toHex()),
                     "expires" to Json.Num(now + DRAFT_LIFETIME_MS),
                     "seq" to Json.Num(now),
-                    "type" to Json.Str("exit"),
+                    "type" to Json.Str(type),
                     "v" to Json.Num(1),
                 )
             )
@@ -607,8 +630,8 @@ class BundleProcessor(
         store.save(fresh.copy(waiting = Waiting(Bytes(draft), mapOf(Role.OWNER to PhoneApproval.SECRET))))
         lateinit var result: BundleResult
         val caused = buffered { result = accept(draft, null) }
-        log.record("waiting", mapOf("step" to Json.Str("started"), "type" to Json.Str("exit")))
-        log.record("waiting", mapOf("step" to Json.Str("approved"), "type" to Json.Str("exit"), "role" to Json.Str("owner"), "via" to Json.Str("phone")))
+        log.record("waiting", mapOf("step" to Json.Str("started"), "type" to Json.Str(type)))
+        log.record("waiting", mapOf("step" to Json.Str("approved"), "type" to Json.Str(type), "role" to Json.Str("owner"), "via" to Json.Str("phone")))
         caused.forEach { (kind, data) -> log.record(kind, data) }
         if (result.code != ResultCode.OK && result.code != ResultCode.PENDING_ACTION_EXISTS) {
             // Never left half-made.

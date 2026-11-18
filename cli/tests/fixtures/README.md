@@ -23,5 +23,5 @@ the compiled `AndroidManifest.xml` from this project's dev and release APKs
 `dumpsys account`, `dumpsys device_policy` and `dpm set-device-owner`
 (with an extra user, with an owner already set, with an unknown admin),
 captured on 2026-11-15 from the project's API 36 and API 29 emulators, which
-have no accounts. See `docs/VERIFIED.md` item 11. `api36/dpm-error-after-failure.txt`
+have no accounts. See `docs/src/dev/platform-facts.md`, item 11. `api36/dpm-error-after-failure.txt`
 was copied from the terminal, not redirected, when it showed up unasked.

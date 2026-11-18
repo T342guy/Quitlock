@@ -12,7 +12,7 @@ import android.content.IntentFilter
 import android.os.Build
 
 /**
- * The periodic job (spec section 5.5): applies a pending action that came
+ * The periodic job (docs/src/design/enforcement.md, "Self-check"): applies a pending action that came
  * due, runs the self-check and judges newly installed apps, even when
  * nobody opens the app. Android runs periodic jobs at most every 15 minutes.
  */
@@ -74,7 +74,7 @@ class UpkeepJob : JobService() {
  * Hears about installs while the app's process is alive, so a new app is
  * judged within moments. Android does not deliver these broadcasts to
  * receivers declared in the manifest, so this only works while the process
- * runs; the periodic job covers the rest (docs/VERIFIED.md, item 3).
+ * runs; the periodic job covers the rest (docs/src/dev/platform-facts.md, item 3).
  */
 object PackageWatcher {
     @Volatile

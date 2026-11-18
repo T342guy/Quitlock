@@ -18,7 +18,7 @@ import java.security.MessageDigest
 
 /**
  * Installs app updates that arrived in an accepted `update` bundle
- * (protocol/SPEC.md section 4.3). This is the only way the app replaces
+ * (docs/src/protocol/bundles.md, "update"). This is the only way the app replaces
  * itself (invariant 10). As device owner it installs without a prompt.
  *
  * The staged APK lives in device-protected storage so a countdown that ends

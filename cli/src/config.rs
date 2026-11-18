@@ -119,7 +119,7 @@ impl Config {
         POLICIES[self.install_policy]
     }
 
-    /// The defaults from QUITLOCK_SPEC.md section 12.
+    /// The defaults from docs/src/design/config.md.
     pub fn default_config() -> Config {
         Config {
             dns_host: DEFAULT_DNS_HOST.to_string(),

@@ -1,4 +1,4 @@
-//! The CLI side of a session (protocol/SPEC.md section 8).
+//! The CLI side of a session (docs/src/protocol/sessions.md).
 //!
 //! Nothing received here is trusted for security. The hello is used for
 //! display and to address new bundles; the phone checks every bundle itself.
@@ -197,7 +197,7 @@ impl<S: Read + Write> Session<S> {
         parse_json(&read_frame(&mut self.stream, FrameType::Response)?)
     }
 
-    /// The whole event log, page by page (protocol/SPEC.md section 8.5), as
+    /// The whole event log, page by page (docs/src/protocol/event-log.md), as
     /// the exact lines the phone stored. Unverified: see `eventlog::verify`.
     pub fn fetch_log(&mut self) -> Result<Vec<String>, Error> {
         let mut lines = Vec::new();

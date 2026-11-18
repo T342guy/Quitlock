@@ -1,6 +1,6 @@
 package org.quitlock.core
 
-/** Lifecycle states from QUITLOCK_SPEC.md section 4. */
+/** Lifecycle states from docs/src/design/lifecycle.md. */
 enum class Lifecycle {
     /** Installed, not device owner. Normal uninstall. */
     NOT_OWNER,

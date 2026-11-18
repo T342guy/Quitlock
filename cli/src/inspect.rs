@@ -17,7 +17,7 @@ use crate::config::{self, Config};
 use crate::ui::{self, paint, Paint};
 
 /// The short form people compare: the first 8 bytes of the key ID as
-/// `A1B2 C3D4 E5F6 0718` (spec section 6). The phone shows the same.
+/// `A1B2 C3D4 E5F6 0718` (docs/src/design/authorisation.md). The phone shows the same.
 pub fn fingerprint(public_key: &[u8; 32]) -> String {
     id_fingerprint(&bundle::key_id(public_key))
 }

@@ -13,13 +13,13 @@ import org.junit.runner.RunWith
 import org.quitlock.core.Json
 
 /**
- * The tamper watch (spec section 9, "During"; docs/VERIFIED.md item 16).
+ * The tamper watch (docs/src/design/sessions.md, "During"; docs/src/dev/platform-facts.md, item 16).
  * Each case does, from the adb shell the instrumentation runs as, one of the
  * things a shell can do against a device owner, and expects the session to
  * end at once, the tamper to be logged and the self-check to repair it.
  *
  * Killing the app from the shell cannot be tested here: the test runs in the
- * app's own process. That was checked by hand (VERIFIED item 16).
+ * app's own process. That was checked by hand (platform facts, item 16).
  */
 @RunWith(AndroidJUnit4::class)
 class TamperTest {

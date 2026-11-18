@@ -15,13 +15,13 @@ import org.quitlock.core.Hostnames
 import org.quitlock.core.Lifecycle
 
 /**
- * Applies, checks and removes device policy (spec section 5).
+ * Applies, checks and removes device policy (docs/src/design/enforcement.md).
  *
  * These calls go to system services, write to disk and may wait on the
  * network for several seconds, so use a worker thread.
  *
  * [manageAdb]: whether adb is kept off while armed. A dev build leaves adb
- * on (spec section 13); tests pass true to exercise the release behaviour.
+ * on (docs/src/dev/building.md, "Dev and release builds"); tests pass true to exercise the release behaviour.
  */
 class Enforcer(context: Context, private val manageAdb: Boolean = !BuildConfig.DEBUG) {
     private val appContext = context.applicationContext
@@ -30,7 +30,7 @@ class Enforcer(context: Context, private val manageAdb: Boolean = !BuildConfig.D
     val store = StateStore(appContext)
     private val log = Events.get(appContext)
 
-    /** App rules (spec section 5.4), applied while armed. */
+    /** App rules (docs/src/design/enforcement.md, "App rules"), applied while armed. */
     val apps = AppGuard(appContext) { config }
 
     sealed interface Result {
@@ -141,7 +141,7 @@ class Enforcer(context: Context, private val manageAdb: Boolean = !BuildConfig.D
     }
 
     /**
-     * Verify every policy and re-apply any that drifted (spec section 5.5).
+     * Verify every policy and re-apply any that drifted (docs/src/design/enforcement.md, "Self-check").
      * Returns a description of each problem found, empty if all was in
      * place. Does nothing unless armed.
      */
@@ -188,7 +188,7 @@ class Enforcer(context: Context, private val manageAdb: Boolean = !BuildConfig.D
         }
         // The older setting an adb shell can write. Android turns it back
         // into a global proxy at every boot, and a device owner cannot clear
-        // it; the line above clears the proxy each time (VERIFIED item 16).
+        // it; the line above clears the proxy each time (platform facts, item 16).
         if (!Settings.Global.getString(appContext.contentResolver, LEGACY_PROXY).isNullOrEmpty()) {
             problems += "A proxy is stored in the old http_proxy setting and comes back at every restart " +
                 "(QuitLock clears it each time). To remove it, open a session and run: " +
@@ -211,7 +211,7 @@ class Enforcer(context: Context, private val manageAdb: Boolean = !BuildConfig.D
             repaired("QuitLock's periodic check had been cancelled", UpkeepJob.scheduled(appContext))
         }
         // Only an adb shell can set this for a device owner, and a device
-        // owner cannot undo it (VERIFIED item 16).
+        // owner cannot undo it (platform facts, item 16).
         if (backgroundRestricted()) {
             problems += "Android restricts QuitLock in the background, which can stop its periodic check. " +
                 "Settings cannot lift it; open a session and run: " +
@@ -229,7 +229,7 @@ class Enforcer(context: Context, private val manageAdb: Boolean = !BuildConfig.D
 
     /**
      * What has been changed against policy, without repairing anything. The
-     * tamper watch asks this during a session (spec section 9). Each item is
+     * tamper watch asks this during a session (docs/src/design/sessions.md). Each item is
      * a code for the event log.
      *
      * Only things QuitLock never does to itself are looked at, so its own
@@ -279,7 +279,7 @@ class Enforcer(context: Context, private val manageAdb: Boolean = !BuildConfig.D
     }
 
     /**
-     * Undo everything in the order of spec section 5.6, then give up device
+     * Undo everything in the order of docs/src/design/enforcement.md, "Teardown", then give up device
      * owner. Allowed only when UNARMED; the armed paths out (delayed exit,
      * dev removal) disarm first. Every step is safe to repeat, so an
      * interrupted teardown can simply be run again.
@@ -308,7 +308,7 @@ class Enforcer(context: Context, private val manageAdb: Boolean = !BuildConfig.D
         dpm.setUninstallBlocked(admin, appContext.packageName, false)
         store.clearEnrolment()
         // Deprecated since API 26 as "for testing", but it is the only way to
-        // give up device owner without a factory reset. See docs/VERIFIED.md.
+        // give up device owner without a factory reset. See docs/src/dev/platform-facts.md.
         @Suppress("DEPRECATION")
         dpm.clearDeviceOwnerApp(appContext.packageName)
         store.loggedProblems = ""
@@ -316,7 +316,7 @@ class Enforcer(context: Context, private val manageAdb: Boolean = !BuildConfig.D
         return Result.Ok
     }
 
-    // --- Restrictions (spec section 5.2) -----------------------------------
+    // --- Restrictions (docs/src/design/enforcement.md, "Restrictions applied at arm") ---
 
     private fun restricted(key: String) = dpm.getUserRestrictions(admin).getBoolean(key)
 
@@ -340,7 +340,7 @@ class Enforcer(context: Context, private val manageAdb: Boolean = !BuildConfig.D
             dpm.autoTimeRequired
         }
 
-    // --- Chrome (spec section 5.3) -----------------------------------------
+    // --- Chrome (docs/src/design/enforcement.md, "Chrome") ---
 
     /** Chrome's managed configuration for the current config. Keys are Chrome policy names. */
     private fun chromePolicy(): Bundle {
@@ -369,7 +369,7 @@ class Enforcer(context: Context, private val manageAdb: Boolean = !BuildConfig.D
         }
     }
 
-    // --- adb (spec section 9) ----------------------------------------------
+    // --- adb (docs/src/design/sessions.md) ---
 
     /** Whether adb is off outside sessions: armed, in a release build. Otherwise it is simply on. */
     val keepsAdbOff: Boolean get() = manageAdb && lifecycle == Lifecycle.ARMED
@@ -408,7 +408,7 @@ class Enforcer(context: Context, private val manageAdb: Boolean = !BuildConfig.D
     private fun wirelessAdbOn(): Boolean =
         Settings.Global.getInt(appContext.contentResolver, ADB_WIFI_ENABLED, 0) != 0
 
-    // --- DNS (spec section 5.1) --------------------------------------------
+    // --- DNS (docs/src/design/enforcement.md, "DNS") ---
 
     /**
      * Point Private DNS at the filtering host and lock the setting.
@@ -452,7 +452,7 @@ class Enforcer(context: Context, private val manageAdb: Boolean = !BuildConfig.D
     /**
      * Write the Private DNS settings directly. No resolver test, and not
      * blocked by extra users. Undocumented for these two settings, so it is
-     * only ever a fallback; see docs/VERIFIED.md, item 12.
+     * only ever a fallback; see docs/src/dev/platform-facts.md, item 12.
      */
     private fun writeDnsSettings(mode: String, host: String): Boolean = try {
         dpm.setGlobalSetting(admin, PRIVATE_DNS_SPECIFIER, host)

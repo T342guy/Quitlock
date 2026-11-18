@@ -20,7 +20,7 @@ import java.util.concurrent.CopyOnWriteArrayList
 
 /**
  * The secret keypad as an accessibility service sees it, when that service
- * asks to see views marked not important too (spec verify item 19): no key
+ * asks to see views marked not important too (docs/src/dev/platform-facts.md, item 19): no key
  * labels, nothing typed, no clicks.
  */
 @RunWith(AndroidJUnit4::class)

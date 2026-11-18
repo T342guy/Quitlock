@@ -14,7 +14,7 @@ import org.quitlock.core.Config
 import org.quitlock.core.Json
 
 /**
- * App rules on the device (spec section 5.4): records what each newly
+ * App rules on the device (docs/src/design/enforcement.md, "App rules"): records what each newly
  * installed app is, suspends what the rules say, and undoes all of it at
  * teardown. The decisions themselves are in [AppRules].
  *

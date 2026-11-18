@@ -13,9 +13,9 @@ import android.os.HandlerThread
 import android.provider.Settings
 
 /**
- * Watches for tampering while a session is open on an armed phone (spec
- * section 9, "During"). A session gives the computer an adb shell, and a
- * shell can change some things a device owner has set; docs/VERIFIED.md,
+ * Watches for tampering while a session is open on an armed phone (docs/src/design/sessions.md,
+ * "During"). A session gives the computer an adb shell, and a
+ * shell can change some things a device owner has set; docs/src/dev/platform-facts.md,
  * item 16, lists what it can and cannot change.
  *
  * Policy is checked every second, and at once when a global setting

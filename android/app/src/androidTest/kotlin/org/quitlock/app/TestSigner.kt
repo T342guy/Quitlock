@@ -8,8 +8,7 @@ import org.quitlock.core.keyId
 import java.io.ByteArrayOutputStream
 
 /**
- * Makes signed bundles on the device, as the CLI would (protocol/SPEC.md
- * sections 2 and 4). The key is derived from a public label: test use only.
+ * Makes signed bundles on the device, as the CLI would (docs/src/protocol/bundles.md). The key is derived from a public label: test use only.
  */
 class TestSigner(label: String) {
     private val seed = org.quitlock.core.sha256("quitlock device test key: $label".toByteArray()).toByteArray()

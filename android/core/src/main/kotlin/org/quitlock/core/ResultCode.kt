@@ -2,7 +2,7 @@ package org.quitlock.core
 
 /**
  * Outcome of offering a bundle to the device. The wire names and the order of
- * the checks that produce them are fixed by protocol/SPEC.md section 5.
+ * the checks that produce them are fixed by docs/src/protocol/verification.md, "Acceptance".
  */
 enum class ResultCode(val wire: String) {
     OK("ok"),

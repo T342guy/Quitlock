@@ -1,0 +1,16 @@
+# Lifecycle
+
+| State | Meaning | Removal |
+|---|---|---|
+| NOT_OWNER | App installed, not device owner | Normal uninstall |
+| UNARMED | Device owner; keys and config may be enrolled; nothing enforced | Instant, from the app |
+| ARMED | Policies enforced | Delayed exit only |
+| ARMED, with a pending action | A loosening change is counting down | Cancelling it is instant |
+
+`quitlock provision` takes a phone from nothing to UNARMED with a key and a config enrolled. Arming happens on the phone, never from the computer: the Arm button works only once an owner key and a config are enrolled. It shows a summary of what will be enforced and the delay, and asks for a typed `ARM`, or for the owner's phone PIN or password if one is set.
+
+Before arming, the app asks once to be left out of battery optimization, so Doze cannot hold back the checks that turn adb off after a session. Arming goes ahead if the user declines; the self-check then says so, and tapping that line asks again.
+
+The phone must be online to arm: setting Private DNS tests the resolver ([Enforcement](enforcement.md#dns)). A release build also refuses to arm without Chrome, the one browser QuitLock manages.
+
+From ARMED the only way back is an exit, which waits out the delay ([Leaving](../guide/leaving.md)).

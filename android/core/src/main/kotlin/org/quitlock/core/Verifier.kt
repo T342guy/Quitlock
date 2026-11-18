@@ -15,7 +15,7 @@ data class DeviceState(
     val partnerPhoneSecret: Boolean = false,
     /** True while the phone is ready for a partner key (Add a partner, Use a computer). */
     val partnerReady: Boolean = false,
-    /** The change waiting for approvals, if any (protocol/SPEC.md 5.1). */
+    /** The change waiting for approvals, if any (docs/src/protocol/verification.md, "Waiting changes"). */
     val waiting: Waiting? = null,
 ) {
     /** A partner exists while there is a partner key, a partner phone secret, or both. */
@@ -61,7 +61,7 @@ sealed interface Verdict {
 }
 
 /**
- * The single acceptance path (protocol/SPEC.md section 5). Both transports,
+ * The single acceptance path (docs/src/protocol/verification.md, "Acceptance"). Both transports,
  * session and file import, feed bytes into [check]. It only decides; storing
  * the sequence number and applying or queueing the action is the caller's job.
  */

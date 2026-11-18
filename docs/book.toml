@@ -1,0 +1,18 @@
+[book]
+title = "QuitLock"
+authors = ["The QuitLock contributors"]
+language = "en"
+src = "src"
+
+[build]
+build-dir = "book"
+create-missing = false
+
+[output.html]
+site-url = "/Quitlock/"
+git-repository-url = "https://github.com/T342guy/Quitlock"
+edit-url-template = "https://github.com/T342guy/Quitlock/edit/main/docs/{path}"
+no-section-label = true
+
+[output.html.search]
+enable = true

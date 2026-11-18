@@ -165,7 +165,7 @@
     <string name="ev_update_installed">Updated to version %1$s</string>
     <string name="ev_update_failed">An update did not install</string>
     <string name="history_more">“quitlock log pull” on your computer shows the full history.</string>
-    <!-- People and approvals (spec section 6) -->
+    <!-- People and approvals (docs/src/design/authorisation.md) -->
     <string name="section_people">People</string>
     <string name="role_owner">the owner</string>
     <string name="role_partner">the partner</string>

@@ -1,15 +1,15 @@
-//! The provisioning preflight (QUITLOCK_SPEC.md section 11): what stops this
+//! The provisioning preflight (docs/src/guide/setup.md): what stops this
 //! phone from making QuitLock its device owner, read without changing
 //! anything, and what to do about each thing.
 //!
 //! The parsers work on the text of `pm list users`, `dumpsys account` and
 //! `dumpsys device_policy`, whose formats are not a stable interface. The
 //! fixtures in tests/fixtures/preflight were captured from emulators, and
-//! docs/VERIFIED.md item 11 says which versions were checked. When a format
+//! docs/src/dev/platform-facts.md, item 11 says which versions were checked. When a format
 //! is not recognised the parser says so instead of guessing "nothing there".
 //!
 //! Account names are e-mail addresses or similar. They are never kept: the
-//! account parser returns types only (spec section 11).
+//! account parser returns types only (docs/src/guide/setup.md).
 
 use crate::adb::{self, Adb};
 

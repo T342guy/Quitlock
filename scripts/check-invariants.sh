@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Mechanical checks for rules in QUITLOCK_SPEC.md that a grep can enforce.
+# Mechanical checks for rules in docs/src/design/invariants.md that a grep can enforce.
 # Run from anywhere. Run it after a build as well, so merged manifests
 # (which include permissions pulled in by dependencies) are covered too.
 set -euo pipefail

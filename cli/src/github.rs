@@ -1,7 +1,7 @@
 //! Fetch a release APK from GitHub, for `quitlock update --github`.
 //!
 //! This is the only network code in QuitLock, and it is in the CLI; the
-//! phone stays offline (QUITLOCK_SPEC.md section 1, amended 2026-11-15).
+//! phone stays offline (docs/src/design/overview.md, "No network").
 //! What it downloads is not trusted for anything: the SHA256SUMS file from
 //! the same release only catches a damaged download. Who signed the APK is
 //! checked against the release certificate, and the phone refuses any APK
@@ -20,7 +20,7 @@ pub const DEFAULT_REPO: &str = match option_env!("QUITLOCK_GITHUB_REPO") {
     None => "T342guy/Quitlock",
 };
 
-/// The phone refuses larger APKs (protocol/SPEC.md section 4.3).
+/// The phone refuses larger APKs (docs/src/protocol/bundles.md, "update").
 pub const MAX_APK: u64 = 64 * 1024 * 1024;
 const MAX_SUMS: u64 = 64 * 1024;
 const API: &str = "https://api.github.com";

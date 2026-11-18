@@ -1,4 +1,4 @@
-//! Becoming a partner and approving as one (spec section 6): `partner invite`,
+//! Becoming a partner and approving as one (docs/src/design/authorisation.md): `partner invite`,
 //! `join`, `accept`, `review` and `sign`, and `phone-secret allow`.
 
 use std::path::{Path, PathBuf};

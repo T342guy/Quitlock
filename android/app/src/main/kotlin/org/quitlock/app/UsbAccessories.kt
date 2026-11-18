@@ -16,7 +16,7 @@ import java.io.IOException
 
 /**
  * The QuitLock CLI as a USB accessory (Android Open Accessory): the session
- * transport that needs no adb (spec section 9).
+ * transport that needs no adb (docs/src/design/sessions.md).
  *
  * The CLI switches the phone into accessory mode and names itself with
  * [MANUFACTURER] and [MODEL]. The first time, Android asks which app should

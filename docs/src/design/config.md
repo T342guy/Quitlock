@@ -1,0 +1,51 @@
+# Config
+
+The config says what the phone enforces. It is not secret. The phone is the source of truth: `quitlock config pull` fetches the one in force, and the phone's Settings screen shows it.
+
+```toml
+schema = 1
+
+[dns]
+provider_host = "family-filter-dns.cleanbrowsing.org"
+
+[delay]
+tier = "long"                 # short | medium | long | very_long
+
+[apps]
+install_policy = "trusted_installers"
+trusted_installers = ["com.android.vending", "org.fdroid.fdroid"]
+blocklist = []
+allowlist = []
+browser_allowlist = []
+
+[chrome]
+force_safesearch = true
+disable_incognito = true
+url_blocklist = []
+url_allowlist = []
+```
+
+`quitlock config init` writes this file with comments; `quitlock setup` can adjust it as it goes.
+
+## Fields
+
+| Field | Values | Tightening when |
+|---|---|---|
+| `dns.provider_host` | A DNS-over-TLS host name (two or more labels, not an IP address) | Never: any change loosens |
+| `delay.tier` | `short` (3 h), `medium` (12 h), `long` (24 h), `very_long` (72 h) | Raised |
+| `apps.install_policy` | `open`, `trusted_installers`, `approval_required` | Moved toward `approval_required` |
+| `apps.trusted_installers` | Package names of app stores whose installs are trusted | An entry removed |
+| `apps.blocklist` | Package names always suspended | An entry added |
+| `apps.allowlist` | Package names allowed whatever the install policy | An entry removed |
+| `apps.browser_allowlist` | Browsers other than Chrome that may run | An entry removed |
+| `chrome.force_safesearch` | `true` or `false` | Turned on |
+| `chrome.disable_incognito` | `true` or `false` | Turned on |
+| `chrome.url_blocklist` | Chrome URL patterns, blocked in Chrome | An entry added |
+| `chrome.url_allowlist` | Chrome URL patterns, allowed in Chrome | An entry removed |
+
+- Package names have at least two dot-separated parts, each starting with a letter (`com.example.app`).
+- URL patterns follow Chrome's URLBlocklist format and contain no spaces. They apply inside Chrome only, and an allowlist entry cannot unblock a domain the DNS provider blocks.
+- Lists are sets: order and repetition mean nothing. Each holds at most 1000 entries.
+- A key the phone does not know is kept, but any change involving a config with one counts as loosening.
+
+The rules for tightening are in [Authorisation](authorisation.md#what-counts-as-tightening); the wire form, in [Bundles](../protocol/bundles.md#config).

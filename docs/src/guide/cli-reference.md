@@ -1,0 +1,81 @@
+# CLI reference
+
+`quitlock --help` and `quitlock <command> --help` give the full options of each command; this page is the overview.
+
+## Setting up
+
+| Command | What it does |
+|---|---|
+| `quitlock setup` | Set up a phone step by step: your key, the phone, the app and a first config |
+| `quitlock setup --udev` | Linux: show, and offer to install, the udev rule the USB accessory needs |
+| `quitlock provision --check` | What stops this phone being set up; changes nothing |
+| `quitlock provision <apk>` or `--github [--tag <tag>]` | Clear what blocks setup (asking first), install the app, make it device owner, enrol your key |
+| `quitlock enrol` | Enrol your key on a new phone, or pair a new key after Pair a new key on the phone |
+
+## Keys
+
+| Command | What it does |
+|---|---|
+| `quitlock key new <name>` | Create a key, locked by a PIN or password; shows its recovery phrase once |
+| `quitlock key restore <name>` | Rebuild a key from its 24-word recovery phrase |
+| `quitlock key phrase <name>` | Show a key's recovery phrase again |
+| `quitlock key list` | Keys with public keys and fingerprints |
+| `quitlock key export <name> <file>` | Copy the encrypted key file out, for backup |
+| `quitlock key import <name> <file>` | Copy an encrypted key file in |
+| `quitlock key add --owner <name or hex>` | Enrol another owner key on the phone |
+| `quitlock key remove --owner <name or hex>` | Remove an owner key from the phone |
+
+## Looking at the phone
+
+| Command | What it does |
+|---|---|
+| `quitlock status` | State, mode, countdown and self-check result |
+| `quitlock dash` | A live view: overview, history, config. `q` quits |
+| `quitlock log pull [--out <file>]` | The phone's history of changes, with its hash chain checked |
+| `quitlock log verify <file>` | Check a saved history (from `log pull --out`, or saved on the phone) |
+| `quitlock config pull [file]` | Fetch the config the phone is using |
+
+## Changing things
+
+| Command | What it does |
+|---|---|
+| `quitlock config init [file]` | Write a config file with the defaults, to edit |
+| `quitlock config validate [file]` | Check a config file and show what it says |
+| `quitlock config push <file>` | Show what would change, sign it, send it |
+| `quitlock update <apk>` or `--github [--tag <tag>]` | Sign and send a new version of the app |
+| `quitlock exit request` | Remove QuitLock, after the delay |
+| `quitlock send <bundle>` | Send an already signed bundle |
+| `quitlock inspect <bundle>` | Show what a bundle would change, in plain words |
+
+## Partners and phone secrets
+
+| Command | What it does |
+|---|---|
+| `quitlock partner invite` | Owner: write an invite file for a partner far away |
+| `quitlock partner join [<invite>]` | Partner: make your key and join, in person or from an invite |
+| `quitlock partner accept <reply>` | Owner: enrol a remote partner from their reply |
+| `quitlock partner review` | Partner, with the phone: approve the change waiting on it |
+| `quitlock partner sign <bundle>` | Partner, far away: check a change and approve it |
+| `quitlock partner remove` | Owner: remove the partner (needs both of you) |
+| `quitlock phone-secret allow [--partner]` | Replace a forgotten phone PIN or password |
+
+## Options most commands take
+
+| Option | Meaning |
+|---|---|
+| `--key <name>` | Which of your keys to use; the default is your only key, and a terminal offers a menu when there are several |
+| `--transport auto\|usb\|adb` | How to reach the phone; `auto` tries the USB accessory (Linux) and adb |
+| `--adb <path>` | The adb program, if not on your path |
+| `--to-file <path>`, `--out <path>` | Write the signed bundle to a file instead of sending it |
+| `--draft` | Send it unsigned, to be approved on the phone with your phone PIN or password |
+| `-y`, `--yes` | Do not ask "Send it?" before a loosening change |
+| `--key-dir <dir>` | Where key files are kept |
+
+## Environment
+
+| Variable | Meaning |
+|---|---|
+| `QUITLOCK_KEY_DIR` | Where key files are kept |
+| `QUITLOCK_PASSPHRASE` | The key's PIN or password, for scripts and tests |
+| `NO_COLOR` | Set to turn colour off |
+| `GH_TOKEN`, `GITHUB_TOKEN` | For `--github` against a private repository |

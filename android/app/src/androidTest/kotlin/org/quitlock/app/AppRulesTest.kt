@@ -15,7 +15,7 @@ import org.quitlock.core.Enrolment
 import org.quitlock.core.Json
 
 /**
- * App rules on a real device (spec section 5.4). scripts/emulator-test.sh
+ * App rules on a real device (docs/src/design/enforcement.md, "App rules"). scripts/emulator-test.sh
  * copies the code-free apps from android/testapps to [DIR]; the tests
  * install them through the shell, which is an untrusted source.
  */

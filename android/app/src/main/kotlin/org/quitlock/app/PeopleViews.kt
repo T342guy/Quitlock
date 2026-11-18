@@ -23,7 +23,7 @@ import org.quitlock.core.WaitingInfo
 import org.quitlock.core.fingerprint
 
 /**
- * The parts of the screen about people (spec section 10): the change waiting
+ * The parts of the screen about people (docs/src/guide/phone-app.md): the change waiting
  * for approval, and who can approve and how. Phone secrets are checked off
  * the main thread, because the hash is slow on purpose.
  */

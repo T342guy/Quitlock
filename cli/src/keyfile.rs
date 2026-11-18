@@ -1,4 +1,4 @@
-//! Encrypted private key files, as defined in `protocol/SPEC.md` section 9.
+//! Encrypted private key files, as defined in `docs/src/protocol/files.md`.
 //!
 //! The 32-byte Ed25519 seed is encrypted with XChaCha20-Poly1305 under a key
 //! derived from the passphrase with Argon2id. Everything needed to decrypt

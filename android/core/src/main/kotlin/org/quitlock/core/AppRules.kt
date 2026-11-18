@@ -1,7 +1,7 @@
 package org.quitlock.core
 
 /**
- * App rules (spec section 5.4): which installed apps are suspended.
+ * App rules (docs/src/design/enforcement.md, "App rules"): which installed apps are suspended.
  *
  * Apps installed when QuitLock was armed form the baseline and are only
  * affected by the blocklist. An app that appears later is looked at once,

@@ -1,6 +1,6 @@
 package org.quitlock.core
 
-/** Delay tiers (spec section 7). Declared shortest first: a higher ordinal is stricter. */
+/** Delay tiers (docs/src/design/delays.md). Declared shortest first: a higher ordinal is stricter. */
 enum class DelayTier(val wire: String, val millis: Long) {
     SHORT("short", 3 * HOUR),
     MEDIUM("medium", 12 * HOUR),
@@ -8,7 +8,7 @@ enum class DelayTier(val wire: String, val millis: Long) {
     VERY_LONG("very_long", 72 * HOUR),
 }
 
-/** Install policies (spec section 5.4). Declared loosest first: a higher ordinal is stricter. */
+/** Install policies (docs/src/design/enforcement.md, "App rules"). Declared loosest first: a higher ordinal is stricter. */
 enum class InstallPolicy(val wire: String) {
     OPEN("open"),
     TRUSTED_INSTALLERS("trusted_installers"),
@@ -18,7 +18,7 @@ enum class InstallPolicy(val wire: String) {
 private const val HOUR = 60L * 60 * 1000
 
 /**
- * A config, schema 1 (spec section 12; wire form in protocol/SPEC.md 4.2).
+ * A config, schema 1 (docs/src/design/config.md; wire form in docs/src/protocol/bundles.md).
  * Lists are sets: order and repetition mean nothing.
  */
 data class Config(
@@ -40,7 +40,7 @@ data class Config(
     val hasUnknownKeys: Boolean,
 ) {
     companion object {
-        /** The defaults from spec section 12. */
+        /** The defaults from docs/src/design/config.md. */
         val DEFAULT = Config(
             dnsHost = Defaults.DNS_HOST,
             delayTier = DelayTier.LONG,
@@ -120,7 +120,7 @@ data class Config(
         }
 
         /**
-         * The classifier (spec section 6). True only if every difference
+         * The classifier (docs/src/design/authorisation.md). True only if every difference
          * between [current] and [proposed] makes protection stricter. A bug
          * here is a bypass, so every branch that is not clearly tightening
          * answers false.

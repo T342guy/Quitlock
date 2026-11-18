@@ -10,7 +10,7 @@
 # Options:
 #   --release            build the release APK instead of the dev APK. It is
 #                        left unsigned: the release key exists only in CI
-#                        (QUITLOCK_SPEC.md section 13), so this is for checking
+#                        (docs/src/dev/building.md), so this is for checking
 #                        that the release variant builds, not for installing.
 #   --version-code N     override the APK versionCode (default from build.gradle.kts)
 #   --version-name X     override the APK versionName

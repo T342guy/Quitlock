@@ -1,0 +1,50 @@
+# Summary
+
+[Introduction](index.md)
+
+# User guide
+
+- [Installing](guide/install.md)
+- [Setting up a phone](guide/setup.md)
+- [Everyday use](guide/everyday.md)
+- [Keys, PINs and passwords](guide/keys.md)
+- [Partners](guide/partner.md)
+- [The phone app](guide/phone-app.md)
+- [Leaving](guide/leaving.md)
+- [Known limits](guide/limits.md)
+- [Troubleshooting](guide/troubleshooting.md)
+- [CLI reference](guide/cli-reference.md)
+
+# How it works
+
+- [Overview](design/overview.md)
+- [Invariants](design/invariants.md)
+- [Lifecycle](design/lifecycle.md)
+- [Enforcement](design/enforcement.md)
+- [Authorisation](design/authorisation.md)
+- [Delays](design/delays.md)
+- [Config](design/config.md)
+- [Sessions](design/sessions.md)
+- [Threat model](design/threat-model.md)
+
+# Protocol
+
+- [Bundles](protocol/bundles.md)
+- [Verification](protocol/verification.md)
+- [Sessions](protocol/sessions.md)
+- [Event log](protocol/event-log.md)
+- [Files](protocol/files.md)
+- [Test vectors](protocol/vectors.md)
+
+# Development
+
+- [Contributing](dev/contributing.md)
+- [Repository](dev/repository.md)
+- [Building](dev/building.md)
+- [Testing](dev/testing.md)
+- [Releasing](dev/releasing.md)
+- [Platform facts](dev/platform-facts.md)
+- [Manual checks](dev/manual-checks.md)
+- [Decisions](dev/decisions.md)
+- [Open items](dev/open-items.md)
+- [Changelog](dev/changelog.md)

@@ -1,5 +1,5 @@
-//! `quitlock provision`: the provisioning assistant (QUITLOCK_SPEC.md
-//! section 11). Checks the phone, helps clear what stops setup (asking
+//! `quitlock provision`: the provisioning assistant (docs/src/guide/setup.md).
+//! Checks the phone, helps clear what stops setup (asking
 //! before removing anything), installs the app, makes it device owner and
 //! enrols the owner key.
 

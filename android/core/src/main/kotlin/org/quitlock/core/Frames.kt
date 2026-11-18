@@ -6,7 +6,7 @@ import java.io.IOException
 import java.io.InputStream
 import java.io.OutputStream
 
-/** Session frame types (protocol/SPEC.md section 8.2). */
+/** Session frame types (docs/src/protocol/sessions.md, "Frames"). */
 enum class FrameType(val code: Int) {
     HELLO(0x01), REQUEST(0x02), RESPONSE(0x03), BUNDLE(0x04),
     APK_DATA(0x05), APK_END(0x06), RESULT(0x07), BYE(0x08);

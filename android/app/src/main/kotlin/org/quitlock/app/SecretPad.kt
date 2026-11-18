@@ -22,8 +22,8 @@ import org.quitlock.core.SecretKind
 import org.quitlock.core.SecretRules
 
 /**
- * Asks for a PIN or a password on QuitLock's own keypad and keyboard (spec
- * section 6, "Phone secrets"). Never the system input method, so a keyboard
+ * Asks for a PIN or a password on QuitLock's own keypad and keyboard (docs/src/design/authorisation.md,
+ * "Phone secrets"). Never the system input method, so a keyboard
  * app cannot record what is typed. The dialog blocks screenshots and screen
  * recording, ignores touches while another app draws over it, and hides its
  * keys from accessibility services.
@@ -35,7 +35,7 @@ class SecretPad(private val activity: Activity) {
      * no text and sends no events, and as a parent it lets no event from
      * inside it through. Marking views not important for accessibility is
      * not enough on its own: any service may ask to see such views, and
-     * uiautomator does (docs/VERIFIED.md, item 19).
+     * uiautomator does (docs/src/dev/platform-facts.md, item 19).
      */
     private object Silent : View.AccessibilityDelegate() {
         override fun onInitializeAccessibilityNodeInfo(host: View, info: AccessibilityNodeInfo) {

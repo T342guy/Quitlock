@@ -6,8 +6,7 @@ name: Release
 # `quitlock update --github` sees only published releases.
 #
 # The release signing key exists only as secrets of the "release"
-# environment of this repository (QUITLOCK_SPEC.md section 13;
-# docs/RELEASING.md says how it is made and kept). It is written to the
+# environment of this repository (docs/src/dev/releasing.md says how it is made and kept). It is written to the
 # runner's temporary directory for the signing step alone and deleted after
 # it. Needed:
 #
@@ -62,7 +61,7 @@ jobs:
       - name: Check the certificate hash is set
         run: |
           if ! [[ "$QUITLOCK_RELEASE_CERT_SHA256" =~ ^[0-9a-f]{64}$ ]]; then
-              echo "::error::Set the repository variable QUITLOCK_RELEASE_CERT_SHA256 (64 lower-case hex digits); see docs/RELEASING.md"
+              echo "::error::Set the repository variable QUITLOCK_RELEASE_CERT_SHA256 (64 lower-case hex digits); see docs/src/dev/releasing.md"
               exit 1
           fi
 
@@ -71,7 +70,7 @@ jobs:
     needs: version
     runs-on: ubuntu-latest
     # The signing secrets belong to this environment, which only version
-    # tags may use (docs/RELEASING.md), so no other job or branch sees them.
+    # tags may use (docs/src/dev/releasing.md), so no other job or branch sees them.
     environment: release
     env:
       VERSION: ${{ needs.version.outputs.name }}
@@ -115,7 +114,7 @@ jobs:
           KEYSTORE_PASSWORD: ${{ secrets.QUITLOCK_KEYSTORE_PASSWORD }}
           KEY_PASSWORD: ${{ secrets.QUITLOCK_KEY_PASSWORD }}
         run: |
-          [ -n "$KEYSTORE" ] || { echo "::error::The signing secrets are not set; see docs/RELEASING.md"; exit 1; }
+          [ -n "$KEYSTORE" ] || { echo "::error::The signing secrets are not set; see docs/src/dev/releasing.md"; exit 1; }
           bt="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)"
           ks="$RUNNER_TEMP/release.keystore"
           trap 'rm -f "$ks"' EXIT
@@ -241,7 +240,7 @@ jobs:
               echo
               echo "    $QUITLOCK_RELEASE_CERT_SHA256"
               echo
-              echo "See docs/RELEASING.md for how to confirm that these files match the source."
+              echo "See docs/src/dev/releasing.md for how to confirm that these files match the source."
           } > notes.md
           gh release create "$GITHUB_REF_NAME" --draft --verify-tag \
               --title "QuitLock $VERSION" --notes-file notes.md dist/*

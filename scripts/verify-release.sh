@@ -8,7 +8,7 @@
 # every file inside it with the published one. Only the signature differs,
 # and it lives outside the files (APK Signature Scheme v2 and v3), so any
 # difference is a real one. Also prints the certificate the APK is signed
-# with, to compare with the hash in the release notes and docs/RELEASING.md.
+# with, to compare with the hash in the release notes and docs/src/dev/releasing.md.
 #
 # The Linux CLI, if given: builds it the way the release workflow does (same
 # Rust version, target and path remapping, with the certificate hash read

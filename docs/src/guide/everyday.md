@@ -1,0 +1,50 @@
+# Everyday use
+
+## Reaching the phone
+
+Every command that talks to the phone needs a **session**: on the phone, open QuitLock and tap **Connect to PC**. The command waits until you do. A session ends by itself after 15 minutes (5 with USB debugging), when the command finishes, or when you tap Disconnect, on the screen or in the notification.
+
+- **Linux:** the session goes over the USB accessory, with no USB debugging. The first time, Android asks which app to open for the QuitLock CLI: choose QuitLock and tick Always. While the cable stays in, file transfer is off; unplug to get it back.
+- **Windows:** the CLI uses adb, because Windows' own driver for the phone blocks the accessory. On an armed phone, tap **Connect with USB debugging** instead: USB debugging comes on for that session only.
+- `--transport usb` or `--transport adb` picks one way; the default tries both.
+- **No working connection?** Commands that send something take `--to-file <path>` (or `--out <path>`). Copy the file to the phone and tap **Import bundle from file**.
+
+## Looking
+
+```
+quitlock status     # state, mode, countdown, self-check
+quitlock dash       # a live view: overview, history, config; q quits
+quitlock log pull   # the full history of changes, with its hash chain checked
+```
+
+The phone's own screen shows the state, any countdown, the latest history and, in Settings, the protection in force.
+
+## Changing a setting
+
+From the computer:
+
+```
+quitlock config pull quitlock.toml
+# edit quitlock.toml
+quitlock config push quitlock.toml
+```
+
+`config push` shows every change and whether it tightens or loosens. A change that only tightens applies at once. Anything else waits out the delay on the phone (3 to 72 hours, as set in the config), shown with a countdown that can be cancelled with one tap; before sending one, the CLI asks "Send it?" (skip that with `--yes`). Only one such change can count down at a time. Shortening the delay is itself loosening, and waits out the old delay.
+
+On the phone: Settings, then **Propose a change**. Edit, review, then **Approve and send** with your phone PIN, password or screen lock. The same rules apply. The first time, the phone asks you to set a phone PIN or password.
+
+## Apps that were suspended
+
+With the default settings, an app installed from anywhere but the Play Store or F-Droid is suspended, and so is any new browser other than Chrome. The phone lists suspended apps and why. To allow one, tap **Allow** next to it and approve the change, or add it to `allowlist` (a browser to `browser_allowlist`) and `config push`. Either way it is a loosening change.
+
+## Updating the app
+
+```
+quitlock update --github     # or: quitlock update <apk>
+```
+
+An update is a loosening change too: while armed it waits out the delay and can be cancelled on the phone. The phone installs it only if it is the same app, signed with the same key, and not an older version; it then installs without asking and restarts. `--github` checks the download against the release's `SHA256SUMS` (set `GH_TOKEN` for a private repository). A dev build cannot update itself; reinstall it with `adb install -t -r`.
+
+## Drafts
+
+`--draft` on a command that changes something sends it unsigned. It waits on the phone until you approve it there with your phone PIN or password.

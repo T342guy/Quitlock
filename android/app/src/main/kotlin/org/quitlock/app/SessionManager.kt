@@ -20,7 +20,7 @@ import java.util.concurrent.TimeUnit
 
 /**
  * A session: a short USB link to the CLI that only the person holding the
- * phone can open (spec section 9).
+ * phone can open (docs/src/design/sessions.md).
  *
  * Two transports can carry it. The USB accessory ([UsbAccessories]) needs no
  * adb and is always offered. adb is turned on, in an armed release build,
@@ -195,7 +195,7 @@ class SessionManager internal constructor(
 
     /**
      * Guards for the length of the session, should the app's process be
-     * killed during it (docs/VERIFIED.md, item 16): a foreground service so
+     * killed during it (docs/src/dev/platform-facts.md, item 16): a foreground service so
      * the process is not killed lightly, and a one-off job after the time
      * limit, so a process that did die still has adb turned off.
      */

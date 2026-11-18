@@ -1,5 +1,5 @@
-//! The invite file for a remote partner (spec section 6, "Becoming a
-//! partner"; protocol/SPEC.md section 10).
+//! The invite file for a remote partner (docs/src/design/authorisation.md, "Becoming a partner";
+//! docs/src/protocol/files.md).
 //!
 //! The owner's CLI writes it; the partner's CLI reads it to learn which phone
 //! to make a `key_add` for. It holds no secrets and proves nothing: the phone

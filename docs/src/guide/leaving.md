@@ -1,4 +1,4 @@
-# Uninstalling QuitLock
+# Leaving
 
 How to remove QuitLock depends on its state, which the phone's status screen always shows at the top.
 
@@ -26,7 +26,7 @@ An exit is a loosening change, so it waits out the delay tier of the config in f
      ```
      If adb does not work on this computer, `quitlock exit request --to-file exit.qlb` writes the exit to a file instead. Copy it to the phone and use **Import bundle from file**.
    - **On the phone**, if you set an owner phone PIN or password (People): tap **Request exit** and type it.
-2. **In partner mode**, your partner must approve it before the countdown starts: on the phone with their phone PIN or password, with `quitlock partner review` on their computer while the phone is plugged in, or remotely with `quitlock partner sign` on the file the CLI wrote (send it back and run `quitlock send <file>`). See the README's partner section.
+2. **In partner mode**, your partner must approve it before the countdown starts: on the phone with their phone PIN or password, with `quitlock partner review` on their computer while the phone is plugged in, or remotely with `quitlock partner sign` on the file the CLI wrote (send it back and run `quitlock send <file>`). See [Partners](partner.md).
 3. **Wait.** The phone shows "Removing QuitLock" with a countdown. It survives reboots, and changing the clock does not shorten it. **Cancel this change** stops it at once if you change your mind.
 4. When the countdown ends, QuitLock tears itself down: at once if the app is open, otherwise at its next periodic check (within about 15 minutes) or when you open it. Android's uninstall prompt then appears; confirm it.
 
@@ -35,9 +35,9 @@ Only one change can be counting down at a time. If another one is already pendin
 ## Armed, and the key is lost
 
 - **If you have the key's recovery phrase** (24 words), restore the key on any computer with `quitlock key restore <name>` and request the exit as above.
-- **Otherwise**, tap **Pair a new key** on the phone, make a new key with `quitlock key new <name>`, and run `quitlock enrol --key <name>` in a session. The new key replaces every key on the phone. In solo mode this is immediate. In partner mode the phone first waits the longer of the delay tier and 72 hours, so a partner cannot be dropped at once; **Stop waiting** cancels it. Then request the exit with the new key. Protection stays on throughout, and the exit still waits out the delay.
+- **Otherwise**, tap **Pair a new key** on the phone, make a new key with `quitlock key new <name>`, and run `quitlock enrol` in a session. The new key replaces every key on the phone. In solo mode this is immediate. In partner mode the phone first waits the longer of the delay tier and 72 hours, so a partner cannot be dropped at once; **Stop waiting** cancels it. Then request the exit with the new key. Protection stays on throughout, and the exit still waits out the delay.
 
-A forgotten phone PIN or password does not block an exit: the key is enough in solo mode. To replace one, see `quitlock phone-secret allow` in the README.
+A forgotten phone PIN or password does not block an exit: the key is enough in solo mode. To replace one, see [Keys, PINs and passwords](keys.md#forgotten-phone-pin-or-password).
 
 ## A dev build
 
@@ -61,7 +61,7 @@ If teardown is interrupted (the phone switched off, or Private DNS could not be 
 ## What does not work
 
 - **Uninstalling from Settings or the launcher** while QuitLock is the device owner. Android blocks it.
-- **`adb uninstall`**, or removing the device owner over adb (`dpm remove-active-admin`). Android refuses both for a release build that is the device owner (`docs/VERIFIED.md` item 16).
+- **`adb uninstall`**, or removing the device owner over adb (`dpm remove-active-admin`). Android refuses both for a release build that is the device owner ([platform facts](../dev/platform-facts.md), item 16).
 - **Safe mode.** It is turned off while armed.
 
 ## The last resort: factory reset

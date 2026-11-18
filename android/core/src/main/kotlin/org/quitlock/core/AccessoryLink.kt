@@ -8,7 +8,7 @@ import java.util.concurrent.locks.ReentrantLock
 import kotlin.concurrent.withLock
 
 /**
- * The USB accessory transport (protocol/SPEC.md section 8.1): one link per
+ * The USB accessory transport (docs/src/protocol/sessions.md, "Transport"): one link per
  * time the computer's CLI put the phone into accessory mode, carrying one
  * session after another.
  *
@@ -261,7 +261,7 @@ class AccessoryLink(
         onEnd()
     }
 
-    /** The sync record (protocol/SPEC.md section 8.1). */
+    /** The sync record (docs/src/protocol/sessions.md, "Transport"). */
     object Sync {
         /** 16 bytes. Starts with 0x00, which is no frame type. */
         val MAGIC: ByteArray = byteArrayOf(0) + "QuitLock-sync".toByteArray(Charsets.US_ASCII) + byteArrayOf(0, 1)

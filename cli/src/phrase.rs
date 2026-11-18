@@ -1,5 +1,5 @@
-//! Recovery phrases and the rules for what unlocks a key file (spec section
-//! 6, "Phone secrets", and section 8, "CLI key files").
+//! Recovery phrases and the rules for what unlocks a key file
+//! (docs/src/design/authorisation.md, "Phone secrets"; docs/src/protocol/files.md).
 //!
 //! The phrase is the key's 32-byte seed as 24 words of the BIP-39 English
 //! word list, with BIP-39's checksum. The words encode the seed itself;

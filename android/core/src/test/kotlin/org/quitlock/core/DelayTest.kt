@@ -7,7 +7,7 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
-/** The clock rules of spec section 7, driven with a fake clock. */
+/** The clock rules of docs/src/design/delays.md, driven with a fake clock. */
 class DelayTest {
     private class FakeClock(var wall: Long = 1_800_000_000_000, var elapsed: Long = 50_000, var boot: Long = 7) : Clock {
         override fun wallMs() = wall

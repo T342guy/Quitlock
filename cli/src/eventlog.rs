@@ -1,4 +1,4 @@
-//! The phone's event log (protocol/SPEC.md section 8.5): parsing, checking
+//! The phone's event log (docs/src/protocol/event-log.md): parsing, checking
 //! the hash chain, and describing each entry in plain words.
 //!
 //! An entry is one line of canonical JSON with `i` (its number), `t` (the
@@ -196,7 +196,7 @@ fn bundle_type(kind: &str) -> &str {
     }
 }
 
-/// What a tamper code means (protocol/SPEC.md section 8.5).
+/// What a tamper code means (docs/src/protocol/event-log.md).
 fn tamper_words(code: &str) -> &str {
     match code {
         "proxy" => "a global proxy was set",

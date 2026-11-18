@@ -1,6 +1,6 @@
 //! Canonical JSON, the restricted JSON subset used for bundle payloads.
 //!
-//! Defined in `protocol/SPEC.md` section 3. Every value has exactly one
+//! Defined in docs/src/protocol/bundles.md, "Canonical JSON". Every value has exactly one
 //! encoding, so two parsers cannot disagree about what a signed payload says.
 //! The parser accepts only that one encoding.
 

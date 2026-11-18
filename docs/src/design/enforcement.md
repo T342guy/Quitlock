@@ -1,0 +1,70 @@
+# Enforcement
+
+What an armed phone enforces, and how. Android 10 (API 29) is the minimum; the app targets the current SDK.
+
+## DNS
+
+- Private DNS is set with `DevicePolicyManager.setGlobalPrivateDnsModeSpecifiedHost`, off the main thread, with its result code checked, and locked with `DISALLOW_CONFIG_PRIVATE_DNS`.
+- The default host is `family-filter-dns.cleanbrowsing.org` (adult content blocked, SafeSearch enforced). The host is a config field; changing it is a loosening change, whichever way it goes.
+- The call tests the resolver before accepting the host, so arming needs the phone online and refuses a host that does not serve DNS over TLS.
+- When the self-check has to restore a DNS setting that drifted and that test fails (no network, DNS over TLS blocked), it writes the Private DNS settings directly instead, without the test: the filter must come back even offline.
+- It fails closed. On a network that blocks DNS over TLS the phone has no name resolution. There is no fallback to unfiltered DNS.
+
+## Restrictions applied at arm
+
+| Restriction | Purpose |
+|---|---|
+| `DISALLOW_CONFIG_PRIVATE_DNS` | Lock DNS |
+| `DISALLOW_CONFIG_VPN` | Stop a VPN bypass |
+| `DISALLOW_DEBUGGING_FEATURES` | Keep adb off outside sessions ([Sessions](sessions.md)) |
+| `DISALLOW_SAFE_BOOT` | Stop a safe-mode bypass |
+| `DISALLOW_FACTORY_RESET` | Close the Settings reset path |
+| `DISALLOW_NETWORK_RESET` | Stop a network settings reset |
+| `DISALLOW_ADD_USER` | Stop a clean secondary user |
+| `DISALLOW_ADD_MANAGED_PROFILE` | Stop a work profile |
+| `DISALLOW_ADD_PRIVATE_PROFILE` | Stop Private Space, where the API level has it |
+| `DISALLOW_CONFIG_DATE_TIME` | Protect the countdown clock |
+
+Also: QuitLock blocks its own uninstall, and automatic time is forced on.
+
+Two restrictions are deliberately not set: `DISALLOW_INSTALL_UNKNOWN_SOURCES` (it would block F-Droid; app rules replace it) and `DISALLOW_USB_FILE_TRANSFER` (the file fallback needs it).
+
+## Chrome
+
+Chrome is the one managed browser. A release build refuses to arm without it. Its managed configuration (`setApplicationRestrictions`) sets:
+
+- incognito disabled
+- SafeSearch forced
+- Chrome's own DNS over HTTPS off, so it uses the system's DNS
+- the URL blocklist and allowlist from the config
+
+Domain lists apply inside Chrome only, and an allowlist entry cannot unblock a domain the DNS provider blocks.
+
+## App rules
+
+Checked on every package install (while QuitLock's process runs), at boot and on a periodic job (at most every 15 minutes).
+
+| Config field | Effect |
+|---|---|
+| `install_policy = "open"` | No install-source check |
+| `install_policy = "trusted_installers"` (default) | Apps from other sources are suspended until allowed |
+| `install_policy = "approval_required"` | Every new app is suspended until allowed |
+| `trusted_installers` | Default: the Play Store and F-Droid |
+| `blocklist` | Always suspended |
+| `allowlist` | Allowed apps |
+| `browser_allowlist` | Browsers exempt from automatic suspension |
+
+- **Browsers:** any newly installed app that can open `http` or `https` links as a browser is suspended unless it is Chrome or on `browser_allowlist`, whatever the install policy.
+- Apps installed through adb (possible only during a session with USB debugging) count as coming from an untrusted source.
+- Apps already installed when the phone is armed are left alone, browsers included, unless they are on the blocklist.
+- Suspension uses `setPackagesSuspended`. Some system packages cannot be suspended; failures are logged and shown in the status.
+- Updates to an app already allowed are not checked again.
+- To allow a suspended app: tap **Allow** next to it on the phone and approve the change, or add it to `allowlist` (a browser to `browser_allowlist`) and `quitlock config push`. Either way it is a loosening change.
+
+## Self-check
+
+Runs at boot, when the app opens, on the periodic job and at the end of every session. It checks every policy above, re-applies any that drifted, clears a global HTTP proxy, and, when armed with no session open, makes sure adb is off and the debugging restriction applied (this covers the app being killed mid-session). Problems are shown on the status screen and written to the event log.
+
+## Teardown
+
+In order: unsuspend everything QuitLock suspended, clear Chrome's managed configuration, return Private DNS to automatic, clear every user restriction, lift the uninstall block, then clear device owner. Only then does the app offer to uninstall itself. Teardown is safe to re-run if it was interrupted.

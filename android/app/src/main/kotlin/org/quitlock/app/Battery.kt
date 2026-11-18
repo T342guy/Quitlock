@@ -11,7 +11,7 @@ import android.provider.Settings
  * QuitLock's place on Android's power allowlist ("not optimized" for
  * battery). On it, Doze does not hold back the periodic and after-session
  * jobs, and a background restriction set over adb does not stop them
- * (docs/VERIFIED.md, item 16).
+ * (docs/src/dev/platform-facts.md, item 16).
  *
  * A device owner cannot put itself there; the user agrees once, in a system
  * dialog, before arming. Settings offers no way to take it back for a device

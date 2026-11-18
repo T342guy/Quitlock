@@ -3,8 +3,8 @@ plugins {
 }
 
 android {
-    // Placeholder base package ID (QUITLOCK_SPEC.md section 18). It must be
-    // fixed before the first signed release.
+    // Base package ID (docs/src/dev/decisions.md, "Package ID"). It cannot
+    // change once phones run a release.
     namespace = "org.quitlock.app"
     compileSdk = 37
 

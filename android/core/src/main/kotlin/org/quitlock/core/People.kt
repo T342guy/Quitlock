@@ -5,7 +5,8 @@ import org.bouncycastle.crypto.params.Argon2Parameters
 import java.security.MessageDigest
 import java.security.SecureRandom
 
-/** How a person proves who they are on the phone (spec section 6, "Phone secrets"). */
+/** How a person proves who they are on the phone (docs/src/design/authorisation.md,
+ * "Phone secrets"). */
 enum class SecretKind(val wire: String) {
     PIN("pin"),
     PASSWORD("password"),
@@ -34,7 +35,7 @@ data class PhoneSecret(
 data class Lockout(val failures: Int = 0, val wait: Countdown? = null)
 
 /**
- * The change that waits on the phone for approvals (protocol/SPEC.md 5.1):
+ * The change that waits on the phone for approvals (docs/src/protocol/verification.md, "Waiting changes"):
  * the envelope as received (payload and the signatures that verified, with no
  * APK), and the roles approved on the phone with how ([PhoneApproval]).
  */

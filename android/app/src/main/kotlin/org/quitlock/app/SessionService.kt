@@ -14,7 +14,7 @@ import android.os.IBinder
 /**
  * Runs for exactly as long as a session is open, so Android treats the app
  * as in the foreground and, when the session turned adb on, an adb shell
- * cannot kill it with `am kill` while adb is on (docs/VERIFIED.md, item 16). It does no work of its own: the
+ * cannot kill it with `am kill` while adb is on (docs/src/dev/platform-facts.md, item 16). It does no work of its own: the
  * session lives in [SessionManager].
  *
  * Its notification says that a session is open. On Android 13 and later the

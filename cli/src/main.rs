@@ -509,7 +509,7 @@ fn passphrase(confirm: bool) -> Result<Zeroizing<String>, AnyError> {
 const TRIES: usize = 3;
 
 /// Ask for a new PIN or password for a key file, checked against the rules
-/// (spec section 6): a PIN of at least 8 digits, with a warning, or a
+/// (docs/src/design/authorisation.md): a PIN of at least 8 digits, with a warning, or a
 /// password of at least 10 characters. A typo is asked again.
 fn new_secret() -> Result<Zeroizing<String>, AnyError> {
     let check = |secret: &str| -> Result<(), AnyError> {
@@ -1025,7 +1025,7 @@ fn go_ahead() -> Result<bool, AnyError> {
 /// Sign `outgoing` for the connected phone with `signer` (or, for a draft,
 /// with nothing), then send it. With `to_file` and no partner needed, only
 /// write the file, for importing on the phone. When the partner must
-/// approve, it is sent and also written to a file (spec section 11).
+/// approve, it is sent and also written to a file (docs/src/guide/partner.md).
 fn sign_and_deliver(
     link: &mut Link,
     signer: Option<&Signer>,
@@ -1112,7 +1112,7 @@ fn sign_and_deliver(
     Ok(Some(result))
 }
 
-/// Say how each missing approval can be given (spec section 6).
+/// Say how each missing approval can be given (docs/src/design/authorisation.md).
 fn how_to_approve(status: &Value, needs: &[String], file: Option<&Path>) {
     println!();
     ui::heading("Approving it");

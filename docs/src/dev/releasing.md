@@ -1,4 +1,4 @@
-# Releases
+# Releasing
 
 How QuitLock releases are made, and how anyone can check one. The workflow is `.github/workflows/release.yml`.
 
@@ -50,9 +50,9 @@ How reproducible the builds are has been checked locally only, not yet against a
 
 ## Making the release key (once)
 
-The release signing key never exists on a developer machine (`QUITLOCK_SPEC.md` section 13). It is made on a system that is not one, put into the repository's secrets, backed up offline, and the system is then shut down.
+The release signing key never exists on a developer machine ([Building](building.md#dev-and-release-builds)). It is made on a system that is not one, put into the repository's secrets, backed up offline, and the system is then shut down.
 
-**Before the first release, fix the package ID.** `org.quitlock.app` is a placeholder (spec section 18). Android treats a different package ID as a different app, so it cannot change once phones run a release. To change it, update `namespace` and `applicationId` in `android/app/build.gradle.kts`, `RELEASE_PACKAGE` and `DEV_PACKAGE` in `cli/src/preflight.rs`, and the package checks in `release.yml`.
+**The package ID is fixed before the first release.** It is `org.quitlock.app` ([Decisions](decisions.md#package-id)). Android treats a different package ID as a different app, so it cannot change once phones run a release. To change it, update `namespace` and `applicationId` in `android/app/build.gradle.kts`, `RELEASE_PACKAGE` and `DEV_PACKAGE` in `cli/src/preflight.rs`, and the package checks in `release.yml`.
 
 1. **Boot a clean system** that is not a developer machine: for example, a Linux live USB on a computer whose disks are not mounted. It needs a JDK (for `keytool`), `gh`, and network access only for the upload in step 3.
 2. **Make the key:**
@@ -94,7 +94,7 @@ The release signing key never exists on a developer machine (`QUITLOCK_SPEC.md` 
    - Delete `keystore.txt`: it is the key, only encoded.
 5. **Back it up offline**: the `.p12` file on two encrypted USB drives kept in different places, and the password on paper with each. If this key is lost, phones running QuitLock can never be updated again. They would need an exit (which waits out the delay) and a fresh install of a new key's build.
 6. **Shut the system down.** Nothing of the key may stay on it or be copied to another computer. To read the backup again later (for its hash or alias), use a live system again, not a developer machine.
-7. Write the certificate hash at the top of this document and in the README, and commit that.
+7. Write the certificate hash at the top of this page and in [Installing](../guide/install.md), and commit that.
 
 ## Making a release
 

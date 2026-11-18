@@ -27,7 +27,7 @@ data class BundleResult(
     val code: ResultCode,
     val delayed: Boolean = false,
     val deadlineMs: Long? = null,
-    /** Accepted, but waiting on the phone for the roles in [needs] (protocol/SPEC.md 5.1). */
+    /** Accepted, but waiting on the phone for the roles in [needs] (docs/src/protocol/verification.md, "Waiting changes"). */
     val waiting: Boolean = false,
     val needs: Set<Role> = emptySet(),
 ) {
@@ -123,7 +123,7 @@ class SessionServer(private val backend: SessionBackend) {
     companion object {
         const val MAX_APK_CHUNK = 64 * 1024
 
-        /** The largest APK a phone accepts (protocol/SPEC.md section 4.3). */
+        /** The largest APK a phone accepts (docs/src/protocol/bundles.md, "update"). */
         const val MAX_APK = 64 * 1024 * 1024
     }
 }

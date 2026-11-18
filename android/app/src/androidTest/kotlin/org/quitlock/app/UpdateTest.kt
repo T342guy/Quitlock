@@ -13,7 +13,7 @@ import java.io.File
 /**
  * The APK checks an update goes through on this Android version. Installing
  * would restart the app and end the test, so the install itself is checked
- * by hand (docs/PROGRESS.md); here the app's own APK stands in for an update:
+ * by hand (docs/src/dev/platform-facts.md, item 6); here the app's own APK stands in for an update:
  * same package, same signer, same version.
  */
 @RunWith(AndroidJUnit4::class)

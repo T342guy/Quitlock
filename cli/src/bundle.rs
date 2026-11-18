@@ -1,4 +1,4 @@
-//! Bundle envelope and payload, as defined in `protocol/SPEC.md`.
+//! Bundle envelope and payload, as defined in `docs/src/protocol/bundles.md`.
 //!
 //! This module only builds, signs and frames bundles. Deciding whether a
 //! bundle is acceptable is the phone's job.

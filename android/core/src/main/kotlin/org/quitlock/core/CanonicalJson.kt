@@ -4,7 +4,7 @@ import java.nio.ByteBuffer
 import java.nio.charset.CharacterCodingException
 import java.nio.charset.CodingErrorAction
 
-/** A value of the canonical JSON subset (protocol/SPEC.md section 3). */
+/** A value of the canonical JSON subset (docs/src/protocol/bundles.md, "Canonical JSON"). */
 sealed interface Json {
     data class Obj(val fields: Map<String, Json>) : Json {
         operator fun get(key: String): Json? = fields[key]

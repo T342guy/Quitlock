@@ -16,7 +16,7 @@ import org.quitlock.core.CanonicalJson
 import org.quitlock.core.Enrolment
 import org.quitlock.core.Json
 
-/** Restrictions, Chrome configuration and config changes (spec sections 5.2, 5.3, 5.5). */
+/** Restrictions, Chrome configuration and config changes (docs/src/design/enforcement.md). */
 @RunWith(AndroidJUnit4::class)
 class PolicyTest {
     private lateinit var enforcer: Enforcer

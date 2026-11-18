@@ -1,0 +1,72 @@
+# Changelog
+
+QuitLock was built in milestones. Each entry says what it added; the reasons for choices along the way are in [Decisions](decisions.md), and what is still unchecked in [Open items](open-items.md). The full record is in the git history.
+
+## 13. Usability (2026-11-17)
+
+- **CLI:** `quitlock setup`, a guided first run (key, phone, app, a first config, provisioning), and `setup --udev`. A new key's recovery phrase is checked back. Keys are unlocked before a session opens, and typos are asked again. `provision` gets its APK before changing the phone and enrols over adb. `enrol --key` is optional; several keys give a menu. "Send it?" before loosening (`--yes` skips). Clearer errors throughout; `--out` as an alias of `--to-file`; the udev rule covers Pixel phones.
+- **Phone:** Settings (theme, history, keep the screen on, notification settings, the protection in force, saving the history and a status report, About). Config changes proposed on the phone, and Allow for a suspended app. Developer tools in dev builds. The session notification opens the app and has Disconnect.
+- **Fixes:** the main screen no longer reads the phone's state on the main thread every second; no crash when work finishes after the screen closes; rotation keeps an arm or approval in progress; buttons are disabled while a phone secret is checked; plain-language refusals; the USB accessory's session hand-offs (a claimed session that never started, a sync sent twice, a dead CLI blocking the next one).
+- **Sessions over the accessory last 15 minutes;** with adb, still 5.
+- **Docs:** this book replaces the build specification, the protocol specification and the docs folder; the README is short and for users.
+- Not run: the device suite and every UI check, because neither emulator image would boot on the development computer.
+
+## 12. Sessions over the USB accessory (2026-11-17)
+
+Android Open Accessory is the default session transport on Linux, with no adb; adb stays for Windows and as the fallback. A new **Connect with USB debugging** button turns adb on for one session. The phone's link stays open between sessions; the CLI finds phones by their USB interfaces and nothing else. Unit-tested on both sides; not yet run on a phone.
+
+## 11. Release pipeline (2026-11-16)
+
+Signed releases from CI on version tags, `SHA256SUMS`, provenance attestations, `scripts/verify-release.sh` to rebuild a release and compare it, the README, the threat model, the uninstall guide and the manual checklist for real phones.
+
+## 10. Updates, the event log, the tamper watch (2026-11-16)
+
+The session's tamper watch (a proxy, an install over USB, a released app, cancelled jobs, background restrictions, the battery exemption) ends a session on any of them. A foreground service keeps the app alive during a session; boot and periodic self-checks. QuitLock asks to leave battery optimization before arming.
+
+## 9. People and approvals (2026-11-15)
+
+Phone PINs and passwords for both people, on QuitLock's own keypad; the owner may use the screen lock. Waiting changes on the phone, drafts, Request exit on the phone, three ways for a partner to join and to approve, `partner_remove`, `phone_secret_allow`, recovery phrases.
+
+## 8. Partner mode (2026-11-15)
+
+Two signatures for loosening changes, `partner sign`, plain-language summaries in `inspect`, `replaces` in config bundles.
+
+## 7. Provisioning assistant (2026-11-15)
+
+`quitlock provision --check` and `provision`: preflight for accounts, users, profiles and other owners, guided removal, the dpm error messages explained, manufacturer notes.
+
+## Between 6 and 7: re-pairing, history, looks (2026-11-15)
+
+"Pair a new key" replaced the keyless exit; the signed exit works in solo mode. The event log, `log pull` and `log verify`. The app restyled with a dark theme; colour in the CLI and `quitlock dash`.
+
+## 6. App rules (2026-11-15)
+
+Install policies, trusted installers, block and allow lists, browser detection, suspension, a periodic job.
+
+## Between 5 and 6: builds and updates (2026-11-15)
+
+`scripts/build.sh`; `update` bundles, checked and installed silently after the delay; `quitlock update` and `update --github`.
+
+## 5. Delays (2026-11-14)
+
+The delay engine and its clock rules, pending actions with Cancel, and the keyless exit (later replaced by re-pairing).
+
+## 4. Config and enforcement (2026-11-14)
+
+Config apply, the user restrictions, Chrome's managed configuration, teardown, `config push` and `config pull`. The `INTERNET` permission was allowed for the Private DNS call.
+
+## 3. Sessions and file import (2026-11-14)
+
+Connect to PC over adb, the hello, `status`, `send`, `enrol`; Import bundle from file as the second transport; adb switched off outside sessions.
+
+## 2. Keys and bundles (2026-11-14)
+
+CLI keys and encrypted key files, bundle creation and signing, `inspect`; the Kotlin verifier passing the shared vectors.
+
+## 1. Device owner (2026-11-14)
+
+The admin receiver, device owner on an emulator, the three lifecycle states, the DNS lock, dev-build removal.
+
+## 0. Scaffold (2026-11-14)
+
+Repository, licence, CI, the protocol specification and the first shared test vectors.

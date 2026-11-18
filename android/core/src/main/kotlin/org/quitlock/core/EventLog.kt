@@ -22,8 +22,7 @@ interface LogStore {
 }
 
 /**
- * The event log (spec section 8, "Event log", and protocol/SPEC.md section
- * 8.5): what changed on the phone and when, append-only, each entry carrying
+ * The event log (docs/src/protocol/event-log.md): what changed on the phone and when, append-only, each entry carrying
  * the SHA-256 of the one before it.
  *
  * An entry is one line of canonical JSON:

@@ -15,7 +15,7 @@ interface Clock {
 /**
  * How much of a delay is left, and when that was last worked out.
  *
- * The rules (spec section 7): within one boot only the monotonic clock earns
+ * The rules (docs/src/design/delays.md): within one boot only the monotonic clock earns
  * progress, so moving the wall clock earns nothing. Across a reboot the
  * monotonic clock has restarted, so the wall-clock difference is credited,
  * never less than zero.
@@ -124,7 +124,7 @@ class DelayEngine(private val store: PendingStore, private val clock: Clock) {
         private const val PARTNER_RE_PAIR_MIN_MS = 72L * 60 * 60 * 1000
 
         /**
-         * Delay before a re-pair in partner mode (spec section 6): the longer
+         * Delay before a re-pair in partner mode (docs/src/design/authorisation.md): the longer
          * of the tier and 72 hours. In solo mode a re-pair is immediate.
          */
         fun partnerRePairDelayMs(tier: DelayTier): Long = maxOf(tier.millis, PARTNER_RE_PAIR_MIN_MS)

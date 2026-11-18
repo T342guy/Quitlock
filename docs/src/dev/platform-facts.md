@@ -1,6 +1,6 @@
-# Verified platform facts
+# Platform facts
 
-`QUITLOCK_SPEC.md` section 16 lists assumptions that must be checked against current Android and Chrome documentation before the code relies on them. This file records the result for each: what was checked, where, when, and what was found.
+QuitLock relies on these facts about Android and Chrome. Each was checked against current documentation, and where possible on an emulator, before the code relied on it. This page records the result for each: what was checked, where, when, and what was found.
 
 Each item is checked in the milestone that first depends on it. Details for checked items are under Findings.
 
@@ -27,6 +27,7 @@ Each item is checked in the milestone that first depends on it. Details for chec
 | 19 | Views marked not important for accessibility are hidden from services | 9 | **False**; fixed with an accessibility delegate, tested on API 36 and API 29; see below |
 | 20 | Confirm-credential screen usable by the device owner app | 9 | **Confirmed** on API 29 with a PIN; see below |
 | 21 | Argon2id time on a low-end phone | 9 | Not checked: no such phone; see below |
+| 22 | The USB accessory transport on real phones | 12 | Not checked on a phone: emulators have no accessory; both ends' logic unit-tested; see below |
 
 ## Findings
 
@@ -47,7 +48,7 @@ Source: the policy definitions in the Chromium repository (`components/policy/re
 | `DnsOverHttpsMode` | string enum: `off`, `automatic`, `secure` | from Chrome 85 | always `off` |
 | `URLBlocklist` | list of strings | from Chrome 86 | `chrome.url_blocklist` |
 | `URLAllowlist` | list of strings | from Chrome 86 | `chrome.url_allowlist` |
-| `ForceYouTubeRestrict` | integer enum 0, 1, 2 | from Chrome 55 | not set; it is not in spec section 5.3 and there is no config field for it |
+| `ForceYouTubeRestrict` | integer enum 0, 1, 2 | from Chrome 55 | not set; it is not among the [Chrome settings](../design/enforcement.md#chrome) and there is no config field for it |
 
 The app passes these to `setApplicationRestrictions` for `com.android.chrome` as an int, a boolean, a string and two string arrays, which are among the value types that method documents. Checked by test: the stored restrictions read back with these keys and values (`PolicyTest`). **Not checked: that Chrome obeys them.** The AOSP emulator images have no Chrome; this is on the manual checklist. Setting restrictions for a package that is not installed works.
 
@@ -63,7 +64,7 @@ The app passes these to `setApplicationRestrictions` for `com.android.chrome` as
 - **Being device owner gives no exemption from package visibility filtering** (API 30 and later). Without a `<queries>` entry, `getPackageInfo` for a test app threw `NameNotFoundException` and `getInstalledPackages` left it out, on the API 36 emulator, with the app as device owner.
 - The app now holds `QUERY_ALL_PACKAGES`. It must see every installed app to judge it, and a `<queries>` element cannot name packages not known in advance. Play restricts this permission to listed uses; QuitLock is not published on Play (it is a device-owner app installed by the CLI), so this is accepted. API 29 has no visibility filtering and the permission does nothing there.
 - **Browser detection** asks the package manager for activities of that one package that handle `ACTION_VIEW` + `CATEGORY_BROWSABLE` for `http://` and `https://` links to a host that cannot exist (`quitlock-browser-check.invalid`, RFC 2606). An app that opens links only for its own sites does not match. `MATCH_ALL` is needed; without it the system answers only with the default browser. Checked by test with a code-free test app that declares only that intent filter (`android/testapps/browser`), on both images.
-- **Cannot be detected:** an app that shows web pages without declaring that it opens links (a "browser" inside another app). That is outside what the rules can see; see the README's known limits.
+- **Cannot be detected:** an app that shows web pages without declaring that it opens links (a "browser" inside another app). That is outside what the rules can see; see [Known limits](../guide/limits.md).
 
 ### 5. Installer source (checked 2026-11-15)
 
@@ -122,7 +123,7 @@ Captured on the API 36 and API 29 emulators into `cli/tests/fixtures/preflight/a
 
 ### 12. Setting Private DNS (checked 2026-11-14)
 
-The spec (section 5.1) says to call `setGlobalPrivateDnsModeSpecifiedHost` and check its result code.
+[Enforcement](../design/enforcement.md#dns) calls `setGlobalPrivateDnsModeSpecifiedHost` and check its result code.
 
 What the reference documents: the result codes `PRIVATE_DNS_SET_NO_ERROR` (0), `PRIVATE_DNS_SET_ERROR_HOST_NOT_SERVING` (1), `PRIVATE_DNS_SET_ERROR_FAILURE_SETTING` (2); that the call blocks on "a connectivity check to the resolver"; and that it fails when unaffiliated secondary users or profiles exist.
 
@@ -149,7 +150,7 @@ Not checked: real devices; teardown with an unaffiliated user present was tested
 - Documentation: the `setGlobalSetting` reference lists `Settings.Global.ADB_ENABLED` as supported and says to use it "to turn adb on", with `UserManager.DISALLOW_DEBUGGING_FEATURES` to stop the user enabling it. The restriction's own entry says that set by a device owner "it disables debugging features altogether, including USB debugging".
 - Experiment (`AdbLockTest`): arming set `adb_enabled` to 0 with the restriction on, and the host lost its adb connection. Opening a session cleared the restriction and set `adb_enabled` to 1; closing it, and the time limit, reversed that. No developer-options step was involved. Setting adb on by hand while no session was open was caught and reversed by the self-check.
 - **Release build** (2026-11-16, API 36 emulator): a release APK signed with a throwaway key, made device owner, enrolled with a CLI carrying that key's certificate hash, and armed (with a stub app installed as `com.android.chrome`, since arming needs Chrome). On arming, `adb devices` showed the emulator `offline`. A tap on Connect to PC, sent through the emulator console, brought adb back; `quitlock status` reported "0.1.0 (release build)", all policies in place; adb was `offline` again as soon as the CLI finished.
-- Not checked: a real phone, where developer options may additionally have to be enabled once for adb to start. On the manual checklist (`docs/MANUAL_CHECKS.md`).
+- Not checked: a real phone, where developer options may additionally have to be enabled once for adb to start. On the manual checklist ([Manual checks](manual-checks.md)).
 
 ### 14. adb authorisation surviving an off/on cycle
 
@@ -208,7 +209,7 @@ Not checked:
 
 **In a release build** (2026-11-16, API 36 emulator, the build described under item 13): `dpm remove-active-admin` was refused ("Attempt to remove non-test admin"), and `adb uninstall` and `pm uninstall --user 0` gave `DELETE_FAILED_DEVICE_POLICY_MANAGER`, all before arming. Armed, in a session opened on the phone, `settings put global http_proxy` ended the session: adb was `offline` 222 ms later. The next session's `quitlock log pull` showed the tamper entry, the closing self-check clearing the proxy, and an intact chain.
 
-Known and not closed here: `adb reboot recovery` reaches recovery mode, where a factory reset removes QuitLock (a known limit in the README); a phone can also be put into recovery with its buttons.
+Known and not closed here: `adb reboot recovery` reaches recovery mode, where a factory reset removes QuitLock (a [known limit](../guide/limits.md)); a phone can also be put into recovery with its buttons.
 
 ### 17. Getting a bundle file to the file picker (checked 2026-11-14)
 
@@ -245,7 +246,7 @@ Not checked on a phone: emulators have no USB accessory, and no phone was attach
 - **No other device is touched.** On the development PC (a Keychron keyboard, a Razer mouse, an Elgato Stream Deck and an ASUS AURA LED controller, whose interface is vendor-specific `ff/ff/ff`), no device matched the filter, so none was opened or sent a request.
 - **Builds:** the CLI type-checks and passes clippy for Linux (glibc and musl) and Windows; nusb is a Linux-only dependency, so the Windows build does not change.
 
-What rests on documentation and kernel source, to be checked on phones (`docs/MANUAL_CHECKS.md`):
+What rests on documentation and kernel source, to be checked on phones ([Manual checks](manual-checks.md)):
 
 - AOA requests 51 to 53 work in MTP, PTP and charging-only modes; the phone re-enumerates as `18d1:2d00` (or `2d01` with adb).
 - Closing an accessory file descriptor does not wake a blocked read, and opening it again fails until that read returns (`f_accessory`'s exclusive open). This is why the link stays open between sessions.

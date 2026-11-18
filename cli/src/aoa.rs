@@ -1,5 +1,5 @@
 //! The USB accessory transport (Android Open Accessory): sessions without
-//! adb (QUITLOCK_SPEC.md section 9, protocol/SPEC.md section 8.1). Linux only.
+//! adb (docs/src/protocol/sessions.md, "Transport"). Linux only.
 //!
 //! The CLI finds a phone by its USB interfaces, switches it into accessory
 //! mode with three vendor control requests, then talks over the accessory's

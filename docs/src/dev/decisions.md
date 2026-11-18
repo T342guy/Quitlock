@@ -1,0 +1,118 @@
+# Decisions
+
+Every decision the design pages do not explain on their own, with its date and reason. **Open** ones wait for the project owner; the rest are settled until someone reopens them. When a decision changes, its entry is updated, and the old reasoning is kept in a sentence.
+
+## Open
+
+### Package ID
+
+`org.quitlock.app`, kept at the owner's wish (2026-11-17). It cannot change once phones run a release: Android treats another package ID as another app, and device owner cannot move to it, so every phone would need an exit and a fresh setup. Risks: the name implies owning `quitlock.org`, and an app store or F-Droid listing could clash with it. Alternatives, if it changes before the first release: `io.github.t342guy.quitlock` or `dev.quitlock.app`. To change it: `namespace` and `applicationId` in `android/app/build.gradle.kts`, `RELEASE_PACKAGE` and `DEV_PACKAGE` in `cli/src/preflight.rs`, and the package checks in `release.yml`.
+
+### Arming without Chrome
+
+A release build refuses to arm without Chrome, the one managed browser. The alternative is to arm and suspend every browser until Chrome is installed, which would let people without Chrome use QuitLock, but leaves them with no browser at all. Left to the owner, since it changes who can use the app.
+
+### Arming when the battery dialog is declined (milestone 10)
+
+Arming goes ahead; the self-check then reports it on every check, and a tap asks again. Refusing to arm would be stricter, but would also block arming on a phone whose battery settings misbehave. No better option found; kept.
+
+### Re-pairing replaces the config (milestone 5)
+
+The enrolment after a re-pair carries a config, so it replaces the config as well as the keys. While armed it may only keep or tighten the config in force, so this cannot loosen anything. No better option found; kept.
+
+### `looks_like_android` matches cameras (milestone 12)
+
+The CLI looks for a phone by its MTP, PTP or adb interface. A PTP camera matches too, and is then sent AOA request 51, which it should stall. Harmless as far as is known; narrowing the match would miss phones in PTP mode.
+
+## Made in milestone 13 (2026-11-17)
+
+- **Sessions over the USB accessory last 15 minutes; with adb, 5.** The 5-minute limit exists because adb is a shell on the phone. An accessory session exposes only the session protocol, where every change needs a signature, so its length gives no extra way out, and 5 minutes was tight for `quitlock setup`, `dash` and a partner reading a review. Changes invariant 13.
+- **Config changes can start on the phone** (Propose a change, and Allow for a suspended app), behind the owner phone secret. Replaces "no config editing on the phone". It adds no way out: a phone-made change is exactly a `config push --draft` approved with the owner phone secret, so loosening still waits and still needs the partner. Closes milestone 6's gap that allowing an app needed a computer.
+- **Settings are display preferences only,** stored apart from enrolment (`quitlock_settings`), so nothing there can weaken protection. No adb default: adb stays a choice made for each session.
+- **The theme setting** applies through a configuration override in every QuitLock screen, rather than `UiModeManager.setApplicationNightMode` on API 31 and later: one way for every API level.
+- **Screens keep their state across rotation** (`configChanges`), rather than saving and restoring each pending step: the screens are built in code, so nothing needs reloading, and a dialog's answer is not lost.
+- **The developer tools change state directly** (finish a countdown, drop a waiting change). They exist only in dev builds, which can be removed instantly anyway.
+- **The CLI asks "Send it?" before a loosening change** that will start a countdown, an exit, a key change and an update while armed. Tightening changes are sent without asking. `--yes` skips it for scripts.
+- **The setup wizard checks the recovery phrase** by asking for three random words, which can be skipped by typing `skip`.
+- **The spec is retired for this book.** It was a brief for building QuitLock; the book describes it as it is. Amendment notes moved out of the normative pages into this log.
+
+## Owner amendments, earlier
+
+- **The holder of the phone can always get out by re-pairing** (2026-11-15, invariant 2). Originally a keyless exit started on the phone. Replaced by "Pair a new key" plus the CLI's signed exit, which in solo mode gives the same total delay with one way out instead of two. Partner mode keeps a 72-hour minimum on re-pairing, so the owner cannot drop the partner at once.
+- **`INTERNET` is held for the Private DNS call** (2026-11-14, invariant 4). Originally forbidden outright, which made the documented call impossible: it tests the resolver from inside the app. What this costs: "no monitoring" used to show in the manifest alone; it now rests on the source containing no networking code, which the build checks and a reader can confirm.
+- **The CLI may download a release from GitHub** (2026-11-15). The only network code in the project, in the CLI; the phone stays offline, and a download goes through the signed, delayed update path. It trusts nothing it fetches: `SHA256SUMS` only catches a damaged download; the signer checks, the owner's signature and the delay protect the phone.
+- **People and approvals** (2026-11-15, milestone 9): phone secrets for both people, waiting changes, three ways for a partner to join and to approve, recovery phrases. Before, approval meant a signature only.
+- **`config` bundles may name the config they replace** (2026-11-15, milestone 8), so a partner is shown exactly what changes, and an approval cannot be reused once the config has moved on.
+- **Sessions over the USB accessory** (2026-11-17, milestone 12), with adb kept as the fallback. Windows keeps adb: its MTP driver blocks the switch, and the alternative (libusb with the UsbDk driver) would need every user to install a driver. Both transports are offered in every session. The accessory stays open between sessions, because a closed accessory cannot be reopened while a read on it is blocked; while plugged in, the phone stays in accessory mode and file transfer is off.
+
+## Protocol and keys
+
+- **Canonical JSON payloads** (milestone 0): one encoding per value, anything else rejected. Two parsers that disagree (duplicate keys, say) would let a bundle show one thing and do another. Signatures are still verified over the received bytes.
+- **A binary envelope** (`QLB1`) rather than a text format.
+- **Every signature must be valid and from a known key;** one good and one bad is rejected.
+- **`sequence_in_future`:** more than 24 hours ahead of the phone's clock is rejected, since one far-future bundle would otherwise block all later ones.
+- **Enrolment is self-signed** by an owner key it lists.
+- **Bundles last 24 hours;** those that need a partner, and drafts, 7 days.
+- **Small-order keys are not rejected** (milestone 2); unreduced S is. The two libraries do not promise the same behaviour on small-order points, and such a key can only be enrolled by the person it would fool.
+- **Key files:** Argon2id at 64 MiB, 3 iterations, 1 lane; names of 1 to 32 characters from `a-z 0-9 _ -`; kept in `QUITLOCK_KEY_DIR`, `--key-dir`, `~/.config/quitlock/keys` or `%APPDATA%\quitlock\keys`.
+- **Phone secrets:** PIN 6 to 32 digits, password 8 to 128 printable ASCII characters; key files on the computer need 8 digits or 10 characters, since a copied file can be attacked offline without the phone's lockout. Argon2id 64 MiB and 3 iterations, stored with each secret so they can change.
+- **Invite files are plain, unsigned JSON.** They only say which phone to make a `key_add` for; the phone checks the reply, and fingerprints are compared by voice.
+- **`partner join` makes a key called `partner`** unless `--key` names one.
+- **A partner-mode change is both sent and written to a file,** so a partner far away can approve it with no other step from the owner. `partner sign` replaces the file in place, atomically, unless `--out` is given.
+- **The phone's status lists public keys,** which are not secret; the CLI needs the partner's to remove it.
+
+## The phone
+
+- **No UI library:** the screens are plain platform views, so the app depends on nothing but `:core` and Bouncy Castle. Smaller, easier to reproduce and audit.
+- **Permissions added, each for one call:** `REQUEST_DELETE_PACKAGES` (the uninstall prompt), `RECEIVE_BOOT_COMPLETED` (countdowns after reboot), `QUERY_ALL_PACKAGES` (seeing new installs on API 30 and later), `FOREGROUND_SERVICE` and `FOREGROUND_SERVICE_SPECIAL_USE` (keeping the process alive during a session; the closer types need network permissions), `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS` (asking out of Doze). No notification permission: on Android 13 and later the session notification may not show, and the service keeps the process alive regardless.
+- **The typed confirmation is `ARM`**, in capitals; the field asks for them.
+- **Cancel asks for confirmation:** one extra tap, no key, no delay.
+- **A tightening change is accepted while something is pending;** only a second loosening action is refused.
+- **A delayed action that cannot be fully enforced when it completes** is applied in the fail-closed way, and the self-check reports what is wrong.
+- **The wall-clock credit across a reboot counts from the last checkpoint,** saved whenever the countdown is looked at.
+- **Teardown leaves automatic time and adb as they are** and lifts only the locks on them.
+- **A dev build arms without Chrome and without enrolment,** since the test images have neither. It still stores Chrome's configuration.
+- **`ForceYouTubeRestrict` is not set;** there is no config field for it.
+- **A failed update install drops the update,** because a successful one restarts the app and must not repeat. The owner sends it again.
+
+## App rules
+
+- **`allowlist` does not exempt a browser;** only `browser_allowlist` does.
+- **Browsers installed before arming are left alone;** the guide says to uninstall or blocklist them first.
+- **Apps disabled at arm are dormant:** enabling one later counts as a new install.
+- **Facts are kept, the verdict recomputed:** taking a browser off `browser_allowlist` later suspends it again.
+- **The session window** (an app first installed during a session is untrusted) applies on API 29 only. On API 30 and later the system records the shell as the installer whatever adb claims. On API 29 any install during a session also ends the session.
+- **An app installed while QuitLock's process is dead may run for up to about 15 minutes,** the shortest period of a periodic job.
+- **Package names are logged** when QuitLock suspends or releases an app: QuitLock's own action, not monitoring of use.
+
+## Sessions
+
+- **A session ends when its connection ends,** so each command needs its own tap on Connect to PC (`dash` keeps one open while it runs).
+- **The hello reports `not_owner`,** so the CLI can talk to an app that is not yet device owner.
+- **A dev build accepts a root peer,** for emulator images whose adbd runs as root.
+- **A tamper ends the session; it does not lock sessions out.** Every tamper is in the log for a partner to see.
+- **A background restriction already in place when a session opens does not end it,** since only an adb shell can lift it. The self-check reports it, with the command, until it is lifted.
+- **The session runs the self-check as it opens,** which can take a few seconds if DNS has to be set again.
+
+## Setup and releases
+
+- **`provision` removes users itself,** after a yes for each; accounts are left for the user to remove on the phone. User names are shown so the user knows what they agree to delete; account names never are.
+- **One automatic retry** of `dpm set-device-owner` after `Not active admin`.
+- **A dump that cannot be parsed does not block** provisioning; Android checks again when the owner is set.
+- **Releases are drafts** until a maintainer publishes them after checking the files.
+- **`versionCode` from the tag:** MAJOR×1,000,000 + MINOR×1,000 + PATCH, each at most 999.
+- **The signing key is made on a live system,** backed up offline on two encrypted drives; the secrets live in a `release` environment only `v*` tags may use.
+- **APK signature schemes v2 and v3 only,** so the files inside a signed APK equal those of the unsigned build, which keeps `verify-release.sh` simple.
+- **The Linux CLI is static (musl);** Windows uses MSVC; there is no macOS build.
+- **Provenance attestations are skipped while the repository is private.**
+- **The default repository for `--github` is compiled in,** overridable with `QUITLOCK_GITHUB_REPO` at build time or `--repo`.
+
+## Settled defaults
+
+| Question | Answer |
+|---|---|
+| Length of the `short` tier | 3 hours |
+| Session time limit | 15 minutes over the accessory, 5 with adb |
+| A limit on how often a session can be opened | None; sessions are logged |
+| Whether partner approval shortens or skips the delay | No |
+| Whether arming needs a signature | No: a button on the phone with a typed confirmation, or the owner phone secret |

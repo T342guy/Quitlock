@@ -23,9 +23,9 @@
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
     <!--
-      App rules (spec section 5.4) must see every installed app, including
+      App rules (docs/src/design/enforcement.md, "App rules") must see every installed app, including
       ones with no launcher icon. A device owner gets no exemption from
-      package visibility (docs/VERIFIED.md, item 4). Only package names,
+      package visibility (docs/src/dev/platform-facts.md, item 4). Only package names,
       their installer and whether they are browsers are looked at; nothing
       about how apps are used.
     -->
@@ -34,7 +34,7 @@
     <!--
       While a session is open, and only then, a foreground service keeps the
       app's process from being killed from the adb shell the session opens,
-      which would leave adb on (docs/VERIFIED.md, item 16). Special use: no
+      which would leave adb on (docs/src/dev/platform-facts.md, item 16). Special use: no
       other foreground service type fits, and the types that come close need
       network permissions.
     -->
@@ -45,11 +45,11 @@
       Lets the app ask, once and through a system dialog the user confirms,
       to be left out of battery optimization, so Doze and a background
       restriction set over adb cannot hold back the checks that turn adb off
-      after a session (docs/VERIFIED.md, item 16).
+      after a session (docs/src/dev/platform-facts.md, item 16).
     -->
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
 
-    <!-- Sessions over the USB accessory (spec section 9). Not required: without it, adb sessions and file import remain. -->
+    <!-- Sessions over the USB accessory (docs/src/design/sessions.md). Not required: without it, adb sessions and file import remain. -->
     <uses-feature android:name="android.hardware.usb.accessory" android:required="false" />
 
     <application

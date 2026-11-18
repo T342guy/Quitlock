@@ -15,9 +15,9 @@ data class Enrolment(
     val awaitingReEnrolment: Boolean = false,
     val ownerSecret: PhoneSecret? = null,
     val partnerSecret: PhoneSecret? = null,
-    /** The change waiting for approvals (protocol/SPEC.md 5.1). */
+    /** The change waiting for approvals (docs/src/protocol/verification.md, "Waiting changes"). */
     val waiting: Waiting? = null,
-    /** While running, the phone is ready for a partner key (spec section 6). */
+    /** While running, the phone is ready for a partner key (docs/src/design/authorisation.md). */
     val partnerReady: Countdown? = null,
     /** Per role: while running, a new phone secret may be set without the old one (`phone_secret_allow`). */
     val secretAllow: Map<Role, Countdown> = emptyMap(),
@@ -30,7 +30,7 @@ data class Enrolment(
     /** A partner exists while there is a partner key, a partner phone secret, or both. */
     val hasPartner: Boolean get() = partnerKey != null || partnerSecret != null
 
-    /** An owner key and a config are what the Arm button needs (spec section 4). */
+    /** An owner key and a config are what the Arm button needs (docs/src/design/lifecycle.md). */
     val complete: Boolean get() = ownerKeys.isNotEmpty() && config != null
     val mode: String get() = when {
         ownerKeys.isEmpty() -> "none"
@@ -325,7 +325,7 @@ class BundleProcessor(
     private var stagedVersion: String? = null
 
     /**
-     * Step 10 (protocol/SPEC.md section 5): the APK itself, then stage it and
+     * Step 10 (docs/src/protocol/verification.md, "Acceptance"): the APK itself, then stage it and
      * install now or when the delay has passed. Nothing is consumed unless
      * the APK passes. A waiting update that completes may come without its
      * APK: the one staged when it arrived is used, and its hash is checked
@@ -487,7 +487,7 @@ class BundleProcessor(
 
     /**
      * Check [secret] against [role]'s phone secret, counting wrong tries
-     * (spec section 6). Slow on purpose: call it off the main thread.
+     * (docs/src/design/authorisation.md). Slow on purpose: call it off the main thread.
      */
     @Synchronized
     fun checkSecret(role: Role, secret: String): SecretCheck {
@@ -642,7 +642,7 @@ class BundleProcessor(
     }
 
     /**
-     * Set [role]'s phone secret to [secret] of [kind]. Who may (spec section 6):
+     * Set [role]'s phone secret to [secret] of [kind]. Who may (docs/src/design/authorisation.md):
      * the owner's, freely when there is none; a partner's, freely when there is
      * no partner (this adds one); otherwise with [current] proving the old one,
      * or while `phone_secret_allow` lets that role set one.

@@ -4,7 +4,7 @@
 //! package manager does that when it installs, and it refuses an update not
 //! signed like the installed app. The CLI reads the certificate to catch a
 //! wrong file early and to compare it with the release certificate compiled
-//! into release builds of the CLI (QUITLOCK_SPEC.md section 13).
+//! into release builds of the CLI (docs/src/dev/building.md).
 //!
 //! Format: <https://source.android.com/docs/security/features/apksigning/v2>
 //! and the v3 page next to it.

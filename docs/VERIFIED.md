@@ -237,6 +237,22 @@ A side effect seen on the way: after a restart with a screen lock set, the app's
 
 Not checked: there is no low-end phone here. On the emulators (x86_64, desktop CPU) setting and checking a phone secret at 64 MiB and 3 iterations took well under the 4 seconds the scripted steps waited. The parameters are stored with each secret, so they can be lowered for new secrets if a real phone is too slow.
 
+### 22. The USB accessory transport
+
+Not checked on a phone: emulators have no USB accessory, and no phone was attached. What was checked:
+
+- **Both ends' logic, in unit tests.** `AccessoryLinkTest` (Kotlin, `android/core`) drives the phone's link over in-memory pipes: stale bytes and an old sync before a session listens are discarded; the sync is answered before the hello; a session served over adb gets no answer; a closed session's channel can neither read nor write into the next one; whole-packet writes are split; the cable going ends the link. `aoa.rs` (Rust) tests the CLI's search for the answer at every split point, past stale bytes, an older answer and a near miss.
+- **No other device is touched.** On the development PC (a Keychron keyboard, a Razer mouse, an Elgato Stream Deck and an ASUS AURA LED controller, whose interface is vendor-specific `ff/ff/ff`), no device matched the filter, so none was opened or sent a request.
+- **Builds:** the CLI type-checks and passes clippy for Linux (glibc and musl) and Windows; nusb is a Linux-only dependency, so the Windows build does not change.
+
+What rests on documentation and kernel source, to be checked on phones (`docs/MANUAL_CHECKS.md`):
+
+- AOA requests 51 to 53 work in MTP, PTP and charging-only modes; the phone re-enumerates as `18d1:2d00` (or `2d01` with adb).
+- Closing an accessory file descriptor does not wake a blocked read, and opening it again fails until that read returns (`f_accessory`'s exclusive open). This is why the link stays open between sessions.
+- A read shorter than a packet loses data, and a zero-length read reaches Java as the end of the stream. This is why the app reads 16384 bytes at a time and neither side sends a zero-length packet.
+- Turning adb on while in accessory mode re-enumerates USB; the app reopens the accessory after a second.
+- The "Always" choice in Android's attach dialog grants the accessory permission for later sessions.
+
 ## Other findings
 
 - **`DISALLOW_ADD_MANAGED_PROFILE` is always in force on a device with a device owner,** armed or not, and clearing it as device owner has no effect (API 36 and API 29 emulators). The app still applies it at arm, which is harmless, and it goes away when device owner is cleared.

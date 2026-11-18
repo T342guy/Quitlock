@@ -10,6 +10,18 @@ Use a phone you can wipe. Use a release build where the item says so; elsewhere 
 - [ ] **adb on Windows.** Run the Windows CLI against a phone through the Google USB driver, and the manufacturer's driver if there is one. Expected: `provision --check` and a session work.
 - [ ] **The battery dialog on manufacturer builds.** Tap Arm. Expected: Android's dialog asking to let QuitLock run in the background. After Allow, the self-check is clean. Some manufacturers add their own battery managers; note whether QuitLock shows up in them and whether they can restrict it.
 
+## USB accessory sessions (Linux computer, release build armed)
+
+- [ ] **First connection** (VERIFIED 22). With the phone in file transfer mode, run `quitlock status`. Expected: Android asks which app to open for the QuitLock CLI. Choose QuitLock and Always. Tap Connect to PC. Expected: the status appears; adb stays off throughout (`adb devices` lists nothing); the log shows "Session opened" without USB debugging.
+- [ ] **The other USB modes.** Repeat from charging only, and from photo transfer (PTP). Note whether the CLI finds the phone in each.
+- [ ] **Later sessions.** Run `quitlock status` twice more, unplugging between them and not. Expected: no dialog after Always; each works.
+- [ ] **Session order.** Run the command before tapping Connect to PC, and after. Both should work.
+- [ ] **A large transfer.** `quitlock log pull` with a long history, and `quitlock update` with a release APK. Expected: no hang, no error.
+- [ ] **Ending early.** Start `quitlock dash`, then tap Disconnect on the phone; then let a session reach its 5-minute limit; then pull the cable mid-session. Expected: each ends cleanly, and the next session works without unplugging (except after pulling the cable).
+- [ ] **Killed CLI.** Press Ctrl-C during `quitlock dash`, then run `quitlock status` with the cable still in. Expected: it works (the stale data is skipped).
+- [ ] **Connect with USB debugging** while the CLI is already waiting over the accessory. Expected: the session is served once, over either transport, and adb is off after it.
+- [ ] **Without permission.** On a Linux account without the udev rule, expected: the CLI prints the rule. After installing it and replugging, it works.
+
 ## adb and sessions (release build)
 
 - [ ] **adb switched by the device owner** (VERIFIED 13). Arm. Expected: the computer loses adb. Tap Connect to PC. Expected: adb comes back, with no developer-options step, and goes again when the session ends.

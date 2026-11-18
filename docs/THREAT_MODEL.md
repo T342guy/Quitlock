@@ -43,7 +43,7 @@ QuitLock never records browsing or app use (invariant 4). There is nothing of th
 | Send a crafted or replayed bundle | Ed25519 over the exact bytes received; device binding, sequence number and expiry (invariants 8 and 9); shared test vectors | — |
 | Install a modified QuitLock | An update must be signed with the installed app's certificate, is a loosening change, and waits out the delay (invariant 10) | — |
 | Lose or "lose" the key | Re-pairing replaces keys but cannot loosen anything; loosening still waits | — |
-| Use the computer while a session is open | See the next section | A window of at most 5 minutes |
+| Use the computer while a session is open | Over the USB accessory, the computer gets only the session protocol. With USB debugging, see the next section | With USB debugging, a window of at most 5 minutes |
 | Kill QuitLock's process | A foreground service keeps it alive during a session; jobs, the boot receiver and app open run the self-check otherwise | — |
 | Doze, or restricting QuitLock's battery use | QuitLock asks to be left out of battery optimization before arming. Settings cannot restrict a device owner; only adb can, and that is tampering (`VERIFIED` 16) | If the user declines the exemption, the self-check says so on every check |
 | Another network that blocks DNS over TLS | Fails closed: no name resolution on that network | No internet there (README) |
@@ -51,9 +51,11 @@ QuitLock never records browsing or app use (invariant 4). There is nothing of th
 
 ## Sessions: the deliberate window
 
-A session gives the computer an adb shell for at most five minutes (spec section 9). This is a trade made for ease of use, and the main window an urge could use. It is limited by:
+A plain Connect to PC opens a session over the USB accessory (spec section 9). The computer then reaches only QuitLock's session protocol: read-only requests and bundles, judged exactly as an imported file. It gets no shell, and adb stays off. Whatever USB host the phone is plugged into can read status, config and the event log while the session lasts; that is no more than the phone's own screen shows.
 
-- **Who opens it.** Only a tap on the phone opens one, never the computer. While armed, adb is off at every other time (invariant 13).
+**Connect with USB debugging** gives the computer an adb shell for at most five minutes. It exists for computers that cannot use the accessory (Windows, for now). It is the main window an urge could use, and one tap away, so it is limited by:
+
+- **Who opens it.** Only a tap on the phone opens one, never the computer. While armed, adb is off at every other time (invariant 13), and the event log records which sessions had it on.
 - **What the shell can do.** Android refuses most of what matters to a shell facing a device owner: changing Private DNS or automatic time, force-stopping, clearing, disabling, suspending, hiding or uninstalling QuitLock, unsuspending what it suspended, new users, safe mode (`VERIFIED` 16 has the full table).
 - **The tamper watch.** The shell can still change a few things: set a global proxy, cancel QuitLock's jobs, restrict it in the background, take it off the battery allowlist, install an app, release an app from suspension. The watch looks every second, and at once on any global setting change, install, unsuspension or restriction change. The first change it finds ends the session and turns adb off, and the change is logged. In the release build tested on the API 36 emulator, adb was gone 222 ms after a proxy was set. The closing self-check then undoes what it can.
 - **What cannot be undone is reported.** A background restriction and a lost battery exemption cannot be reversed by QuitLock. The self-check reports them on the status screen until they are fixed, and the log shows when they happened.

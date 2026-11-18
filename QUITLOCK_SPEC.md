@@ -23,7 +23,7 @@ This document is the brief for building it. It records decisions already made, t
 |---|---|---|
 | Android app | Kotlin | Device owner. Applies and enforces policy. Shows status and countdowns. |
 | CLI (`quitlock`) | Rust | Provisioning assistant, key management, sending signed changes to the phone. |
-| Session | Live USB link | The normal way the CLI talks to an armed phone. Opened from the phone, carried over adb. |
+| Session | Live USB link | The normal way the CLI talks to an armed phone. Opened from the phone, carried over the USB accessory, or over adb where that does not work. |
 | Bundle | Command | Every change is a bundle, whether it arrives over a session or as an imported file. It is signed on a computer, approved on the phone with a PIN or password, or both (section 6). |
 
 There is no server and no network protocol. Everything goes over the USB cable. The one exception is on the computer: `quitlock update --github` downloads a release APK from the project's GitHub releases. The phone never contacts anything, and a downloaded APK goes through the same signed, delayed update path as any other. *(Amended 2026-11-15 at the owner's request; this line originally ruled out any network use.)*
@@ -50,7 +50,7 @@ These hold in every mode and every build that is not a dev build.
 10. **App updates are a loosening change.** No automatic or silent self-update outside the bundle path.
 11. **Teardown reverses everything** before device owner status is cleared.
 12. **Security never depends on the transport.** A bundle is verified the same way however it arrives. The session channel is treated as untrusted.
-13. **While armed, adb is on only during a session the user opened on the phone.** Sessions have a hard time limit, end with a self-check and are logged.
+13. **While armed, adb is on only during a session the user opened on the phone with USB debugging.** A plain Connect to PC uses the USB accessory and leaves adb off. Sessions have a hard time limit, end with a self-check and are logged. *(Amended 2026-11-17, milestone 12: sessions over the USB accessory.)*
 
 ---
 
@@ -351,30 +351,37 @@ Append-only, each entry carrying the hash of the previous one. Records sessions 
 
 A session is a short, user-opened USB link between the CLI and the app. It is the default way to reach an armed phone.
 
+It has two transports (protocol/SPEC.md section 8.1):
+
+- **The USB accessory** (Android Open Accessory). The CLI switches the phone into accessory mode and talks to the app directly over USB. No adb is involved, so an armed phone keeps adb off. This is the default on Linux.
+- **adb**, for computers that cannot use the accessory: Windows, whose own MTP driver holds the phone and blocks the switch, and any phone where the accessory does not work.
+
 ### Opening
 
-1. The user taps **Connect to PC** in the app. A session cannot be opened from the PC.
-2. If armed, the app lifts the debugging restriction and turns adb on. It then listens on a local socket and starts the session timer.
-3. The CLI waits for the device, forwards a local port to that socket through adb, and connects.
-4. The app accepts connections only from the adb shell user, then sends a hello: protocol version, app version, build type, device ID, state, mode and last accepted sequence number.
+1. The user taps **Connect to PC** in the app, or, on an armed phone, **Connect with USB debugging**. A session cannot be opened from the PC.
+2. The app starts the session timer and offers both transports. It opens the CLI's accessory if one is attached (asking the user for permission the first time, unless they chose QuitLock with "Always" when Android offered it), and listens on a local socket. Only for Connect with USB debugging on an armed phone does it lift the debugging restriction and turn adb on; unarmed and in dev builds adb is on anyway.
+3. The CLI switches the phone to accessory mode and sends a sync record, or, over adb, forwards a local port to the socket and connects. The first connection serves the session; the other is refused.
+4. Over adb the app accepts connections only from the adb shell user. Either way it then sends a hello: protocol version, app version, build type, device ID, state, mode and last accepted sequence number.
 
-When the CLI needs a session and none is open, it prints one instruction ("On the phone, open QuitLock and tap Connect to PC") and waits.
+When the CLI needs a session and none is open, it prints one instruction ("On the phone, open QuitLock and tap Connect to PC") and waits. `--transport usb|adb` restricts it to one transport; the default tries the accessory (Linux only) and adb together.
 
 ### During
 
 - The CLI sends bundles. The app verifies and applies or queues them exactly as for an imported file.
 - Read-only requests (status, active config, event log) need no signature.
-- The app watches for tampering while adb is on: changes to the global proxy and new package installs at minimum. On detection it ends the session at once and logs it.
+- The app watches for tampering during every armed session: changes to the global proxy and new package installs at minimum. On detection it ends the session at once and logs it. It matters most while adb is on.
 
 ### Closing
 
-A session ends when the CLI finishes, the cable is unplugged, the user taps Disconnect, or the time limit (5 minutes) runs out. On close the app stops listening, turns adb off, re-applies the debugging restriction, runs the full self-check and writes the session to the event log.
+A session ends when the CLI finishes, the cable is unplugged, the user taps Disconnect, or the time limit (5 minutes) runs out. On close the app stops listening, turns adb off if it was on, re-applies the debugging restriction, runs the full self-check and writes the session to the event log, with whether adb was on. The accessory stays open, ignored, until the cable goes.
 
 In UNARMED state and in dev builds adb is already on, so the app skips the toggling but uses the same Connect flow.
 
 ### What a session exposes
 
-While a session is open the user has an adb shell. This is a deliberate trade for ease of use. The design limits it:
+Over the USB accessory, a session exposes only the session protocol: read-only requests and signed bundles, as for an imported file. Any USB host the phone is plugged into can use it while the session is open, so it can read status, config and the event log; it cannot change anything without a signature.
+
+While a session opened with USB debugging is open, the user has an adb shell. This is a deliberate trade for computers that cannot use the accessory. The design limits it:
 
 - Sessions are short and can only be opened by hand on the phone.
 - Apps installed over adb are treated as untrusted (5.4).
@@ -385,7 +392,7 @@ State this plainly in the README and the threat model.
 
 ### File fallback
 
-Every CLI command that sends something accepts `--to-file <path>`, which writes the signed bundle instead of sending it. The user copies it to the phone over USB file transfer and uses Import in the app (system file picker, no storage permission). Use this when adb will not work on the PC.
+Every CLI command that sends something accepts `--to-file <path>`, which writes the signed bundle instead of sending it. The user copies it to the phone over USB file transfer and uses Import in the app (system file picker, no storage permission). Use this when neither transport works on the PC.
 
 ---
 
@@ -449,7 +456,7 @@ quitlock log pull | verify       fetch the event log; check its hash chain
 - `partner review` and `partner sign` show the same summary as `inspect` and require typing `yes`, so a partner knows what they are approving. A bundle that needs the partner expires after 7 days; one sent at once, after 24 hours. *(Amended 2026-11-15, milestone 9.)*
 - `--draft` on a command that changes something sends it unsigned, to be approved on the phone with the owner phone secret.
 - Key files are unlocked by a PIN or a password (section 6). `key new` shows the recovery phrase once and asks the user to write it down.
-- The CLI needs `adb`. Find it on `PATH` or take a path flag; do not bundle it.
+- The CLI needs `adb` to provision a phone, and for sessions on Windows. Find it on `PATH` or take a path flag; do not bundle it. On Linux, sessions go over the USB accessory and need no adb, only access to the USB device (a udev rule, which the CLI prints when it is missing).
 
 ### Provisioning assistant
 
@@ -510,7 +517,7 @@ The config is not secret. The phone is the source of truth; `config pull` recove
 | Signing | Local debug key | Release key, held only in CI secrets |
 | `testOnly` | true | false |
 | Instant removal | Present (`src/debug/`) | Absent |
-| adb while armed | Left on | Off except during a session |
+| adb while armed | Left on | Off except during a session opened with USB debugging |
 
 - The release signing key never exists on a developer machine.
 - CI builds the APK and the CLI for Linux and Windows on each tag, and publishes SHA-256 checksums for every artefact.
@@ -525,7 +532,7 @@ The config is not secret. The phone is the source of truth; `config pull` recove
 - **Unit tests, Kotlin:** bundle verification against shared vectors, the tightening classifier, countdown logic with a fake clock, replay and expiry rejection, teardown idempotence.
 - **Unit tests, Rust:** key file round trip, bundle creation against shared vectors, config validation and diff, preflight parsers against captured command output stored as fixtures.
 - **Instrumented tests:** arm then self-check, policy drift then re-apply, teardown leaves no restriction behind.
-- **Session tests:** adb is off after every kind of close; the time limit ends a session; a proxy change or install during a session ends it; an app killed mid-session is cleaned up by the next self-check; a non-shell peer is refused.
+- **Session tests:** a plain Connect to PC leaves adb off; the sync and stale-data handling of the USB accessory link (unit tests on both sides, since emulators have no accessory); adb is off after every kind of close; the time limit ends a session; a proxy change or install during a session ends it; an app killed mid-session is cleaned up by the next self-check; a non-shell peer is refused.
 - **Transport parity:** the same vectors give the same result over a session and by file import.
 - **Manual checklist** in `docs/` for things an emulator cannot show: manufacturer quirks, real Chrome behaviour, adb drivers on Windows.
 
@@ -547,6 +554,7 @@ The config is not secret. The phone is the source of truth; `config pull` recove
 | 9 | People and approvals: phone PINs and passwords for both people, waiting changes, three ways for a partner to join and to approve, recovery phrases *(added 2026-11-15 at the owner's request; the milestones after it moved down by one)* |
 | 10 | Updates, event log and verification, session tamper watch and self-check hardening (the event log was built early, with milestone 6) |
 | 11 | Release pipeline, checksums, README, threat model, uninstall guide |
+| 12 | Sessions over the USB accessory (Android Open Accessory), with adb as the fallback *(added 2026-11-17 at the owner's request)* |
 
 ---
 
@@ -575,6 +583,7 @@ These are assumptions. Confirm each against current documentation.
 19. Views marked not important for accessibility are not reported to accessibility services, so their labels and clicks are not seen.
 20. Android's confirm-credential screen (`KeyguardManager`) can be used by the device owner app on API 29 and later, and reports success and failure reliably.
 21. Argon2id at the chosen parameters runs in an acceptable time on a low-end phone.
+22. The USB accessory transport on real phones: the switch from MTP, PTP and charging-only modes, the attach dialog and permission, reads, writes and packet ends, re-enumeration when adb is switched, and unplugging. *(Added 2026-11-17, milestone 12.)*
 
 ---
 
@@ -584,7 +593,6 @@ These are assumptions. Confirm each against current documentation.
 - A local filtering VPN or system-wide custom domain lists
 - Hardware key attestation of the installed build
 - Managed browsers other than Chrome
-- Android Open Accessory as a transport (USB without adb)
 - iOS
 - Any network feature, except the CLI's release download for `update --github` (section 1, amended 2026-11-15)
 
@@ -607,7 +615,7 @@ These are assumptions. Confirm each against current documentation.
 ## Known limits to state plainly in the README
 
 - A factory reset from recovery mode removes QuitLock and wipes the phone.
-- While a session is open, adb is on. Sessions are short, logged and followed by a self-check, but they are a window.
+- While a session opened with USB debugging is open, adb is on. Sessions are short, logged and followed by a self-check, but they are a window. A plain Connect to PC uses the USB accessory and leaves adb off; Windows needs USB debugging for now.
 - Content inside apps that are not suspended (social and messaging apps) is not filtered.
 - Other devices are unaffected.
 - Becoming device owner requires temporarily removing accounts, and permanently removing extra users and profiles such as Samsung Secure Folder.

@@ -602,3 +602,29 @@ Decisions to review:
 5. **APK signature schemes v2 and v3 only.** Android 10 and later need nothing else, and without v1 the files inside a signed APK equal those of the unsigned build, which is what makes `verify-release.sh` simple.
 6. **Linux CLI built static against musl**, so one file runs on any distribution. Windows with MSVC. No macOS build (spec: Linux and Windows).
 7. **Provenance attestations are skipped while the repository is private**, since GitHub offers them only for public repositories on ordinary plans.
+
+## Milestone 12: sessions over the USB accessory (2026-11-17)
+
+Asked for by the owner: a way to reach the phone that needs no adb. Android Open Accessory, listed as out of scope for v1, is now the default session transport on Linux, with adb kept as the fallback.
+
+Done:
+
+- **Phone.** `AccessoryLink` (`android/core`): one link per plug-in, read on one thread until the cable goes and handed to the session of the moment; the sync record; whole-packet writes split. `UsbAccessories` (app): finds the CLI's accessory, asks for permission, opens it only for a session. `SessionManager` offers both transports in every session, and the first connection claims it. adb comes on, on an armed phone, only for the new **Connect with USB debugging** button. The event log records whether a session had adb on, and the phone's screen and notification say so. `MainActivity` handles the accessory attach intent (single top), which opens no session.
+- **CLI.** `aoa.rs` (Linux only, `nusb`, no C code): finds a phone by its MTP, PTP or adb interface and nothing else, switches it, opens the accessory, syncs. `link.rs`: `--transport auto|usb|adb`; auto tries the accessory and adb together, and a missing adb is fine while the accessory is on offer. A missing udev permission prints the rule to install. `quitlock dash` says which transport it uses; `log pull` marks sessions with USB debugging on.
+- **Spec and docs:** `protocol/SPEC.md` 8.1 (sync record, packet rules), `QUITLOCK_SPEC.md` (invariant 13, section 9, CLI, known limits, milestone 12, verify item 22), README, threat model, `VERIFIED.md` item 22, manual checks for real phones.
+
+Tests:
+
+- New unit tests: `AccessoryLinkTest` (7, Kotlin) and `aoa.rs` (4, Rust), plus the log wording. `cargo test`, clippy and fmt pass; clippy also passes for the Windows target and the code type-checks for musl. `:core:test`, both APK builds, lint (no new findings) and `scripts/check-invariants.sh` pass.
+- `AdbLockTest` gained a check that a session opened without USB debugging leaves adb off on an armed release-mode phone.
+- **The device suite was not run.** The API 36 emulator's QEMU crashed in its render thread (SIGSEGV) shortly after each boot on the development PC, with host and software rendering alike; guest rendering never came up. The suite passed there on 2026-11-16, so the host changed. Run `scripts/emulator-test.sh` before relying on the session changes: the device tests now call `open(adb = ...)`, and the new `AdbLockTest` step is unproven.
+
+Not verified:
+
+- **The USB accessory has not run on a phone.** Emulators have none, and no phone was attached. Everything in `VERIFIED.md` item 22 under "to be checked on phones", and the new section of `docs/MANUAL_CHECKS.md`, is open.
+
+Decisions to review:
+
+1. **Windows keeps adb.** Its MTP driver blocks the switch to accessory mode; the alternative was libusb with the UsbDk driver, which every user would have to install. That can be added later.
+2. **Both transports in every session**, AOA by default. Removing adb sessions from armed phones would close the window entirely but leave Windows with file import only.
+3. **The accessory stays open between sessions**, ignored, until the cable goes, because a closed accessory cannot be reopened while a read on it is blocked. While plugged in after a session, the phone stays in accessory mode and file transfer is off.

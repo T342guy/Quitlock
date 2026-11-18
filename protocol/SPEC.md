@@ -277,15 +277,29 @@ Both test suites MUST run every vector and get the expected result. A vector is 
 
 ## 8. Session
 
-A session carries bundles and read-only requests between the CLI and the app over adb. It adds convenience, not trust: the app treats everything it receives as untrusted input and runs section 5 on every bundle.
+A session carries bundles and read-only requests between the CLI and the app over USB: through the USB accessory, or through adb. It adds convenience, not trust: the app treats everything it receives as untrusted input and runs section 5 on every bundle. Both transports carry the same frames (8.2); only how a connection starts differs.
 
 ### 8.1 Transport
+
+A session offers both transports while it is open. The first connection to reach it serves the session; any other is refused (adb: closed without a hello; USB: its sync gets no answer). *(USB accessory added 2026-11-17, milestone 12.)*
+
+#### USB accessory (Android Open Accessory)
+
+- The CLI looks for a phone by its USB interfaces: MTP (`ff/ff/00` named `MTP`), PTP (`06/01/01`) or adb (`ff/42/01`). It never sends the requests below to any other device.
+- It switches the phone into accessory mode with AOA requests 51 (get protocol, at least 1), 52 (strings) and 53 (start). The strings are manufacturer `QuitLock`, model `QuitLock CLI`, description `QuitLock command-line tool`, version `1`, and an empty URI and serial. The phone comes back as `18d1:2d00`, or `18d1:2d01` with adb.
+- The app handles that accessory (`res/xml/accessory_filter.xml`). It opens it only while a session is open, and from then on keeps it open, reading on one thread, until the cable goes: a closed accessory cannot be opened again while a read on it is still blocked. Between sessions everything read is discarded.
+- **Sync.** A session starts with a sync record from the CLI: 16 bytes `00 'QuitLock-sync' 00 01`, then a 16-byte random nonce. The app, once a session is open and takes the connection, sends the same 32 bytes back and then the hello. The app discards everything before the record; the CLI discards everything before the answer (at most 4 MiB). A record that reached the phone while no session listened gets no answer; the CLI sends it again after 1.5 seconds without one.
+- **Packets.** Every write on either side ends in a short USB packet: a write whose length is a multiple of 64 is sent as two, the last byte apart. No side sends a zero-length packet. The app reads 16384 bytes at a time.
+- The session ends when the sync's session ends, as below, or when the cable goes.
+
+#### adb
 
 - The app listens on a Unix socket in the abstract namespace named `<application id>.session` (so `org.quitlock.app.session`, or `org.quitlock.app.dev.session` for a dev build). It listens only while a session is open.
 - The CLI reaches it with `adb forward tcp:<port> localabstract:<name>` and removes the forward when done.
 - The app checks the peer credentials of each connection and closes any whose UID is not the adb shell user (2000). A refused connection gets no hello and does not end the session. A dev build also accepts UID 0, because adbd runs as root on some emulator images.
 - The session ends when the accepted connection ends, for any reason.
 - One connection at a time.
+- On an armed phone in a release build adb is on only if the user opened the session with "Connect with USB debugging" (QUITLOCK_SPEC.md section 9).
 
 ### 8.2 Frames
 

@@ -11,6 +11,7 @@ import org.quitlock.core.Json
 import org.quitlock.core.Lifecycle
 import org.quitlock.core.Role
 import org.quitlock.core.SessionBackend
+import org.quitlock.core.SessionEnd
 import org.quitlock.core.SessionServer
 import java.io.IOException
 import java.util.concurrent.Executors
@@ -141,11 +142,30 @@ class SessionManager internal constructor(
             override fun claim() = claim(gen)
 
             override fun serve(channel: AccessoryLink.Channel) {
-                SessionServer(backend).serve(channel.input, channel.output)
+                val end = SessionServer(backend).serve(channel.input, channel.output)
                 channel.end()
-                finished(gen, if (channel.linkEnded) "connection_lost" else "computer_finished")
+                when {
+                    channel.linkEnded -> finished(gen, "connection_lost")
+                    end == SessionEnd.BYE -> finished(gen, "computer_finished")
+                    // USB has no end of stream: a CLI that was killed leaves its
+                    // session served, and the next CLI's sync lands in it as a bad
+                    // frame. Keep the session open and take that computer's sync.
+                    else -> relisten(gen)
+                }
             }
+
+            override fun abandoned() = relisten(gen)
         })
+    }
+
+    /** Session [gen] lost its USB computer without ending: wait for the next sync on the same link. */
+    private fun relisten(gen: Long) {
+        val open = synchronized(lock) {
+            if (generation != gen || server == null) return
+            served = false
+            link?.takeIf { it.isOpen }
+        }
+        if (open != null) linked(open)
     }
 
     /** The first connection to arrive serves the session. */

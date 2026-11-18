@@ -365,10 +365,10 @@ class Enforcer(context: Context, private val manageAdb: Boolean = !BuildConfig.D
 
     // --- adb (spec section 9) ----------------------------------------------
 
-    /** Session start: let adb in. Only meaningful while armed in a build that manages adb. */
     /** Whether adb is off outside sessions: armed, in a release build. Otherwise it is simply on. */
     val keepsAdbOff: Boolean get() = manageAdb && lifecycle == Lifecycle.ARMED
 
+    /** Session start: let adb in. Only meaningful while armed in a build that manages adb. */
     fun openAdbForSession() {
         if (!manageAdb || lifecycle != Lifecycle.ARMED) return
         dpm.clearUserRestriction(admin, UserManager.DISALLOW_DEBUGGING_FEATURES)

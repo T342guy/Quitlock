@@ -343,34 +343,42 @@ impl Opening {
                     self.sending = false;
                     self.delivered_at = Some(Instant::now());
                 }
-            } else if self
-                .delivered_at
-                .is_some_and(|at| at.elapsed() > ANSWER_WAIT)
+            }
+
+            // Read before deciding to resend: an answer may already be waiting,
+            // and a second sync behind it would reach the session.
+            let now = Instant::now();
+            self.reader.set_read_timeout(
+                (deadline.saturating_duration_since(now))
+                    .clamp(Duration::from_millis(1), Duration::from_millis(100)),
+            );
+            match self.reader.fill_buf() {
+                Ok([]) => return Err("the phone closed the accessory".into()),
+                Ok(data) => {
+                    let (used, found) = self.scanner.feed(data);
+                    self.reader.consume(used);
+                    if found {
+                        return Ok(true);
+                    }
+                    self.discarded += used;
+                    if self.discarded > MAX_STALE {
+                        return Err("the phone sent too much before answering".into());
+                    }
+                }
+                Err(e) if e.kind() == io::ErrorKind::TimedOut => {}
+                Err(e) => return Err(format!("USB read failed: {e}")),
+            }
+
+            if !self.sending
+                && self
+                    .delivered_at
+                    .is_some_and(|at| at.elapsed() > ANSWER_WAIT)
             {
                 // Taken while no session was waiting, so thrown away: send it again.
                 self.send_sync();
             }
-
-            let now = Instant::now();
-            if now >= deadline {
+            if Instant::now() >= deadline {
                 return Ok(false);
-            }
-            self.reader
-                .set_read_timeout((deadline - now).min(Duration::from_millis(100)));
-            let data = match self.reader.fill_buf() {
-                Ok([]) => return Err("the phone closed the accessory".into()),
-                Ok(data) => data,
-                Err(e) if e.kind() == io::ErrorKind::TimedOut => continue,
-                Err(e) => return Err(format!("USB read failed: {e}")),
-            };
-            let (used, found) = self.scanner.feed(data);
-            self.reader.consume(used);
-            if found {
-                return Ok(true);
-            }
-            self.discarded += used;
-            if self.discarded > MAX_STALE {
-                return Err("the phone sent too much before answering".into());
             }
         }
     }

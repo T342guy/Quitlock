@@ -39,11 +39,38 @@ class AccessoryLink(
 
         /** Serve the session on [channel]. Called on a new thread, after the sync has been answered. */
         fun serve(channel: Channel)
+
+        /**
+         * [claim] returned true but the session could not start: it closed in
+         * between, or the answer could not be written. The claim is given back;
+         * listen again to take the computer's next sync.
+         */
+        fun abandoned() {}
     }
 
     /** One session's view of the link. */
-    inner class Channel internal constructor() {
+    inner class Channel internal constructor(answered: ByteArray) {
         internal val queue = ByteQueue(MAX_BUFFERED)
+
+        /**
+         * The record this session's sync was answered with. If the computer
+         * sent it twice (it resends when an answer is slow), the copy that
+         * reaches the session is dropped here rather than ending the session.
+         */
+        private var duplicate: ByteArray? = answered
+        private var matched = 0
+
+        /** What of [bytes] belongs to the session, once a leading duplicate sync is dropped. */
+        internal fun afterDuplicate(bytes: ByteArray): ByteArray {
+            val record = duplicate ?: return bytes
+            var i = 0
+            while (i < bytes.size && matched < record.size && bytes[i] == record[matched]) {
+                i++
+                matched++
+            }
+            if (matched == record.size || i < bytes.size) duplicate = null
+            return if (i == 0) bytes else bytes.copyOfRange(i, bytes.size)
+        }
 
         @Volatile
         internal var ended = false
@@ -134,10 +161,12 @@ class AccessoryLink(
 
     private fun deliver(buffer: ByteArray, n: Int) {
         var forSession: ByteQueue? = null
+        var bytes = buffer.copyOf(n)
         val synced: Synced? = synchronized(lock) {
             val current = channel
             if (current != null) {
                 forSession = current.queue
+                bytes = current.afterDuplicate(bytes)
                 null
             } else {
                 val found = scanner?.feed(buffer, n)
@@ -152,7 +181,7 @@ class AccessoryLink(
             }
         }
         // Blocks while the session is not reading: backpressure goes to the computer over USB.
-        forSession?.put(buffer.copyOf(n))
+        if (bytes.isNotEmpty()) forSession?.put(bytes)
         if (synced != null) start(synced)
     }
 
@@ -165,16 +194,21 @@ class AccessoryLink(
         // Not claimed: the session is served over adb instead. No answer, so the computer gives up on USB.
         if (!synced.listener.claim()) return
         val fresh = synchronized(lock) {
-            if (epoch != synced.epoch || channel != null) return
-            Channel().also { channel = it }
+            if (epoch != synced.epoch || channel != null) null else Channel(synced.found.record).also { channel = it }
+        }
+        if (fresh == null) {
+            synced.listener.abandoned()
+            return
         }
         try {
             sendRaw(synced.found.record)
         } catch (e: IOException) {
             fresh.end()
+            synced.listener.abandoned()
             return
         }
-        if (synced.found.rest.isNotEmpty()) fresh.queue.put(synced.found.rest)
+        val rest = synchronized(lock) { fresh.afterDuplicate(synced.found.rest) }
+        if (rest.isNotEmpty()) fresh.queue.put(rest)
         Thread({ synced.listener.serve(fresh) }, "quitlock-session-usb").start()
     }
 

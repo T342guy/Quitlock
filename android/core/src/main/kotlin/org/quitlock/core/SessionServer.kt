@@ -48,6 +48,18 @@ data class BundleResult(
     }
 }
 
+/** Why [SessionServer.serve] returned. */
+enum class SessionEnd {
+    /** The computer said BYE. */
+    BYE,
+
+    /** The stream ended or broke. */
+    CLOSED,
+
+    /** The computer sent something that is not the session protocol. */
+    PROTOCOL_ERROR,
+}
+
 /**
  * Serves one session connection. Everything read from the stream is
  * untrusted: this class only frames and routes; bundles are judged by the
@@ -56,30 +68,33 @@ data class BundleResult(
 class SessionServer(private val backend: SessionBackend) {
 
     /** Runs until the peer says BYE, the stream ends, or a protocol error. Never throws for bad input. */
-    fun serve(input: InputStream, output: OutputStream) {
+    fun serve(input: InputStream, output: OutputStream): SessionEnd {
         try {
             Frame.write(output, FrameType.HELLO, CanonicalJson.encode(backend.hello()))
             while (true) {
-                val frame = Frame.read(input) ?: return
+                val frame = Frame.read(input) ?: return SessionEnd.CLOSED
                 when (frame.type) {
                     FrameType.REQUEST -> {
-                        val request = CanonicalJson.parse(frame.body) as? Json.Obj ?: return
-                        val op = (request["op"] as? Json.Str)?.value ?: return
-                        val answer = backend.request(op, request) ?: return
+                        val request = CanonicalJson.parse(frame.body) as? Json.Obj ?: return SessionEnd.PROTOCOL_ERROR
+                        val op = (request["op"] as? Json.Str)?.value ?: return SessionEnd.PROTOCOL_ERROR
+                        val answer = backend.request(op, request) ?: return SessionEnd.PROTOCOL_ERROR
                         Frame.write(output, FrameType.RESPONSE, CanonicalJson.encode(answer))
                     }
                     FrameType.BUNDLE -> {
-                        val apk = if (isUpdate(frame.body)) readApk(input) ?: return else null
+                        val apk = if (isUpdate(frame.body)) readApk(input) ?: return SessionEnd.PROTOCOL_ERROR else null
                         val result = backend.bundle(frame.body, apk)
                         Frame.write(output, FrameType.RESULT, CanonicalJson.encode(result.toJson()))
                     }
-                    FrameType.BYE -> return
+                    FrameType.BYE -> return SessionEnd.BYE
                     // Frames only the app sends, or APK data with no update before it.
-                    else -> return
+                    else -> return SessionEnd.PROTOCOL_ERROR
                 }
             }
+        } catch (e: Frame.Companion.ProtocolError) {
+            return SessionEnd.PROTOCOL_ERROR
         } catch (e: java.io.IOException) {
             // Broken or hostile stream: the session simply ends.
+            return SessionEnd.CLOSED
         }
     }
 

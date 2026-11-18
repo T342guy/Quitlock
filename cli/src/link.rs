@@ -208,15 +208,28 @@ pub fn connect(
 
         #[cfg(target_os = "linux")]
         if reach.transport.usb() {
-            match usb.step(USB_BUDGET)? {
-                aoa::Step::Ready(stream) => {
-                    let session = Session::start(Stream::Usb(stream)).map_err(|e| e.to_string())?;
-                    return Ok(Link {
-                        session,
-                        via: Via::Usb,
-                        forward: None,
-                    });
+            // With adb on offer too, a USB problem is reported only if nothing works.
+            let only_usb = reach.transport == Transport::Usb;
+            let step = match usb.step(USB_BUDGET) {
+                Ok(step) => step,
+                Err(e) if only_usb => return Err(e),
+                Err(e) => {
+                    usb.last_problem = Some(e);
+                    aoa::Step::Idle(aoa::State::Nothing)
                 }
+            };
+            match step {
+                aoa::Step::Ready(stream) => match Session::start(Stream::Usb(stream)) {
+                    Ok(session) => {
+                        return Ok(Link {
+                            session,
+                            via: Via::Usb,
+                            forward: None,
+                        })
+                    }
+                    Err(e) if only_usb => return Err(e.to_string()),
+                    Err(e) => usb.last_problem = Some(e.to_string()),
+                },
                 aoa::Step::Idle(aoa::State::Waiting) => {
                     paced = true;
                     waiting = Waiting::ConnectUsb;

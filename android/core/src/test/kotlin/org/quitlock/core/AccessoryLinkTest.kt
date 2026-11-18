@@ -57,8 +57,13 @@ class AccessoryLinkTest {
     private fun record(nonce: Int): ByteArray = sync.MAGIC + ByteArray(sync.NONCE_SIZE) { (nonce + it).toByte() }
 
     /** A listener that records what happened and serves with [body]. */
-    private class Session(val allow: Boolean = true, val body: (AccessoryLink.Channel) -> Unit = {}) : AccessoryLink.Listener {
+    private class Session(
+        val allow: Boolean = true,
+        val beforeClaim: () -> Unit = {},
+        val body: (AccessoryLink.Channel) -> Unit = {},
+    ) : AccessoryLink.Listener {
         val served = CountDownLatch(1)
+        val abandoned = CountDownLatch(1)
         @Volatile
         var claims = 0
 
@@ -67,8 +72,11 @@ class AccessoryLinkTest {
 
         override fun claim(): Boolean {
             claims++
+            beforeClaim()
             return allow
         }
+
+        override fun abandoned() = abandoned.countDown()
 
         override fun serve(channel: AccessoryLink.Channel) {
             this.channel = channel
@@ -100,7 +108,7 @@ class AccessoryLinkTest {
             override fun request(op: String, request: Json.Obj) = Json.Obj(mapOf("op" to Json.Str(op)))
             override fun bundle(bytes: ByteArray, apk: ByteArray?) = BundleResult(ResultCode.OK)
         }
-        val session = Session { SessionServer(backend).serve(it.input, it.output) }
+        val session = Session(body = { SessionServer(backend).serve(it.input, it.output) })
         rig.link.listen(session)
 
         // Stale bytes from an earlier computer, then the sync and a request right behind it.
@@ -197,6 +205,70 @@ class AccessoryLinkTest {
         assertFalse(rig.link.isOpen)
         assertTrue(session.channel!!.linkEnded)
         assertEquals(-1, session.channel!!.input.read())
+    }
+
+    @Test
+    fun aSyncSentTwiceStartsOneSessionAndTheCopyIsDropped() {
+        val rig = Rig()
+        val ends = Collections.synchronizedList(mutableListOf<SessionEnd>())
+        val session = Session(body = { ends += SessionServer(echo).serve(it.input, it.output) })
+        rig.link.listen(session)
+
+        // The computer resent its sync before reading the answer: the copy must not reach the session.
+        rig.send(record(9) + record(9) + frame(FrameType.REQUEST, """{"op":"status"}"""))
+        assertContentEquals(record(9), rig.toComputer.readExactly(sync.RECORD_SIZE))
+        assertEquals(FrameType.HELLO, Frame.read(rig.toComputer.input)?.type)
+        assertEquals(FrameType.RESPONSE, Frame.read(rig.toComputer.input)?.type)
+        assertTrue(ends.isEmpty(), "the session is still running")
+    }
+
+    @Test
+    fun aNewComputersSyncInsideASessionEndsItAsAProtocolError() {
+        val rig = Rig()
+        val ended = CountDownLatch(1)
+        var end: SessionEnd? = null
+        val session = Session(body = {
+            end = SessionServer(echo).serve(it.input, it.output)
+            ended.countDown()
+        })
+        rig.link.listen(session)
+        rig.send(record(10))
+        rig.toComputer.readExactly(sync.RECORD_SIZE)
+        assertEquals(FrameType.HELLO, Frame.read(rig.toComputer.input)?.type)
+
+        // The first computer died without BYE; a second one syncs.
+        rig.send(frame(FrameType.REQUEST, """{"op":"status"}"""))
+        assertEquals(FrameType.RESPONSE, Frame.read(rig.toComputer.input)?.type)
+        rig.send(record(11))
+        assertTrue(ended.await(5, TimeUnit.SECONDS))
+        assertEquals(SessionEnd.PROTOCOL_ERROR, end, "not BYE, so the phone keeps the session and listens again")
+        session.channel!!.end()
+        assertFalse(session.channel!!.linkEnded)
+
+        // Listening again, the second computer's resent sync is answered.
+        val next = Session()
+        rig.link.listen(next)
+        rig.send(record(11))
+        assertTrue(next.served.await(5, TimeUnit.SECONDS))
+        assertContentEquals(record(11), rig.toComputer.readExactly(sync.RECORD_SIZE))
+    }
+
+    @Test
+    fun aClaimForASessionThatClosedMeanwhileIsGivenBack() {
+        val rig = Rig()
+        lateinit var session: Session
+        session = Session(beforeClaim = { rig.link.stopListening() })
+        rig.link.listen(session)
+        rig.send(record(12))
+        assertTrue(session.abandoned.await(5, TimeUnit.SECONDS), "the listener hears that its claim came to nothing")
+        assertFalse(session.served.await(200, TimeUnit.MILLISECONDS))
+        assertTrue(rig.toComputer.queue.isEmpty(), "no answer was sent")
+    }
+
+    private val echo = object : SessionBackend {
+        override fun hello() = Json.Obj(mapOf("protocol" to Json.Num(1)))
+        override fun request(op: String, request: Json.Obj) = Json.Obj(mapOf("op" to Json.Str(op)))
+        override fun bundle(bytes: ByteArray, apk: ByteArray?) = BundleResult(ResultCode.OK)
     }
 
     private fun frame(type: FrameType, body: String): ByteArray {

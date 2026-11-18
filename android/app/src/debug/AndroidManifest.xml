@@ -1,5 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Dev build only: marked testOnly so it cannot be mistaken for a real install. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-    <application android:testOnly="true" />
+    <application android:testOnly="true">
+        <!-- The developer tools; opened from Settings. Not in a release build. -->
+        <activity
+            android:name=".DevToolsActivity"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|keyboard|navigation"
+            android:exported="false" />
+    </application>
 </manifest>

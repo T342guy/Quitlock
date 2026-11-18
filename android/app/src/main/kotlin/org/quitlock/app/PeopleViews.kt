@@ -27,10 +27,12 @@ import org.quitlock.core.fingerprint
  * for approval, and who can approve and how. Phone secrets are checked off
  * the main thread, because the hash is slow on purpose.
  */
-class PeopleViews(private val host: MainActivity, column: LinearLayout) {
+class PeopleViews(private val host: QuitLockActivity, column: LinearLayout) {
     private val core get() = host.core
     private val processor get() = core.processor
-    private val pad = SecretPad(host)
+    private val approvals = Approvals(host)
+    private val pad get() = approvals.pad
+    private val words = ConfigWords(host)
 
     private val waitingCard: LinearLayout = host.card(column, accent = R.color.pending)
     private val waitingWhat: TextView
@@ -67,10 +69,10 @@ class PeopleViews(private val host: MainActivity, column: LinearLayout) {
         waitingCard.addView(waitingWho)
         waitingBlocked = host.text("", 13f, R.color.danger).apply { setPadding(0, host.dp(6), 0, 0) }
         waitingCard.addView(waitingBlocked)
-        approveOwner = host.button(waitingCard, R.string.approve_as_owner, MainActivity.Style.PRIMARY) { approve(Role.OWNER) }
-        approvePartner = host.button(waitingCard, R.string.approve_as_partner, MainActivity.Style.PRIMARY) { approve(Role.PARTNER) }
-        confirmPartner = host.button(waitingCard, R.string.confirm_partner_key, MainActivity.Style.PRIMARY) { confirmPartnerKey() }
-        cancelWaiting = host.button(waitingCard, R.string.cancel_waiting, MainActivity.Style.SECONDARY) { confirmCancelWaiting() }
+        approveOwner = host.button(waitingCard, R.string.approve_as_owner, QuitLockActivity.Style.PRIMARY) { approve(Role.OWNER) }
+        approvePartner = host.button(waitingCard, R.string.approve_as_partner, QuitLockActivity.Style.PRIMARY) { approve(Role.PARTNER) }
+        confirmPartner = host.button(waitingCard, R.string.confirm_partner_key, QuitLockActivity.Style.PRIMARY) { confirmPartnerKey() }
+        cancelWaiting = host.button(waitingCard, R.string.cancel_waiting, QuitLockActivity.Style.SECONDARY) { confirmCancelWaiting() }
 
         peopleCard = host.card(column)
         peopleCard.addView(host.sectionTitle(R.string.section_people))
@@ -80,10 +82,10 @@ class PeopleViews(private val host: MainActivity, column: LinearLayout) {
         peopleCard.addView(partnerRow)
         readyText = host.text("", 14f, R.color.accent).apply { setPadding(0, host.dp(8), 0, 0) }
         peopleCard.addView(readyText)
-        ownerSecretButton = host.button(peopleCard, R.string.owner_secret_set, MainActivity.Style.SECONDARY) { ownerSecret() }
-        addPartnerButton = host.button(peopleCard, R.string.add_partner, MainActivity.Style.SECONDARY) { addPartner() }
-        partnerSecretButton = host.button(peopleCard, R.string.partner_secret_change, MainActivity.Style.SECONDARY) { partnerSecret() }
-        stopReadyButton = host.button(peopleCard, R.string.stop_partner_ready, MainActivity.Style.SECONDARY) {
+        ownerSecretButton = host.button(peopleCard, R.string.owner_secret_set, QuitLockActivity.Style.SECONDARY) { ownerSecret() }
+        addPartnerButton = host.button(peopleCard, R.string.add_partner, QuitLockActivity.Style.SECONDARY) { addPartner() }
+        partnerSecretButton = host.button(peopleCard, R.string.partner_secret_change, QuitLockActivity.Style.SECONDARY) { partnerSecret() }
+        stopReadyButton = host.button(peopleCard, R.string.stop_partner_ready, QuitLockActivity.Style.SECONDARY) {
             work({ processor.stopPartnerReady() }) {}
         }
     }
@@ -138,7 +140,7 @@ class PeopleViews(private val host: MainActivity, column: LinearLayout) {
         }
     )
 
-    private fun roleName(role: Role) = host.getString(if (role == Role.OWNER) R.string.role_owner else R.string.role_partner)
+    private fun roleName(role: Role) = approvals.roleName(role)
 
     private fun renderWaiting(w: WaitingInfo, busy: Boolean, armed: Boolean) {
         waitingWhat.text = headline(w)
@@ -148,8 +150,9 @@ class PeopleViews(private val host: MainActivity, column: LinearLayout) {
         val needs = w.needs.sortedBy { it.wire }.joinToString(", ") { roleName(it) }.ifEmpty { host.getString(R.string.nobody) }
         waitingWho.text = host.getString(R.string.waiting_who, approved, needs, host.duration((w.payload.expires - System.currentTimeMillis()).coerceAtLeast(0)))
         waitingBlocked.shown(w.blockedBy != null)
-        if (w.blockedBy == ResultCode.PENDING_ACTION_EXISTS) waitingBlocked.setText(R.string.waiting_blocked_pending)
-        else if (w.blockedBy != null) waitingBlocked.text = w.blockedBy!!.wire
+        val blocked = w.blockedBy
+        if (blocked == ResultCode.PENDING_ACTION_EXISTS) waitingBlocked.setText(R.string.waiting_blocked_pending)
+        else if (blocked != null) waitingBlocked.text = host.getString(R.string.waiting_blocked, host.why(blocked))
         val p = people
         approveOwner.shown(Role.OWNER in w.needs && !w.tapAllowed && p?.ownerSecret != null)
         approvePartner.shown(Role.PARTNER in w.needs && p?.partnerSecret != null)
@@ -181,59 +184,19 @@ class PeopleViews(private val host: MainActivity, column: LinearLayout) {
         if (current == null) return ""
         val changes = ConfigDiff.of(current, proposed)
         if (changes.isEmpty()) return host.getString(R.string.waiting_no_changes)
-        val lines = changes.joinToString("\n") { "•  " + describe(it) }
-        val loosening = changes.any { !it.tightening }
-        return lines + "\n\n" + when {
+        return words.lines(changes) + "\n\n" + when {
             !armed -> host.getString(R.string.waiting_unarmed)
-            loosening -> host.getString(R.string.waiting_loosening, host.duration(current.delayTier.millis))
+            changes.any { !it.tightening } -> host.getString(R.string.waiting_loosening, host.duration(current.delayTier.millis))
             else -> host.getString(R.string.waiting_tightening)
         }
     }
 
-    private fun describe(change: ConfigChange): String {
-        val tag = host.getString(if (change.tightening) R.string.change_tightens else R.string.change_loosens)
-        val setting = host.getString(
-            when (change.setting) {
-                Setting.DNS_HOST -> R.string.setting_dns
-                Setting.DELAY_TIER -> R.string.setting_delay
-                Setting.INSTALL_POLICY -> R.string.setting_installs
-                Setting.TRUSTED_INSTALLERS -> R.string.setting_trusted
-                Setting.APP_BLOCKLIST -> R.string.setting_app_blocklist
-                Setting.APP_ALLOWLIST -> R.string.setting_app_allowlist
-                Setting.BROWSER_ALLOWLIST -> R.string.setting_browsers
-                Setting.SAFESEARCH -> R.string.setting_safesearch
-                Setting.NO_INCOGNITO -> R.string.setting_incognito
-                Setting.URL_BLOCKLIST -> R.string.setting_url_blocklist
-                Setting.URL_ALLOWLIST -> R.string.setting_url_allowlist
-                Setting.UNKNOWN -> R.string.setting_unknown
-            }
-        )
-        // Tier names are written with underscores in the config: "very_long".
-        val value = if (change.setting == Setting.DELAY_TIER) change.value.replace('_', ' ') else change.value
-        val what = when (change.op) {
-            ConfigChange.Op.ADDED -> host.getString(R.string.change_added, value)
-            ConfigChange.Op.REMOVED -> host.getString(R.string.change_removed, value)
-            ConfigChange.Op.SET -> if (change.setting == Setting.UNKNOWN) "" else host.getString(R.string.change_set, value)
-        }
-        return if (what.isEmpty()) "$tag · $setting" else "$tag · $setting: $what"
-    }
-
     // --- Proving who is there ---
 
-    /**
-     * Ask [role] to prove they are here, then run [use] off the main thread
-     * with the proof. For a PIN or password the check happens inside [use]
-     * (the processor counts wrong tries); a screen lock is confirmed by Android first.
-     */
+    /** Ask [role] to prove they are here, then run [use] off the main thread with the proof, and report. */
     private fun prove(role: Role, title: String, use: (Proof) -> Any?) {
-        val kind = (if (role == Role.OWNER) people?.ownerSecret else people?.partnerSecret) ?: return
-        if (kind == SecretKind.SCREEN_LOCK) {
-            host.confirmScreenLock(title) { work({ use(Proof.ScreenLock) }, ::report) }
-            return
-        }
-        pad.ask(title, host.getString(R.string.secret_prompt, roleName(role)), kind) { secret ->
-            work({ use(Proof.Secret(secret)) }, ::report)
-        }
+        val kind = if (role == Role.OWNER) people?.ownerSecret else people?.partnerSecret
+        approvals.prove(role, kind, title) { proof -> work({ use(proof) }, approvals::report) }
     }
 
     private fun approve(role: Role) {
@@ -247,7 +210,7 @@ class PeopleViews(private val host: MainActivity, column: LinearLayout) {
             .setTitle(R.string.confirm_partner_key)
             .setMessage(host.getString(R.string.confirm_partner_key_message, fingerprint(key)))
             .setPositiveButton(R.string.confirm_partner_key) { _, _ ->
-                work({ processor.approveWaiting(Role.OWNER, Proof.Tap) }, ::report)
+                work({ processor.approveWaiting(Role.OWNER, Proof.Tap) }, approvals::report)
             }
             .setNegativeButton(R.string.cancel, null)
             .show()
@@ -285,7 +248,7 @@ class PeopleViews(private val host: MainActivity, column: LinearLayout) {
         }
         pad.ask(title, host.getString(R.string.secret_prompt, roleName(Role.OWNER)), kind) { secret ->
             work({ processor.checkSecret(Role.OWNER, secret) }) { result ->
-                if (result == SecretCheck.Right) then() else report(Approval.Refused(result as SecretCheck))
+                if (result == SecretCheck.Right) then() else approvals.report(Approval.Refused(result as SecretCheck))
             }
         }
     }
@@ -298,7 +261,7 @@ class PeopleViews(private val host: MainActivity, column: LinearLayout) {
         val p = people ?: return
         if (p.ownerSecret == null) {
             pad.choose(host.getString(R.string.owner_secret_set), hasScreenLock()) { kind, secret ->
-                work({ processor.setSecret(Role.OWNER, kind, secret, null) }, ::report)
+                work({ processor.setSecret(Role.OWNER, kind, secret, null) }, approvals::report)
             }
             return
         }
@@ -329,7 +292,7 @@ class PeopleViews(private val host: MainActivity, column: LinearLayout) {
         val allowed = Role.PARTNER in p.allowMs
         if (p.partnerSecret == null || allowed) {
             pad.choose(host.getString(R.string.partner_secret_set), false) { kind, secret ->
-                work({ processor.setSecret(Role.PARTNER, kind, secret, null) }, ::report)
+                work({ processor.setSecret(Role.PARTNER, kind, secret, null) }, approvals::report)
             }
             return
         }
@@ -363,7 +326,7 @@ class PeopleViews(private val host: MainActivity, column: LinearLayout) {
                         .setMessage(R.string.add_partner_pin_message)
                         .setPositiveButton(R.string.secret_next) { _, _ ->
                             pad.choose(host.getString(R.string.partner_secret_set), false) { kind, secret ->
-                                work({ processor.setSecret(Role.PARTNER, kind, secret, null) }, ::report)
+                                work({ processor.setSecret(Role.PARTNER, kind, secret, null) }, approvals::report)
                             }
                         }
                         .setNegativeButton(R.string.cancel, null)
@@ -380,41 +343,19 @@ class PeopleViews(private val host: MainActivity, column: LinearLayout) {
 
     // --- Running and reporting ---
 
+    /** Slow work (a phone secret is hashed slowly on purpose); the screen is busy meanwhile, so nothing is sent twice. */
     private fun work(action: () -> Any?, after: (Any?) -> Unit) {
-        host.background(action) { result ->
+        host.background(action, markBusy = true) { result ->
             if (result is ChangeAfter) {
                 // Ask for the new secret now; the old one was right, and is proved again on save.
                 val title = host.getString(if (result.role == Role.OWNER) R.string.owner_secret_change else R.string.partner_secret_change)
                 pad.choose(title, result.role == Role.OWNER && hasScreenLock()) { kind, secret ->
-                    work({ processor.setSecret(result.role, kind, secret, result.proof) }, ::report)
+                    work({ processor.setSecret(result.role, kind, secret, result.proof) }, approvals::report)
                 }
                 return@background
             }
             after(result)
         }
-    }
-
-    private fun report(result: Any?) {
-        val text = when (result) {
-            is Approval.Done -> if (result.result.code == ResultCode.OK) null else host.describe(result.result)
-            Approval.NothingWaiting, Approval.NotNeeded -> null
-            is Approval.Refused -> refused(result.why)
-            is SecretChange.Refused -> refused(result.why)
-            SecretChange.Invalid -> host.getString(R.string.secret_invalid)
-            SecretChange.NeedsApproval -> host.getString(R.string.secret_needs_approval)
-            SecretChange.NotNow -> host.getString(R.string.arm_needs_enrolment)
-            SecretChange.Done -> null
-            else -> null
-        }
-        if (text != null) host.message(text)
-    }
-
-    private fun refused(why: SecretCheck): String = when (why) {
-        is SecretCheck.Wrong -> host.getString(R.string.secret_wrong) +
-            if (why.waitMs > 0) " " + host.getString(R.string.secret_wait, host.duration(why.waitMs)) else ""
-        is SecretCheck.Locked -> host.getString(R.string.secret_locked, host.duration(why.waitMs))
-        SecretCheck.NotSet -> host.getString(R.string.secret_not_set)
-        SecretCheck.Right -> ""
     }
 
     private fun android.view.View.shown(visible: Boolean) = with(host) { this@shown.shown(visible) }

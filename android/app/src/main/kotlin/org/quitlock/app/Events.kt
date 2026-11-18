@@ -14,11 +14,21 @@ import java.io.IOException
 object Events {
     @Volatile
     private var instance: EventLog? = null
+    private var store: FileLogStore? = null
 
     fun get(context: Context): EventLog =
         instance ?: synchronized(this) {
-            instance ?: EventLog(FileLogStore(context.applicationContext), System::currentTimeMillis).also { instance = it }
+            instance ?: FileLogStore(context.applicationContext).let { fresh ->
+                store = fresh
+                EventLog(fresh, System::currentTimeMillis).also { instance = it }
+            }
         }
+
+    /** Every entry, oldest first, exactly as stored: what `quitlock log verify` checks. */
+    fun lines(context: Context): List<String> {
+        get(context)
+        return synchronized(this) { store!! }.lines()
+    }
 }
 
 /**

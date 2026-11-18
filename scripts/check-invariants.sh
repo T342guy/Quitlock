@@ -39,24 +39,33 @@ if hits=$(git ls-files | grep -E '\.(jks|keystore|p12|pem|qlkey)$|(^|/)keystore\
     fail=1
 fi
 
-# Invariant 5: instant-removal code lives only in the debug source set.
-# The release stub must stay a stub with nothing but the AVAILABLE flag.
-stub=android/app/src/release/kotlin/org/quitlock/app/DevRemoval.kt
-if [ -f "$stub" ] && grep -q 'fun ' "$stub"; then
-    echo "FAIL: $stub contains code; the release stub must have no functions"
-    fail=1
-fi
-if [ -e android/app/src/main/kotlin/org/quitlock/app/DevRemoval.kt ]; then
-    echo "FAIL: DevRemoval must not exist in the main source set"
+# Invariant 5: instant removal and the developer tools live only in the
+# debug source set. Each release stub must stay a stub: a null hook, no code.
+for name in DevRemoval DevTools; do
+    stub=android/app/src/release/kotlin/org/quitlock/app/$name.kt
+    if [ ! -f "$stub" ]; then
+        echo "FAIL: $stub is missing"
+        fail=1
+    elif grep -q 'fun ' "$stub"; then
+        echo "FAIL: $stub contains code; the release stub must have no functions"
+        fail=1
+    fi
+    if [ -e "android/app/src/main/kotlin/org/quitlock/app/$name.kt" ]; then
+        echo "FAIL: $name must not exist in the main source set"
+        fail=1
+    fi
+done
+if grep -q 'DevToolsActivity' android/app/src/main/AndroidManifest.xml; then
+    echo "FAIL: DevToolsActivity must be declared only in the debug manifest"
     fail=1
 fi
 
 # If a release APK has been built, its code must not contain the debug
-# implementation (an anonymous class inside DevRemoval).
+# implementations (an anonymous class inside each hook object) or the tools screen.
 for apk in android/app/build/outputs/apk/release/*.apk; do
     [ -f "$apk" ] || continue
-    if unzip -p "$apk" 'classes*.dex' | grep -a -q 'DevRemoval\$'; then
-        echo "FAIL: $apk contains dev removal code"
+    if unzip -p "$apk" 'classes*.dex' | grep -a -q -E 'DevRemoval\$|DevTools\$|DevToolsActivity'; then
+        echo "FAIL: $apk contains dev-only code"
         fail=1
     fi
 done

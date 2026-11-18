@@ -41,6 +41,9 @@ class Enforcer(context: Context, private val manageAdb: Boolean = !BuildConfig.D
     enum class Reason {
         NOT_OWNER, ALREADY_ARMED, NOT_ENROLLED, NO_CHROME,
         DNS_NOT_SERVING, DNS_SETTING_FAILED, DNS_INVALID_HOST, ARMED,
+
+        /** Something threw; the detail says what. */
+        UNEXPECTED,
     }
 
     val isDeviceOwner: Boolean
@@ -282,6 +285,9 @@ class Enforcer(context: Context, private val manageAdb: Boolean = !BuildConfig.D
      * interrupted teardown can simply be run again.
      */
     fun teardown(): Result = synchronized(POLICY_LOCK) { teardownLocked() }
+
+    /** Run [block] holding the lock every policy change takes, so it cannot interleave with one. */
+    internal fun <T> withPolicyLock(block: () -> T): T = synchronized(POLICY_LOCK, block)
 
     private fun teardownLocked(): Result {
         if (!isDeviceOwner) return Result.Ok // Nothing left to undo.

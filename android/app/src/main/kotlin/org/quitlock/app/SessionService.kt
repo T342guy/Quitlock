@@ -3,6 +3,7 @@ package org.quitlock.app
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
+import android.app.PendingIntent
 import android.app.Service
 import android.content.Context
 import android.content.Intent
@@ -24,16 +25,43 @@ class SessionService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        val manager = getSystemService(NotificationManager::class.java)
-        manager.createNotificationChannel(
-            NotificationChannel(CHANNEL, getString(R.string.session_channel), NotificationManager.IMPORTANCE_LOW)
-        )
+        if (intent?.action == ACTION_DISCONNECT) {
+            // From the notification. Closing takes the session's lock and may
+            // wait on the system, so not on the main thread; the session then
+            // stops this service itself.
+            val app = applicationContext
+            Thread({
+                SessionManager.get(app).close()
+                // Also when no session was open any more.
+                stopSelf(startId)
+            }, "quitlock-disconnect").start()
+            return START_NOT_STICKY
+        }
+        createChannel(this)
         val notification = Notification.Builder(this, CHANNEL)
             .setSmallIcon(R.drawable.ic_session)
             .setContentTitle(
                 getString(if (intent?.getBooleanExtra(EXTRA_ADB, true) != false) R.string.session_notice_adb else R.string.session_notice),
             )
             .setOngoing(true)
+            .setContentIntent(
+                PendingIntent.getActivity(
+                    this, 0,
+                    Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
+                    PendingIntent.FLAG_IMMUTABLE,
+                )
+            )
+            .addAction(
+                Notification.Action.Builder(
+                    null,
+                    getString(R.string.button_disconnect),
+                    PendingIntent.getService(
+                        this, 1,
+                        Intent(this, SessionService::class.java).setAction(ACTION_DISCONNECT),
+                        PendingIntent.FLAG_IMMUTABLE,
+                    ),
+                ).build()
+            )
             .build()
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
             startForeground(NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
@@ -45,10 +73,18 @@ class SessionService : Service() {
     }
 
     companion object {
-        private const val CHANNEL = "session"
+        const val CHANNEL = "session"
+
+        /** The session notification's channel; Settings links to its system settings. */
+        fun createChannel(context: Context) {
+            context.getSystemService(NotificationManager::class.java).createNotificationChannel(
+                NotificationChannel(CHANNEL, context.getString(R.string.session_channel), NotificationManager.IMPORTANCE_LOW)
+            )
+        }
         private const val NOTIFICATION_ID = 1
 
         private const val EXTRA_ADB = "adb"
+        private const val ACTION_DISCONNECT = "org.quitlock.app.DISCONNECT"
 
         /** [adb]: whether USB debugging is on for this session, which the notification says. */
         fun start(context: Context, adb: Boolean) {

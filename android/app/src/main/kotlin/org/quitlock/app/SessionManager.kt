@@ -317,6 +317,22 @@ class SessionManager internal constructor(
 
     private val processor get() = core.processor
 
+    /** What a computer would be told on connecting. Read-only; for the developer tools. */
+    internal fun helloForInspection(): Json.Obj = backend.hello()
+
+    /** The session's inner state, read-only, for the developer tools. */
+    internal fun inspect(): List<Pair<String, String>> = synchronized(lock) {
+        listOf(
+            "open" to (server != null).toString(),
+            "generation" to generation.toString(),
+            "served" to served.toString(),
+            "adb on" to adbOn.toString(),
+            "limit" to "${limitMs / 1000} s",
+            "remaining" to (remainingMs?.let { "${it / 1000} s" } ?: "-"),
+            "accessory link" to (link?.let { if (it.isOpen) "open" else "ended" } ?: "none"),
+        )
+    }
+
     private val backend = object : SessionBackend {
         override fun hello(): Json.Obj {
             val enrolment = enforcer.store.load()

@@ -23,7 +23,7 @@
     <string name="check_ok">All policies in place</string>
     <string name="check_failed">Self-check found problems</string>
     <string name="apps_suspended_title">Suspended apps</string>
-    <string name="apps_suspended">To allow one, add it to the config and push it from your computer.</string>
+    <string name="apps_suspended">To allow one, tap Allow and approve the change, or push a config from your computer.</string>
     <string name="why_app_blocklist">on the blocklist</string>
     <string name="why_app_browser">a browser other than Chrome; add it to browser_allowlist to allow it</string>
     <string name="why_app_source">not installed from a trusted app store; add it to allowlist to allow it</string>
@@ -68,7 +68,7 @@
     <string name="bundle_applied">Accepted and applied.</string>
     <string name="bundle_waiting">Accepted. It is waiting on this phone for another approval.</string>
     <string name="bundle_delayed">Accepted. It will take effect when the delay has passed.</string>
-    <string name="bundle_rejected">Refused (%1$s): %2$s</string>
+    <string name="bundle_rejected">Refused: %1$s</string>
 
     <string name="why_malformed">this is not a valid QuitLock bundle.</string>
     <string name="why_unsupported">it was made for a different version of QuitLock.</string>
@@ -107,8 +107,8 @@
     <string name="re_pair_waiting_title">Waiting for a new key</string>
     <string name="re_pair_waiting">On your computer, run:\n\nquitlock enrol --key &lt;name&gt;\n\nthen tap Connect to PC. The config on this phone is kept.</string>
     <string name="button_stop_re_pair">Stop waiting</string>
-    <string name="leaving_hint_partner">To remove QuitLock while armed, run “quitlock exit request” on your computer (or tap Request exit above, if you have a phone PIN or password); your partner then approves it. It waits out the delay and can be cancelled here. Lost your key? Pair a new one first.</string>
-    <string name="leaving_hint">To remove QuitLock while armed, run “quitlock exit request” on your computer. It waits out the delay and can be cancelled here. Lost your key? Pair a new one first.</string>
+    <string name="leaving_hint_partner">To remove QuitLock while armed, run “quitlock exit request” on your computer, or tap Request exit below if you have a phone PIN or password; your partner then approves it. It waits out the delay and can be cancelled here. Lost your key? Pair a new one first.</string>
+    <string name="leaving_hint">To remove QuitLock while armed, run “quitlock exit request” on your computer, or tap Request exit below if you have a phone PIN or password. It waits out the delay and can be cancelled here. Lost your key? Pair a new one first.</string>
 
     <string name="section_history">Recent changes</string>
     <string name="history_empty">Nothing yet.</string>
@@ -139,7 +139,7 @@
     <string name="tamper_adb_install">an app was installed over USB</string>
     <string name="ev_bundle_applied">%1$s: accepted and applied</string>
     <string name="ev_bundle_delayed">%1$s: accepted, waiting out the delay</string>
-    <string name="ev_bundle_refused">%1$s: refused (%2$s)</string>
+    <string name="ev_bundle_refused">%1$s refused: %2$s</string>
     <string name="ev_type_config">Config change</string>
     <string name="ev_type_enrol">Enrolment</string>
     <string name="ev_type_update">App update</string>
@@ -194,7 +194,7 @@
     <string name="secret_wait">Next try in %1$s.</string>
     <string name="secret_locked">Too many wrong tries. Try again in %1$s.</string>
     <string name="secret_not_set">That person has no phone PIN or password, so they approve from their computer.</string>
-    <string name="secret_invalid">That PIN or password is not allowed. A PIN is at least 6 digits; a password is at least 8 characters.</string>
+    <string name="secret_invalid">That PIN or password is not allowed. A PIN is at least %1$d digits; a password is at least %2$d characters.</string>
     <string name="secret_needs_approval">This needs the current PIN or password first. Forgotten? Sign “quitlock phone-secret allow” with that person\'s key.</string>
     <string name="secret_no_screen_lock">This phone has no screen lock to confirm.</string>
 
@@ -264,7 +264,7 @@
     <string name="ev_waiting_completed">Every approval given</string>
     <string name="ev_waiting_cancelled">Waiting change cancelled</string>
     <string name="ev_waiting_expired">Waiting change expired</string>
-    <string name="ev_waiting_dropped">Waiting change dropped (%1$s)</string>
+    <string name="ev_waiting_dropped">Waiting change dropped: %1$s</string>
     <string name="ev_secret_set">Phone PIN or password set for %1$s</string>
     <string name="ev_secret_changed">Phone PIN or password changed for %1$s</string>
     <string name="ev_secret_removed">Phone PIN or password removed for %1$s</string>
@@ -274,4 +274,93 @@
     <string name="ev_partner_ready">Ready for a partner key</string>
     <string name="ev_partner_ready_expired">Stopped waiting for a partner key (time up)</string>
     <string name="ev_partner_ready_stopped">Stopped waiting for a partner key</string>
+
+    <!-- Shared -->
+    <string name="dev_pill">DEV</string>
+    <string name="back">Back</string>
+    <string name="on">on</string>
+    <string name="off">off</string>
+    <string name="list_empty">none</string>
+    <string name="error_unexpected">Something went wrong: %1$s</string>
+    <string name="no_file_picker">No app on this phone can pick a file.</string>
+    <string name="duration_d_h">%1$d d %2$d h</string>
+    <string name="duration_d">%1$d d</string>
+    <string name="duration_h_min">%1$d h %2$d min</string>
+    <string name="duration_h">%1$d h</string>
+    <string name="duration_min_s">%1$d min %2$d s</string>
+    <string name="duration_min">%1$d min</string>
+    <string name="duration_s">%1$d s</string>
+    <string name="tier_short">short</string>
+    <string name="tier_medium">medium</string>
+    <string name="tier_long">long</string>
+    <string name="tier_very_long">very long</string>
+    <string name="policy_open">Any app</string>
+    <string name="policy_trusted">Only apps from trusted app stores</string>
+    <string name="policy_approval">Only apps on the allowlist</string>
+    <string name="waiting_blocked">Everyone has approved, but it cannot be used: %1$s</string>
+    <string name="secret_empty_pin">Enter your PIN.</string>
+    <string name="secret_empty_password">Enter your password.</string>
+    <string name="due_failed">A change whose delay has passed could not be applied yet: %1$s. QuitLock tries again.</string>
+    <string name="allow_app">Allow %1$s…</string>
+    <string name="error_not_owner">QuitLock is not the device owner.</string>
+    <string name="error_already_armed">it is already armed.</string>
+    <string name="error_not_enrolled">it needs an owner key and a config first. Enrol them from your computer.</string>
+    <string name="error_armed">QuitLock is armed, so removing it waits out the delay.</string>
+
+    <!-- Settings -->
+    <string name="settings_title">Settings</string>
+    <string name="settings_look">Appearance</string>
+    <string name="settings_theme">Theme</string>
+    <string name="theme_system">Follow the system</string>
+    <string name="theme_light">Light</string>
+    <string name="theme_dark">Dark</string>
+    <string name="settings_history_rows">History entries on the main screen</string>
+    <string name="settings_clock_24">24-hour clock in the history</string>
+    <string name="settings_screen_on">Keep the screen on during a session</string>
+    <string name="settings_screen_on_detail">Only while QuitLock is showing.</string>
+    <string name="settings_notification">Session notification</string>
+    <string name="settings_notification_detail">Choose how Android shows it.</string>
+    <string name="settings_notification_missing">This phone has no settings for that.</string>
+    <string name="settings_protection">Protection in force</string>
+    <string name="settings_protection_none">Nothing is set up yet. Set QuitLock up from your computer first.</string>
+    <string name="settings_protection_detail">To change it from your computer: “quitlock config pull”, edit the file, then “quitlock config push”. Or propose a change here.</string>
+    <string name="propose_change">Propose a change</string>
+    <string name="settings_export">Save a copy</string>
+    <string name="settings_export_detail">For your records, or for someone helping you. “quitlock log verify” on your computer checks a saved history.</string>
+    <string name="settings_export_log">Save the history</string>
+    <string name="settings_export_status">Save a status report</string>
+    <string name="settings_export_done">Saved.</string>
+    <string name="settings_export_failed">Could not save the file.</string>
+    <string name="settings_about">About</string>
+    <string name="about_build">Build</string>
+    <string name="about_build_dev">dev (not for real use)</string>
+    <string name="about_build_release">release</string>
+    <string name="about_package">Package</string>
+    <string name="about_device_id">Device ID</string>
+    <string name="about_owner_keys">Owner keys</string>
+    <string name="about_partner_key">Partner key</string>
+    <string name="about_text">QuitLock is free software under the GNU GPL, version 3. The quitlock program for your computer comes from the same place as this app: the project\'s releases on GitHub.</string>
+    <string name="dev_tools">Developer tools</string>
+    <string name="dev_tools_detail">Dev build only: look inside the app and move its clocks along.</string>
+    <string name="dev_tools_open">Open developer tools</string>
+
+    <!-- Proposing a config change on the phone -->
+    <string name="propose_intro">Change a copy of the settings in force, then review it. Tightening applies at once. Loosening waits out the delay, and in partner mode needs your partner too.</string>
+    <string name="config_main">Main settings</string>
+    <string name="config_review">Review</string>
+    <string name="add_entry">Add…</string>
+    <string name="remove_entry">Remove</string>
+    <string name="remove_entry_named">Remove %1$s</string>
+    <string name="hint_package">com.example.app</string>
+    <string name="hint_url">example.com</string>
+    <string name="hint_host">family-filter-dns.cleanbrowsing.org</string>
+    <string name="config_bad_host">That is not a host name.</string>
+    <string name="config_bad_entry">That entry is not allowed.</string>
+    <string name="config_bad_package">That is not a package name, like com.example.app.</string>
+    <string name="propose_applies_now">Every change tightens protection, so it applies as soon as you approve it.</string>
+    <string name="propose_waits">This loosens protection. Once you approve it, it waits %1$s and can be cancelled until then.</string>
+    <string name="propose_waits_partner">This loosens protection. Your partner must approve it too; then it waits %1$s and can be cancelled until then.</string>
+    <string name="propose_send">Approve and send</string>
+    <string name="propose_reset">Start again</string>
+    <string name="propose_needs_secret">A change made on the phone is approved with your phone PIN, password or screen lock, so that nobody else holding the phone can make one. Set one first.</string>
 </resources>

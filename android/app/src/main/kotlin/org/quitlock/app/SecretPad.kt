@@ -221,7 +221,8 @@ class SecretPad(private val activity: Activity) {
                     line.forEach { c -> key(r, c.toString()) { type(c) } }
                 }
                 val r = row()
-                key(r, " ") {}
+                // An empty place, not a key: nothing to press.
+                r.addView(View(activity), LinearLayout.LayoutParams(0, dp(1), 1f).apply { setMargins(dp(2), dp(2), dp(2), dp(2)) })
                 key(r, "0") { type('0') }
                 key(r, "⌫") { backspace() }
                 return
@@ -260,8 +261,15 @@ class SecretPad(private val activity: Activity) {
                     note.visibility = View.VISIBLE
                     return@setOnClickListener
                 }
+                if (value.isEmpty()) {
+                    note.text = activity.getString(if (kind == SecretKind.PIN) R.string.secret_empty_pin else R.string.secret_empty_password)
+                    note.visibility = View.VISIBLE
+                    display.animate().translationX(dp(8).toFloat()).setDuration(60).withEndAction {
+                        display.animate().translationX(0f).setDuration(60).start()
+                    }.start()
+                    return@setOnClickListener
+                }
                 if (!confirm) {
-                    if (value.isEmpty()) return@setOnClickListener
                     dialog.dismiss()
                     done(value)
                     return@setOnClickListener

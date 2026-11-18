@@ -1,0 +1,57 @@
+package org.quitlock.app
+
+import android.content.Context
+import android.content.res.Configuration
+
+/**
+ * The phone owner's display preferences (Settings). They live in their own
+ * file, apart from [StateStore], so enrolment, exit and teardown never touch
+ * them, and nothing here can weaken protection.
+ */
+class Prefs(context: Context) {
+    private val prefs = context.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE)
+
+    enum class Theme(val wire: String) {
+        SYSTEM("system"),
+        LIGHT("light"),
+        DARK("dark"),
+        ;
+
+        /** The night bits to force, or null to follow the system. */
+        val nightMode: Int?
+            get() = when (this) {
+                SYSTEM -> null
+                LIGHT -> Configuration.UI_MODE_NIGHT_NO
+                DARK -> Configuration.UI_MODE_NIGHT_YES
+            }
+    }
+
+    var theme: Theme
+        get() = prefs.getString(KEY_THEME, null)?.let { w -> Theme.entries.firstOrNull { it.wire == w } } ?: Theme.SYSTEM
+        set(value) = prefs.edit().putString(KEY_THEME, value.wire).apply()
+
+    /** How many entries of the history the main screen shows. */
+    var historyRows: Int
+        get() = prefs.getInt(KEY_HISTORY_ROWS, HISTORY_CHOICES[1]).takeIf { it in HISTORY_CHOICES } ?: HISTORY_CHOICES[1]
+        set(value) = prefs.edit().putInt(KEY_HISTORY_ROWS, value).apply()
+
+    /** Show times in the history on a 24-hour clock, whatever the phone's setting. */
+    var clock24: Boolean
+        get() = prefs.getBoolean(KEY_CLOCK_24, false)
+        set(value) = prefs.edit().putBoolean(KEY_CLOCK_24, value).apply()
+
+    /** Keep the screen on while a session is open and QuitLock is showing. */
+    var keepScreenOn: Boolean
+        get() = prefs.getBoolean(KEY_SCREEN_ON, true)
+        set(value) = prefs.edit().putBoolean(KEY_SCREEN_ON, value).apply()
+
+    companion object {
+        const val FILE = "quitlock_settings"
+        private const val KEY_THEME = "theme"
+        private const val KEY_HISTORY_ROWS = "history_rows"
+        private const val KEY_CLOCK_24 = "clock_24"
+        private const val KEY_SCREEN_ON = "keep_screen_on"
+
+        val HISTORY_CHOICES = listOf(5, 10, 20)
+    }
+}

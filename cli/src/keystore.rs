@@ -117,10 +117,17 @@ impl KeyStore {
         &self.dir
     }
 
-    fn path(&self, name: &str) -> Result<PathBuf, Error> {
-        if !name_ok(name) {
-            return Err(Error::BadName(name.to_string()));
+    /// Refuse a name no key file could have, before anything is asked for.
+    pub fn check_name(name: &str) -> Result<(), Error> {
+        if name_ok(name) {
+            Ok(())
+        } else {
+            Err(Error::BadName(name.to_string()))
         }
+    }
+
+    fn path(&self, name: &str) -> Result<PathBuf, Error> {
+        Self::check_name(name)?;
         Ok(self.dir.join(format!("{name}.{EXTENSION}")))
     }
 

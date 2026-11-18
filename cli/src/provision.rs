@@ -3,7 +3,6 @@
 //! before removing anything), installs the app, makes it device owner and
 //! enrols the owner key.
 
-use std::io::BufRead;
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
@@ -16,11 +15,16 @@ use crate::{AnyError, ApkSource};
 
 const AUTHORISE_WAIT: Duration = Duration::from_secs(120);
 
+/// How to get a phone ready for adb, for when none is found.
+pub const NO_PHONE: &str =
+    "no phone found. Plug it in and turn on USB debugging: Settings > About phone, \
+    tap Build number seven times, then Settings > System > Developer options > USB debugging.";
+
 /// Find the one phone over adb, waiting for "Allow USB debugging?".
 pub fn find_phone(adb_path: Option<&Path>) -> Result<Adb, AnyError> {
     let mut adb = Adb::new(adb_path);
     let started = Instant::now();
-    let mut told = false;
+    let mut told: Vec<DeviceState> = Vec::new();
     loop {
         let devices = adb.devices()?;
         let ready: Vec<_> = devices
@@ -37,16 +41,28 @@ pub fn find_phone(adb_path: Option<&Path>) -> Result<Adb, AnyError> {
             return Ok(adb);
         }
         if devices.is_empty() {
-            return Err("no phone found. Plug it in and turn on USB debugging: Settings > About phone, \
-                tap Build number seven times, then Settings > System > Developer options > USB debugging."
-                .into());
+            return Err(NO_PHONE.into());
         }
-        if !told {
-            ui::waiting(quitlock::link::Waiting::Authorise.instruction());
-            told = true;
+        // Say what the phone is waiting for, once per kind of wait.
+        let state = devices[0].state;
+        if !told.contains(&state) {
+            match &state {
+                DeviceState::Unauthorized => {
+                    ui::waiting(quitlock::link::Waiting::Authorise.instruction())
+                }
+                DeviceState::Offline => ui::waiting(
+                    "The phone is connected but adb reports it offline. Unplug it and plug it in again, \
+                     or turn USB debugging off and on. Waiting...",
+                ),
+                _ => ui::waiting(
+                    "adb sees the phone but cannot use it. On Linux this is usually USB permissions: \
+                     run `quitlock setup --udev`, then plug the phone in again. Waiting...",
+                ),
+            }
+            told.push(state);
         }
         if started.elapsed() > AUTHORISE_WAIT {
-            return Err("gave up waiting for the phone to allow USB debugging".into());
+            return Err("gave up waiting for the phone to be ready over adb".into());
         }
         std::thread::sleep(Duration::from_millis(700));
     }
@@ -151,23 +167,6 @@ fn show(facts: &Facts, findings: &[Finding]) {
     println!();
 }
 
-/// Read a line from the terminal. Ok(None) at end of input.
-fn ask(question: &str) -> Result<Option<String>, AnyError> {
-    use std::io::Write;
-    print!("{question} ");
-    std::io::stdout().flush()?;
-    let mut line = String::new();
-    if std::io::stdin().lock().read_line(&mut line)? == 0 {
-        return Ok(None);
-    }
-    Ok(Some(line.trim().to_string()))
-}
-
-fn yes(question: &str) -> Result<bool, AnyError> {
-    Ok(ask(&format!("{question} [y/N]"))?
-        .is_some_and(|a| a.eq_ignore_ascii_case("y") || a.eq_ignore_ascii_case("yes")))
-}
-
 /// `quitlock provision --check`. An error when something stops setup, so
 /// scripts can tell.
 pub fn check(adb_path: Option<&Path>) -> Result<(), AnyError> {
@@ -180,9 +179,9 @@ pub fn check(adb_path: Option<&Path>) -> Result<(), AnyError> {
         .iter()
         .any(|f| matches!(f, Finding::AlreadyOwner { .. }))
     {
-        ui::info("Setup is done but for enrolment: run `quitlock enrol --key <name>`.");
+        ui::info("Setup is done but for enrolment: run `quitlock enrol`.");
     } else if blockers == 0 {
-        ui::info("Ready: run `quitlock provision --key <name> <APK>` (or --github) to set it up.");
+        ui::info("Ready: run `quitlock setup`, or `quitlock provision <APK>` (or --github).");
     }
     match blockers {
         0 => Ok(()),
@@ -194,6 +193,8 @@ pub fn check(adb_path: Option<&Path>) -> Result<(), AnyError> {
 pub struct Options {
     pub key: String,
     pub partner: Option<String>,
+    /// The config to enrol with; the default config if None.
+    pub config: Option<quitlock::config::Config>,
 }
 
 /// Clear what can be cleared here, asking first. Returns the facts once nothing blocks.
@@ -214,7 +215,7 @@ fn clear_blockers(adb: &Adb, mut facts: Facts) -> Result<Facts, AnyError> {
                             "Remove user {} \"{}\" from the phone? Everything in it is deleted.",
                             user.id, user.name
                         );
-                        if !yes(&question)? {
+                        if !ui::yes_no(&question, false)? {
                             return Err(
                                 "setup cannot go on while other users or profiles exist".into()
                             );
@@ -240,14 +241,15 @@ fn clear_blockers(adb: &Adb, mut facts: Facts) -> Result<Facts, AnyError> {
                         "  you know the password, and have a backup code or a second device for"
                     );
                     println!("  two-step verification.");
-                    if !yes("  Open the accounts screen on the phone now?")? {
+                    if !ui::yes_no("  Open the accounts screen on the phone now?", true)? {
                         return Err("stopped; nothing else was changed".into());
                     }
                     let _ = adb.shell("am start -a android.settings.SYNC_SETTINGS");
                     println!("  Remove every account listed there.");
-                    match ask("  Press Enter when they are all gone (or type q to stop):")? {
-                        Some(answer) if !answer.eq_ignore_ascii_case("q") => {}
-                        _ => return Err("stopped; nothing else was changed".into()),
+                    if ui::ask("  Press Enter when they are all gone (or type q to stop):")?
+                        .eq_ignore_ascii_case("q")
+                    {
+                        return Err("stopped; nothing else was changed".into());
                     }
                 }
                 Finding::AlreadyOwner { .. } | Finding::Unreadable(_) => {}
@@ -318,20 +320,20 @@ pub fn run(
     let facts = preflight::read_facts(&adb)?;
     show(&facts, &preflight::check(&facts));
 
-    let owner = preflight::read_facts(&adb)?
-        .owners
-        .and_then(|o| o.device_owner);
+    let owner = facts.owners.as_ref().and_then(|o| o.device_owner.clone());
     let package = match owner.as_deref() {
         Some(p @ (RELEASE_PACKAGE | DEV_PACKAGE)) => {
             ui::info("QuitLock is already the device owner; going on to enrolment.");
             p.to_string()
         }
         _ => {
-            let facts = clear_blockers(&adb, facts)?;
+            // The APK first: a bad file or a failed download should stop
+            // setup before anything is removed from the phone.
             let source = source()?;
             ui::heading("Install");
             ui::field("From", &source.label);
             let package = check_apk(&source.apk)?;
+            let facts = clear_blockers(&adb, facts)?;
             if facts.installed.iter().any(|p| p != package) {
                 ui::warn("another QuitLock build is installed too. It is left alone; remove it with `adb uninstall` if it is not wanted.");
             }
@@ -376,7 +378,21 @@ pub fn run(
     let _ = adb.shell(&format!(
         "am start -n {package}/org.quitlock.app.MainActivity"
     ));
-    crate::enrol(reach, store, &options.key, options.partner.as_deref(), None)?;
+    // adb is already up (the phone is not armed yet), so enrol over it: the
+    // USB accessory switch would make the phone drop off USB and come back.
+    let over_adb = quitlock::link::Reach {
+        adb: reach.adb.clone(),
+        transport: quitlock::link::Transport::Adb,
+        file_fallback: false,
+    };
+    crate::enrol(
+        &over_adb,
+        store,
+        Some(&options.key),
+        options.partner.as_deref(),
+        None,
+        options.config,
+    )?;
 
     ui::heading("Next");
     println!(

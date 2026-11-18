@@ -390,7 +390,7 @@ fn overview(frame: &mut Frame, area: Rect, app: &App) {
                 data.config
                     .as_ref()
                     .map_or(text_of(&data.status, "delay_tier").to_string(), |c| {
-                        format!("{} ({})", c.tier_name(), c.tier_duration())
+                        c.delay_text()
                     }),
             ),
         ]),
@@ -413,7 +413,7 @@ fn overview(frame: &mut Frame, area: Rect, app: &App) {
     ];
     if data.hello.pairing {
         lines.push(Line::from(Span::styled(
-            "Waiting to pair a new key: run `quitlock enrol --key <name>`",
+            "Waiting to pair a new key: run `quitlock enrol`",
             Style::new().fg(BLUE).bold(),
         )));
     }

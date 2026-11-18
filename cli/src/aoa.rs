@@ -167,6 +167,42 @@ fn is_accessory(info: &DeviceInfo) -> bool {
 /// mode. Matched by interface, never by vendor, and narrowly: other devices
 /// with vendor-specific interfaces (keyboards, LED controllers) must never
 /// get the switch requests.
+/// What the USB side of this computer can do with the phones plugged in.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Access {
+    /// No Android phone is plugged in.
+    NoPhone,
+    /// Every phone found can be opened.
+    Fine,
+    /// A phone was found that this user may not open; these are the vendor IDs.
+    Denied(Vec<u16>),
+}
+
+/// Whether this user can open the Android phones plugged in, for `quitlock setup`.
+pub fn access() -> Result<Access, String> {
+    let devices: Vec<DeviceInfo> = nusb::list_devices()
+        .wait()
+        .map_err(|e| format!("could not list USB devices: {e}"))?
+        .filter(|d| looks_like_android(d) || is_accessory(d))
+        .collect();
+    if devices.is_empty() {
+        return Ok(Access::NoPhone);
+    }
+    let mut denied: Vec<u16> = Vec::new();
+    for info in &devices {
+        if let Err(e) = info.open().wait() {
+            if matches!(open_error(e), OpenError::NoAccess) && !denied.contains(&info.vendor_id()) {
+                denied.push(info.vendor_id());
+            }
+        }
+    }
+    Ok(if denied.is_empty() {
+        Access::Fine
+    } else {
+        Access::Denied(denied)
+    })
+}
+
 fn looks_like_android(info: &DeviceInfo) -> bool {
     info.interfaces().any(|i| {
         let mtp = (i.class(), i.subclass(), i.protocol()) == (0xff, 0xff, 0x00)

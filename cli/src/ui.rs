@@ -135,3 +135,162 @@ pub fn change_tag(tightening: bool) -> String {
         paint(Paint::Yellow, "LOOSENS ")
     }
 }
+
+// --- Questions -------------------------------------------------------------
+
+use std::io::{BufRead, Write};
+
+/// Whether a person is there to answer: stdin and stdout are both terminals.
+pub fn interactive() -> bool {
+    std::io::stdin().is_terminal() && std::io::stdout().is_terminal()
+}
+
+/// The error for a question that got no answer (end of input, Ctrl-D).
+fn no_answer() -> std::io::Error {
+    std::io::Error::new(std::io::ErrorKind::UnexpectedEof, "stopped: no answer")
+}
+
+/// Ask on stdout and read one line from stdin, trimmed. An error at end of input.
+pub fn ask(question: &str) -> std::io::Result<String> {
+    ask_from(&mut std::io::stdin().lock(), question)
+}
+
+pub fn ask_from(input: &mut impl BufRead, question: &str) -> std::io::Result<String> {
+    print!("{question} ");
+    std::io::stdout().flush()?;
+    let mut line = String::new();
+    if input.read_line(&mut line)? == 0 {
+        println!();
+        return Err(no_answer());
+    }
+    Ok(line.trim().to_string())
+}
+
+/// `y`/`yes` or `n`/`no` in any case; empty takes `default`. None for anything else.
+pub fn parse_yes_no(answer: &str, default: bool) -> Option<bool> {
+    match answer.trim().to_ascii_lowercase().as_str() {
+        "" => Some(default),
+        "y" | "yes" => Some(true),
+        "n" | "no" => Some(false),
+        _ => None,
+    }
+}
+
+/// A yes-or-no question, `[Y/n]` or `[y/N]` after it; asked again until it is answered.
+pub fn yes_no(question: &str, default: bool) -> std::io::Result<bool> {
+    yes_no_from(&mut std::io::stdin().lock(), question, default)
+}
+
+pub fn yes_no_from(
+    input: &mut impl BufRead,
+    question: &str,
+    default: bool,
+) -> std::io::Result<bool> {
+    let hint = if default { "[Y/n]" } else { "[y/N]" };
+    loop {
+        if let Some(answer) =
+            parse_yes_no(&ask_from(input, &format!("{question} {hint}"))?, default)
+        {
+            return Ok(answer);
+        }
+        println!("  Answer y or n.");
+    }
+}
+
+/// Ask for `word` to be typed exactly (any case): for approving something on purpose.
+pub fn confirm_typed(question: &str, word: &str) -> std::io::Result<bool> {
+    Ok(ask(question)?.eq_ignore_ascii_case(word))
+}
+
+/// The number typed for a menu of `count` choices (1 to `count`), or `default` for an empty answer.
+pub fn parse_choice(answer: &str, count: usize, default: Option<usize>) -> Option<usize> {
+    let answer = answer.trim();
+    if answer.is_empty() {
+        return default;
+    }
+    match answer.parse::<usize>() {
+        Ok(n) if (1..=count).contains(&n) => Some(n - 1),
+        _ => None,
+    }
+}
+
+/// A numbered menu; returns the index chosen. `default` is taken on Enter.
+pub fn choose(question: &str, options: &[&str], default: Option<usize>) -> std::io::Result<usize> {
+    choose_from(&mut std::io::stdin().lock(), question, options, default)
+}
+
+pub fn choose_from(
+    input: &mut impl BufRead,
+    question: &str,
+    options: &[&str],
+    default: Option<usize>,
+) -> std::io::Result<usize> {
+    println!("{question}");
+    for (i, option) in options.iter().enumerate() {
+        let mark = if Some(i) == default {
+            paint(Paint::Dim, " (default)")
+        } else {
+            String::new()
+        };
+        println!("  {}  {option}{mark}", paint(Paint::Bold, i + 1));
+    }
+    let prompt = match default {
+        Some(d) => format!("Choose 1-{} [{}]:", options.len(), d + 1),
+        None => format!("Choose 1-{}:", options.len()),
+    };
+    loop {
+        if let Some(i) = parse_choice(&ask_from(input, &prompt)?, options.len(), default) {
+            return Ok(i);
+        }
+        println!("  Type a number from 1 to {}.", options.len());
+    }
+}
+
+/// Wait for Enter, on a terminal only.
+pub fn press_enter(text: &str) -> std::io::Result<()> {
+    if std::io::stdin().is_terminal() {
+        ask(text)?;
+    }
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn yes_no_answers() {
+        assert_eq!(parse_yes_no("", true), Some(true));
+        assert_eq!(parse_yes_no("  ", false), Some(false));
+        assert_eq!(parse_yes_no("Y", false), Some(true));
+        assert_eq!(parse_yes_no("yes", false), Some(true));
+        assert_eq!(parse_yes_no("No", true), Some(false));
+        assert_eq!(parse_yes_no("maybe", true), None);
+    }
+
+    #[test]
+    fn yes_no_asks_again_until_answered() {
+        let mut input = std::io::Cursor::new("what\ny\n");
+        assert!(yes_no_from(&mut input, "Go?", false).unwrap());
+        let mut empty = std::io::Cursor::new("");
+        assert_eq!(
+            yes_no_from(&mut empty, "Go?", true).unwrap_err().kind(),
+            std::io::ErrorKind::UnexpectedEof
+        );
+    }
+
+    #[test]
+    fn menu_choices() {
+        assert_eq!(parse_choice("2", 3, None), Some(1));
+        assert_eq!(parse_choice("", 3, Some(0)), Some(0));
+        assert_eq!(parse_choice("", 3, None), None);
+        assert_eq!(parse_choice("0", 3, None), None);
+        assert_eq!(parse_choice("4", 3, None), None);
+        assert_eq!(parse_choice("two", 3, None), None);
+        let mut input = std::io::Cursor::new("9\n\n3\n");
+        assert_eq!(
+            choose_from(&mut input, "Pick", &["a", "b", "c"], None).unwrap(),
+            2
+        );
+    }
+}

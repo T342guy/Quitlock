@@ -14,7 +14,7 @@ use quitlock::ui::{self, paint, Paint};
 
 use crate::{
     compact_time, confirm, connect, create_key, device_id_of, enrolled_keys, local_keys, now_ms,
-    passphrase, phone_secret_of, pick_key, replace_file, report, sign_and_deliver, with_link,
+    phone_secret_of, pick_key, replace_file, report, sign_and_deliver, unlock, unlocked, with_link,
     write_new, AnyError, Outgoing, DAY_MS, PARTNER_DAYS,
 };
 
@@ -111,7 +111,7 @@ fn key_add(
             ("role", Value::string("partner")),
         ]),
     };
-    let signing_key = store.load(&entry.name, passphrase(false)?.as_bytes())?;
+    let signing_key = unlock(store, &entry.name)?;
     let mut envelope = Envelope::new(payload.encode()?);
     envelope.sign(&signing_key);
     Ok(envelope.encode())
@@ -287,7 +287,7 @@ pub fn accept(
         if !confirm("Is it exactly the fingerprint above? Type yes to enrol them:")? {
             return Err("not enrolled; nothing was signed".into());
         }
-        let signing_key = store.load(&owner.name, passphrase(false)?.as_bytes())?;
+        let signing_key = unlock(store, &owner.name)?;
         let signed = bundle::add_signature(&bytes, &signing_key)?;
         report(&link.session.send_bundle(&signed, None)?)?;
         Ok(())
@@ -348,7 +348,7 @@ fn approve(
     if !confirm("Approve this change? Type yes to sign:")? {
         return Err("not approved; nothing was signed".into());
     }
-    let signing_key = store.load(&partner.name, passphrase(false)?.as_bytes())?;
+    let signing_key = unlock(store, &partner.name)?;
     Ok(bundle::add_signature(bytes, &signing_key)?)
 }
 
@@ -441,7 +441,7 @@ pub fn allow_phone_secret(
     key: Option<&str>,
     to_file: Option<PathBuf>,
 ) -> Result<(), AnyError> {
-    let signer = pick_key(store, key)?;
+    let signer = unlocked(store, key)?;
     let role = if partner { "partner" } else { "owner" };
     with_link(connect(reach)?, |link| {
         let hello = link.session.hello.clone();
@@ -450,14 +450,14 @@ pub fn allow_phone_secret(
         }
         let (owners, partner_key) = enrolled_keys(link)?;
         let holds = if partner {
-            partner_key == Some(signer.public_key)
+            partner_key == Some(signer.entry.public_key)
         } else {
-            owners.contains(&signer.public_key)
+            owners.contains(&signer.entry.public_key)
         };
         if !holds {
             return Err(format!(
                 "your key '{}' is not the {role} key on this phone; this must be signed by a {role} key",
-                signer.name
+                signer.entry.name
             )
             .into());
         }
@@ -470,13 +470,13 @@ pub fn allow_phone_secret(
         );
         sign_and_deliver(
             link,
-            store,
             Some(&signer),
             Outgoing {
                 bundle_type: BundleType::PhoneSecretAllow,
                 body: Value::object([("role", Value::string(role))]),
                 apk: None,
                 needs_partner: false,
+                ask_first: false,
             },
             to_file.as_deref(),
         )?;

@@ -49,6 +49,9 @@ impl Transport {
 pub struct Reach {
     pub adb: Option<PathBuf>,
     pub transport: Transport,
+    /// The command can write its bundle to a file instead (`--to-file`), so
+    /// a failed connection may suggest that.
+    pub file_fallback: bool,
 }
 
 /// What the user has to do while the CLI waits.
@@ -74,13 +77,9 @@ impl Waiting {
             Waiting::Connect { usb: false } => "On the phone, open QuitLock and tap Connect to PC (on an armed phone, Connect with USB debugging). Waiting...".into(),
             Waiting::ConnectUsb => "On the phone, open QuitLock and tap Connect to PC. The first time, Android asks which app to open for the QuitLock CLI: choose QuitLock and Always. Waiting...".into(),
             Waiting::UsbAccess { vendor } => {
-                let mut rules = String::new();
-                if vendor != 0x18d1 {
-                    rules.push_str(&format!("SUBSYSTEM==\"usb\", ATTR{{idVendor}}==\"{vendor:04x}\", TAG+=\"uaccess\"\n"));
-                }
-                rules.push_str("SUBSYSTEM==\"usb\", ATTR{idVendor}==\"18d1\", ATTR{idProduct}==\"2d0[01]\", TAG+=\"uaccess\"\n");
+                let rules = udev_rules(&[vendor]);
                 format!(
-                    "This computer does not let you use the phone over USB. Allow it with a udev rule, then plug the phone in again:\n\n    sudo tee /etc/udev/rules.d/70-quitlock.rules <<'EOF'\n{rules}EOF\n    sudo udevadm control --reload-rules\n\nOr use adb instead: --transport adb, and on an armed phone tap Connect with USB debugging. Waiting..."
+                    "This computer does not let you use the phone over USB. Allow it with a udev rule, then plug the phone in again:\n\n    sudo tee /etc/udev/rules.d/70-quitlock.rules <<'EOF'\n{rules}EOF\n    sudo udevadm control --reload-rules\n\n(`quitlock setup --udev` can do this for you.) Or use adb instead: --transport adb, and on an armed phone tap Connect with USB debugging. Waiting..."
                 )
             }
         }
@@ -97,10 +96,29 @@ impl Waiting {
                 "on the phone, tap Connect to PC (armed: Connect with USB debugging)"
             }
             Waiting::UsbAccess { .. } => {
-                "this computer may not open the phone over USB; quit and run a command for the fix"
+                "this computer may not open the phone over USB; quit and run `quitlock setup --udev`"
             }
         }
     }
+}
+
+/// Where the udev rule goes.
+pub const UDEV_RULES_PATH: &str = "/etc/udev/rules.d/70-quitlock.rules";
+
+/// udev rules that let the logged-in user open the phone over USB: the
+/// accessory itself, plus each phone maker's vendor ID in `vendors`, which
+/// the CLI needs to switch the phone into accessory mode.
+pub fn udev_rules(vendors: &[u16]) -> String {
+    let mut rules = String::new();
+    for vendor in vendors {
+        if *vendor != 0x18d1 {
+            rules.push_str(&format!(
+                "SUBSYSTEM==\"usb\", ATTR{{idVendor}}==\"{vendor:04x}\", TAG+=\"uaccess\"\n"
+            ));
+        }
+    }
+    rules.push_str("SUBSYSTEM==\"usb\", ATTR{idVendor}==\"18d1\", TAG+=\"uaccess\"\n");
+    rules
 }
 
 /// A session's byte stream, whichever way it goes.
@@ -332,8 +350,10 @@ fn gave_up(reach: &Reach, adb_problem: Option<&str>, usb_problem: Option<&str>) 
             message.push_str(&format!(" adb was not used: {problem}"));
         }
     }
-    message.push_str(
-        " If no connection works on this computer, use --to-file and import the file on the phone.",
-    );
+    if reach.file_fallback {
+        message.push_str(
+            " If no connection works on this computer, use --to-file and import the file on the phone.",
+        );
+    }
     message
 }

@@ -14,13 +14,15 @@ pub const DEFAULT_DNS_HOST: &str = "family-filter-dns.cleanbrowsing.org";
 const MAX_LIST: usize = 1000;
 const MAX_ENTRY: usize = 2048;
 
-const TIERS: [(&str, &str); 4] = [
+/// The delay tiers, shortest first, with their lengths.
+pub const TIERS: [(&str, &str); 4] = [
     ("short", "3 hours"),
     ("medium", "12 hours"),
     ("long", "24 hours"),
     ("very_long", "72 hours"),
 ];
-const POLICIES: [&str; 3] = ["open", "trusted_installers", "approval_required"];
+/// The install policies, loosest first.
+pub const POLICIES: [&str; 3] = ["open", "trusted_installers", "approval_required"];
 
 const SECTIONS: [(&str, &[&str]); 4] = [
     ("dns", &["provider_host"]),
@@ -106,6 +108,11 @@ impl Config {
 
     pub fn tier_duration(&self) -> &'static str {
         TIERS[self.delay_tier].1
+    }
+
+    /// `long (24 hours)`.
+    pub fn delay_text(&self) -> String {
+        format!("{} ({})", self.tier_name(), self.tier_duration())
     }
 
     pub fn policy_name(&self) -> &'static str {

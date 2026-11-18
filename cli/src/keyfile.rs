@@ -61,8 +61,8 @@ impl fmt::Display for Error {
         f.write_str(match self {
             Error::NotAKeyFile => "not a QuitLock key file",
             Error::BadParameters => "key file has unsupported Argon2 parameters",
-            Error::WrongPassphrase => "wrong passphrase, or the key file is damaged",
-            Error::EmptyPassphrase => "the passphrase must not be empty",
+            Error::WrongPassphrase => "wrong PIN or password, or the key file is damaged",
+            Error::EmptyPassphrase => "the PIN or password must not be empty",
             Error::Random => "could not get random bytes from the operating system",
         })
     }

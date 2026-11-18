@@ -5,7 +5,7 @@
         <!-- The developer tools; opened from Settings. Not in a release build. -->
         <activity
             android:name=".DevToolsActivity"
-            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|keyboard|navigation"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|keyboard|navigation|uiMode|locale|layoutDirection"
             android:exported="false" />
     </application>
 </manifest>

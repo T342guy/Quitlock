@@ -60,6 +60,10 @@ abstract class QuitLockActivity : Activity() {
      */
     internal open fun afterWork() {}
 
+    private companion object {
+        const val STATE_AWAITING = "quitlock.awaiting_result"
+    }
+
     // --- Theme --------------------------------------------------------------
 
     override fun attachBaseContext(base: Context) {
@@ -75,12 +79,58 @@ abstract class QuitLockActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         themeShown = prefs.theme
+        shownSystem = systemLook(resources.configuration)
+        // Android closed this screen while another app's screen (the screen
+        // lock, the file picker, the battery dialog) was open over it, so the
+        // step waiting for its answer is gone.
+        if (savedInstanceState?.getBoolean(STATE_AWAITING) == true) {
+            main.post { message(getString(R.string.step_interrupted)) }
+        }
     }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putBoolean(STATE_AWAITING, results.isNotEmpty())
+    }
+
+    // --- Rebuilding for a new look ------------------------------------------
+    //
+    // A change of dark mode or language would normally make Android rebuild
+    // the screen, which loses whatever step is waiting for another screen's
+    // answer. The manifest takes those changes here instead, and the screen is
+    // rebuilt only when nothing is waiting: at once, or the next time it is
+    // shown with nothing waiting.
+
+    private var shownSystem: Any? = null
+    private var rebuildWanted = false
+    private var answeredThisTime = false
+
+    /** What of the system's configuration shows on screen: dark mode (unless overridden in Settings) and language. */
+    private fun systemLook(config: Configuration): Any = listOf(
+        if (prefs.theme.nightMode == null) config.uiMode and Configuration.UI_MODE_NIGHT_MASK else null,
+        config.locales.toLanguageTags(),
+        config.layoutDirection,
+    )
+
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        val look = systemLook(newConfig)
+        if (look == shownSystem) return
+        if (canRebuild()) recreate() else rebuildWanted = true
+    }
+
+    private fun canRebuild() = results.isEmpty() && !busy && !answeredThisTime
 
     override fun onResume() {
         super.onResume()
         // The theme was changed in Settings while this screen was behind it.
-        if (themeShown != prefs.theme) recreate()
+        if (themeShown != prefs.theme) rebuildWanted = true
+        if (rebuildWanted && canRebuild()) recreate()
+    }
+
+    override fun onPause() {
+        answeredThisTime = false
+        super.onPause()
     }
 
     override fun onDestroy() {
@@ -296,6 +346,9 @@ abstract class QuitLockActivity : Activity() {
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         @Suppress("DEPRECATION")
         super.onActivityResult(requestCode, resultCode, data)
+        // What the answer starts (a dialog, slow work) must not be rebuilt
+        // away; the screen is rebuilt the next time it is shown instead.
+        answeredThisTime = true
         results.remove(requestCode)?.invoke(resultCode, data)
     }
 

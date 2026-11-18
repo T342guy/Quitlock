@@ -235,7 +235,8 @@ class SettingsActivity : QuitLockActivity() {
         val enrolment = enforcer.store.load()
         val config = enforcer.config
         val pending = core.engine.current()
-        val problems = if (enforcer.lifecycle == Lifecycle.ARMED) enforcer.selfCheck() else emptyList()
+        // Read only: the self-check would re-apply policy and write to the history.
+        val drift = enforcer.drift()
         return buildString {
             appendLine("QuitLock ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE}${if (BuildConfig.DEBUG) ", dev build" else ""})")
             appendLine("Written: ${Date()}")
@@ -253,8 +254,7 @@ class SettingsActivity : QuitLockActivity() {
             appendLine("Waiting for approval: " + (enrolment.waiting?.let { "yes" } ?: "nothing"))
             appendLine("Last update error: ${enforcer.store.lastUpdateError ?: "none"}")
             appendLine("Battery optimization: ${if (Battery.exempt(this@SettingsActivity)) "exempt" else "not exempt"}")
-            appendLine("Self-check: " + if (problems.isEmpty()) "all clear" else "")
-            problems.forEach { appendLine("  - $it") }
+            appendLine("Settings not as QuitLock left them: " + if (drift.isEmpty()) "none" else drift.joinToString(", "))
         }
     }
 }

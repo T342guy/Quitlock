@@ -47,6 +47,8 @@ class ConfigActivity : QuitLockActivity() {
     private var ownerSecret: SecretKind? = null
     private var partnered = false
     private var armed = false
+    private var counting = false
+    private var waiting = false
 
     private lateinit var body: LinearLayout
 
@@ -55,13 +57,24 @@ class ConfigActivity : QuitLockActivity() {
         val column = screen(getString(R.string.propose_change), back = true)
         body = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         column.addView(body)
+        // Edits survive Android rebuilding the screen.
+        savedInstanceState?.getString(STATE_DRAFT)?.let { saved ->
+            (dev.t342.quitlock.core.CanonicalJson.parse(saved.toByteArray(Charsets.UTF_8)) as? Json.Obj)?.let { draft = it }
+        }
         load()
     }
 
-    private class Loaded(val lifecycle: Lifecycle, val enrolment: dev.t342.quitlock.core.Enrolment)
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        if (::draft.isInitialized) {
+            outState.putString(STATE_DRAFT, String(dev.t342.quitlock.core.CanonicalJson.encode(draft), Charsets.UTF_8))
+        }
+    }
+
+    private class Loaded(val lifecycle: Lifecycle, val enrolment: dev.t342.quitlock.core.Enrolment, val counting: Boolean)
 
     private fun load() {
-        background({ Loaded(core.enforcer.lifecycle, core.enforcer.store.load()) }) { loaded ->
+        background({ Loaded(core.enforcer.lifecycle, core.enforcer.store.load(), core.engine.current() != null) }) { loaded ->
             val json = loaded.enrolment.config
             val parsed = json?.let(Config::parse)
             if (loaded.lifecycle == Lifecycle.NOT_OWNER || json == null || parsed == null || loaded.enrolment.deviceId == null) {
@@ -74,6 +87,8 @@ class ConfigActivity : QuitLockActivity() {
             ownerSecret = loaded.enrolment.ownerSecret?.kind
             partnered = loaded.enrolment.hasPartner
             armed = loaded.lifecycle == Lifecycle.ARMED
+            counting = loaded.counting
+            waiting = loaded.enrolment.waiting != null
             if (!::draft.isInitialized) {
                 draft = json
                 intent.getStringExtra(EXTRA_ALLOW_APP)?.let { app ->
@@ -121,6 +136,12 @@ class ConfigActivity : QuitLockActivity() {
         val proposed = Config.parse(draft) ?: current
         body.removeAllViews()
         body.addView(text(getString(R.string.propose_intro), 14f, R.color.text_muted).apply { setPadding(dp(4), 0, dp(4), dp(12)) })
+        // Say before any editing what the phone would refuse.
+        if (waiting || counting) {
+            card(body, accent = R.color.pending).addView(
+                text(getString(if (waiting) R.string.propose_blocked_waiting else R.string.propose_blocked_counting), 14f, R.color.text)
+            )
+        }
 
         val main = card(body)
         main.addView(sectionTitle(R.string.config_main))
@@ -177,14 +198,19 @@ class ConfigActivity : QuitLockActivity() {
         if (changes.isNotEmpty()) {
             review.addView(text(outcome(changes.all { it.tightening }), 13f, R.color.text_muted).apply { setPadding(0, dp(8), 0, 0) })
         }
-        button(review, R.string.propose_send, Style.PRIMARY, ::propose).usable(changes.isNotEmpty() && !busy)
+        button(review, R.string.propose_send, Style.PRIMARY, ::propose).usable(changes.isNotEmpty() && !busy && !refused(changes.all { it.tightening }))
         if (changes.isNotEmpty()) button(review, R.string.propose_reset, Style.SECONDARY) {
             draft = currentJson
             build()
         }
     }
 
+    /** What the phone would refuse anyway: anything while a change waits, loosening while one counts down. */
+    private fun refused(tightening: Boolean) = waiting || (counting && armed && !tightening)
+
     private fun outcome(tightening: Boolean): String = when {
+        waiting -> getString(R.string.propose_blocked_waiting)
+        counting && armed && !tightening -> getString(R.string.propose_refused_counting)
         !armed -> getString(R.string.waiting_unarmed)
         tightening -> getString(R.string.propose_applies_now)
         partnered -> getString(R.string.propose_waits_partner, duration(current.delayTier.millis))
@@ -324,6 +350,7 @@ class ConfigActivity : QuitLockActivity() {
     }
 
     companion object {
+        private const val STATE_DRAFT = "quitlock.config_draft"
         private const val EXTRA_ALLOW_APP = "allow_app"
         private const val EXTRA_BROWSER = "browser"
 

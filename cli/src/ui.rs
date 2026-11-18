@@ -114,7 +114,7 @@ pub fn error(text: impl Display) {
 
 /// A step the CLI is waiting on, to stderr so output stays clean.
 pub fn waiting(text: impl Display) {
-    eprintln!("{} {text}", paint_for(Stream::Err, Paint::Cyan, "…"));
+    eprintln!("{} {text}", paint_for(Stream::Err, Paint::Cyan, "◌"));
 }
 
 /// The phone's lifecycle state, coloured: armed green, unarmed amber.
@@ -145,6 +145,13 @@ pub fn interactive() -> bool {
     std::io::stdin().is_terminal() && std::io::stdout().is_terminal()
 }
 
+/// Whether questions use the arrow-key prompts (`crate::prompt`): a person at
+/// a terminal that shows colour. Otherwise they are numbered and typed, which
+/// also works from a script or a pipe.
+pub fn fancy() -> bool {
+    interactive() && enabled(Stream::Out) && enabled(Stream::Err)
+}
+
 /// The error for a question that got no answer (end of input, Ctrl-D).
 fn no_answer() -> std::io::Error {
     std::io::Error::new(std::io::ErrorKind::UnexpectedEof, "stopped: no answer")
@@ -152,6 +159,9 @@ fn no_answer() -> std::io::Error {
 
 /// Ask on stdout and read one line from stdin, trimmed. An error at end of input.
 pub fn ask(question: &str) -> std::io::Result<String> {
+    if fancy() {
+        return crate::prompt::text(question);
+    }
     ask_from(&mut std::io::stdin().lock(), question)
 }
 
@@ -178,6 +188,9 @@ pub fn parse_yes_no(answer: &str, default: bool) -> Option<bool> {
 
 /// A yes-or-no question, `[Y/n]` or `[y/N]` after it; asked again until it is answered.
 pub fn yes_no(question: &str, default: bool) -> std::io::Result<bool> {
+    if fancy() {
+        return crate::prompt::confirm(question, default);
+    }
     yes_no_from(&mut std::io::stdin().lock(), question, default)
 }
 
@@ -216,6 +229,9 @@ pub fn parse_choice(answer: &str, count: usize, default: Option<usize>) -> Optio
 
 /// A numbered menu; returns the index chosen. `default` is taken on Enter.
 pub fn choose(question: &str, options: &[&str], default: Option<usize>) -> std::io::Result<usize> {
+    if fancy() {
+        return crate::prompt::select(question, options, default);
+    }
     choose_from(&mut std::io::stdin().lock(), question, options, default)
 }
 
@@ -248,10 +264,77 @@ pub fn choose_from(
 
 /// Wait for Enter, on a terminal only.
 pub fn press_enter(text: &str) -> std::io::Result<()> {
+    if fancy() {
+        return crate::prompt::pause(text);
+    }
     if std::io::stdin().is_terminal() {
-        ask(text)?;
+        ask_from(&mut std::io::stdin().lock(), text)?;
     }
     Ok(())
+}
+
+/// Ask for a PIN or password without echoing it.
+pub fn secret(question: &str) -> std::io::Result<String> {
+    if fancy() {
+        crate::prompt::secret(question)
+    } else {
+        rpassword::prompt_password(question)
+    }
+}
+
+/// Run `work` with a turning mark beside `text` on a terminal, and quietly
+/// otherwise. `work` must not print.
+pub fn spin<T>(text: &str, work: impl FnOnce() -> T) -> T {
+    if fancy() {
+        crate::prompt::spin(text, work)
+    } else {
+        work()
+    }
+}
+
+// --- Guided flows ------------------------------------------------------------
+
+/// The opening line of a guided flow such as `quitlock setup`.
+pub fn intro(title: &str) {
+    println!();
+    println!("{} {}", paint(Paint::Cyan, "┌"), paint(Paint::Bold, title));
+}
+
+/// The closing line of a guided flow.
+pub fn outro(text: &str) {
+    println!();
+    println!("{} {}", paint(Paint::Green, "└"), paint(Paint::Bold, text));
+    println!();
+}
+
+/// `◆ Step 2 of 5 · The phone`, with a blank line before it.
+pub fn step(n: usize, of: usize, title: &str) {
+    println!();
+    println!(
+        "{} {} {}",
+        paint(Paint::Cyan, crate::prompt::ACTIVE),
+        paint(Paint::Dim, format!("Step {n} of {of} ·")),
+        paint(Paint::Bold, title)
+    );
+}
+
+/// Rows under a title, with a rule down the left: a summary to read before
+/// going on. No right edge, so long rows never break the frame.
+pub fn panel(title: &str, rows: &[String]) {
+    println!(
+        "  {} {}",
+        paint(Paint::Dim, "╭─"),
+        paint(Paint::Bold, title)
+    );
+    for row in rows {
+        println!("  {} {row}", paint(Paint::Dim, "│"));
+    }
+    println!("  {}", paint(Paint::Dim, "╰─"));
+}
+
+/// A `label  value` row for [panel], the label aligned.
+pub fn row(label: &str, value: impl Display) -> String {
+    format!("{}  {value}", paint(Paint::Dim, format!("{label:<12}")))
 }
 
 #[cfg(test)]

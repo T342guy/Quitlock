@@ -18,8 +18,7 @@ pub fn run(reach: &Reach, store: &KeyStore) -> Result<(), AnyError> {
     if !ui::interactive() {
         return Err("`quitlock setup` asks questions, so it needs a terminal. Without one, use `quitlock key new` and then `quitlock provision`.".into());
     }
-    println!();
-    ui::heading("QuitLock setup");
+    ui::intro("QuitLock setup");
     println!("  This sets up a phone with QuitLock, one step at a time. Each step says what");
     println!("  it will do before it does it, and you can stop at any question with Ctrl-C.");
     println!("  Nothing is enforced on the phone until you tap Arm there yourself.");
@@ -28,7 +27,7 @@ pub fn run(reach: &Reach, store: &KeyStore) -> Result<(), AnyError> {
         "What would you like to do?",
         &[
             "Set up my phone",
-            "Be someone's partner (they asked you to help; you need their invite file or their phone)",
+            "Be someone's partner (they asked you to help)",
             "Only check whether a phone can be set up (changes nothing)",
         ],
         Some(0),
@@ -40,33 +39,37 @@ pub fn run(reach: &Reach, store: &KeyStore) -> Result<(), AnyError> {
     }
 }
 
-fn step(n: u8, title: &str) {
-    println!();
-    ui::heading(&format!("Step {n} of 5: {title}"));
+const STEPS: usize = 5;
+
+fn step(n: usize, title: &str) {
+    ui::step(n, STEPS, title);
 }
 
 fn owner(reach: &Reach, store: &KeyStore) -> Result<(), AnyError> {
-    step(1, "your key");
+    step(1, "Your key");
     let key = choose_key(store, "owner")?;
 
-    step(2, "the phone");
+    step(2, "The phone");
     prepare_phone()?;
 
-    step(3, "the QuitLock app");
+    step(3, "The QuitLock app");
     let source = choose_apk()?;
 
-    step(4, "settings");
+    step(4, "Settings");
     let config = choose_config()?;
 
-    step(5, "set up the phone");
-    println!("  Now QuitLock will:");
-    println!(
-        "  - check the phone and help clear what stops setup (it asks before removing anything)"
-    );
-    println!("  - install the app and make it the phone's device owner");
-    println!(
-        "  - enrol your key '{}' with the settings above",
-        paint(Paint::Bold, &key.name)
+    step(5, "Set up the phone");
+    ui::panel(
+        "What happens now",
+        &[
+            "Check the phone and help clear what stops setup (asking before removing anything)"
+                .to_string(),
+            "Install the app and make it the phone's device owner".to_string(),
+            format!(
+                "Enrol your key '{}' with the settings above",
+                paint(Paint::Bold, &key.name)
+            ),
+        ],
     );
     if !ui::yes_no("Go ahead?", true)? {
         return Err(stopped("the phone was not changed"));
@@ -85,19 +88,48 @@ fn owner(reach: &Reach, store: &KeyStore) -> Result<(), AnyError> {
     // Only now: these are the settings the phone has.
     save_config(&config)?;
 
-    ui::heading("You are set up");
-    println!(
-        "  - When you are ready, tap Arm in QuitLock on the phone. Until then nothing is enforced."
-    );
-    println!("  - To see the phone from here: tap Connect to PC on the phone, then run");
-    println!("      quitlock status      (or  quitlock dash  for a live view)");
-    println!("  - To change a setting: quitlock config pull quitlock.toml, edit it, then");
-    println!("      quitlock config push quitlock.toml");
-    println!("    Tightening applies at once; loosening waits out the phone's delay.");
-    println!("  - To add a partner later: on the phone, People > Add a partner.");
-    println!("  - To leave: quitlock exit request (it waits out the delay too).");
-    println!("  Keep your recovery phrase safe: it is the only way to rebuild your key.");
     println!();
+    let cmd = |c: &str| paint(Paint::Cyan, c);
+    ui::panel(
+        "Next steps",
+        &[
+            format!(
+                "{} When you are ready, tap Arm in QuitLock on the phone.",
+                paint(Paint::Bold, "Arm:")
+            ),
+            "  Until then nothing is enforced.".to_string(),
+            format!(
+                "{} tap Connect to PC on the phone, then {} or {}",
+                paint(Paint::Bold, "Look:"),
+                cmd("quitlock status"),
+                cmd("quitlock dash")
+            ),
+            format!(
+                "{} {}, edit it, then {}",
+                paint(Paint::Bold, "Change:"),
+                cmd("quitlock config pull quitlock.toml"),
+                cmd("quitlock config push quitlock.toml")
+            ),
+            "  Tightening applies at once; loosening waits out the phone's delay.".to_string(),
+            format!(
+                "{} on the phone, People > Add a partner",
+                paint(Paint::Bold, "Partner:")
+            ),
+            format!(
+                "{} {} (it waits out the delay too)",
+                paint(Paint::Bold, "Leave:"),
+                cmd("quitlock exit request")
+            ),
+        ],
+    );
+    println!(
+        "  {}",
+        paint(
+            Paint::Yellow,
+            "Keep your recovery phrase safe: it is the only way to rebuild your key."
+        )
+    );
+    ui::outro("You are set up");
     Ok(())
 }
 
@@ -305,7 +337,7 @@ fn choose_apk() -> Result<LazyApk, AnyError> {
     let pick = ui::choose(
         "Where should the app come from?",
         &[
-            "Download the latest release from GitHub (checked against its SHA256SUMS)",
+            "The latest release from GitHub (checked against its SHA256SUMS)",
             "An APK file I already downloaded",
         ],
         Some(0),
@@ -334,8 +366,7 @@ fn ask_existing_file(question: &str) -> Result<PathBuf, AnyError> {
 
 fn choose_config() -> Result<Config, AnyError> {
     let mut config = Config::default_config();
-    println!("  The recommended settings:");
-    crate::show_config(&config);
+    ui::panel("The recommended settings", &crate::config_rows(&config));
     println!(
         "  {}",
         paint(
@@ -351,8 +382,7 @@ fn choose_config() -> Result<Config, AnyError> {
     if adjust == 1 {
         adjust_config(&mut config)?;
         println!();
-        println!("  Your settings:");
-        crate::show_config(&config);
+        ui::panel("Your settings", &crate::config_rows(&config));
     }
     Ok(config)
 }
@@ -387,9 +417,9 @@ fn adjust_config(config: &mut Config) -> Result<(), AnyError> {
     config.install_policy = ui::choose(
         "Which new apps may run?",
         &[
-            "open: any app",
-            "trusted_installers: apps from the Play Store or F-Droid; others are suspended",
-            "approval_required: none until you allow it in the config",
+            "Any app (open)",
+            "From the Play Store or F-Droid only (trusted_installers)",
+            "None until allowed in the config (approval_required)",
         ],
         Some(config.install_policy),
     )?;

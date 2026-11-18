@@ -16,6 +16,7 @@ pub mod keystore;
 pub mod link;
 pub mod phrase;
 pub mod preflight;
+mod prompt;
 pub mod session;
 pub mod tui;
 pub mod ui;

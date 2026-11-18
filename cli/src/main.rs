@@ -495,9 +495,9 @@ fn passphrase(confirm: bool) -> Result<Zeroizing<String>, AnyError> {
     if let Ok(value) = std::env::var("QUITLOCK_PASSPHRASE") {
         return Ok(Zeroizing::new(value));
     }
-    let first = Zeroizing::new(rpassword::prompt_password("PIN or password: ")?);
+    let first = Zeroizing::new(ui::secret("PIN or password: ")?);
     if confirm {
-        let second = Zeroizing::new(rpassword::prompt_password("Again: ")?);
+        let second = Zeroizing::new(ui::secret("Again: ")?);
         if *first != *second {
             return Err("the two differ".into());
         }
@@ -524,7 +524,7 @@ fn new_secret() -> Result<Zeroizing<String>, AnyError> {
     }
     for attempt in 1..=TRIES {
         let last = attempt == TRIES;
-        let first = Zeroizing::new(rpassword::prompt_password("New PIN or password: ")?);
+        let first = Zeroizing::new(ui::secret("New PIN or password: ")?);
         if let Err(e) = check(&first) {
             if last {
                 return Err(e);
@@ -532,7 +532,7 @@ fn new_secret() -> Result<Zeroizing<String>, AnyError> {
             ui::warn(format!("{e}; try again"));
             continue;
         }
-        let second = Zeroizing::new(rpassword::prompt_password("Again: ")?);
+        let second = Zeroizing::new(ui::secret("Again: ")?);
         if *first == *second {
             return Ok(first);
         }
@@ -550,7 +550,8 @@ fn unlock(store: &KeyStore, name: &str) -> Result<ed25519_dalek::SigningKey, Any
     let mut attempt = 0;
     loop {
         attempt += 1;
-        match store.load(name, passphrase(false)?.as_bytes()) {
+        let secret = passphrase(false)?;
+        match ui::spin("Unlocking the key", || store.load(name, secret.as_bytes())) {
             Err(quitlock::keystore::Error::KeyFile(_, keyfile::Error::WrongPassphrase))
                 if !scripted && attempt < TRIES =>
             {
@@ -601,7 +602,9 @@ fn create_key(store: &KeyStore, name: &str) -> Result<quitlock::keystore::Entry,
     println!("is best; a PIN needs at least 8 digits.");
     let secret = new_secret()?;
     let key = keyfile::generate()?;
-    let entry = store.save(name, &key, secret.as_bytes(), KdfParams::DEFAULT)?;
+    let entry = ui::spin("Locking the key under your PIN or password", || {
+        store.save(name, &key, secret.as_bytes(), KdfParams::DEFAULT)
+    })?;
     ui::ok(format!(
         "Created key '{}' in {}",
         entry.name,
@@ -618,7 +621,7 @@ fn restore_key(store: &KeyStore, name: &str) -> Result<quitlock::keystore::Entry
     name_is_free(store, name)?;
     let words = match std::env::var("QUITLOCK_PHRASE") {
         Ok(words) => Zeroizing::new(words),
-        Err(_) => Zeroizing::new(rpassword::prompt_password(
+        Err(_) => Zeroizing::new(ui::secret(
             "Recovery phrase (24 words; not shown as you type): ",
         )?),
     };
@@ -640,7 +643,9 @@ fn restore_key(store: &KeyStore, name: &str) -> Result<quitlock::keystore::Entry
     }
     println!("Choose a PIN or password for it on this computer.");
     let secret = new_secret()?;
-    let entry = store.save(name, &key, secret.as_bytes(), KdfParams::DEFAULT)?;
+    let entry = ui::spin("Locking the key under your PIN or password", || {
+        store.save(name, &key, secret.as_bytes(), KdfParams::DEFAULT)
+    })?;
     ui::ok(format!(
         "Restored key '{}' in {}",
         entry.name,
@@ -1497,11 +1502,12 @@ fn config_validate(file: &Path) -> Result<(), AnyError> {
 }
 
 /// A config in a few lines.
-fn show_config(config: &quitlock::config::Config) {
-    ui::field("DNS filter", &config.dns_host);
-    ui::field("Delay", config.delay_text());
-    ui::field("Installs", config.policy_name());
-    ui::field(
+fn config_rows(config: &quitlock::config::Config) -> Vec<String> {
+    let mut rows = Vec::new();
+    rows.push(ui::row("DNS filter", &config.dns_host));
+    rows.push(ui::row("Delay", config.delay_text()));
+    rows.push(ui::row("Installs", config.policy_name()));
+    rows.push(ui::row(
         "App lists",
         format!(
             "{} blocked, {} allowed, {} allowed browsers, {} trusted installers",
@@ -1510,7 +1516,7 @@ fn show_config(config: &quitlock::config::Config) {
             config.browser_allowlist.len(),
             config.trusted_installers.len()
         ),
-    );
+    ));
     let flag = |on: bool| {
         if on {
             paint(Paint::Green, "on")
@@ -1518,7 +1524,7 @@ fn show_config(config: &quitlock::config::Config) {
             paint(Paint::Yellow, "OFF")
         }
     };
-    ui::field(
+    rows.push(ui::row(
         "Chrome",
         format!(
             "SafeSearch {}, incognito blocking {}, {} blocked URLs, {} allowed URLs",
@@ -1527,7 +1533,14 @@ fn show_config(config: &quitlock::config::Config) {
             config.url_blocklist.len(),
             config.url_allowlist.len()
         ),
-    );
+    ));
+    rows
+}
+
+fn show_config(config: &quitlock::config::Config) {
+    for row in config_rows(config) {
+        println!("  {row}");
+    }
     println!(
         "{}",
         paint(

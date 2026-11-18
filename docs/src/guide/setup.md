@@ -10,7 +10,7 @@ Android lets an app become **device owner**, which QuitLock needs, only on a pho
 quitlock setup
 ```
 
-It asks one question at a time and says what it is about to do before doing it. Ctrl-C stops it at any question.
+It asks one question at a time and says what it is about to do before doing it. Menus are answered with the arrow keys and Enter (or the option's number), yes-or-no questions with `y` or `n`; Ctrl-C or Esc stops at any question. With `NO_COLOR` set, or when the CLI is not in a terminal, every command asks plainly instead: numbered menus and typed answers.
 
 1. **What to do:** set up your phone, join as someone's partner, or only check a phone (which changes nothing).
 2. **Your key.** Changes to the phone are signed with a key kept on your computer, locked by a PIN or a password. Choose a key you have, create one, or restore one from its recovery phrase. A new key shows its 24-word **recovery phrase** once; write it down. Setup then asks for three of the words to check your copy.

@@ -12,8 +12,8 @@ import android.os.IBinder
 
 /**
  * Runs for exactly as long as a session is open, so Android treats the app
- * as in the foreground and an adb shell cannot kill it with `am kill` while
- * adb is on (docs/VERIFIED.md, item 16). It does no work of its own: the
+ * as in the foreground and, when the session turned adb on, an adb shell
+ * cannot kill it with `am kill` while adb is on (docs/VERIFIED.md, item 16). It does no work of its own: the
  * session lives in [SessionManager].
  *
  * Its notification says that a session is open. On Android 13 and later the
@@ -30,7 +30,9 @@ class SessionService : Service() {
         )
         val notification = Notification.Builder(this, CHANNEL)
             .setSmallIcon(R.drawable.ic_session)
-            .setContentTitle(getString(R.string.session_notice))
+            .setContentTitle(
+                getString(if (intent?.getBooleanExtra(EXTRA_ADB, true) != false) R.string.session_notice_adb else R.string.session_notice),
+            )
             .setOngoing(true)
             .build()
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
@@ -46,8 +48,11 @@ class SessionService : Service() {
         private const val CHANNEL = "session"
         private const val NOTIFICATION_ID = 1
 
-        fun start(context: Context) {
-            context.startForegroundService(Intent(context, SessionService::class.java))
+        private const val EXTRA_ADB = "adb"
+
+        /** [adb]: whether USB debugging is on for this session, which the notification says. */
+        fun start(context: Context, adb: Boolean) {
+            context.startForegroundService(Intent(context, SessionService::class.java).putExtra(EXTRA_ADB, adb))
         }
 
         fun stop(context: Context) {

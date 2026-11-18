@@ -5,6 +5,7 @@ import android.net.LocalServerSocket
 import android.net.LocalSocket
 import android.os.Process
 import android.os.SystemClock
+import org.quitlock.core.AccessoryLink
 import org.quitlock.core.BundleProcessor
 import org.quitlock.core.Json
 import org.quitlock.core.Lifecycle
@@ -18,8 +19,13 @@ import java.util.concurrent.TimeUnit
 
 /**
  * A session: a short USB link to the CLI that only the person holding the
- * phone can open (spec section 9). While one is open, and only then, adb is
- * on in an armed release build.
+ * phone can open (spec section 9).
+ *
+ * Two transports can carry it. The USB accessory ([UsbAccessories]) needs no
+ * adb and is always offered. adb is turned on, in an armed release build,
+ * only when the user asks for it with "Connect with USB debugging"; unarmed
+ * and in dev builds adb is on anyway, so its socket is offered too. Whichever
+ * connects first serves the session; the other is refused.
  *
  * One instance per process; get it with [SessionManager.get].
  */
@@ -39,21 +45,42 @@ class SessionManager internal constructor(
     private var deadline = 0L
     private var watch: TamperWatch? = null
 
+    /** Counts sessions, so a transport finishing late cannot touch a later session. */
+    private var generation = 0L
+
+    /** A connection is serving the current session; no other may. */
+    private var served = false
+
+    /** Whether adb was turned on (or already on) for the current session. */
+    private var adbOn = false
+
+    private var link: AccessoryLink? = null
+    private val accessories by lazy { UsbAccessories(appContext, ::linked, ::linkEnded) }
+
     /** Milliseconds left before the time limit closes the session, or null if none is open. */
     val remainingMs: Long?
         get() = synchronized(lock) {
             if (server == null) null else (deadline - SystemClock.elapsedRealtime()).coerceAtLeast(0)
         }
 
+    /** Whether adb is on for the open session; false when none is open. */
+    val usesAdb: Boolean get() = synchronized(lock) { server != null && adbOn }
+
     val socketName: String get() = appContext.packageName + ".session"
 
-    /** Open a session. Called only from the Connect to PC button. */
-    fun open() {
+    /**
+     * Open a session. Called only from the Connect buttons. [adb]: also turn
+     * adb on, for a computer that cannot use the USB accessory. Unarmed or in
+     * a dev build adb is on regardless.
+     */
+    fun open(adb: Boolean) {
+        val gen: Long
         synchronized(lock) {
             if (server != null) return
+            adbOn = adb || !enforcer.keepsAdbOff
             // Before adb comes on: from here an install may come through adb.
-            enforcer.apps.sessionOpened(System.currentTimeMillis())
-            enforcer.openAdbForSession()
+            if (adbOn) enforcer.apps.sessionOpened(System.currentTimeMillis())
+            if (adb) enforcer.openAdbForSession()
             val listening = try {
                 LocalServerSocket(socketName)
             } catch (e: IOException) {
@@ -62,9 +89,14 @@ class SessionManager internal constructor(
                 throw e
             }
             server = listening
+            served = false
+            gen = ++generation
             openFlag = true
             enforcer.store.sessionOpenedAt = System.currentTimeMillis()
-            Events.get(appContext).record("session_open", mapOf("limit_ms" to Json.Num(limitMs)))
+            Events.get(appContext).record(
+                "session_open",
+                mapOf("limit_ms" to Json.Num(limitMs), "adb" to Json.Bool(adbOn)),
+            )
             deadline = SystemClock.elapsedRealtime() + limitMs
             timeout = timer.schedule({ close("time_limit") }, limitMs, TimeUnit.MILLISECONDS)
             keepAlive()
@@ -73,8 +105,56 @@ class SessionManager internal constructor(
                 enforcer.selfCheck()
                 watch = TamperWatch(appContext, enforcer) { what, pkg -> tampered(what, pkg) }
             }
-            Thread({ acceptLoop(listening) }, "quitlock-session").start()
+            Thread({ acceptLoop(listening, gen) }, "quitlock-session").start()
         }
+        // Outside the lock: opening the accessory may ask the user, and its callbacks take the lock.
+        accessories.current(ask = true)?.let(::linked)
+    }
+
+    /**
+     * The CLI's accessory was attached (MainActivity got the intent) or a
+     * permission was granted. Used only if a session is open and still waiting.
+     */
+    fun accessoryAttached() {
+        if (synchronized(lock) { server == null || served }) return
+        accessories.current(ask = true)?.let(::linked)
+    }
+
+    /**
+     * A link ended. If a session is still waiting, try again shortly: when
+     * adb is switched, USB comes back in a moment with the accessory still
+     * attached.
+     */
+    private fun linkEnded() {
+        if (synchronized(lock) { server == null || served }) return
+        timer.schedule({ accessoryAttached() }, RETRY_MS, TimeUnit.MILLISECONDS)
+    }
+
+    /** A link is open: if a session is waiting for a computer, listen on it. */
+    private fun linked(opened: AccessoryLink) {
+        val gen = synchronized(lock) {
+            if (server == null || served) return
+            link = opened
+            generation
+        }
+        opened.listen(object : AccessoryLink.Listener {
+            override fun claim() = claim(gen)
+
+            override fun serve(channel: AccessoryLink.Channel) {
+                SessionServer(backend).serve(channel.input, channel.output)
+                channel.end()
+                finished(gen, if (channel.linkEnded) "connection_lost" else "computer_finished")
+            }
+        })
+    }
+
+    /** The first connection to arrive serves the session. */
+    private fun claim(gen: Long): Boolean = synchronized(lock) { server != null && claimLocked(gen) }
+
+    /** A connection finished serving session [gen]: the session is over, unless it already was. */
+    private fun finished(gen: Long, reason: String) {
+        if (synchronized(lock) { generation != gen }) return
+        close(reason)
     }
 
     /**
@@ -85,7 +165,7 @@ class SessionManager internal constructor(
      */
     private fun keepAlive() {
         try {
-            SessionService.start(appContext)
+            SessionService.start(appContext, adbOn)
         } catch (e: IllegalStateException) {
             // Refused when the app is not in the foreground. A session is
             // opened from the screen, so this is a test calling open() directly.
@@ -108,6 +188,7 @@ class SessionManager internal constructor(
      * to the event log.
      */
     fun close(reason: String = "disconnected") {
+        val usbLink: AccessoryLink?
         synchronized(lock) {
             val listening = server ?: return
             Events.get(appContext).record(
@@ -115,6 +196,7 @@ class SessionManager internal constructor(
                 mapOf("reason" to Json.Str(reason), "open_ms" to Json.Num(limitMs - (deadline - SystemClock.elapsedRealtime()).coerceAtLeast(0))),
             )
             server = null
+            generation++
             openFlag = false
             enforcer.store.sessionOpenedAt = null
             timeout?.cancel(false)
@@ -136,11 +218,15 @@ class SessionManager internal constructor(
             closeQuietly { listening.close() }
             enforcer.closeAdbAfterSession()
             enforcer.apps.sessionsClosed(System.currentTimeMillis())
+            usbLink = link
+            link = null
         }
+        // The link stays open for the next session; only this one's channel ends.
+        usbLink?.stopListening()
         core.upkeep()
     }
 
-    private fun acceptLoop(listening: LocalServerSocket) {
+    private fun acceptLoop(listening: LocalServerSocket, gen: Long) {
         try {
             while (true) {
                 val socket = listening.accept()
@@ -148,6 +234,9 @@ class SessionManager internal constructor(
                     if (server !== listening) {
                         false
                     } else if (!peerAllowed(socket)) {
+                        false
+                    } else if (!claimLocked(gen)) {
+                        // Already served over USB.
                         false
                     } else {
                         connection = socket
@@ -162,12 +251,18 @@ class SessionManager internal constructor(
                 SessionServer(backend).serve(socket.inputStream, socket.outputStream)
                 closeQuietly { socket.close() }
                 // The CLI has finished (or the cable went): the session is over.
-                close("computer_finished")
+                finished(gen, "computer_finished")
                 return
             }
         } catch (e: IOException) {
-            close("connection_lost")
+            finished(gen, "connection_lost")
         }
+    }
+
+    private fun claimLocked(gen: Long): Boolean {
+        if (generation != gen || served) return false
+        served = true
+        return true
     }
 
     /**
@@ -294,6 +389,8 @@ class SessionManager internal constructor(
     companion object {
         /** Hard limit on how long a session stays open (spec section 18 default). */
         const val LIMIT_MS = 5 * 60 * 1000L
+
+        private const val RETRY_MS = 1000L
 
         @Volatile
         private var openFlag = false

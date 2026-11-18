@@ -50,15 +50,18 @@
     <string name="dns_error_invalid">the DNS host name is not valid.</string>
 
     <string name="button_connect">Connect to PC</string>
+    <string name="button_connect_adb">Connect with USB debugging</string>
     <string name="button_disconnect">Disconnect</string>
     <string name="button_import">Import bundle from file</string>
     <string name="section_computer">Computer</string>
     <string name="session_idle">Connect when you want to send a change from your computer. Sessions end by themselves after 5 minutes.</string>
     <string name="session_open">Session open · %1$s left</string>
-    <string name="session_open_hint">Plug in the USB cable and run a quitlock command on your computer.</string>
+    <string name="session_open_hint">Plug in the USB cable and run a quitlock command on your computer. If the phone asks which app to open for the QuitLock CLI, choose QuitLock and Always.</string>
+    <string name="session_open_hint_adb">USB debugging is on until the session ends. Plug in the USB cable and run a quitlock command on your computer.</string>
     <string name="session_failed">Could not open a session: %1$s</string>
     <string name="session_channel">Session with your computer</string>
-    <string name="session_notice">Session open: USB debugging is on until it ends</string>
+    <string name="session_notice">Session open with your computer</string>
+    <string name="session_notice_adb">Session open: USB debugging is on until it ends</string>
 
     <string name="import_too_large">That file is too large to be a bundle.</string>
     <string name="import_unreadable">Could not read that file.</string>
@@ -114,6 +117,7 @@
     <string name="ev_disarm_dev">Removed instantly (dev build)</string>
     <string name="ev_teardown">All QuitLock settings undone</string>
     <string name="ev_session_open">Session opened</string>
+    <string name="ev_session_open_adb">Session opened, with USB debugging on</string>
     <string name="ev_session_close">Session closed: %1$s</string>
     <string name="ev_close_time_limit">time limit</string>
     <string name="ev_close_finished">the computer finished</string>

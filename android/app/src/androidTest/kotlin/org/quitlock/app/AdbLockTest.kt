@@ -42,17 +42,25 @@ class AdbLockTest {
             expect("self-check clean", enforcer.selfCheck().isEmpty())
 
             val session = SessionManager(Device.context, core, limitMs = 1500)
-            session.open()
+            session.open(adb = true)
             expect("adb on during session", unlocked())
             expect("self-check leaves an open session alone", enforcer.selfCheck().isEmpty() && unlocked())
             Thread.sleep(3000)
             expect("time limit closed the session", session.remainingMs == null && !SessionManager.isOpen)
             expect("adb off after time limit", locked())
 
-            session.open()
+            session.open(adb = true)
             expect("adb on in second session", unlocked())
             session.close()
             expect("adb off after disconnect", locked())
+
+            // Connect to PC without USB debugging: the session is open, adb stays off.
+            session.open(adb = false)
+            expect("session open without adb", session.remainingMs != null && !session.usesAdb)
+            expect("adb stays off in a USB accessory session", locked())
+            expect("self-check clean during it", enforcer.selfCheck().isEmpty() && locked())
+            session.close()
+            expect("still off after it", locked())
 
             // As if the app had been killed mid-session: adb on, no session known.
             Device.dpm.clearUserRestriction(Device.admin, UserManager.DISALLOW_DEBUGGING_FEATURES)

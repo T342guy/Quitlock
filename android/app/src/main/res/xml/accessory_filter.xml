@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The QuitLock CLI as a USB accessory: the names cli/src/aoa.rs sends (UsbAccessories.MANUFACTURER and MODEL). -->
+<resources>
+    <usb-accessory manufacturer="QuitLock" model="QuitLock CLI" />
+</resources>

@@ -49,6 +49,9 @@
     -->
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
 
+    <!-- Sessions over the USB accessory (spec section 9). Not required: without it, adb sessions and file import remain. -->
+    <uses-feature android:name="android.hardware.usb.accessory" android:required="false" />
+
     <application
         android:allowBackup="false"
         android:label="@string/app_name"
@@ -57,14 +60,26 @@
         android:roundIcon="@mipmap/ic_launcher"
         android:theme="@style/Theme.QuitLock">
 
-        <!-- Always visible in the launcher (invariant: no stealth). -->
+        <!--
+          Always visible in the launcher (invariant: no stealth).
+          It also handles the QuitLock CLI as a USB accessory: Android offers to
+          open it when the CLI is plugged in, and "Always" grants the app the
+          accessory for good. Attaching opens no session; only a tap does.
+        -->
         <activity
             android:name=".MainActivity"
-            android:exported="true">
+            android:exported="true"
+            android:launchMode="singleTop">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <intent-filter>
+                <action android:name="android.hardware.usb.action.USB_ACCESSORY_ATTACHED" />
+            </intent-filter>
+            <meta-data
+                android:name="android.hardware.usb.action.USB_ACCESSORY_ATTACHED"
+                android:resource="@xml/accessory_filter" />
         </activity>
 
         <receiver
@@ -103,7 +118,7 @@
             android:foregroundServiceType="specialUse">
             <property
                 android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
-                android:value="Keeps a short, user-opened USB session with the QuitLock computer program alive until it closes, so that USB debugging is always turned off again." />
+                android:value="Keeps a short, user-opened USB session with the QuitLock computer program alive until it closes, so that USB debugging, when the session turned it on, is always turned off again." />
         </service>
 
         <!-- Receives the installer's report on an update; only the system sends to it. -->

@@ -6,6 +6,7 @@ import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.content.res.ColorStateList
 import android.graphics.Typeface
+import android.hardware.usb.UsbManager
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.RippleDrawable
 import android.net.Uri
@@ -70,6 +71,7 @@ class MainActivity : Activity() {
     private lateinit var sessionTitle: TextView
     private lateinit var sessionHint: TextView
     private lateinit var connectButton: Button
+    private lateinit var connectAdbButton: Button
     private lateinit var importButton: Button
 
     private lateinit var people: PeopleViews
@@ -166,7 +168,8 @@ class MainActivity : Activity() {
         computer.addView(sessionTitle)
         sessionHint = text("", 14f, R.color.text_muted).apply { setPadding(0, dp(4), 0, 0) }
         computer.addView(sessionHint)
-        connectButton = button(computer, R.string.button_connect, Style.PRIMARY, ::toggleSession)
+        connectButton = button(computer, R.string.button_connect, Style.PRIMARY) { toggleSession(adb = false) }
+        connectAdbButton = button(computer, R.string.button_connect_adb, Style.SECONDARY) { toggleSession(adb = true) }
         importButton = button(computer, R.string.button_import, Style.SECONDARY, ::pickBundle)
 
         // Keys and leaving.
@@ -210,6 +213,7 @@ class MainActivity : Activity() {
                 insets
             }
         })
+        accessoryIntent(intent)
     }
 
     // --- Building blocks ------------------------------------------------
@@ -333,6 +337,21 @@ class MainActivity : Activity() {
         }
     }
 
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        accessoryIntent(intent)
+    }
+
+    /**
+     * Android opened the app for the QuitLock CLI's USB accessory. That opens
+     * no session; an open one that is still waiting starts using it.
+     */
+    private fun accessoryIntent(intent: Intent?) {
+        if (intent?.action != UsbManager.ACTION_USB_ACCESSORY_ATTACHED) return
+        worker.execute { sessions.accessoryAttached() }
+    }
+
     override fun onResume() {
         super.onResume()
         refresh.run()
@@ -406,10 +425,13 @@ class MainActivity : Activity() {
             val seconds = (remaining + 999) / 1000
             sessionTitle.shown(true)
             sessionTitle.text = getString(R.string.session_open, "%d:%02d".format(seconds / 60, seconds % 60))
-            sessionHint.text = getString(R.string.session_open_hint)
+            sessionHint.text = getString(if (sessions.usesAdb) R.string.session_open_hint_adb else R.string.session_open_hint)
         }
         connectButton.setText(if (remaining == null) R.string.button_connect else R.string.button_disconnect)
         connectButton.usable(!busy)
+        // Only where adb is otherwise off: unarmed and in dev builds a session offers adb anyway.
+        connectAdbButton.shown(remaining == null && enforcer.keepsAdbOff)
+        connectAdbButton.usable(!busy)
         // Bundles mean nothing to a phone that is not device owner.
         importButton.shown(lifecycle != Lifecycle.NOT_OWNER)
         importButton.usable(!busy)
@@ -515,7 +537,7 @@ class MainActivity : Activity() {
             "arm" -> getString(R.string.ev_arm)
             "disarm" -> getString(if (str("how") == "exit") R.string.ev_disarm_exit else R.string.ev_disarm_dev)
             "teardown" -> getString(R.string.ev_teardown)
-            "session_open" -> getString(R.string.ev_session_open)
+            "session_open" -> getString(if ((data["adb"] as? Json.Bool)?.value == true) R.string.ev_session_open_adb else R.string.ev_session_open)
             "session_close" -> getString(
                 R.string.ev_session_close,
                 getString(
@@ -695,12 +717,15 @@ class MainActivity : Activity() {
             .show()
     }
 
-    /** Connect to PC and Disconnect. A session can only be opened here, by hand. */
-    private fun toggleSession() {
+    /**
+     * Connect to PC, Connect with USB debugging ([adb]) and Disconnect. A
+     * session can only be opened here, by hand.
+     */
+    private fun toggleSession(adb: Boolean) {
         val opening = sessions.remainingMs == null
         worker.execute {
             val error = try {
-                if (opening) sessions.open() else sessions.close()
+                if (opening) sessions.open(adb) else sessions.close()
                 null
             } catch (e: java.io.IOException) {
                 e.message ?: e.toString()

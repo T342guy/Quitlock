@@ -47,7 +47,7 @@ class TamperTest {
 
     @Test
     fun aGlobalProxyEndsTheSession() {
-        session.open()
+        session.open(adb = true)
         // A new value each time: writing the value already there changes nothing.
         Device.shell("settings put global http_proxy 10.0.2.2:" + (20000 + System.nanoTime() % 10000))
         assertEndedFor("proxy")
@@ -60,7 +60,7 @@ class TamperTest {
 
     @Test
     fun cancellingThePeriodicJobEndsTheSession() {
-        session.open()
+        session.open(adb = true)
         Device.shell("cmd jobscheduler cancel $pkg")
         assertEndedFor("job_cancelled")
         assertTrue("job scheduled again", UpkeepJob.scheduled(Device.context))
@@ -68,7 +68,7 @@ class TamperTest {
 
     @Test
     fun aBackgroundRestrictionEndsTheSession() {
-        session.open()
+        session.open(adb = true)
         Device.shell("cmd appops set $pkg RUN_ANY_IN_BACKGROUND ignore")
         assertEndedFor("background_restricted")
         assertTrue(
@@ -80,7 +80,7 @@ class TamperTest {
     @Test
     fun aBackgroundRestrictionFromBeforeTheSessionIsLeftToTheSelfCheck() {
         Device.shell("cmd appops set $pkg RUN_ANY_IN_BACKGROUND ignore")
-        session.open()
+        session.open(adb = true)
         Thread.sleep(3_000)
         assertNotNull("still open", session.remainingMs)
     }
@@ -88,7 +88,7 @@ class TamperTest {
     @Test
     fun removingTheBatteryExemptionEndsTheSession() {
         assertTrue(Battery.exempt(Device.context))
-        session.open()
+        session.open(adb = true)
         Device.shell("cmd deviceidle whitelist -$pkg")
         assertEndedFor("battery_optimized")
         assertTrue(core.enforcer.selfCheck().any { "Battery optimization applies to QuitLock" in it })
@@ -97,14 +97,14 @@ class TamperTest {
     @Test
     fun noBatteryExemptionBeforeTheSessionIsLeftToTheSelfCheck() {
         Device.shell("cmd deviceidle whitelist -$pkg")
-        session.open()
+        session.open(adb = true)
         Thread.sleep(3_000)
         assertNotNull("still open", session.remainingMs)
     }
 
     @Test
     fun anInstallThroughAdbEndsTheSession() {
-        session.open()
+        session.open(adb = true)
         Device.shell("pm install -t /data/local/tmp/quitlock-testapps/plain.apk")
         val entry = assertEndedFor("adb_install")
         assertEquals("org.quitlock.testapp.plain", (entry["data"] as Json.Obj)["package"].let { (it as Json.Str).value })
@@ -115,7 +115,7 @@ class TamperTest {
     fun driftFromBeforeTheSessionIsRepairedNotCountedAsTampering() {
         Device.shell("settings put global http_proxy 10.0.2.2:" + (30000 + System.nanoTime() % 10000))
         Thread.sleep(500)
-        session.open()
+        session.open(adb = true)
         Thread.sleep(2_000)
         assertNotNull("still open", session.remainingMs)
         assertNull(lastOf("tamper", since = sessionOpenIndex()))
@@ -124,7 +124,7 @@ class TamperTest {
 
     @Test
     fun quitLocksOwnWorkDuringASessionIsNotTampering() {
-        session.open()
+        session.open(adb = true)
         // What QuitLock itself does while a session is open: the self-check,
         // putting a config into force, judging apps.
         repeat(3) {

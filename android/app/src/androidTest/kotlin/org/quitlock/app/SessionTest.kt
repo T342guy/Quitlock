@@ -42,24 +42,24 @@ class SessionTest {
         assertNull(session.remainingMs)
         assertFalse(SessionManager.isOpen)
 
-        session.open()
+        session.open(adb = true)
         assertNotNull(session.remainingMs)
         assertTrue(SessionManager.isOpen)
-        session.open() // A second tap changes nothing.
+        session.open(adb = true) // A second tap changes nothing.
 
         session.close()
         session.close()
         assertNull(session.remainingMs)
         assertFalse(SessionManager.isOpen)
 
-        session.open()
+        session.open(adb = true)
         assertTrue(SessionManager.isOpen)
     }
 
     @Test
     fun timeLimitEndsTheSession() {
         manager(400)
-        session.open()
+        session.open(adb = true)
         assertTrue(SessionManager.isOpen)
         Thread.sleep(1500)
         assertFalse(SessionManager.isOpen)
@@ -69,7 +69,7 @@ class SessionTest {
     @Test
     fun aPeerThatIsNotAdbIsRefused() {
         manager(60_000)
-        session.open()
+        session.open(adb = true)
         // This test runs as the app's own UID, not as the shell user.
         connect().use { socket ->
             socket.soTimeout = 3000
@@ -83,7 +83,7 @@ class SessionTest {
     @Test
     fun nothingListensWhenNoSessionIsOpen() {
         manager(60_000)
-        session.open()
+        session.open(adb = true)
         session.close()
         try {
             connect().close()

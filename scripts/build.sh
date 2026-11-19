@@ -57,13 +57,24 @@ built=()
 build_cli() {
     command -v cargo >/dev/null || die "cargo not found; install Rust from https://rustup.rs"
     echo "==> CLI"
+    # --locked, as CI and scripts/verify-release.sh build: the lockfile is
+    # what makes a local build match a release.
     local args=(build --release --locked --manifest-path "$ROOT/cli/Cargo.toml")
     local out="$ROOT/cli/target/release"
     if [ -n "$target" ]; then
         args+=(--target "$target")
         out="$ROOT/cli/target/$target/release"
     fi
-    cargo "${args[@]}"
+    if ! cargo "${args[@]}"; then
+        # The usual cause: Cargo.toml changed (a version bump, a dependency)
+        # and Cargo.lock was not updated with it.
+        if ! cargo metadata --locked --format-version 1 --manifest-path "$ROOT/cli/Cargo.toml" >/dev/null 2>&1; then
+            die "cli/Cargo.lock is out of date with cli/Cargo.toml. Run
+       cargo update --workspace --manifest-path cli/Cargo.toml
+     then commit cli/Cargo.lock with the change to Cargo.toml (CI builds with --locked too)."
+        fi
+        die "the CLI did not build"
+    fi
     local exe=quitlock
     [ -f "$out/quitlock.exe" ] && exe=quitlock.exe
     local name="$exe"

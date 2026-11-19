@@ -98,14 +98,22 @@ class Enforcer(context: Context, private val manageAdb: Boolean = !BuildConfig.D
             releaseDns()
             return dns
         }
-        applyRestrictions()
-        applyChrome()
-        // Everything installed now is accepted; only the blocklist applies to it.
-        apps.takeBaseline()
-        apps.enforce()
-        if (manageAdb) lockAdb()
-        UpkeepJob.schedule(appContext)
-        store.armed = true
+        try {
+            applyRestrictions()
+            applyChrome()
+            // Everything installed now is accepted; only the blocklist applies to it.
+            apps.takeBaseline()
+            apps.enforce()
+            if (manageAdb) lockAdb()
+            UpkeepJob.schedule(appContext)
+            store.armed = true
+        } catch (e: Exception) {
+            // All or nothing: never left with policy applied and the phone
+            // shown as not armed, nor armed with half the policy.
+            val undo = rollBackArm()
+            val why = e.message ?: e.javaClass.simpleName
+            return Result.Failed(Reason.UNEXPECTED, if (undo.isEmpty()) why else "$why; also could not undo: " + undo.joinToString())
+        }
         // Arming again after a removal that did not finish: the owner chose to stay.
         store.removing = false
         log.record("arm", mapOf("dns_host" to Json.Str(config.dnsHost), "delay_tier" to Json.Str(config.delayTier.wire)))
@@ -303,6 +311,18 @@ class Enforcer(context: Context, private val manageAdb: Boolean = !BuildConfig.D
     /** Run [block] holding the lock every policy change takes, so it cannot interleave with one. */
     internal fun <T> withPolicyLock(block: () -> T): T = synchronized(POLICY_LOCK, block)
 
+    /** Undo a failed arm. Returns what could not be undone. */
+    private fun rollBackArm(): List<String> {
+        val failed = mutableListOf<String>()
+        try {
+            store.armed = false
+        } catch (e: Exception) {
+            failed += "armed flag: " + (e.message ?: e.javaClass.simpleName)
+        }
+        val (released, _) = releasePolicies()
+        return failed + released
+    }
+
     private fun teardownLocked(): Result {
         if (!isDeviceOwner) {
             store.removing = false
@@ -312,8 +332,43 @@ class Enforcer(context: Context, private val manageAdb: Boolean = !BuildConfig.D
         // Until device owner is given up, upkeep retries this.
         store.removing = true
 
-        // Each step is tried whatever happened to the ones before it, so as
-        // much as possible is undone, and the failures are reported together.
+        val (failed, dnsLeft) = releasePolicies()
+
+        if (failed.isNotEmpty()) {
+            // Device owner is kept: what failed can only be undone by the
+            // device owner, so giving it up now could leave it in place for
+            // good. Upkeep tries again, and the screen says so.
+            log.record("teardown_failed", mapOf("failed" to Json.Arr(failed.map { Json.Str(it.take(300)) })))
+            return Result.Failed(Reason.UNEXPECTED, failed.joinToString("; "))
+        }
+
+        store.clearEnrolment()
+        // Deprecated since API 26 as "for testing", but it is the only way to
+        // give up device owner without a factory reset. See docs/src/dev/platform-facts.md.
+        try {
+            @Suppress("DEPRECATION")
+            dpm.clearDeviceOwnerApp(appContext.packageName)
+        } catch (e: RuntimeException) {
+            val why = "device_owner: " + (e.message ?: e.javaClass.simpleName)
+            log.record("teardown_failed", mapOf("failed" to Json.Arr(listOf(Json.Str(why.take(300))))))
+            return Result.Failed(Reason.UNEXPECTED, why)
+        }
+        store.loggedProblems = ""
+        store.removedDnsHost = dnsLeft
+        store.removed = true
+        store.removing = false
+        log.record("teardown", dnsLeft?.let { mapOf("private_dns_left" to Json.Str(it)) } ?: emptyMap())
+        return Result.Ok
+    }
+
+    /**
+     * Undo every policy, as teardown does, but keep device owner and the
+     * enrolment. Each step is tried whatever happened to the ones before it,
+     * so as much as possible is undone. Returns the steps that failed, and
+     * the Private DNS host left in place if it could not be set back to
+     * automatic (not a failure: once unlocked, the user can change it).
+     */
+    private fun releasePolicies(): Pair<List<String>, String?> {
         val failed = mutableListOf<String>()
         fun step(what: String, block: () -> Unit) {
             try {
@@ -344,31 +399,7 @@ class Enforcer(context: Context, private val manageAdb: Boolean = !BuildConfig.D
         }
         step("uninstall_block") { dpm.setUninstallBlocked(admin, appContext.packageName, false) }
 
-        if (failed.isNotEmpty()) {
-            // Device owner is kept: what failed can only be undone by the
-            // device owner, so giving it up now could leave it in place for
-            // good. Upkeep tries again, and the screen says so.
-            log.record("teardown_failed", mapOf("failed" to Json.Arr(failed.map { Json.Str(it.take(300)) })))
-            return Result.Failed(Reason.UNEXPECTED, failed.joinToString("; "))
-        }
-
-        store.clearEnrolment()
-        // Deprecated since API 26 as "for testing", but it is the only way to
-        // give up device owner without a factory reset. See docs/src/dev/platform-facts.md.
-        try {
-            @Suppress("DEPRECATION")
-            dpm.clearDeviceOwnerApp(appContext.packageName)
-        } catch (e: RuntimeException) {
-            val why = "device_owner: " + (e.message ?: e.javaClass.simpleName)
-            log.record("teardown_failed", mapOf("failed" to Json.Arr(listOf(Json.Str(why.take(300))))))
-            return Result.Failed(Reason.UNEXPECTED, why)
-        }
-        store.loggedProblems = ""
-        store.removedDnsHost = dnsLeft
-        store.removed = true
-        store.removing = false
-        log.record("teardown", dnsLeft?.let { mapOf("private_dns_left" to Json.Str(it)) } ?: emptyMap())
-        return Result.Ok
+        return failed to dnsLeft
     }
 
     /** The Private DNS host now set, if the mode is a specific host. */

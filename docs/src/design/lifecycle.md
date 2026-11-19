@@ -13,4 +13,6 @@ Before arming, the app asks once to be left out of battery optimization, so Doze
 
 The phone must be online to arm: setting Private DNS tests the resolver ([Enforcement](enforcement.md#dns)). A release build also refuses to arm without Chrome, the one browser QuitLock manages.
 
+Arming is all or nothing: Private DNS is set first, since it is the step that can fail for outside reasons, and if any later step fails, everything applied so far is undone and the phone stays UNARMED.
+
 From ARMED the only way back is an exit, which waits out the delay ([Leaving](../guide/leaving.md)).

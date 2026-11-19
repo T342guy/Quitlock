@@ -129,6 +129,7 @@
     <string name="ev_session_open_adb">Session opened, with USB debugging on</string>
     <string name="ev_session_close">Session closed: %1$s</string>
     <string name="ev_close_time_limit">time limit</string>
+    <string name="ev_close_error">it could not start properly</string>
     <string name="ev_close_finished">the computer finished</string>
     <string name="ev_close_lost">the connection ended</string>
     <string name="ev_close_here">disconnected here</string>

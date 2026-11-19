@@ -556,6 +556,7 @@ class MainActivity : QuitLockActivity() {
                         "connection_lost" -> R.string.ev_close_lost
                         "tamper" -> R.string.ev_close_tamper
                         "app_stopped" -> R.string.ev_close_app_stopped
+                        "error" -> R.string.ev_close_error
                         else -> R.string.ev_close_here
                     }
                 ),

@@ -27,7 +27,7 @@ A reader checks that each line's `prev` is the SHA-256 of the line before it and
 | `upkeep_error` | `errors`: a list of strings, one for each step of the background check (`due`, `removal`, `self_check`, `update`) that threw. Written only when the list changes. |
 | `teardown_failed` | `failed`: a list of strings, one for each step that did not take. Device owner is kept, and the phone tries again. |
 | `session_open` | `limit_ms` |
-| `session_close` | `reason` (`time_limit`, `computer_finished`, `connection_lost`, `disconnected`, `tamper`, `app_stopped`), `open_ms`. `app_stopped`: the app's process ended during the session and this entry was written when it next started. |
+| `session_close` | `reason` (`time_limit`, `computer_finished`, `connection_lost`, `disconnected`, `tamper`, `app_stopped`, `error`), `open_ms`. `error`: something failed while the session was opening, so it was closed at once. `app_stopped`: the app's process ended during the session and this entry was written when it next started. |
 | `tamper` | `what`: a list of codes, one for each change against policy found while a session was open; `package` for `adb_install`. Codes: `proxy`, `private_dns`, `restrictions`, `auto_time`, `uninstall_block`, `wireless_debugging`, `background_restricted`, `battery_optimized`, `job_cancelled`, `app_unsuspended`, `adb_install`. Always followed by a `session_close` with reason `tamper`. A reader shows a code it does not know as it is. |
 | `bundle` | `type` (as the bundle claims, or `unreadable`), `via` (`session` or `file`), `code` ([Acceptance](verification.md#acceptance)), `effect` when `ok` |
 | `pending_start` | `kind` (as in 8.3.1), `delay_ms` |

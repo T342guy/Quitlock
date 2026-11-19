@@ -304,6 +304,7 @@ fn describe(
                 "connection_lost" => "connection lost",
                 "tamper" => "something was changed over USB",
                 "app_stopped" => "QuitLock was stopped during the session",
+                "error" => "it could not start properly",
                 _ => "Disconnect tapped on the phone",
             };
             let open = int_of(data, "open_ms")

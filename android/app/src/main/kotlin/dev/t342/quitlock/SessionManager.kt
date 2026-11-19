@@ -86,6 +86,7 @@ class SessionManager internal constructor(
      */
     fun open(adb: Boolean) {
         val gen: Long
+        var failure: Exception? = null
         synchronized(lock) {
             if (server != null) return
             // The short limit is for a session that turns adb on: that is a
@@ -107,22 +108,34 @@ class SessionManager internal constructor(
             served = false
             gen = ++generation
             openFlag = true
-            enforcer.store.sessionOpenedAt = System.currentTimeMillis()
-            Events.get(appContext).record(
-                "session_open",
-                mapOf("limit_ms" to Json.Num(limitMs), "adb" to Json.Bool(adbOn)),
-            )
             deadline = SystemClock.elapsedRealtime() + limitMs
-            shownAdb = adbOn
-            shownDeadline = deadline
-            timeout = timer.schedule({ close("time_limit") }, limitMs, TimeUnit.MILLISECONDS)
-            keepAlive()
-            if (enforcer.lifecycle == Lifecycle.ARMED) {
-                // Repair first, so the watch judges only what happens during this session.
-                enforcer.selfCheck()
-                watch = TamperWatch(appContext, enforcer) { what, pkg -> tampered(what, pkg) }
+            // From here the session counts as open, so anything that fails
+            // must close it again: else adb could stay on until the time
+            // limit, with the self-check leaving it alone meanwhile.
+            try {
+                timeout = timer.schedule({ close("time_limit") }, limitMs, TimeUnit.MILLISECONDS)
+                enforcer.store.sessionOpenedAt = System.currentTimeMillis()
+                Events.get(appContext).record(
+                    "session_open",
+                    mapOf("limit_ms" to Json.Num(limitMs), "adb" to Json.Bool(adbOn)),
+                )
+                shownAdb = adbOn
+                shownDeadline = deadline
+                keepAlive()
+                if (enforcer.lifecycle == Lifecycle.ARMED) {
+                    // Repair first, so the watch judges only what happens during this session.
+                    enforcer.selfCheck()
+                    watch = TamperWatch(appContext, enforcer) { what, pkg -> tampered(what, pkg) }
+                }
+                Thread({ acceptLoop(listening, gen) }, "quitlock-session").start()
+            } catch (e: Exception) {
+                failure = e
             }
-            Thread({ acceptLoop(listening, gen) }, "quitlock-session").start()
+        }
+        // Outside the lock: closing runs upkeep, which takes other locks.
+        failure?.let {
+            close("error")
+            throw it
         }
         // Outside the lock: opening the accessory may ask the user, and its callbacks take the lock.
         accessories.current(ask = true)?.let(::linked)
@@ -227,20 +240,23 @@ class SessionManager internal constructor(
         val usbLink: AccessoryLink?
         synchronized(lock) {
             val listening = server ?: return
-            Events.get(appContext).record(
-                "session_close",
-                mapOf("reason" to Json.Str(reason), "open_ms" to Json.Num(limitMs - (deadline - SystemClock.elapsedRealtime()).coerceAtLeast(0))),
-            )
+            // Nothing here may stop adb going off below.
+            closeQuietly {
+                Events.get(appContext).record(
+                    "session_close",
+                    mapOf("reason" to Json.Str(reason), "open_ms" to Json.Num(limitMs - (deadline - SystemClock.elapsedRealtime()).coerceAtLeast(0))),
+                )
+            }
             server = null
             shownDeadline = null
             generation++
             openFlag = false
-            enforcer.store.sessionOpenedAt = null
+            closeQuietly { enforcer.store.sessionOpenedAt = null }
             timeout?.cancel(false)
             timeout = null
-            watch?.stop()
+            closeQuietly { watch?.stop() }
             watch = null
-            SessionService.stop(appContext)
+            closeQuietly { SessionService.stop(appContext) }
             try {
                 connection?.shutdownInput()
             } catch (e: IOException) {
@@ -253,8 +269,10 @@ class SessionManager internal constructor(
             // first. The accept loop sees the session is over and exits.
             closeQuietly { LocalSocket().use { it.connect(listening.localSocketAddress) } }
             closeQuietly { listening.close() }
-            enforcer.closeAdbAfterSession()
-            enforcer.apps.sessionsClosed(System.currentTimeMillis())
+            // If this throws, upkeep below (and every later one) tries again:
+            // the self-check turns adb off whenever no session is open.
+            closeQuietly { enforcer.closeAdbAfterSession() }
+            closeQuietly { enforcer.apps.sessionsClosed(System.currentTimeMillis()) }
             usbLink = link
             link = null
         }
@@ -431,11 +449,12 @@ class SessionManager internal constructor(
         Lifecycle.NOT_OWNER -> "not_owner"
     }
 
+    /** For cleanup that must not stop the steps after it. */
     private inline fun closeQuietly(action: () -> Unit) {
         try {
             action()
-        } catch (e: IOException) {
-            // Nothing useful to do.
+        } catch (e: Exception) {
+            // Nothing useful to do; the steps after this one matter more.
         }
     }
 

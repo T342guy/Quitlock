@@ -86,7 +86,7 @@ class SessionService : Service() {
         private const val EXTRA_ADB = "adb"
         private const val ACTION_DISCONNECT = "dev.t342.quitlock.DISCONNECT"
 
-        /** [adb]: whether USB debugging is on for this session, which the notification says. */
+        /** [adb]: whether this session turned USB debugging on, which the notification says. */
         fun start(context: Context, adb: Boolean) {
             context.startForegroundService(Intent(context, SessionService::class.java).putExtra(EXTRA_ADB, adb))
         }

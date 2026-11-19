@@ -38,7 +38,7 @@
     <string name="button_remove">Remove now</string>
 
     <string name="arm_title">Arm QuitLock?</string>
-    <string name="arm_summary">This will be enforced:\n\n• DNS locked to %1$s (adult content blocked). The phone must be online now so this can be checked.\n• VPN, Private DNS and date and time settings locked\n• No new users or profiles, no factory reset from Settings, no safe mode\n• Chrome: incognito, SafeSearch and site lists as configured\n• USB debugging off except while connected to your PC\n• Loosening any of this, or removing QuitLock, waits out the delay: %2$s\n\nOnce armed, QuitLock cannot be removed instantly.\n\nType %3$s to confirm.</string>
+    <string name="arm_summary">This will be enforced:\n\n• DNS locked to %1$s (adult content blocked). The phone must be online now so this can be checked.\n• VPN, Private DNS and date and time settings locked\n• No new users or profiles, no factory reset from Settings, no safe mode\n• Chrome: incognito, SafeSearch and site lists as configured\n%4$s\n• Loosening any of this, or removing QuitLock, waits out the delay: %2$s\n\nOnce armed, QuitLock cannot be removed instantly.\n\nType %3$s to confirm.</string>
     <string name="arm_word">ARM</string>
     <string name="arm_working">Arming…</string>
     <string name="arm_failed">Could not arm: %1$s</string>
@@ -60,6 +60,11 @@
     <string name="button_import">Import bundle from file</string>
     <string name="section_computer">Computer</string>
     <string name="session_idle">Connect when you want to send a change from your computer. A session ends by itself after %1$s, or after %2$s with USB debugging on.</string>
+    <string name="session_idle_unmanaged">Connect when you want to send a change from your computer. A session ends by itself after %1$s.</string>
+    <string name="adb_unmanaged_dev">USB debugging: this is a dev build, so QuitLock never turns it off. It stays as set in Developer options, and adb works with or without a session.</string>
+    <string name="adb_unmanaged_unarmed">USB debugging: QuitLock does not control it until the phone is armed. It stays as set in Developer options.</string>
+    <string name="arm_adb">• USB debugging off. It comes on only for a session opened with Connect with USB debugging, at most %1$s.</string>
+    <string name="arm_adb_dev">• USB debugging: not controlled, because this is a dev build. It stays as set in Developer options.</string>
     <string name="session_open">Session open · %1$s left</string>
     <string name="session_open_hint">Plug in the USB cable and run a quitlock command on your computer. If the phone asks which app to open for the QuitLock CLI, choose QuitLock and Always.</string>
     <string name="session_open_hint_adb">USB debugging is on until the session ends. Plug in the USB cable and run a quitlock command on your computer.</string>
@@ -263,7 +268,7 @@
 
     <string name="request_exit">Request exit</string>
     <string name="request_exit_message">Remove QuitLock from this phone. It waits out the delay, %1$s, and can be cancelled until then. In partner mode your partner must approve it first.</string>
-    <string name="arm_summary_secret">This will be enforced:\n\n• DNS locked to %1$s (adult content blocked). The phone must be online now so this can be checked.\n• VPN, Private DNS and date and time settings locked\n• No new users or profiles, no factory reset from Settings, no safe mode\n• Chrome: incognito, SafeSearch and site lists as configured\n• USB debugging off except while connected to your PC\n• Loosening any of this, or removing QuitLock, waits out the delay: %2$s\n\nOnce armed, QuitLock cannot be removed instantly. You will confirm with your phone PIN or password.</string>
+    <string name="arm_summary_secret">This will be enforced:\n\n• DNS locked to %1$s (adult content blocked). The phone must be online now so this can be checked.\n• VPN, Private DNS and date and time settings locked\n• No new users or profiles, no factory reset from Settings, no safe mode\n• Chrome: incognito, SafeSearch and site lists as configured\n%3$s\n• Loosening any of this, or removing QuitLock, waits out the delay: %2$s\n\nOnce armed, QuitLock cannot be removed instantly. You will confirm with your phone PIN or password.</string>
 
     <string name="ev_type_partner_remove">Partner removal</string>
     <string name="ev_type_secret_allow">PIN or password reset</string>

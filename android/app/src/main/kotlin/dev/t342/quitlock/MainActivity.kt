@@ -384,12 +384,20 @@ class MainActivity : QuitLockActivity() {
         val remaining = sessions.remainingMs
         if (remaining == null) {
             sessionTitle.shown(false)
-            sessionHint.text = getString(R.string.session_idle, duration(SessionManager.LIMIT_MS), duration(SessionManager.ADB_LIMIT_MS))
+            sessionHint.text = if (s.keepsAdbOff) {
+                getString(R.string.session_idle, duration(SessionManager.LIMIT_MS), duration(SessionManager.ADB_LIMIT_MS))
+            } else {
+                getString(R.string.session_idle_unmanaged, duration(SessionManager.LIMIT_MS)) + "\n\n" + adbNote()
+            }
         } else {
             val seconds = (remaining + 999) / 1000
             sessionTitle.shown(true)
             sessionTitle.text = getString(R.string.session_open, "%d:%02d".format(seconds / 60, seconds % 60))
-            sessionHint.text = getString(if (sessions.usesAdb) R.string.session_open_hint_adb else R.string.session_open_hint)
+            sessionHint.text = when {
+                sessions.usesAdb -> getString(R.string.session_open_hint_adb)
+                s.keepsAdbOff -> getString(R.string.session_open_hint)
+                else -> getString(R.string.session_open_hint) + "\n\n" + adbNote()
+            }
         }
         if (remaining != null && prefs.keepScreenOn) {
             window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
@@ -776,6 +784,17 @@ class MainActivity : QuitLockActivity() {
         if (!startForResult(Battery.request(this)) { _, _ -> then() }) then()
     }
 
+    /**
+     * Where QuitLock does not control USB debugging, say so, so nothing on
+     * screen suggests adb is off when it is not.
+     */
+    private fun adbNote(): String =
+        getString(if (BuildConfig.DEBUG) R.string.adb_unmanaged_dev else R.string.adb_unmanaged_unarmed)
+
+    /** The arm dialog's line on USB debugging, true to this build. */
+    private fun armAdbLine(): String =
+        if (BuildConfig.DEBUG) getString(R.string.arm_adb_dev) else getString(R.string.arm_adb, duration(SessionManager.ADB_LIMIT_MS))
+
     private fun showArmDialog() {
         val dns = snap.config.dnsHost
         val tier = tierText(snap.config.delayTier)
@@ -783,7 +802,7 @@ class MainActivity : QuitLockActivity() {
             // The owner's phone PIN or password stands in for typing ARM.
             AlertDialog.Builder(this)
                 .setTitle(R.string.arm_title)
-                .setMessage(getString(R.string.arm_summary_secret, dns, tier))
+                .setMessage(getString(R.string.arm_summary_secret, dns, tier, armAdbLine()))
                 .setPositiveButton(R.string.button_arm) { _, _ ->
                     people.proveOwnerThen(getString(R.string.arm_title)) {
                         run(R.string.arm_working, R.string.arm_failed) { enforcer.arm() }
@@ -805,7 +824,7 @@ class MainActivity : QuitLockActivity() {
         }
         val dialog = AlertDialog.Builder(this)
             .setTitle(R.string.arm_title)
-            .setMessage(getString(R.string.arm_summary, dns, tier, word))
+            .setMessage(getString(R.string.arm_summary, dns, tier, word, armAdbLine()))
             .setView(frame)
             .setPositiveButton(R.string.button_arm) { _, _ -> run(R.string.arm_working, R.string.arm_failed) { enforcer.arm() } }
             .setNegativeButton(R.string.cancel, null)

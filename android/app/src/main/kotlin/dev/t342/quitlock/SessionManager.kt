@@ -64,6 +64,7 @@ class SessionManager internal constructor(
     @Volatile
     private var shownDeadline: Long? = null
 
+    /** Whether this session turned adb on, which only an armed release build does. */
     @Volatile
     private var shownAdb = false
 
@@ -74,7 +75,12 @@ class SessionManager internal constructor(
     val remainingMs: Long?
         get() = shownDeadline?.let { (it - SystemClock.elapsedRealtime()).coerceAtLeast(0) }
 
-    /** Whether adb is on for the open session; false when none is open. Takes no lock. */
+    /**
+     * Whether the open session turned adb on (Connect with USB debugging on
+     * an armed release build), so the screen can say it goes off again at the
+     * end. False when none is open, and where QuitLock leaves adb alone
+     * (unarmed, dev builds), whatever adb's own setting is. Takes no lock.
+     */
     val usesAdb: Boolean get() = shownDeadline != null && shownAdb
 
     val socketName: String get() = appContext.packageName + ".session"
@@ -119,7 +125,7 @@ class SessionManager internal constructor(
                     "session_open",
                     mapOf("limit_ms" to Json.Num(limitMs), "adb" to Json.Bool(adbOn)),
                 )
-                shownAdb = adbOn
+                shownAdb = adb && enforcer.keepsAdbOff
                 shownDeadline = deadline
                 keepAlive()
                 if (enforcer.lifecycle == Lifecycle.ARMED) {
@@ -214,7 +220,7 @@ class SessionManager internal constructor(
      */
     private fun keepAlive() {
         try {
-            SessionService.start(appContext, adbOn)
+            SessionService.start(appContext, shownAdb)
         } catch (e: IllegalStateException) {
             // Refused when the app is not in the foreground. A session is
             // opened from the screen, so this is a test calling open() directly.

@@ -70,6 +70,7 @@ class MainActivity : QuitLockActivity() {
     private lateinit var appsList: LinearLayout
     private lateinit var historyList: LinearLayout
     private lateinit var removeButton: Button
+    private lateinit var uninstallButton: Button
 
     /**
      * What the screen shows about the phone, read on the worker: reading it
@@ -83,6 +84,11 @@ class MainActivity : QuitLockActivity() {
         val canArm: Boolean,
         val keepsAdbOff: Boolean,
         val updateError: String?,
+        /** A removal started and not yet finished. */
+        val removing: Boolean,
+        /** A removal gave up device owner; the app can be uninstalled. */
+        val removed: Boolean,
+        val removedDnsHost: String?,
     )
 
     private lateinit var snap: Snapshot
@@ -94,6 +100,9 @@ class MainActivity : QuitLockActivity() {
         canArm = enforcer.canArm,
         keepsAdbOff = enforcer.keepsAdbOff,
         updateError = enforcer.store.lastUpdateError,
+        removing = enforcer.store.removing,
+        removed = enforcer.store.removed,
+        removedDnsHost = enforcer.store.removedDnsHost,
     )
 
     /** The pending action as last read by the background tick. */
@@ -198,6 +207,7 @@ class MainActivity : QuitLockActivity() {
         history.addView(text(getString(R.string.history_more), 12f, R.color.text_muted).apply { setPadding(0, dp(10), 0, 0) })
 
         removeButton = button(column, R.string.button_remove, Style.DANGER, ::confirmRemove)
+        uninstallButton = button(status, R.string.button_uninstall, Style.PRIMARY, ::offerUninstall)
 
         // Read once here, so the first frame is right; from then on, on the worker.
         snap = snapshot()
@@ -312,7 +322,12 @@ class MainActivity : QuitLockActivity() {
             Lifecycle.ARMED -> setPill(stateLabel, R.color.armed, R.color.armed_soft)
         }
         detailView.text = when (lifecycle) {
-            Lifecycle.NOT_OWNER -> getString(R.string.detail_not_owner)
+            Lifecycle.NOT_OWNER -> when {
+                !s.removed -> getString(R.string.detail_not_owner)
+                s.removedDnsHost != null -> getString(R.string.detail_removed) + "\n\n" +
+                    getString(R.string.detail_removed_dns, s.removedDnsHost)
+                else -> getString(R.string.detail_removed)
+            }
             Lifecycle.UNARMED -> getString(R.string.detail_unarmed) +
                 if (s.canArm) "" else "\n\n" + getString(R.string.arm_needs_enrolment)
             Lifecycle.ARMED -> getString(R.string.detail_armed)
@@ -338,6 +353,7 @@ class MainActivity : QuitLockActivity() {
         val problems = listOfNotNull(
             s.updateError?.let { getString(R.string.update_failed, it) },
             dueProblem?.let { getString(R.string.due_failed, it) },
+            getString(R.string.removal_unfinished).takeIf { s.removing && lifecycle == Lifecycle.UNARMED },
         )
         problemView.shown(problems.isNotEmpty())
         problemView.text = problems.joinToString("\n\n")
@@ -395,6 +411,8 @@ class MainActivity : QuitLockActivity() {
         val removable = lifecycle == Lifecycle.UNARMED || (armed && DevRemoval.hook != null)
         removeButton.shown(removable)
         removeButton.usable(!busy)
+        uninstallButton.shown(lifecycle == Lifecycle.NOT_OWNER && s.removed)
+        uninstallButton.usable(!busy)
         if (!armed) appsCard.shown(false)
     }
 
@@ -520,6 +538,7 @@ class MainActivity : QuitLockActivity() {
             "arm" -> getString(R.string.ev_arm)
             "disarm" -> getString(if (str("how") == "exit") R.string.ev_disarm_exit else R.string.ev_disarm_dev)
             "teardown" -> getString(R.string.ev_teardown)
+            "teardown_failed" -> getString(R.string.ev_teardown_failed)
             "session_open" -> getString(if ((data["adb"] as? Json.Bool)?.value == true) R.string.ev_session_open_adb else R.string.ev_session_open)
             "session_close" -> getString(
                 R.string.ev_session_close,
@@ -850,7 +869,11 @@ class MainActivity : QuitLockActivity() {
     /** Only after teardown has finished and device owner is cleared. */
     private fun offerUninstall() {
         if (enforcer.isDeviceOwner) return
-        startActivity(Intent(Intent.ACTION_DELETE, Uri.fromParts("package", packageName, null)))
+        try {
+            startActivity(Intent(Intent.ACTION_DELETE, Uri.fromParts("package", packageName, null)))
+        } catch (e: android.content.ActivityNotFoundException) {
+            message(getString(R.string.uninstall_by_hand))
+        }
     }
 
     private companion object {

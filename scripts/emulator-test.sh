@@ -76,8 +76,10 @@ run dev.t342.quitlock.AppRulesTest || status=1
 run dev.t342.quitlock.SecretPadTest || status=1
 run dev.t342.quitlock.TamperTest || status=1
 run_detached dev.t342.quitlock.AdbLockTest || status=1
-# These two give up device owner, so each runs alone, last.
+# These give up device owner, so each runs alone, last.
 run dev.t342.quitlock.RemovalTest || status=1
+adb shell dpm set-device-owner "$ADMIN" >/dev/null
+run dev.t342.quitlock.InterruptedRemovalTest || status=1
 adb shell dpm set-device-owner "$ADMIN" >/dev/null
 run dev.t342.quitlock.ExitTest || status=1
 

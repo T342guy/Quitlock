@@ -106,6 +106,8 @@ class Enforcer(context: Context, private val manageAdb: Boolean = !BuildConfig.D
         if (manageAdb) lockAdb()
         UpkeepJob.schedule(appContext)
         store.armed = true
+        // Arming again after a removal that did not finish: the owner chose to stay.
+        store.removing = false
         log.record("arm", mapOf("dns_host" to Json.Str(config.dnsHost), "delay_tier" to Json.Str(config.delayTier.wire)))
         return Result.Ok
     }
@@ -135,9 +137,21 @@ class Enforcer(context: Context, private val manageAdb: Boolean = !BuildConfig.D
     fun exitAfterDelay(): Result = synchronized(POLICY_LOCK) { exitAfterDelayLocked() }
 
     private fun exitAfterDelayLocked(): Result {
+        // Before disarming: from here, upkeep finishes the removal if this one is interrupted.
+        store.removing = true
         store.armed = false
         log.record("disarm", mapOf("how" to Json.Str("exit")))
-        return teardown()
+        return teardownLocked()
+    }
+
+    /**
+     * Finish a removal that was started and did not complete (a step failed,
+     * or the process died part-way). Called by upkeep. Returns null when
+     * there was none to finish.
+     */
+    fun finishRemoval(): Result? = synchronized(POLICY_LOCK) {
+        if (!store.removing || store.armed) return@synchronized null
+        teardownLocked()
     }
 
     /**
@@ -290,30 +304,78 @@ class Enforcer(context: Context, private val manageAdb: Boolean = !BuildConfig.D
     internal fun <T> withPolicyLock(block: () -> T): T = synchronized(POLICY_LOCK, block)
 
     private fun teardownLocked(): Result {
-        if (!isDeviceOwner) return Result.Ok // Nothing left to undo.
+        if (!isDeviceOwner) {
+            store.removing = false
+            return Result.Ok // Nothing left to undo.
+        }
         if (store.armed) return Result.Failed(Reason.ARMED)
+        // Until device owner is given up, upkeep retries this.
+        store.removing = true
 
-        apps.releaseAll()
-        dpm.setApplicationRestrictions(admin, CHROME, Bundle.EMPTY)
-        val released = releaseDns()
-        if (released != Result.Ok) return released
-        for (restriction in RESTRICTIONS + UserManager.DISALLOW_CONFIG_PRIVATE_DNS + UserManager.DISALLOW_DEBUGGING_FEATURES) {
-            dpm.clearUserRestriction(admin, restriction)
+        // Each step is tried whatever happened to the ones before it, so as
+        // much as possible is undone, and the failures are reported together.
+        val failed = mutableListOf<String>()
+        fun step(what: String, block: () -> Unit) {
+            try {
+                block()
+            } catch (e: RuntimeException) {
+                failed += what + ": " + (e.message ?: e.javaClass.simpleName)
+            }
+        }
+        step("apps") { apps.releaseAll() }
+        step("chrome") { dpm.setApplicationRestrictions(admin, CHROME, Bundle.EMPTY) }
+        // Private DNS is the one step that may not take (unaffiliated users
+        // block both ways of setting it). It must not hold the removal up:
+        // once its lock below is cleared, the user can change it in Settings.
+        var dnsLeft: String? = null
+        step("dns_lock") { dpm.clearUserRestriction(admin, UserManager.DISALLOW_CONFIG_PRIVATE_DNS) }
+        try {
+            if (releaseDns() != Result.Ok) dnsLeft = currentDnsHost()
+        } catch (e: RuntimeException) {
+            dnsLeft = currentDnsHost()
+        }
+        for (restriction in RESTRICTIONS + UserManager.DISALLOW_DEBUGGING_FEATURES) {
+            step(restriction) { dpm.clearUserRestriction(admin, restriction) }
         }
         // Automatic time and adb are left as they are; only the locks on them go.
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) {
             @Suppress("DEPRECATION")
-            dpm.setAutoTimeRequired(admin, false)
+            step("auto_time") { dpm.setAutoTimeRequired(admin, false) }
         }
-        dpm.setUninstallBlocked(admin, appContext.packageName, false)
+        step("uninstall_block") { dpm.setUninstallBlocked(admin, appContext.packageName, false) }
+
+        if (failed.isNotEmpty()) {
+            // Device owner is kept: what failed can only be undone by the
+            // device owner, so giving it up now could leave it in place for
+            // good. Upkeep tries again, and the screen says so.
+            log.record("teardown_failed", mapOf("failed" to Json.Arr(failed.map { Json.Str(it.take(300)) })))
+            return Result.Failed(Reason.UNEXPECTED, failed.joinToString("; "))
+        }
+
         store.clearEnrolment()
         // Deprecated since API 26 as "for testing", but it is the only way to
         // give up device owner without a factory reset. See docs/src/dev/platform-facts.md.
-        @Suppress("DEPRECATION")
-        dpm.clearDeviceOwnerApp(appContext.packageName)
+        try {
+            @Suppress("DEPRECATION")
+            dpm.clearDeviceOwnerApp(appContext.packageName)
+        } catch (e: RuntimeException) {
+            val why = "device_owner: " + (e.message ?: e.javaClass.simpleName)
+            log.record("teardown_failed", mapOf("failed" to Json.Arr(listOf(Json.Str(why.take(300))))))
+            return Result.Failed(Reason.UNEXPECTED, why)
+        }
         store.loggedProblems = ""
-        log.record("teardown", emptyMap())
+        store.removedDnsHost = dnsLeft
+        store.removed = true
+        store.removing = false
+        log.record("teardown", dnsLeft?.let { mapOf("private_dns_left" to Json.Str(it)) } ?: emptyMap())
         return Result.Ok
+    }
+
+    /** The Private DNS host now set, if the mode is a specific host. */
+    private fun currentDnsHost(): String? {
+        val resolver = appContext.contentResolver
+        if (Settings.Global.getString(resolver, PRIVATE_DNS_MODE) != MODE_HOSTNAME) return null
+        return Settings.Global.getString(resolver, PRIVATE_DNS_SPECIFIER) ?: ""
     }
 
     // --- Restrictions (docs/src/design/enforcement.md, "Restrictions applied at arm") ---

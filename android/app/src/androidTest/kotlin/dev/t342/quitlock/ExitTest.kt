@@ -79,6 +79,8 @@ class ExitTest {
         assertEquals("opportunistic", Device.dnsMode)
         assertEquals(emptyList<String>(), Enforcer.RESTRICTIONS.filter(Device::restricted))
         assertNull(core.engine.current())
+        assertTrue("the screen offers to uninstall", core.enforcer.store.removed)
+        assertFalse(core.enforcer.store.removing)
 
         // The whole story is in the event log, in order.
         val kinds = Events.get(Device.context).latest(40).map { (it["kind"] as Json.Str).value }

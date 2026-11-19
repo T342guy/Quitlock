@@ -263,7 +263,17 @@ fn describe(
             _ => ("Removed instantly (dev build)".to_string(), Tone::Alert),
         },
         "teardown" => (
-            "All QuitLock settings undone; no longer device owner".to_string(),
+            match str_of(data, "private_dns_left") {
+                "" => "All QuitLock settings undone; no longer device owner".to_string(),
+                host => format!(
+                    "All QuitLock settings undone; no longer device owner (Private DNS is still set to {}; change it in the phone's Settings)",
+                    host.chars().filter(|c| !c.is_control()).collect::<String>()
+                ),
+            },
+            Tone::Alert,
+        ),
+        "teardown_failed" => (
+            "Removal did not finish; the phone keeps trying".to_string(),
             Tone::Alert,
         ),
         "session_open" => match data.get("adb") {

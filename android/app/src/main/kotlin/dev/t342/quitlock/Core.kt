@@ -68,6 +68,13 @@ class Core internal constructor(
     @Synchronized
     fun upkeep(): Pending? {
         val applied = processor.runDue()
+        // A removal that did not finish (a failed step, or the process died part-way).
+        enforcer.finishRemoval()
+        if (enforcer.store.removed && enforcer.isDeviceOwner) {
+            // Set up again since the last removal.
+            enforcer.store.removed = false
+            enforcer.store.removedDnsHost = null
+        }
         enforcer.selfCheck()
         updater.commitIfFree()
         return applied

@@ -56,7 +56,11 @@ Teardown, in this order:
 
 Left as they were, for you to change if you want: automatic time stays on, and USB debugging stays in whatever state it was (off, on an armed phone outside a session). QuitLock's own data, including its history of changes, goes with the uninstall. Save the history first with `quitlock log pull --out <file>` if you want to keep it.
 
-If teardown is interrupted (the phone switched off, or Private DNS could not be returned to automatic while offline), QuitLock is left not armed: open it and tap **Remove now**. Every step is safe to repeat.
+If teardown is interrupted (the phone switched off, or a step did not take), QuitLock is left not armed and finishes the removal on its own: at boot, at its next periodic check, or when you open it. You can also tap **Remove now**. Every step is safe to repeat. QuitLock stays device owner until every step it alone can undo is done, so nothing is left behind that nobody could remove.
+
+Private DNS is the exception: if it cannot be set back to automatic (some phones refuse while other users exist), the removal still finishes, and QuitLock tells you the host it is left at. Its lock is already gone, so change it in Settings, under Network and internet, Private DNS.
+
+If the countdown ended while QuitLock was closed, it shows **Uninstall QuitLock** the next time you open it.
 
 ## What does not work
 

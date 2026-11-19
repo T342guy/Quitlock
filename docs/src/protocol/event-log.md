@@ -22,7 +22,8 @@ A reader checks that each line's `prev` is the SHA-256 of the line before it and
 |---|---|
 | `arm` | `dns_host`, `delay_tier` |
 | `disarm` | `how`: `exit` or `dev_removal` |
-| `teardown` | (empty) |
+| `teardown` | `private_dns_left`: the host Private DNS is still set to, only when it could not be set back to automatic |
+| `teardown_failed` | `failed`: a list of strings, one for each step that did not take. Device owner is kept, and the phone tries again. |
 | `session_open` | `limit_ms` |
 | `session_close` | `reason` (`time_limit`, `computer_finished`, `connection_lost`, `disconnected`, `tamper`, `app_stopped`), `open_ms`. `app_stopped`: the app's process ended during the session and this entry was written when it next started. |
 | `tamper` | `what`: a list of codes, one for each change against policy found while a session was open; `package` for `adb_install`. Codes: `proxy`, `private_dns`, `restrictions`, `auto_time`, `uninstall_block`, `wireless_debugging`, `background_restricted`, `battery_optimized`, `job_cancelled`, `app_unsuspended`, `adb_install`. Always followed by a `session_close` with reason `tamper`. A reader shows a code it does not know as it is. |

@@ -29,6 +29,33 @@ class StateStore(context: Context) : EnrolmentStore, PendingStore {
             check(prefs.edit().putBoolean(KEY_ARMED, value).commit()) { "could not save state" }
         }
 
+    /**
+     * True from the start of a removal (an exit, or Remove) until device
+     * owner has been given up. Upkeep finishes a removal left half-done.
+     */
+    var removing: Boolean
+        get() = prefs.getBoolean(KEY_REMOVING, false)
+        set(value) {
+            check(prefs.edit().putBoolean(KEY_REMOVING, value).commit()) { "could not save state" }
+        }
+
+    /**
+     * True once a removal has given up device owner, so the screen can say
+     * so and offer to uninstall. Cleared when the app is device owner again.
+     */
+    var removed: Boolean
+        get() = prefs.getBoolean(KEY_REMOVED, false)
+        set(value) {
+            prefs.edit().putBoolean(KEY_REMOVED, value).commit()
+        }
+
+    /** The Private DNS host a removal could not set back to automatic, or null. */
+    var removedDnsHost: String?
+        get() = prefs.getString(KEY_REMOVED_DNS, null)
+        set(value) {
+            prefs.edit().apply { if (value == null) remove(KEY_REMOVED_DNS) else putString(KEY_REMOVED_DNS, value) }.commit()
+        }
+
     /** Why the last update failed to install, or null. Shown on the status screen. */
     var lastUpdateError: String?
         get() = prefs.getString(KEY_UPDATE_ERROR, null)
@@ -130,6 +157,9 @@ class StateStore(context: Context) : EnrolmentStore, PendingStore {
 
     private companion object {
         const val KEY_ARMED = "armed"
+        const val KEY_REMOVING = "removing"
+        const val KEY_REMOVED = "removed"
+        const val KEY_REMOVED_DNS = "removed_dns_host"
         const val KEY_DEVICE_ID = "device_id"
         const val KEY_OWNER_KEYS = "owner_keys"
         const val KEY_PARTNER_KEY = "partner_key"

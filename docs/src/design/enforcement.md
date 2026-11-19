@@ -74,3 +74,10 @@ Runs at boot, when the app opens, on the periodic job and at the end of every se
 ## Teardown
 
 In order: unsuspend everything QuitLock suspended, clear Chrome's managed configuration, return Private DNS to automatic, clear every user restriction, lift the uninstall block, then clear device owner. Only then does the app offer to uninstall itself. Teardown is safe to re-run if it was interrupted.
+
+Nothing may hold a removal up for good (invariant 2):
+
+- Every step is tried, whatever happened to the ones before it.
+- A removal is marked as started before anything is undone, and upkeep (boot, the periodic job, opening the app) finishes one left half-done.
+- Device owner is given up only once every step that only the device owner can undo has taken. Otherwise something could be left that nobody can remove.
+- Private DNS is the exception: once its lock is cleared the user can change it in Settings, so failing to set it back to automatic does not stop the removal; the screen and the log name the host it was left at.

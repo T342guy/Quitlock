@@ -35,6 +35,9 @@ object Device {
         SessionManager.get(context).close()
         val store = StateStore(context)
         store.armed = false
+        store.removing = false
+        store.removed = false
+        store.removedDnsHost = null
         store.clearEnrolment()
         AppGuard(context) { dev.t342.quitlock.core.Config.DEFAULT }.releaseAll()
         dpm.clearUserRestriction(admin, UserManager.DISALLOW_DEBUGGING_FEATURES)

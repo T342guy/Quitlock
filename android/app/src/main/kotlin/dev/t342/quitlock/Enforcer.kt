@@ -338,7 +338,7 @@ class Enforcer(context: Context, private val manageAdb: Boolean = !BuildConfig.D
             // Device owner is kept: what failed can only be undone by the
             // device owner, so giving it up now could leave it in place for
             // good. Upkeep tries again, and the screen says so.
-            log.record("teardown_failed", mapOf("failed" to Json.Arr(failed.map { Json.Str(it.take(300)) })))
+            logTeardownFailure(failed)
             return Result.Failed(Reason.UNEXPECTED, failed.joinToString("; "))
         }
 
@@ -350,10 +350,11 @@ class Enforcer(context: Context, private val manageAdb: Boolean = !BuildConfig.D
             dpm.clearDeviceOwnerApp(appContext.packageName)
         } catch (e: RuntimeException) {
             val why = "device_owner: " + (e.message ?: e.javaClass.simpleName)
-            log.record("teardown_failed", mapOf("failed" to Json.Arr(listOf(Json.Str(why.take(300))))))
+            logTeardownFailure(listOf(why))
             return Result.Failed(Reason.UNEXPECTED, why)
         }
         store.loggedProblems = ""
+        store.loggedTeardownFailure = ""
         store.removedDnsHost = dnsLeft
         store.removed = true
         store.removing = false
@@ -400,6 +401,14 @@ class Enforcer(context: Context, private val manageAdb: Boolean = !BuildConfig.D
         step("uninstall_block") { dpm.setUninstallBlocked(admin, appContext.packageName, false) }
 
         return failed to dnsLeft
+    }
+
+    /** Log a failed teardown when it differs from the last, so a retry every 15 minutes does not fill the log. */
+    private fun logTeardownFailure(failed: List<String>) {
+        val key = failed.sorted().joinToString("\n")
+        if (key == store.loggedTeardownFailure) return
+        store.loggedTeardownFailure = key
+        log.record("teardown_failed", mapOf("failed" to Json.Arr(failed.map { Json.Str(it.take(300)) })))
     }
 
     /** The Private DNS host now set, if the mode is a specific host. */

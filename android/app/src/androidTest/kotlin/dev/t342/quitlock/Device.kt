@@ -38,6 +38,7 @@ object Device {
         store.removing = false
         store.removed = false
         store.removedDnsHost = null
+        store.upkeepError = null
         store.clearEnrolment()
         AppGuard(context) { dev.t342.quitlock.core.Config.DEFAULT }.releaseAll()
         dpm.clearUserRestriction(admin, UserManager.DISALLOW_DEBUGGING_FEATURES)

@@ -52,6 +52,24 @@ class PendingTest {
     }
 
     @Test
+    fun aDueActionThatThrowsDoesNotStopTheSelfCheck() {
+        // Damaged data: applying it throws every time.
+        assertNotNull(core.engine.start(PendingKind.KEY_ADD, Json.Obj(emptyMap()), hour))
+        Device.dpm.setRecommendedGlobalProxy(Device.admin, android.net.ProxyInfo.buildDirectProxy("192.0.2.1", 8080))
+        clock.pass(hour)
+
+        assertNull(core.upkeep()) // Does not throw.
+        val proxy = android.provider.Settings.Global.getString(Device.context.contentResolver, "global_http_proxy_host")
+        assertTrue("the self-check did not run: proxy $proxy", proxy.isNullOrEmpty())
+        assertTrue(core.enforcer.store.upkeepError.orEmpty().startsWith("due:"))
+        // Still pending, so it is tried again, and it can still be cancelled.
+        assertEquals(PendingKind.KEY_ADD, core.engine.current()?.kind)
+        assertTrue(core.processor.cancelPending())
+        core.upkeep()
+        assertNull(core.enforcer.store.upkeepError)
+    }
+
+    @Test
     fun aPendingActionSurvivesAProcessRestart() {
         assertNotNull(core.engine.start(PendingKind.EXIT, Json.Obj(emptyMap()), 3 * hour))
         clock.pass(hour)

@@ -21,6 +21,9 @@ class UpkeepJob : JobService() {
         Thread({
             try {
                 Core.get(this).upkeep()
+            } catch (e: Exception) {
+                // Upkeep records its own failures; this is starting the app's
+                // pieces failing. Crashing would only make the next run fail too.
             } finally {
                 jobFinished(params, false)
             }

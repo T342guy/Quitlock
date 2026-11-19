@@ -89,6 +89,8 @@ class MainActivity : QuitLockActivity() {
         /** A removal gave up device owner; the app can be uninstalled. */
         val removed: Boolean,
         val removedDnsHost: String?,
+        /** What the last background upkeep could not do. */
+        val upkeepError: String?,
     )
 
     private lateinit var snap: Snapshot
@@ -103,6 +105,7 @@ class MainActivity : QuitLockActivity() {
         removing = enforcer.store.removing,
         removed = enforcer.store.removed,
         removedDnsHost = enforcer.store.removedDnsHost,
+        upkeepError = enforcer.store.upkeepError,
     )
 
     /** The pending action as last read by the background tick. */
@@ -353,6 +356,7 @@ class MainActivity : QuitLockActivity() {
         val problems = listOfNotNull(
             s.updateError?.let { getString(R.string.update_failed, it) },
             dueProblem?.let { getString(R.string.due_failed, it) },
+            s.upkeepError?.takeIf { dueProblem == null }?.let { getString(R.string.upkeep_failed, it) },
             getString(R.string.removal_unfinished).takeIf { s.removing && lifecycle == Lifecycle.UNARMED },
         )
         problemView.shown(problems.isNotEmpty())
@@ -539,6 +543,7 @@ class MainActivity : QuitLockActivity() {
             "disarm" -> getString(if (str("how") == "exit") R.string.ev_disarm_exit else R.string.ev_disarm_dev)
             "teardown" -> getString(R.string.ev_teardown)
             "teardown_failed" -> getString(R.string.ev_teardown_failed)
+            "upkeep_error" -> getString(R.string.ev_upkeep_error)
             "session_open" -> getString(if ((data["adb"] as? Json.Bool)?.value == true) R.string.ev_session_open_adb else R.string.ev_session_open)
             "session_close" -> getString(
                 R.string.ev_session_close,

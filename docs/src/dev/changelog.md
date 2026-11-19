@@ -8,6 +8,7 @@ Fixes from a review of the whole project, safety first.
 
 - **What the phone needs is never suspended,** whatever the blocklist or install policy: core system apps (Settings, the system UI, the phone and emergency apps, the permission controller, the package installer), and the keyboard, home screen, dialer and SMS app in use when they are system apps or were there at arming. If every app in one of those roles would be suspended, the one in use is kept. The self-check names what was kept. The CLI warns when a blocklist names a well-known one.
 - **Removal can no longer get stuck.** Teardown tries every step even when one fails. It keeps device owner until all of them have taken, and upkeep finishes a removal left half-done. A Private DNS that will not go back to automatic no longer stops it; the screen names the host instead. After a removal that finished while the app was closed, the screen says so and offers Uninstall. New event: `teardown_failed`.
+- **A failing step no longer stops the background check.** Applying a due change, finishing a removal, the self-check and starting an update each run on their own. A failure is shown on the status screen and logged once (`upkeep_error`). Boot and the periodic job no longer crash the app.
 - **Builds use `--locked` again** in `scripts/build.sh`, and say how to fix a lockfile that fell behind `Cargo.toml`.
 
 ## 13. Usability (2026-11-17)

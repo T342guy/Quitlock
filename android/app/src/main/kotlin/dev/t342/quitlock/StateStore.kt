@@ -56,6 +56,13 @@ class StateStore(context: Context) : EnrolmentStore, PendingStore {
             prefs.edit().apply { if (value == null) remove(KEY_REMOVED_DNS) else putString(KEY_REMOVED_DNS, value) }.commit()
         }
 
+    /** What the last background upkeep could not do, or null. Shown on the status screen. */
+    var upkeepError: String?
+        get() = prefs.getString(KEY_UPKEEP_ERROR, null)
+        set(value) {
+            prefs.edit().apply { if (value == null) remove(KEY_UPKEEP_ERROR) else putString(KEY_UPKEEP_ERROR, value) }.commit()
+        }
+
     /** Why the last update failed to install, or null. Shown on the status screen. */
     var lastUpdateError: String?
         get() = prefs.getString(KEY_UPDATE_ERROR, null)
@@ -158,6 +165,7 @@ class StateStore(context: Context) : EnrolmentStore, PendingStore {
     private companion object {
         const val KEY_ARMED = "armed"
         const val KEY_REMOVING = "removing"
+        const val KEY_UPKEEP_ERROR = "upkeep_error"
         const val KEY_REMOVED = "removed"
         const val KEY_REMOVED_DNS = "removed_dns_host"
         const val KEY_DEVICE_ID = "device_id"

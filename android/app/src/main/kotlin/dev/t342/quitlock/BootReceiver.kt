@@ -17,6 +17,8 @@ class BootReceiver : BroadcastReceiver() {
         Thread({
             try {
                 Core.get(context).upkeep()
+            } catch (e: Exception) {
+                // As in UpkeepJob: never crash at boot, so the periodic job still runs.
             } finally {
                 result.finish()
             }

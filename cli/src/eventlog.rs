@@ -272,6 +272,10 @@ fn describe(
             },
             Tone::Alert,
         ),
+        "upkeep_error" => (
+            "A background check on the phone could not finish".to_string(),
+            Tone::Alert,
+        ),
         "teardown_failed" => (
             "Removal did not finish; the phone keeps trying".to_string(),
             Tone::Alert,

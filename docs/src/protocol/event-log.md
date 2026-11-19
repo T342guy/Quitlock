@@ -23,6 +23,7 @@ A reader checks that each line's `prev` is the SHA-256 of the line before it and
 | `arm` | `dns_host`, `delay_tier` |
 | `disarm` | `how`: `exit` or `dev_removal` |
 | `teardown` | `private_dns_left`: the host Private DNS is still set to, only when it could not be set back to automatic |
+| `upkeep_error` | `errors`: a list of strings, one for each step of the background check (`due`, `removal`, `self_check`, `update`) that threw. Written only when the list changes. |
 | `teardown_failed` | `failed`: a list of strings, one for each step that did not take. Device owner is kept, and the phone tries again. |
 | `session_open` | `limit_ms` |
 | `session_close` | `reason` (`time_limit`, `computer_finished`, `connection_lost`, `disconnected`, `tamper`, `app_stopped`), `open_ms`. `app_stopped`: the app's process ended during the session and this entry was written when it next started. |

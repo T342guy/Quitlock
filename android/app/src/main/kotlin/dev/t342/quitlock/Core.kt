@@ -9,6 +9,7 @@ import dev.t342.quitlock.core.Clock
 import dev.t342.quitlock.core.DelayEngine
 import dev.t342.quitlock.core.DelayTier
 import dev.t342.quitlock.core.Effects
+import dev.t342.quitlock.core.Json
 import dev.t342.quitlock.core.Pending
 
 /** The phone's real clocks. */
@@ -30,6 +31,8 @@ class Core internal constructor(
     val enforcer: Enforcer,
     clock: Clock,
 ) {
+    private val appContext = context.applicationContext
+
     val engine = DelayEngine(enforcer.store, clock)
 
     val updater = Updater(context)
@@ -67,17 +70,50 @@ class Core internal constructor(
      */
     @Synchronized
     fun upkeep(): Pending? {
-        val applied = processor.runDue()
-        // A removal that did not finish (a failed step, or the process died part-way).
-        enforcer.finishRemoval()
-        if (enforcer.store.removed && enforcer.isDeviceOwner) {
-            // Set up again since the last removal.
-            enforcer.store.removed = false
-            enforcer.store.removedDnsHost = null
+        // Each step on its own: one that throws must not stop the others,
+        // above all the self-check, which turns adb off after a session and
+        // re-suspends apps. A due action that fails stays pending and is
+        // tried again next time; it can still be cancelled on the phone.
+        val errors = mutableListOf<String>()
+        fun <T> step(name: String, block: () -> T): T? = try {
+            block()
+        } catch (e: Exception) {
+            errors += "$name: " + (e.message ?: e.javaClass.simpleName)
+            null
         }
-        enforcer.selfCheck()
-        updater.commitIfFree()
+        val applied = step("due") { processor.runDue() }
+        // A removal that did not finish (a failed step, or the process died part-way).
+        step("removal") { enforcer.finishRemoval() }
+        step("removed") {
+            if (enforcer.store.removed && enforcer.isDeviceOwner) {
+                // Set up again since the last removal.
+                enforcer.store.removed = false
+                enforcer.store.removedDnsHost = null
+            }
+        }
+        step("self_check") { enforcer.selfCheck() }
+        step("update") { updater.commitIfFree() }
+        noteErrors(errors)
         return applied
+    }
+
+    /**
+     * Record what upkeep could not do, for the status screen, and in the
+     * event log when it differs from last time, so a failure that repeats
+     * every 15 minutes is written once. Never throws.
+     */
+    private fun noteErrors(errors: List<String>) {
+        try {
+            val text = errors.joinToString("; ").take(500).ifEmpty { null }
+            val store = enforcer.store
+            if (text == store.upkeepError) return
+            store.upkeepError = text
+            if (text != null) {
+                Events.get(appContext).record("upkeep_error", mapOf("errors" to Json.Arr(errors.map { Json.Str(it.take(300)) })))
+            }
+        } catch (e: Exception) {
+            // Storage itself is failing; the next upkeep tries again.
+        }
     }
 
     /**

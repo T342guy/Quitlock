@@ -272,6 +272,16 @@ fn describe(
             },
             Tone::Alert,
         ),
+        "state" => match str_of(data, "step") {
+            "restored" => (
+                "The phone's stored settings were damaged; its backup copy was used".to_string(),
+                Tone::Alert,
+            ),
+            _ => (
+                "The phone's stored settings were damaged; it is in strict mode until a new key is paired".to_string(),
+                Tone::Alert,
+            ),
+        },
         "upkeep_error" => (
             "A background check on the phone could not finish".to_string(),
             Tone::Alert,

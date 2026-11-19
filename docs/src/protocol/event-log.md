@@ -23,6 +23,7 @@ A reader checks that each line's `prev` is the SHA-256 of the line before it and
 | `arm` | `dns_host`, `delay_tier` |
 | `disarm` | `how`: `exit` or `dev_removal` |
 | `teardown` | `private_dns_left`: the host Private DNS is still set to, only when it could not be set back to automatic |
+| `state` | `step`: `restored` (the backup copy was used) or `damaged` (salvaged; see [Damaged state](../design/authorisation.md#damaged-state-on-the-phone)); `fields`: the stored values that could not be read |
 | `upkeep_error` | `errors`: a list of strings, one for each step of the background check (`due`, `removal`, `self_check`, `update`) that threw. Written only when the list changes. |
 | `teardown_failed` | `failed`: a list of strings, one for each step that did not take. Device owner is kept, and the phone tries again. |
 | `session_open` | `limit_ms` |

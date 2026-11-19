@@ -10,6 +10,7 @@ Fixes from a review of the whole project, safety first.
 - **Removal can no longer get stuck.** Teardown tries every step even when one fails. It keeps device owner until all of them have taken, and upkeep finishes a removal left half-done. A Private DNS that will not go back to automatic no longer stops it; the screen names the host instead. After a removal that finished while the app was closed, the screen says so and offers Uninstall. New event: `teardown_failed`.
 - **A failing step no longer stops the background check.** Applying a due change, finishing a removal, the self-check and starting an update each run on their own. A failure is shown on the status screen and logged once (`upkeep_error`). Boot and the periodic job no longer crash the app.
 - **Arming is all or nothing.** If a step fails after Private DNS was set, every policy applied so far is undone, so a phone is never left restricted while it shows as not armed.
+- **Damaged state no longer stops the app.** The stored state is read whole, under one lock shared by every writer, and kept in two copies. If both are damaged, each unreadable value is replaced by the strict one and a partner is assumed until a new key is paired; the screen and the log say so. Teardown takes the bundle processor's lock first, so a bundle cannot save its keys back after a removal.
 - **Builds use `--locked` again** in `scripts/build.sh`, and say how to fix a lockfile that fell behind `Cargo.toml`.
 
 ## 13. Usability (2026-11-17)

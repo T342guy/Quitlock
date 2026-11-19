@@ -56,6 +56,14 @@ class Core internal constructor(
         clock = clock,
     )
 
+    /**
+     * Remove QuitLock from an UNARMED phone. Holds the bundle processor's
+     * lock first, as every change of state does (processor, then policy):
+     * a bundle being processed cannot then save its keys back after
+     * teardown has cleared them.
+     */
+    fun teardown(): Enforcer.Result = synchronized(processor) { enforcer.teardown() }
+
     /** How long a re-pair waits in partner mode. In solo mode it is immediate. */
     val partnerRePairDelayMs: Long
         get() = DelayEngine.partnerRePairDelayMs(enforcer.config.delayTier)
@@ -83,7 +91,7 @@ class Core internal constructor(
         }
         val applied = step("due") { processor.runDue() }
         // A removal that did not finish (a failed step, or the process died part-way).
-        step("removal") { enforcer.finishRemoval() }
+        step("removal") { synchronized(processor) { enforcer.finishRemoval() } }
         step("removed") {
             if (enforcer.store.removed && enforcer.isDeviceOwner) {
                 // Set up again since the last removal.

@@ -121,6 +121,8 @@
     <string name="ev_disarm_exit">Exit finished: protection removed</string>
     <string name="ev_disarm_dev">Removed instantly (dev build)</string>
     <string name="ev_teardown">All QuitLock settings undone</string>
+    <string name="ev_state_restored">Stored settings were damaged; the backup copy was used</string>
+    <string name="ev_state_damaged">Stored settings were damaged; QuitLock is in strict mode</string>
     <string name="ev_upkeep_error">A background check could not finish</string>
     <string name="ev_teardown_failed">Removal did not finish; trying again</string>
     <string name="ev_session_open">Session opened</string>
@@ -307,6 +309,7 @@
     <string name="waiting_blocked">Everyone has approved, but it cannot be used: %1$s</string>
     <string name="secret_empty_pin">Enter your PIN.</string>
     <string name="secret_empty_password">Enter your password.</string>
+    <string name="state_damaged">Part of QuitLock\'s stored settings could not be read. It keeps enforcing, and treats the phone as having a partner, so changes that loosen protection cannot complete. To start clean, tap Pair a new key; that waits at least 72 hours.</string>
     <string name="upkeep_failed">QuitLock\'s background check could not finish: %1$s. It tries again on its own.</string>
     <string name="due_failed">A change whose delay has passed could not be applied yet: %1$s. QuitLock tries again.</string>
     <string name="allow_app">Allow %1$s…</string>

@@ -17,9 +17,14 @@ data class DeviceState(
     val partnerReady: Boolean = false,
     /** The change waiting for approvals, if any (docs/src/protocol/verification.md, "Waiting changes"). */
     val waiting: Waiting? = null,
+    /** The stored state was damaged and salvaged ([Enrolment.damaged]). */
+    val damaged: Boolean = false,
 ) {
-    /** A partner exists while there is a partner key, a partner phone secret, or both. */
-    val partnerMode: Boolean get() = partnerKey != null || partnerPhoneSecret
+    /**
+     * A partner exists while there is a partner key, a partner phone secret,
+     * or both. Damaged state counts as one, whichever it was: the stricter reading.
+     */
+    val partnerMode: Boolean get() = partnerKey != null || partnerPhoneSecret || damaged
 }
 
 /**

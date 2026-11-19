@@ -358,6 +358,7 @@ class MainActivity : QuitLockActivity() {
             dueProblem?.let { getString(R.string.due_failed, it) },
             s.upkeepError?.takeIf { dueProblem == null }?.let { getString(R.string.upkeep_failed, it) },
             getString(R.string.removal_unfinished).takeIf { s.removing && lifecycle == Lifecycle.UNARMED },
+            getString(R.string.state_damaged).takeIf { enrolment.damaged && lifecycle != Lifecycle.NOT_OWNER },
         )
         problemView.shown(problems.isNotEmpty())
         problemView.text = problems.joinToString("\n\n")
@@ -544,6 +545,7 @@ class MainActivity : QuitLockActivity() {
             "teardown" -> getString(R.string.ev_teardown)
             "teardown_failed" -> getString(R.string.ev_teardown_failed)
             "upkeep_error" -> getString(R.string.ev_upkeep_error)
+            "state" -> getString(if (str("step") == "restored") R.string.ev_state_restored else R.string.ev_state_damaged)
             "session_open" -> getString(if ((data["adb"] as? Json.Bool)?.value == true) R.string.ev_session_open_adb else R.string.ev_session_open)
             "session_close" -> getString(
                 R.string.ev_session_close,
@@ -825,7 +827,7 @@ class MainActivity : QuitLockActivity() {
             .setPositiveButton(R.string.button_remove) { _, _ ->
                 run(R.string.remove_working, R.string.remove_failed, onSuccess = ::offerUninstall) {
                     val hook = DevRemoval.hook
-                    if (enforcer.lifecycle == Lifecycle.ARMED && hook != null) hook.removeNow(this) else enforcer.teardown()
+                    if (enforcer.lifecycle == Lifecycle.ARMED && hook != null) hook.removeNow(this) else core.teardown()
                 }
             }
             .setNegativeButton(R.string.cancel, null)

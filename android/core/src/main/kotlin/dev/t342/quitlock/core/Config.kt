@@ -39,6 +39,35 @@ data class Config(
      */
     val hasUnknownKeys: Boolean,
 ) {
+    /** The wire form (docs/src/protocol/bundles.md), lists sorted. A config with unknown keys loses them. */
+    fun toJson(): Json.Obj {
+        fun list(items: Set<String>) = Json.Arr(items.sorted().map { Json.Str(it) })
+        return Json.Obj(
+            mapOf(
+                "apps" to Json.Obj(
+                    mapOf(
+                        "allowlist" to list(appAllowlist),
+                        "blocklist" to list(appBlocklist),
+                        "browser_allowlist" to list(browserAllowlist),
+                        "install_policy" to Json.Str(installPolicy.wire),
+                        "trusted_installers" to list(trustedInstallers),
+                    )
+                ),
+                "chrome" to Json.Obj(
+                    mapOf(
+                        "disable_incognito" to Json.Bool(disableIncognito),
+                        "force_safesearch" to Json.Bool(forceSafeSearch),
+                        "url_allowlist" to list(urlAllowlist),
+                        "url_blocklist" to list(urlBlocklist),
+                    )
+                ),
+                "delay" to Json.Obj(mapOf("tier" to Json.Str(delayTier.wire))),
+                "dns" to Json.Obj(mapOf("provider_host" to Json.Str(dnsHost))),
+                "schema" to Json.Num(1),
+            )
+        )
+    }
+
     companion object {
         /** The defaults from docs/src/design/config.md. */
         val DEFAULT = Config(

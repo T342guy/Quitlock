@@ -22,6 +22,13 @@ data class Enrolment(
     /** Per role: while running, a new phone secret may be set without the old one (`phone_secret_allow`). */
     val secretAllow: Map<Role, Countdown> = emptyMap(),
     val lockouts: Map<Role, Lockout> = emptyMap(),
+    /**
+     * True when the stored state could not be read in full and was salvaged
+     * ([StoredEnrolment]). Until the next enrolment, the strictest reading
+     * applies: a partner is assumed, so nothing loosening completes and a
+     * re-pair waits as in partner mode.
+     */
+    val damaged: Boolean = false,
 ) {
     fun secretOf(role: Role): PhoneSecret? = if (role == Role.OWNER) ownerSecret else partnerSecret
     fun withSecret(role: Role, secret: PhoneSecret?): Enrolment =
@@ -164,6 +171,7 @@ class BundleProcessor(
         partnerPhoneSecret = enrolment.partnerSecret != null,
         partnerReady = running(enrolment.partnerReady),
         waiting = enrolment.waiting,
+        damaged = enrolment.damaged,
     )
 
     /** Results that end a waiting change for good; others leave it waiting. */
@@ -463,7 +471,8 @@ class BundleProcessor(
     fun requestRePair(): RePair {
         val enrolment = store.load()
         if (enrolment.awaitingReEnrolment) return RePair.Ready
-        if (!enrolment.hasPartner || lifecycle() != Lifecycle.ARMED) {
+        // Damaged state cannot say whether there is a partner: assume one.
+        if ((!enrolment.hasPartner && !enrolment.damaged) || lifecycle() != Lifecycle.ARMED) {
             store.save(enrolment.copy(awaitingReEnrolment = true))
             emit("re_pair", mapOf("step" to Json.Str("ready")))
             return RePair.Ready

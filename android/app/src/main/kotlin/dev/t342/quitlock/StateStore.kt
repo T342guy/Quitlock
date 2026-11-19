@@ -1,16 +1,16 @@
 package dev.t342.quitlock
 
 import android.content.Context
-import dev.t342.quitlock.core.Bytes
 import dev.t342.quitlock.core.CanonicalJson
+import dev.t342.quitlock.core.DelayTier
 import dev.t342.quitlock.core.Enrolment
 import dev.t342.quitlock.core.EnrolmentStore
 import dev.t342.quitlock.core.Countdown
 import dev.t342.quitlock.core.Json
 import dev.t342.quitlock.core.Pending
-import dev.t342.quitlock.core.PeopleCodec
 import dev.t342.quitlock.core.PendingKind
 import dev.t342.quitlock.core.PendingStore
+import dev.t342.quitlock.core.StoredEnrolment
 
 /**
  * Small persistent state. Kept in device-protected storage so it can be read
@@ -19,7 +19,8 @@ import dev.t342.quitlock.core.PendingStore
  * Nothing about browsing or app use is ever stored here.
  */
 class StateStore(context: Context) : EnrolmentStore, PendingStore {
-    private val prefs = context.createDeviceProtectedStorageContext()
+    private val appContext: Context = context.applicationContext ?: context
+    private val prefs = appContext.createDeviceProtectedStorageContext()
         .getSharedPreferences("quitlock_state", Context.MODE_PRIVATE)
 
     var armed: Boolean
@@ -94,72 +95,139 @@ class StateStore(context: Context) : EnrolmentStore, PendingStore {
             prefs.edit().putString(KEY_LOGGED_PROBLEMS, value).commit()
         }
 
+    /**
+     * The enrolment. Never throws: a damaged value is salvaged
+     * ([StoredEnrolment]), after trying the backup copy kept by [save].
+     */
     override fun load(): Enrolment {
-        fun key(text: String) = checkNotNull(Bytes.fromHex(text, 32)) { "corrupt stored key" }
-        val base = Enrolment(
-            deviceId = prefs.getString(KEY_DEVICE_ID, null)?.let { checkNotNull(Bytes.fromHex(it, 16)) },
-            ownerKeys = prefs.getString(KEY_OWNER_KEYS, null)?.split(',')?.filter { it.isNotEmpty() }?.map(::key).orEmpty(),
-            partnerKey = prefs.getString(KEY_PARTNER_KEY, null)?.let(::key),
-            lastSeq = prefs.getLong(KEY_LAST_SEQ, 0),
-            config = prefs.getString(KEY_CONFIG, null)?.let(::json),
-            awaitingReEnrolment = prefs.getBoolean(KEY_AWAITING, false),
-        )
-        // Phone secrets are hashes only; never the secret itself.
-        return prefs.getString(KEY_PEOPLE, null)?.let { PeopleCodec.decode(json(it), base) } ?: base
+        var notice: Pair<String, List<String>>? = null
+        val enrolment = synchronized(STATE_LOCK) {
+            // One read of everything, so a save landing meanwhile is seen whole or not at all.
+            val now = System.currentTimeMillis()
+            val main = StoredEnrolment.decode(prefs.all, now)
+            if (main.damaged.isEmpty()) return@synchronized main.enrolment
+            val copy = StoredEnrolment.decode(backup.all, now)
+            if (copy.damaged.isEmpty() && !copy.empty) {
+                writeLocked(copy.enrolment)
+                notice = "restored" to main.damaged
+                copy.enrolment
+            } else {
+                // Stored with its marker, so the strict reading lasts until the next enrolment.
+                writeLocked(main.enrolment)
+                notice = "damaged" to main.damaged
+                main.enrolment
+            }
+        }
+        notice?.let { (step, fields) -> noteDamage(step, fields) }
+        return enrolment
     }
 
-    /** One commit, so a crash cannot leave keys from one enrolment with the config of another. */
-    override fun save(enrolment: Enrolment) {
-        val editor = prefs.edit()
-        fun put(name: String, value: String?) = if (value == null) editor.remove(name) else editor.putString(name, value)
-        put(KEY_DEVICE_ID, enrolment.deviceId?.toHex())
-        put(KEY_OWNER_KEYS, enrolment.ownerKeys.joinToString(",") { it.toHex() }.ifEmpty { null })
-        put(KEY_PARTNER_KEY, enrolment.partnerKey?.toHex())
-        put(KEY_CONFIG, enrolment.config?.let { String(CanonicalJson.encode(it), Charsets.UTF_8) })
-        editor.putLong(KEY_LAST_SEQ, enrolment.lastSeq)
-        editor.putBoolean(KEY_AWAITING, enrolment.awaitingReEnrolment)
-        put(KEY_PEOPLE, String(CanonicalJson.encode(PeopleCodec.encode(enrolment)), Charsets.UTF_8))
-        check(editor.commit()) { "could not save enrolment" }
+    /**
+     * One commit, so a crash cannot leave keys from one enrolment with the
+     * config of another; then the same into the backup copy, which [load]
+     * falls back on if this file is ever damaged.
+     */
+    override fun save(enrolment: Enrolment) = synchronized(STATE_LOCK) { writeLocked(enrolment) }
+
+    private fun writeLocked(enrolment: Enrolment) {
+        val values = StoredEnrolment.encode(enrolment)
+        check(put(prefs.edit(), values).commit()) { "could not save enrolment" }
+        // Best effort: the main file is the one that counts.
+        put(backup.edit(), values).commit()
     }
 
-    /** Forget keys, config, sequence number and any pending action. Part of teardown. */
-    fun clearEnrolment() {
-        save(Enrolment())
-        savePending(null)
+    private fun put(editor: android.content.SharedPreferences.Editor, values: Map<String, Any?>) = editor.apply {
+        for ((name, value) in values) {
+            when (value) {
+                null -> remove(name)
+                is String -> putString(name, value)
+                is Long -> putLong(name, value)
+                is Boolean -> putBoolean(name, value)
+                else -> error("cannot store ${value::class.simpleName}")
+            }
+        }
     }
 
-    private fun json(text: String) = CanonicalJson.parse(text.toByteArray(Charsets.UTF_8)) as Json.Obj
+    /** Forget keys, config, sequence number and any pending action, in one commit. Part of teardown. */
+    fun clearEnrolment() = synchronized(STATE_LOCK) {
+        val editor = put(prefs.edit(), StoredEnrolment.encode(Enrolment()))
+        PENDING_KEYS.forEach(editor::remove)
+        check(editor.commit()) { "could not clear enrolment" }
+        val copy = put(backup.edit(), StoredEnrolment.encode(Enrolment()))
+        PENDING_KEYS.forEach(copy::remove)
+        copy.commit()
+    }
 
-    override fun loadPending(): Pending? {
-        val kind = prefs.getString(KEY_PENDING_KIND, null)?.let(PendingKind::of) ?: return null
-        return Pending(
-            kind = kind,
-            data = json(prefs.getString(KEY_PENDING_DATA, null) ?: "{}"),
-            totalMs = prefs.getLong(KEY_PENDING_TOTAL, 0),
-            countdown = Countdown(
-                remainingMs = prefs.getLong(KEY_PENDING_REMAINING, 0),
-                wallMs = prefs.getLong(KEY_PENDING_WALL, 0),
-                elapsedMs = prefs.getLong(KEY_PENDING_ELAPSED, 0),
-                bootCount = prefs.getLong(KEY_PENDING_BOOT, 0),
-            ),
-        )
+    private fun json(text: String) = CanonicalJson.parse(text.toByteArray(Charsets.UTF_8)) as? Json.Obj
+
+    /**
+     * The pending action. Never throws. An unreadable kind loses the action,
+     * which only ever loosens: the safe side. An unreadable countdown starts
+     * again from its whole delay, or the longest tier.
+     */
+    override fun loadPending(): Pending? = synchronized(STATE_LOCK) {
+        val all = prefs.all
+        // No action stored is an answer, never a reason to look at the
+        // backup: that could bring back one that was cancelled.
+        if (all[KEY_PENDING_KIND] == null) return@synchronized null
+        decodePending(all) ?: decodePending(backup.all)?.also { savePendingLocked(it) }
+    }
+
+    private fun decodePending(all: Map<String, *>): Pending? {
+        val kind = (all[KEY_PENDING_KIND] as? String)?.let(PendingKind::of) ?: return null
+        val data = (all[KEY_PENDING_DATA] as? String)?.let { text -> runCatching { json(text) }.getOrNull() } ?: Json.Obj(emptyMap())
+        val total = (all[KEY_PENDING_TOTAL] as? Long)?.takeIf { it > 0 } ?: DelayTier.VERY_LONG.millis
+        val remaining = all[KEY_PENDING_REMAINING] as? Long
+        val wall = all[KEY_PENDING_WALL] as? Long
+        val elapsed = all[KEY_PENDING_ELAPSED] as? Long
+        val boot = all[KEY_PENDING_BOOT] as? Long
+        val countdown = if (remaining != null && wall != null && elapsed != null && boot != null) {
+            Countdown(remaining.coerceIn(0, total), wall, elapsed, boot)
+        } else {
+            Countdown(total, System.currentTimeMillis(), android.os.SystemClock.elapsedRealtime(), -1)
+        }
+        return Pending(kind, data, total, countdown)
     }
 
     /** One commit: a countdown is never stored half-updated. */
-    override fun savePending(pending: Pending?) {
-        val editor = prefs.edit()
-        if (pending == null) {
-            PENDING_KEYS.forEach(editor::remove)
-        } else {
-            editor.putString(KEY_PENDING_KIND, pending.kind.wire)
-            editor.putString(KEY_PENDING_DATA, String(CanonicalJson.encode(pending.data), Charsets.UTF_8))
-            editor.putLong(KEY_PENDING_TOTAL, pending.totalMs)
-            editor.putLong(KEY_PENDING_REMAINING, pending.countdown.remainingMs)
-            editor.putLong(KEY_PENDING_WALL, pending.countdown.wallMs)
-            editor.putLong(KEY_PENDING_ELAPSED, pending.countdown.elapsedMs)
-            editor.putLong(KEY_PENDING_BOOT, pending.countdown.bootCount)
+    override fun savePending(pending: Pending?) = synchronized(STATE_LOCK) { savePendingLocked(pending) }
+
+    private fun savePendingLocked(pending: Pending?) {
+        fun write(editor: android.content.SharedPreferences.Editor) = editor.apply {
+            if (pending == null) {
+                PENDING_KEYS.forEach(::remove)
+            } else {
+                putString(KEY_PENDING_KIND, pending.kind.wire)
+                putString(KEY_PENDING_DATA, String(CanonicalJson.encode(pending.data), Charsets.UTF_8))
+                putLong(KEY_PENDING_TOTAL, pending.totalMs)
+                putLong(KEY_PENDING_REMAINING, pending.countdown.remainingMs)
+                putLong(KEY_PENDING_WALL, pending.countdown.wallMs)
+                putLong(KEY_PENDING_ELAPSED, pending.countdown.elapsedMs)
+                putLong(KEY_PENDING_BOOT, pending.countdown.bootCount)
+            }
         }
-        check(editor.commit()) { "could not save pending action" }
+        check(write(prefs.edit()).commit()) { "could not save pending action" }
+        // The backup only when the action itself changes, not at every
+        // checkpoint of its countdown: a backup with more time left is the
+        // strict side, and this runs every second while the screen shows.
+        val stored = decodePending(backup.all)
+        if (stored?.kind != pending?.kind || stored?.data != pending?.data || stored?.totalMs != pending?.totalMs) {
+            write(backup.edit()).commit()
+        }
+    }
+
+    private val backup = appContext.createDeviceProtectedStorageContext()
+        .getSharedPreferences("quitlock_state_backup", Context.MODE_PRIVATE)
+
+    /** Log damage once per process and kind, outside the state lock. */
+    private fun noteDamage(step: String, fields: List<String>) {
+        val key = step + fields
+        synchronized(NOTED) { if (!NOTED.add(key)) return }
+        try {
+            Events.get(appContext).record("state", mapOf("step" to Json.Str(step), "fields" to Json.Arr(fields.map { Json.Str(it) })))
+        } catch (e: Exception) {
+            // Logging must never be why the app cannot start.
+        }
     }
 
     private companion object {
@@ -168,13 +236,6 @@ class StateStore(context: Context) : EnrolmentStore, PendingStore {
         const val KEY_UPKEEP_ERROR = "upkeep_error"
         const val KEY_REMOVED = "removed"
         const val KEY_REMOVED_DNS = "removed_dns_host"
-        const val KEY_DEVICE_ID = "device_id"
-        const val KEY_OWNER_KEYS = "owner_keys"
-        const val KEY_PARTNER_KEY = "partner_key"
-        const val KEY_LAST_SEQ = "last_seq"
-        const val KEY_CONFIG = "config"
-        const val KEY_AWAITING = "awaiting_re_enrolment"
-        const val KEY_PEOPLE = "people"
         const val KEY_UPDATE_ERROR = "last_update_error"
         const val KEY_VERSION = "last_version_code"
         const val KEY_LOGGED_PROBLEMS = "logged_problems"
@@ -186,6 +247,13 @@ class StateStore(context: Context) : EnrolmentStore, PendingStore {
         const val KEY_PENDING_WALL = "pending_wall_ms"
         const val KEY_PENDING_ELAPSED = "pending_elapsed_ms"
         const val KEY_PENDING_BOOT = "pending_boot_count"
+        /**
+         * One lock for this state in the whole process: every StateStore
+         * shares the same file, and a load, change and save must not
+         * interleave with another's.
+         */
+        val STATE_LOCK = Any()
+        val NOTED = HashSet<String>()
         val PENDING_KEYS = listOf(
             KEY_PENDING_KIND, KEY_PENDING_DATA, KEY_PENDING_TOTAL, KEY_PENDING_REMAINING,
             KEY_PENDING_WALL, KEY_PENDING_ELAPSED, KEY_PENDING_BOOT,

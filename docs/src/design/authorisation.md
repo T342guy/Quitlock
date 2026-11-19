@@ -105,6 +105,17 @@ A partner who already exists can add a second way in person: a key, with `quitlo
 
 "Pair a new key" exists for a lost key, or to move to a new one. From then on (after the re-pair delay, in partner mode) the phone accepts one new enrolment bundle, which replaces every key and clears both phone secrets; the old keys keep working until it arrives, and the user can stop waiting at any time. Policies stay enforced throughout. While armed, that enrolment must carry the config in force or a tightening of it, so a new key gains nothing a lost one did not have: everything loosening it signs still waits out the delay.
 
+## Damaged state on the phone
+
+The phone keeps its keys, config, phone secrets and countdown in two copies. If the main one cannot be read, the copy is used. If neither can be read in full, the app still starts and keeps enforcing; a damaged file must never stop it, since that would leave every policy in place with nothing checking it. Each unreadable value is replaced by the strict one (`StoredEnrolment`):
+
+- a key: dropped;
+- the sequence number: the time now, so no bundle signed before can be replayed;
+- the config: the defaults;
+- the phone secrets and the waiting change: none.
+
+Until the next enrolment, a partner is assumed, whether there was one or not. Nothing loosening can complete, and "Pair a new key" waits the partner-mode re-pair delay (at least 72 hours), after which a new enrolment starts clean. The status screen says so, and the event log has a `state` entry.
+
 ## What counts as tightening
 
 A config change is tightening only if every difference from the current config is one of:

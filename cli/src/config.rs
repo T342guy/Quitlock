@@ -383,6 +383,59 @@ pub struct Change {
     pub tightening: bool,
 }
 
+/// Well-known apps a phone needs to be unlocked and used: its system core,
+/// and common keyboards, home screens and dialers. The phone never suspends
+/// what it needs, whatever the blocklist says (docs/src/design/enforcement.md,
+/// "App rules"); this list is only for warning about a blocklist that names
+/// one, and is not the phone's rule.
+const NEEDED_BY_PHONE: &[&str] = &[
+    "android",
+    "com.android.systemui",
+    "com.android.settings",
+    "com.android.phone",
+    "com.android.server.telecom",
+    "com.android.emergency",
+    "com.google.android.emergency",
+    "com.android.permissioncontroller",
+    "com.google.android.permissioncontroller",
+    "com.android.packageinstaller",
+    "com.google.android.packageinstaller",
+    "com.google.android.inputmethod.latin",
+    "com.android.inputmethod.latin",
+    "com.samsung.android.honeyboard",
+    "com.touchtype.swiftkey",
+    "com.android.launcher3",
+    "com.google.android.apps.nexuslauncher",
+    "com.sec.android.app.launcher",
+    "com.android.dialer",
+    "com.google.android.dialer",
+    "com.samsung.android.dialer",
+];
+
+/// Blocklist entries that name an app the phone is likely to need, and so
+/// will not suspend while it needs it.
+pub fn blocklisted_but_needed(config: &Config) -> Vec<&str> {
+    config
+        .app_blocklist
+        .iter()
+        .map(String::as_str)
+        .filter(|name| NEEDED_BY_PHONE.contains(name))
+        .collect()
+}
+
+/// Warn about [`blocklisted_but_needed`] entries, if any.
+pub fn warn_needed(config: &Config) {
+    let needed = blocklisted_but_needed(config);
+    if !needed.is_empty() {
+        crate::ui::warn(format!(
+            "the blocklist names {}, which the phone may need to be unlocked and used. \
+             QuitLock does not suspend an app the phone needs (its keyboard, home screen, dialer \
+             or a core system app), whatever the blocklist says.",
+            needed.join(", ")
+        ));
+    }
+}
+
 /// Every difference from `current` to `proposed`. The change as a whole is
 /// tightening only if every entry is (an empty list counts as tightening).
 pub fn diff(current: &Config, proposed: &Config) -> Vec<Change> {
@@ -655,5 +708,14 @@ url_allowlist = []
             .iter()
             .any(|c| !c.tightening && c.text.contains("com.example.store")));
         assert!(!is_tightening(&current, &proposed));
+    }
+
+    #[test]
+    fn a_blocklisted_keyboard_is_named() {
+        let mut config = Config::default_config();
+        config.app_blocklist.insert("com.example.app".into());
+        assert!(blocklisted_but_needed(&config).is_empty());
+        config.app_blocklist.insert("com.google.android.inputmethod.latin".into());
+        assert_eq!(blocklisted_but_needed(&config), vec!["com.google.android.inputmethod.latin"]);
     }
 }

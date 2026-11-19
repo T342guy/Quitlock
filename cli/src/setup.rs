@@ -431,6 +431,7 @@ fn adjust_config(config: &mut Config) -> Result<(), AnyError> {
         config,
         |c, list| c.app_blocklist = list,
     )?;
+    quitlock::config::warn_needed(config);
     config.url_blocklist = ask_list(
         "Websites to block in Chrome (e.g. example.com):",
         config,

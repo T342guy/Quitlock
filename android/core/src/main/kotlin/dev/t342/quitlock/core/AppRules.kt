@@ -80,6 +80,78 @@ object AppRules {
             installedAtMs >= start - SLACK_MS && installedAtMs <= (end ?: nowMs) + SLACK_MS
         }
 
+    /** Why an app the rules would suspend is kept running: the phone needs it. */
+    enum class Kept(val wire: String) {
+        /** A system app the phone cannot work without. */
+        SYSTEM("system"),
+
+        /** A system app, or one installed before arming, that is a keyboard, home screen, dialer or SMS app in use. */
+        ROLE("role"),
+
+        /** The last keyboard, home screen, dialer or SMS app that would be left; kept whatever it is. */
+        LAST_ONE("last_one"),
+    }
+
+    /**
+     * What the phone needs apps for, as seen when the rules are applied.
+     * [system] are system apps (preinstalled, so their names cannot be
+     * claimed by a sideloaded app). [baseline] were installed before arming.
+     * Each list in [roles] holds the apps that fill one role (keyboards,
+     * home screens, dialers, SMS apps), the one in use first.
+     */
+    data class Needs(val system: Set<String>, val baseline: Set<String>, val roles: List<List<String>>)
+
+    /**
+     * Which of [wanted] (the apps the rules would suspend) must keep running,
+     * and why. A blocklisted keyboard, home screen or Settings could leave the
+     * phone impossible to unlock or to reach QuitLock on, and undoing that
+     * would need a session, which needs the phone. So whatever the config:
+     *
+     * - System apps the phone cannot work without ([ESSENTIAL]) are kept.
+     * - An app filling a role is kept if it is a system app or was there at
+     *   arming. An app installed later gets no such protection, so a new
+     *   browser cannot escape the browser rule by also being a keyboard.
+     * - If every app filling a role would be suspended, the first (the one in
+     *   use) is kept whatever it is. Being locked out is worse than that
+     *   gap, and the status screen names the app.
+     */
+    fun kept(wanted: Set<String>, needs: Needs): Map<String, Kept> {
+        val kept = LinkedHashMap<String, Kept>()
+        val roleHolders = needs.roles.flatten().toSet()
+        for (name in wanted.sorted()) {
+            val system = name in needs.system
+            when {
+                system && name in ESSENTIAL -> kept[name] = Kept.SYSTEM
+                name in roleHolders && (system || name in needs.baseline) -> kept[name] = Kept.ROLE
+            }
+        }
+        for (role in needs.roles) {
+            if (role.isEmpty()) continue
+            val leftRunning = role.any { it !in wanted || it in kept }
+            if (!leftRunning) kept[role.first()] = Kept.LAST_ONE
+        }
+        return kept
+    }
+
+    /**
+     * System apps never suspended. Only ever matched against system apps:
+     * a sideloaded app with one of these names would get no protection.
+     */
+    val ESSENTIAL: Set<String> = setOf(
+        "android",
+        "com.android.systemui",
+        "com.android.settings",
+        "com.android.phone",
+        "com.android.server.telecom",
+        "com.android.providers.telephony",
+        "com.android.emergency",
+        "com.google.android.emergency",
+        "com.android.permissioncontroller",
+        "com.google.android.permissioncontroller",
+        "com.android.packageinstaller",
+        "com.google.android.packageinstaller",
+    )
+
     const val CHROME = "com.android.chrome"
     const val SHELL = "com.android.shell"
     private const val SLACK_MS = 2_000L

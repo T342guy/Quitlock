@@ -2,6 +2,13 @@
 
 QuitLock was built in milestones. Each entry says what it added; the reasons for choices along the way are in [Decisions](decisions.md), and what is still unchecked in [Open items](open-items.md). The full record is in the git history.
 
+## 14. Review fixes (2026-11-18)
+
+Fixes from a review of the whole project, safety first.
+
+- **What the phone needs is never suspended,** whatever the blocklist or install policy: core system apps (Settings, the system UI, the phone and emergency apps, the permission controller, the package installer), and the keyboard, home screen, dialer and SMS app in use when they are system apps or were there at arming. If every app in one of those roles would be suspended, the one in use is kept. The self-check names what was kept. The CLI warns when a blocklist names a well-known one.
+- **Builds use `--locked` again** in `scripts/build.sh`, and say how to fix a lockfile that fell behind `Cargo.toml`.
+
 ## 13. Usability (2026-11-17)
 
 - **CLI:** `quitlock setup`, a guided first run (key, phone, app, a first config, provisioning), and `setup --udev`. A new key's recovery phrase is checked back. Keys are unlocked before a session opens, and typos are asked again. `provision` gets its APK before changing the phone and enrols over adb. `enrol --key` is optional; several keys give a menu. "Send it?" before loosening (`--yes` skips). Questions in every command use arrow-key menus, yes/no toggles and hidden PIN fields that collapse to one line once answered, drawn with crossterm, which the CLI already used; a plain fallback for scripts and `NO_COLOR`. Clearer errors throughout; `--out` as an alias of `--to-file`; the udev rule covers Pixel phones.

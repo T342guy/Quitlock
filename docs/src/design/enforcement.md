@@ -58,6 +58,12 @@ Checked on every package install (while QuitLock's process runs), at boot and on
 - Apps installed through adb (possible only during a session with USB debugging) count as coming from an untrusted source.
 - Apps already installed when the phone is armed are left alone, browsers included, unless they are on the blocklist.
 - Suspension uses `setPackagesSuspended`. Some system packages cannot be suspended; failures are logged and shown in the status.
+- **What the phone needs is never suspended,** whatever the config, so the phone can always be unlocked and QuitLock reached (`AppRules.kept`):
+  - core system apps: Settings, the system UI, the phone, telecom and emergency apps, the permission controller and the package installer, matched only against system apps, since another phone's system app name can be taken by a sideloaded one;
+  - a keyboard, home screen, dialer or SMS app that is a system app or was installed before arming;
+  - if every app in one of those roles would be suspended, the one in use, whatever it is.
+
+  An app installed after arming gets no protection from filling a role while another remains, so a new browser cannot escape the browser rule by also being a keyboard. The self-check names every app kept this way.
 - Updates to an app already allowed are not checked again.
 - To allow a suspended app: tap **Allow** next to it on the phone and approve the change, or add it to `allowlist` (a browser to `browser_allowlist`) and `quitlock config push`. Either way it is a loosening change.
 

@@ -108,6 +108,26 @@ class AppRulesTest {
     }
 
     @Test
+    fun whatThePhoneNeedsIsNeverSuspended() {
+        // The keyboard and home screen in use, whichever they are on this device.
+        val settings = android.provider.Settings.Secure.getString(
+            Device.context.contentResolver, android.provider.Settings.Secure.DEFAULT_INPUT_METHOD,
+        )
+        val keyboard = settings?.let(android.content.ComponentName::unflattenFromString)?.packageName
+        val home = Device.context.packageManager.resolveActivity(
+            android.content.Intent(android.content.Intent.ACTION_MAIN).addCategory(android.content.Intent.CATEGORY_HOME), 0,
+        )?.activityInfo?.packageName?.takeIf { it != "android" }
+        val needed = listOfNotNull("com.android.settings", "com.android.systemui", keyboard, home).toSet()
+
+        install("plain")
+        arm(config(blocklist = needed + PLAIN))
+        val problems = enforcer.selfCheck()
+        for (pkg in needed) assertFalse("$pkg was suspended", suspended(pkg))
+        assertTrue("blocklisted app not suspended", suspended(PLAIN))
+        assertTrue(problems.toString(), problems.any { "phone needs" in it })
+    }
+
+    @Test
     fun configChangesTakeEffectOnInstalledAppsBothWays() {
         install("plain")
         arm()

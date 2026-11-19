@@ -140,4 +140,66 @@ class AppRulesTest {
         // install that finishes during a session is not held against it.
         assertFalse(AppRules.viaAdb(play, installerSpoofable = false, 1_500_000, open, now))
     }
+
+    // --- What the phone needs is never suspended ---------------------------
+
+    private val gboard = "com.google.android.inputmethod.latin"
+    private val launcher = "com.google.android.apps.nexuslauncher"
+    private val newKeyboard = "com.example.keyboard"
+
+    private fun needs(
+        system: Set<String> = setOf("com.android.settings", "com.android.systemui", gboard, launcher),
+        baseline: Set<String> = emptySet(),
+        keyboards: List<String> = listOf(gboard),
+        homes: List<String> = listOf(launcher),
+    ) = AppRules.Needs(system, baseline, listOf(keyboards, homes, emptyList(), emptyList()))
+
+    @Test
+    fun essentialSystemAppsAreKeptWhateverTheBlocklist() {
+        val kept = AppRules.kept(setOf("com.android.settings", "com.android.systemui", "a.b"), needs())
+        assertEquals(mapOf("com.android.settings" to AppRules.Kept.SYSTEM, "com.android.systemui" to AppRules.Kept.SYSTEM), kept)
+    }
+
+    @Test
+    fun anEssentialNameOnASideloadedAppEarnsNothing() {
+        // On a phone without that system app, anyone could take the name.
+        assertTrue(AppRules.kept(setOf("com.android.settings"), needs(system = emptySet())).isEmpty())
+    }
+
+    @Test
+    fun theKeyboardAndHomeScreenInUseAreKept() {
+        val kept = AppRules.kept(setOf(gboard, launcher), needs())
+        assertEquals(AppRules.Kept.ROLE, kept[gboard])
+        assertEquals(AppRules.Kept.ROLE, kept[launcher])
+    }
+
+    @Test
+    fun aRoleHolderFromBeforeArmingIsKept() {
+        val kept = AppRules.kept(setOf(newKeyboard), needs(baseline = setOf(newKeyboard), keyboards = listOf(newKeyboard, gboard)))
+        assertEquals(mapOf(newKeyboard to AppRules.Kept.ROLE), kept)
+    }
+
+    @Test
+    fun aNewAppGetsNoProtectionFromFillingARoleWhileAnotherIsLeft() {
+        // A browser that is also a keyboard, installed after arming, is still suspended while Gboard remains.
+        assertTrue(AppRules.kept(setOf(newKeyboard), needs(keyboards = listOf(newKeyboard, gboard))).isEmpty())
+    }
+
+    @Test
+    fun theLastKeyboardIsKeptWhateverItIs() {
+        val kept = AppRules.kept(setOf(newKeyboard), needs(keyboards = listOf(newKeyboard)))
+        assertEquals(mapOf(newKeyboard to AppRules.Kept.LAST_ONE), kept)
+    }
+
+    @Test
+    fun whenEveryKeyboardWouldGoTheOneInUseStays() {
+        val other = "com.example.other"
+        val kept = AppRules.kept(setOf(newKeyboard, other), needs(keyboards = listOf(other, newKeyboard)))
+        assertEquals(mapOf(other to AppRules.Kept.LAST_ONE), kept)
+    }
+
+    @Test
+    fun aRoleWithNobodyInItKeepsNothing() {
+        assertTrue(AppRules.kept(setOf("a.b"), needs(keyboards = emptyList(), homes = emptyList())).isEmpty())
+    }
 }

@@ -26,6 +26,10 @@ The enrolment after a re-pair carries a config, so it replaces the config as wel
 
 The CLI looks for a phone by its MTP, PTP or adb interface. A PTP camera matches too, and is then sent AOA request 51, which it should stall. Harmless as far as is known; narrowing the match would miss phones in PTP mode.
 
+## Made in milestone 14 (2026-11-18)
+
+- **A hard never-suspend rule, decided on the phone.** A blocklisted keyboard could leave a phone with a password screen lock impossible to unlock, and undoing it needs a session, which needs the phone: a lockout only a recovery wipe ends. The phone works out what it needs each time it applies the rules, rather than trusting a fixed list of names, because names differ between makers and an absent system app's name can be taken by a sideloaded app. Exempting every system app was the alternative; rejected, since some system apps are browsers. Role holders installed after arming are protected only when they are the last one left, which leaves a narrow, visible gap (a browser that is the only keyboard) in exchange for never locking the owner out.
+
 ## Made in milestone 13 (2026-11-17)
 
 - **Sessions over the USB accessory last 15 minutes; with adb, 5.** The 5-minute limit exists because adb is a shell on the phone. An accessory session exposes only the session protocol, where every change needs a signature, so its length gives no extra way out, and 5 minutes was tight for `quitlock setup`, `dash` and a partner reading a review. Changes invariant 13.

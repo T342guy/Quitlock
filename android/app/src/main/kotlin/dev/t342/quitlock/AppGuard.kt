@@ -4,10 +4,15 @@ import android.app.admin.DevicePolicyManager
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.content.pm.ApplicationInfo
 import android.content.pm.PackageInfo
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
+import android.provider.Settings
+import android.provider.Telephony
+import android.telecom.TelecomManager
+import android.view.inputmethod.InputMethodManager
 import dev.t342.quitlock.core.AppRules
 import dev.t342.quitlock.core.AppRules.PackageFacts
 import dev.t342.quitlock.core.Config
@@ -80,9 +85,12 @@ class AppGuard(context: Context, private val config: () -> Config) {
         }
 
         val config = config()
-        val wanted = present.filter { name ->
+        val ruled = present.filter { name ->
             AppRules.reason(name, facts[name], config, appContext.packageName) != null
         }.toSet()
+        // Never what the phone needs to be unlocked and used (AppRules.kept).
+        val kept = AppRules.kept(ruled, needs(packages, baseline))
+        val wanted = ruled - kept.keys
 
         val toSuspend = wanted.filter { it !in state.suspended || !isSuspended(it) }
         val toRelease = (state.suspended - wanted).filter { it in present }
@@ -108,6 +116,9 @@ class AppGuard(context: Context, private val config: () -> Config) {
         val drifted = toSuspend.filter { it in state.suspended && it !in refused }
         if (drifted.isNotEmpty()) problems += "Suspended apps had been unsuspended (re-applied): " + drifted.sorted().joinToString()
         if (refused.isNotEmpty()) problems += "Could not suspend: " + refused.sorted().joinToString()
+        if (kept.isNotEmpty()) {
+            problems += "Not suspended, because the phone needs them to be usable: " + kept.keys.sorted().joinToString()
+        }
         return problems
     }
 
@@ -181,6 +192,53 @@ class AppGuard(context: Context, private val config: () -> Config) {
         @Suppress("DEPRECATION")
         pm.getInstalledPackages(0)
     }
+
+    /** What the phone needs apps for right now ([AppRules.Needs]). */
+    private fun needs(packages: Map<String, PackageInfo>, baseline: Set<String>): AppRules.Needs {
+        val system = packages.filterValues { info ->
+            (info.applicationInfo?.flags ?: 0) and ApplicationInfo.FLAG_SYSTEM != 0
+        }.keys
+        val roles = listOf(keyboards(), homeScreens(), dialers(), smsApps())
+            .map { role -> role.filter { it in packages }.distinct() }
+        return AppRules.Needs(system, baseline, roles)
+    }
+
+    /** Each of these asks a system service; any of them failing must not stop the rules, so each answers empty instead. */
+    private fun quietly(block: () -> List<String?>): List<String> = try {
+        block().filterNotNull()
+    } catch (e: RuntimeException) {
+        emptyList()
+    }
+
+    /** The keyboard in use, then every enabled one. */
+    private fun keyboards(): List<String> = quietly {
+        val current = Settings.Secure.getString(appContext.contentResolver, Settings.Secure.DEFAULT_INPUT_METHOD)
+            ?.let(ComponentName::unflattenFromString)?.packageName
+        val enabled = appContext.getSystemService(InputMethodManager::class.java)
+            ?.enabledInputMethodList.orEmpty().map { it.packageName }
+        listOf(current) + enabled
+    }
+
+    /** The home screen in use (if one is chosen), then every app that can be one. */
+    private fun homeScreens(): List<String> = quietly {
+        val intent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
+        val (current, all) = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            pm.resolveActivity(intent, PackageManager.ResolveInfoFlags.of(PackageManager.MATCH_DEFAULT_ONLY.toLong())) to
+                pm.queryIntentActivities(intent, PackageManager.ResolveInfoFlags.of(0))
+        } else {
+            @Suppress("DEPRECATION")
+            pm.resolveActivity(intent, PackageManager.MATCH_DEFAULT_ONLY) to pm.queryIntentActivities(intent, 0)
+        }
+        // With no home screen chosen, the system's chooser answers; that is not one.
+        listOf(current?.activityInfo?.packageName?.takeIf { it != "android" }) + all.map { it.activityInfo?.packageName }
+    }
+
+    private fun dialers(): List<String> = quietly {
+        val telecom = appContext.getSystemService(TelecomManager::class.java)
+        listOf(telecom?.defaultDialerPackage, telecom?.systemDialerPackage)
+    }
+
+    private fun smsApps(): List<String> = quietly { listOf(Telephony.Sms.getDefaultSmsPackage(appContext)) }
 
     private fun factsOf(name: String, info: PackageInfo, sessions: List<Pair<Long, Long?>>, now: Long): PackageFacts {
         val installer = installerOf(name)

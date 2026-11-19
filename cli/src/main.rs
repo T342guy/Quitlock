@@ -1498,6 +1498,7 @@ fn config_validate(file: &Path) -> Result<(), AnyError> {
         .map_err(|e| format!("{}: {e}", file.display()))?;
     ui::ok(format!("{} is a valid config.", file.display()));
     show_config(&config);
+    quitlock::config::warn_needed(&config);
     Ok(())
 }
 
@@ -1561,6 +1562,7 @@ fn config_push(
     let text = std::fs::read_to_string(file).map_err(|e| format!("{}: {e}", file.display()))?;
     let proposed = quitlock::config::Config::from_toml(&text)
         .map_err(|e| format!("{}: {e}", file.display()))?;
+    quitlock::config::warn_needed(&proposed);
     let owner = signer(store, key, draft)?;
 
     // The diff needs the phone's current config, so a session comes first.

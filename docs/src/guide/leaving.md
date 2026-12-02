@@ -39,9 +39,9 @@ Only one change can be counting down at a time. If another one is already pendin
 
 A forgotten phone PIN or password does not block an exit: the key is enough in solo mode. To replace one, see [Keys, PINs and passwords](keys.md#forgotten-phone-pin-or-password).
 
-## A dev build
+## Dev and tester builds
 
-A dev build (package `org.quitlock.dev`, marked DEV on its screen) can always be removed at once with **Remove now**, armed or not. It is for development only and not protection.
+A dev build (package `org.quitlock.dev`, marked DEV on its screen) can always be removed at once with **Remove now**, armed or not. A tester build (`org.quitlock.tester`, marked TESTER) works like a release, but **Remove with the tester code**, under **Leave or recover**, removes it at once with the code made when it was built ([Building](../dev/building.md#tester-builds)). Both are for testing, not protection.
 
 ## What removal undoes, and what it leaves
 

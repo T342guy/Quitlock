@@ -113,7 +113,13 @@ class SettingsActivity : QuitLockActivity() {
         about.removeAllViews()
         about.addView(sectionTitle(R.string.settings_about))
         about.addView(factRow(getString(R.string.label_version), BuildConfig.VERSION_NAME + " (" + BuildConfig.VERSION_CODE + ")"))
-        about.addView(factRow(getString(R.string.about_build), getString(if (BuildConfig.DEBUG) R.string.about_build_dev else R.string.about_build_release)))
+        about.addView(factRow(getString(R.string.about_build), getString(
+                    when (BuildKind.current) {
+                        BuildKind.DEV -> R.string.about_build_dev
+                        BuildKind.TESTER -> R.string.about_build_tester
+                        BuildKind.RELEASE -> R.string.about_build_release
+                    }
+                )))
         about.addView(factRow(getString(R.string.about_package), packageName))
         enrolment.deviceId?.let { about.addView(factRow(getString(R.string.about_device_id), it.toHex())) }
         if (enrolment.ownerKeys.isNotEmpty()) {
@@ -238,7 +244,7 @@ class SettingsActivity : QuitLockActivity() {
         // Read only: the self-check would re-apply policy and write to the history.
         val drift = enforcer.drift()
         return buildString {
-            appendLine("QuitLock ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE}${if (BuildConfig.DEBUG) ", dev build" else ""})")
+            appendLine("QuitLock ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE}${if (BuildKind.current != BuildKind.RELEASE) ", ${BuildKind.current.wire} build" else ""})")
             appendLine("Written: ${Date()}")
             appendLine("Android: ${android.os.Build.VERSION.RELEASE} (API ${android.os.Build.VERSION.SDK_INT}), ${android.os.Build.MANUFACTURER} ${android.os.Build.MODEL}")
             appendLine("State: ${enforcer.lifecycle.name.lowercase()}; mode: ${enrolment.mode}")

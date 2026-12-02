@@ -41,7 +41,13 @@ class EventWords(private val host: QuitLockActivity) {
         fun kind() = PendingKind.of(str("kind"))?.let { describe(it, Json.Obj(emptyMap())) } ?: str("kind")
         return when ((entry["kind"] as? Json.Str)?.value) {
             "arm" -> getString(R.string.ev_arm)
-            "disarm" -> getString(if (str("how") == "exit") R.string.ev_disarm_exit else R.string.ev_disarm_dev)
+            "disarm" -> getString(
+                when (str("how")) {
+                    "exit" -> R.string.ev_disarm_exit
+                    "tester_override" -> R.string.ev_disarm_tester
+                    else -> R.string.ev_disarm_dev
+                }
+            )
             "teardown" -> getString(R.string.ev_teardown)
             "teardown_failed" -> getString(R.string.ev_teardown_failed)
             "removal_abandoned" -> getString(R.string.ev_removal_abandoned)

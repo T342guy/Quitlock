@@ -2,7 +2,9 @@
 
 What the emulators cannot show ([Testing](testing.md)). Each item says how to check it and what should happen. When one is done, record the phone, its Android version and the result under the matching item in [Platform facts](platform-facts.md).
 
-Use a phone you can wipe. Use a release build where the item says so; elsewhere a dev build will do (it can be removed instantly with **Remove now**). A release build that is armed can only be removed by an exit that waits out the delay, so set the delay tier to `short` (3 hours) in its config first.
+Use a phone you can wipe. Where an item says "release build", a [tester build](building.md#tester-builds) will do: it runs the release's code, and its tester code removes it at once if something goes wrong. Elsewhere a dev build will do (it can be removed instantly with **Remove now**). A real release build that is armed can only be removed by an exit that waits out the delay, so set the delay tier to `short` (3 hours) in its config first.
+
+- [ ] **The tester code.** Arm a tester build, then Leave or recover, Remove with the tester code. Expected: a wrong code is refused and nothing changes; the right one removes QuitLock at once, and the history (`quitlock log pull` before the uninstall) shows it.
 
 ## Setting up
 

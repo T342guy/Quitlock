@@ -145,6 +145,11 @@ pub fn parse_owners(output: &str) -> Option<Owners> {
 
 pub const RELEASE_PACKAGE: &str = "org.quitlock";
 pub const DEV_PACKAGE: &str = "org.quitlock.dev";
+/// A release build with an override code, for testing (docs/src/dev/building.md).
+pub const TESTER_PACKAGE: &str = "org.quitlock.tester";
+
+/// Every QuitLock build's package.
+pub const PACKAGES: [&str; 3] = [RELEASE_PACKAGE, DEV_PACKAGE, TESTER_PACKAGE];
 
 /// The admin component to make device owner, for a package.
 pub fn admin_component(package: &str) -> String {
@@ -189,7 +194,7 @@ pub fn read_facts(adb: &Adb) -> Result<Facts, adb::Error> {
     let accounts = parse_account_types(&run("dumpsys account")?);
     let owners = parse_owners(&run("dumpsys device_policy")?);
     let listed = run("pm list packages org.quitlock")?;
-    let installed = [RELEASE_PACKAGE, DEV_PACKAGE]
+    let installed = PACKAGES
         .into_iter()
         .filter(|p| listed.lines().any(|l| l.trim() == format!("package:{p}")))
         .map(str::to_string)
@@ -246,7 +251,7 @@ pub fn check(facts: &Facts) -> Vec<Finding> {
         None => out.push(Finding::Unreadable("dumpsys device_policy")),
         Some(owners) => {
             if let Some(package) = &owners.device_owner {
-                if package == RELEASE_PACKAGE || package == DEV_PACKAGE {
+                if PACKAGES.contains(&package.as_str()) {
                     out.push(Finding::AlreadyOwner {
                         package: package.clone(),
                     });

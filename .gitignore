@@ -33,3 +33,6 @@ keystore.properties
 
 # Built book
 docs/book/
+
+# The tester build override code (docs/src/dev/building.md)
+/android/tester-code.txt

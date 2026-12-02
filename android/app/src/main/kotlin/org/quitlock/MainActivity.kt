@@ -130,7 +130,11 @@ class MainActivity : QuitLockActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val column = screen(getString(R.string.app_name), back = false)
-        if (BuildConfig.DEBUG) header.addView(pill(getString(R.string.dev_pill), R.color.danger, R.color.danger_soft))
+        when (BuildKind.current) {
+            BuildKind.DEV -> header.addView(pill(getString(R.string.dev_pill), R.color.danger, R.color.danger_soft))
+            BuildKind.TESTER -> header.addView(pill(getString(R.string.tester_pill), R.color.danger, R.color.danger_soft))
+            BuildKind.RELEASE -> {}
+        }
         header.addView(iconButton("⚙", R.string.settings_title) { startActivity(Intent(this, SettingsActivity::class.java)) })
 
         // Status.

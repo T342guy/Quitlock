@@ -439,7 +439,7 @@ fn overview(frame: &mut Frame, area: Rect, app: &App) {
                 "{} ({} build)",
                 data.hello.app_version, data.hello.build
             )),
-            if data.hello.build == "dev" {
+            if data.hello.build != "release" {
                 Span::styled("  not for real use", Style::new().fg(RED))
             } else {
                 Span::raw("")

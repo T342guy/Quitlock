@@ -21,7 +21,7 @@ import org.quitlock.core.Lifecycle
  * network for several seconds, so use a worker thread.
  *
  * [manageAdb]: whether adb is kept off while armed. A dev build leaves adb
- * on (docs/src/dev/building.md, "Dev and release builds"); tests pass true to exercise the release behaviour.
+ * on (docs/src/dev/building.md, "Dev, tester and release builds"); tests pass true to exercise the release behaviour.
  */
 class Enforcer(context: Context, private val manageAdb: Boolean = !BuildConfig.DEBUG) {
     private val appContext = context.applicationContext

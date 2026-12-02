@@ -259,7 +259,7 @@ class Links private constructor(context: Context, private val core: Core) {
                 mapOf(
                     "protocol" to Json.Num(PROTOCOL),
                     "app_version" to Json.Str(BuildConfig.VERSION_NAME),
-                    "build" to Json.Str(if (BuildConfig.DEBUG) "dev" else "release"),
+                    "build" to Json.Str(BuildKind.current.wire),
                     "device_id" to Json.Str(enrolment.deviceId?.toHex().orEmpty()),
                     "state" to Json.Str(stateName()),
                     "mode" to Json.Str(enrolment.mode),

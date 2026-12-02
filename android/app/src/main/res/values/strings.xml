@@ -120,11 +120,16 @@
     <string name="checks_title">Self-check</string>
     <string name="apps_none_suspended">No apps are suspended.</string>
     <string name="battery_allow">Leave QuitLock out of battery optimization</string>
+    <string name="tester_override">Remove with the tester code</string>
+    <string name="tester_override_message">This tester build can be removed at once with the code made when it was built (in android/tester-code.txt on that computer). It removes QuitLock now, without the delay.</string>
+    <string name="tester_override_hint">Tester code</string>
+    <string name="tester_override_wrong">That is not this build\'s tester code.</string>
     <string name="leave_unarmed">Nothing is enforced, so you can remove QuitLock at once.</string>
     <string name="history_empty">Nothing yet.</string>
     <string name="ev_arm">Armed</string>
     <string name="ev_disarm_exit">Exit finished: protection removed</string>
     <string name="ev_disarm_dev">Removed instantly (dev build)</string>
+    <string name="ev_disarm_tester">Removed at once with the tester code</string>
     <string name="ev_teardown">All QuitLock settings undone</string>
     <string name="ev_removal_abandoned">Unfinished removal dropped: a key was enrolled again</string>
     <string name="ev_state_restored">Stored settings were damaged; the backup copy was used</string>
@@ -295,6 +300,7 @@
 
     <!-- Shared -->
     <string name="dev_pill">DEV</string>
+    <string name="tester_pill">TESTER</string>
     <string name="back">Back</string>
     <string name="on">on</string>
     <string name="off">off</string>
@@ -355,6 +361,7 @@
     <string name="about_build">Build</string>
     <string name="about_build_dev">dev (not for real use)</string>
     <string name="about_build_release">release</string>
+    <string name="about_build_tester">tester (a release with an override code; not for real use)</string>
     <string name="about_package">Package</string>
     <string name="about_device_id">Device ID</string>
     <string name="about_owner_keys">Owner keys</string>

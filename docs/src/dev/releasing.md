@@ -50,7 +50,7 @@ How reproducible the builds are has been checked locally only, not yet against a
 
 ## Making the release key (once)
 
-The release signing key never exists on a developer machine ([Building](building.md#dev-and-release-builds)). It is made on a system that is not one, put into the repository's secrets, backed up offline, and the system is then shut down.
+The release signing key never exists on a developer machine ([Building](building.md#dev-tester-and-release-builds)). It is made on a system that is not one, put into the repository's secrets, backed up offline, and the system is then shut down.
 
 **The package ID is fixed before the first release.** It is `org.quitlock` ([Decisions](decisions.md#package-id)). Android treats a different package ID as a different app, so it cannot change once phones run a release. It is under the project's domain `quitlock.org`, which must stay renewed.
 

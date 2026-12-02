@@ -8,7 +8,7 @@ use std::time::Duration;
 
 use quitlock::adb::Adb;
 use quitlock::keystore::KeyStore;
-use quitlock::preflight::{self, Facts, Finding, DEV_PACKAGE, RELEASE_PACKAGE};
+use quitlock::preflight::{self, Facts, Finding, DEV_PACKAGE, RELEASE_PACKAGE, TESTER_PACKAGE};
 use quitlock::ui::{self, paint, Paint};
 
 use crate::{AnyError, ApkSource};
@@ -245,6 +245,11 @@ fn check_apk(apk: &[u8]) -> Result<&'static str, AnyError> {
             eprintln!("         use the release build from a QuitLock release for that.");
             Ok(DEV_PACKAGE)
         }
+        TESTER_PACKAGE => {
+            ui::warn("this is a TESTER build of QuitLock: it works like a release, but the code made when");
+            eprintln!("         it was built removes it at once. It is for testing, not for real use.");
+            Ok(TESTER_PACKAGE)
+        }
         other => Err(format!("this APK is {other}, not QuitLock").into()),
     }
 }
@@ -281,7 +286,7 @@ pub fn run(
 
     let owner = facts.owners.as_ref().and_then(|o| o.device_owner.clone());
     let package = match owner.as_deref() {
-        Some(p @ (RELEASE_PACKAGE | DEV_PACKAGE)) => {
+        Some(p @ (RELEASE_PACKAGE | DEV_PACKAGE | TESTER_PACKAGE)) => {
             ui::info("QuitLock is already the device owner; going on to enrolment.");
             println!(
                 "  The app on the phone is kept as it is; `quitlock update` installs a newer one."

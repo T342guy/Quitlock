@@ -4,6 +4,7 @@ QuitLock was built in milestones. Each entry says what it added; the reasons for
 
 ## 16. Own domain, tester builds (2026-12-02)
 
+- **Tester builds** (`scripts/build.sh apk --tester`, package `org.quitlock.tester`): a release build in every way, signed with the local debug key, plus an override code made on the computer that built it, which removes QuitLock at once. For testing what a release does without dev-build shortcuts in the way ([Building](building.md#tester-builds)).
 - **Package ID `org.quitlock`** (dev builds `org.quitlock.dev`), now that the project owns `quitlock.org` ([Decisions](decisions.md#package-id)). A phone with an older build must remove it first; `quitlock provision --check` says so.
 
 ## 15. Fixes from the first phone test (2026-12-01)

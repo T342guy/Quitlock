@@ -2,7 +2,9 @@ package org.quitlock
 
 import android.app.AlertDialog
 import android.os.Bundle
+import android.text.InputType
 import android.widget.Button
+import android.widget.EditText
 import android.widget.TextView
 import org.quitlock.core.Lifecycle
 import org.quitlock.core.RePair
@@ -10,7 +12,8 @@ import org.quitlock.core.RePair
 /**
  * Leaving QuitLock, and getting back in after losing a key
  * (docs/src/guide/leaving.md): request an exit, pair a new key, or, while
- * nothing is enforced, remove it at once.
+ * nothing is enforced, remove it at once. A tester build also offers its
+ * override code here (TesterOverride).
  */
 class LeaveActivity : QuitLockActivity() {
     private val enforcer get() = core.enforcer
@@ -18,6 +21,7 @@ class LeaveActivity : QuitLockActivity() {
     private lateinit var hint: TextView
     private lateinit var rePairButton: Button
     private lateinit var removeButton: Button
+    private lateinit var testerButton: Button
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -30,6 +34,7 @@ class LeaveActivity : QuitLockActivity() {
         people.requestExitButton = button(card, R.string.request_exit, Style.SECONDARY) { people.requestExit() }
         rePairButton = button(card, R.string.button_re_pair, Style.SECONDARY, ::confirmRePair)
         removeButton = button(card, R.string.button_remove, Style.DANGER, ::confirmRemove)
+        testerButton = button(card, R.string.tester_override, Style.DANGER, ::askTesterCode)
     }
 
     override fun onResume() {
@@ -59,6 +64,9 @@ class LeaveActivity : QuitLockActivity() {
             // build has the dev hook, which a release build does not.
             removeButton.shown(lifecycle == Lifecycle.UNARMED || (armed && DevRemoval.hook != null))
             removeButton.usable(!busy)
+            // Not armed, Remove now does the same without a code.
+            testerButton.shown(armed && TesterOverride.hook != null)
+            testerButton.usable(!busy)
         }
     }
 
@@ -88,24 +96,53 @@ class LeaveActivity : QuitLockActivity() {
             .setTitle(R.string.remove_title)
             .setMessage(R.string.remove_message)
             .setPositiveButton(R.string.button_remove) { _, _ ->
-                background({
-                    try {
-                        val hook = DevRemoval.hook
-                        if (enforcer.lifecycle == Lifecycle.ARMED && hook != null) hook.removeNow(this) else core.teardown()
-                    } catch (e: RuntimeException) {
-                        Enforcer.Result.Failed(Enforcer.Reason.UNEXPECTED, e.message ?: e.toString())
-                    }
-                }, markBusy = true) { result ->
-                    when (result) {
-                        Enforcer.Result.Ok -> {
-                            offerUninstall()
-                            finish()
-                        }
-                        is Enforcer.Result.Failed -> message(getString(R.string.remove_failed, describe(result)))
-                    }
+                remove {
+                    val hook = DevRemoval.hook
+                    if (enforcer.lifecycle == Lifecycle.ARMED && hook != null) hook.removeNow(this) else core.teardown()
                 }
             }
             .setNegativeButton(R.string.cancel, null)
             .show()
+    }
+
+    /** Tester builds: remove at once with the code made when the APK was built. */
+    private fun askTesterCode() {
+        val hook = TesterOverride.hook ?: return
+        val field = EditText(this).apply {
+            hint = getString(R.string.tester_override_hint)
+            // Visible-password input: no suggestions, and the keyboard learns nothing.
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD
+            isSingleLine = true
+        }
+        AlertDialog.Builder(this)
+            .setTitle(R.string.tester_override)
+            .setMessage(R.string.tester_override_message)
+            .setView(field)
+            .setPositiveButton(R.string.button_remove) { _, _ ->
+                val typed = field.text.toString()
+                remove { hook.removeNow(this, typed) }
+            }
+            .setNegativeButton(R.string.cancel, null)
+            .show()
+    }
+
+    /** Run a removal on the worker; null from [work] means the tester code was wrong. */
+    private fun remove(work: () -> Enforcer.Result?) {
+        background({
+            try {
+                work()
+            } catch (e: RuntimeException) {
+                Enforcer.Result.Failed(Enforcer.Reason.UNEXPECTED, e.message ?: e.toString())
+            }
+        }, markBusy = true) { result ->
+            when (result) {
+                null -> message(getString(R.string.tester_override_wrong))
+                Enforcer.Result.Ok -> {
+                    offerUninstall()
+                    finish()
+                }
+                is Enforcer.Result.Failed -> message(getString(R.string.remove_failed, describe(result)))
+            }
+        }
     }
 }

@@ -26,28 +26,31 @@ done < <(find android -name AndroidManifest.xml -not -path '*/androidTest/*' -no
 #     (the session socket, reachable only through adb) and the settings and Uri
 #     classes are the only android.net names allowed.
 if hits=$(grep -rnE 'java\.net\.|javax\.net\.|java\.nio\.channels\.(Socket|Datagram|ServerSocket)|okhttp|HttpURLConnection|URLConnection|android\.webkit|android\.net\.(http|ConnectivityManager|Network|wifi|VpnService|DnsResolver|TrafficStats)|WebView|DownloadManager' \
-        android/app/src/main android/app/src/debug android/app/src/release android/core/src/main 2>/dev/null); then
+        android/app/src/main android/app/src/debug android/app/src/release android/app/src/qa \
+        android/app/src/noOverride android/app/src/instantRemoval android/core/src/main 2>/dev/null); then
     echo "FAIL: networking code found in the app:"
     echo "$hits" | sed 's/^/  /'
     fail=1
 fi
 
 # Section 0: no keys or keystores in the repository.
-if hits=$(git ls-files | grep -E '\.(jks|keystore|p12|pem|qlkey)$|(^|/)keystore\.properties$'); then
+if hits=$(git ls-files | grep -E '\.(jks|keystore|p12|pem|qlkey)$|(^|/)keystore\.properties$|(^|/)tester-code\.txt$'); then
     echo "FAIL: key material is tracked by git:"
     echo "$hits" | sed 's/^/  /'
     fail=1
 fi
 
 # Invariant 5: instant removal and the developer tools live only in the
-# debug source set. Each release stub must stay a stub: a null hook, no code.
-for name in DevRemoval DevTools; do
-    stub=android/app/src/release/kotlin/org/quitlock/$name.kt
+# debug source set, and the tester override only in the tester build's
+# (src/qa). Each stub must stay a stub: a null hook, no code.
+for stub_of in release:DevRemoval release:DevTools noOverride:TesterOverride; do
+    set_dir=${stub_of%%:*} name=${stub_of##*:}
+    stub=android/app/src/$set_dir/kotlin/org/quitlock/$name.kt
     if [ ! -f "$stub" ]; then
         echo "FAIL: $stub is missing"
         fail=1
     elif grep -q 'fun ' "$stub"; then
-        echo "FAIL: $stub contains code; the release stub must have no functions"
+        echo "FAIL: $stub contains code; a stub must have no functions"
         fail=1
     fi
     if [ -e "android/app/src/main/kotlin/org/quitlock/$name.kt" ]; then
@@ -55,16 +58,21 @@ for name in DevRemoval DevTools; do
         fail=1
     fi
 done
+if [ -e android/app/src/main/kotlin/org/quitlock/InstantRemoval.kt ]; then
+    echo "FAIL: InstantRemoval must not exist in the main source set"
+    fail=1
+fi
 if grep -q 'DevToolsActivity' android/app/src/main/AndroidManifest.xml; then
     echo "FAIL: DevToolsActivity must be declared only in the debug manifest"
     fail=1
 fi
 
-# If a release APK has been built, its code must not contain the debug
-# implementations (an anonymous class inside each hook object) or the tools screen.
+# If a release APK has been built, its code must not contain the debug or
+# tester implementations (an anonymous class inside each hook object), the
+# removal they share, or the tools screen.
 for apk in android/app/build/outputs/apk/release/*.apk; do
     [ -f "$apk" ] || continue
-    if unzip -p "$apk" 'classes*.dex' | grep -a -q -E 'DevRemoval\$|DevTools\$|DevToolsActivity'; then
+    if unzip -p "$apk" 'classes*.dex' | grep -a -q -E 'DevRemoval\$|DevTools\$|DevToolsActivity|TesterOverride\$|InstantRemoval'; then
         echo "FAIL: $apk contains dev-only code"
         fail=1
     fi

@@ -6,8 +6,8 @@ Current Device Policy Manager state:
     mHasTelephonyFeature=true
     mSafetyChecker=null
   Device Owner: 
-    admin=ComponentInfo{dev.t342.quitlock.dev/dev.t342.quitlock.QuitLockAdminReceiver}
-    package=dev.t342.quitlock.dev
+    admin=ComponentInfo{org.quitlock.dev/org.quitlock.QuitLockAdminReceiver}
+    package=org.quitlock.dev
     isOrganizationOwnedDevice=true
     User ID: 0
   
@@ -24,7 +24,7 @@ Current Device Policy Manager state:
   
   
   Enabled Device Admins (User 0, provisioningState: 3):
-    dev.t342.quitlock.dev/dev.t342.quitlock.QuitLockAdminReceiver:
+    org.quitlock.dev/org.quitlock.QuitLockAdminReceiver:
       uid=10271
       testOnlyAdmin=true
       policies:
@@ -88,31 +88,31 @@ Current Device Policy Manager state:
         mSupportsTransferOwnership: false
         mHeadlessDeviceOwnerMode: 0
         Receiver:
-          name=dev.t342.quitlock.QuitLockAdminReceiver
-          packageName=dev.t342.quitlock.dev
+          name=org.quitlock.QuitLockAdminReceiver
+          packageName=org.quitlock.dev
           enabled=true exported=true directBootAware=false
           permission=android.permission.BIND_DEVICE_ADMIN
-          taskAffinity=dev.t342.quitlock.dev targetActivity=null persistableMode=PERSIST_ROOT_ONLY
+          taskAffinity=org.quitlock.dev targetActivity=null persistableMode=PERSIST_ROOT_ONLY
           launchMode=LAUNCH_MULTIPLE flags=0x10000 privateFlags=0x0 theme=0x0
           lockTaskLaunchMode=LOCK_TASK_LAUNCH_MODE_DEFAULT
           resizeMode=RESIZE_MODE_RESIZEABLE
           knownActivityEmbeddingCerts={}
           requireContentUriPermissionFromCaller=CONTENT_URI_PERMISSION_NONE
           ApplicationInfo:
-            packageName=dev.t342.quitlock.dev
+            packageName=org.quitlock.dev
             labelRes=0x7f040000 nonLocalizedLabel=null icon=0x7f030000 banner=0x0
-            processName=dev.t342.quitlock.dev
-            taskAffinity=dev.t342.quitlock.dev
+            processName=org.quitlock.dev
+            taskAffinity=org.quitlock.dev
             uid=10271 flags=0x20e83f46 privateFlags=0x8c001100 theme=0x7f050000
             requiresSmallestWidthDp=0 compatibleWidthLimitDp=0 largestWidthLimitDp=0
-            sourceDir=/data/app/~~TX-UbiDxh2Lo_dTCWIOMNQ==/dev.t342.quitlock.dev-pNGCZnxs-tbJLXrp-Q1CSA==/base.apk
+            sourceDir=/data/app/~~TX-UbiDxh2Lo_dTCWIOMNQ==/org.quitlock.dev-pNGCZnxs-tbJLXrp-Q1CSA==/base.apk
             resourceDirs=[/product/overlay/EmulationPixel6/EmulationPixel6Overlay.apk]
             overlayPaths=[/product/overlay/EmulationPixel6/EmulationPixel6Overlay.apk]
             seinfo=default:targetSdkVersion=37
             seinfoUser=:complete
-            dataDir=/data/user/0/dev.t342.quitlock.dev
-            deviceProtectedDataDir=/data/user_de/0/dev.t342.quitlock.dev
-            credentialProtectedDataDir=/data/user/0/dev.t342.quitlock.dev
+            dataDir=/data/user/0/org.quitlock.dev
+            deviceProtectedDataDir=/data/user_de/0/org.quitlock.dev
+            credentialProtectedDataDir=/data/user/0/org.quitlock.dev
             enabled=true minSdkVersion=29 targetSdkVersion=37 versionCode=1 targetSandboxVersion=1
             supportsRtl=true
             fullBackupContent=true

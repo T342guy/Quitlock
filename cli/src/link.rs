@@ -13,12 +13,12 @@ use crate::adb::{Adb, PhoneProblem};
 use crate::aoa;
 use crate::session::{self, Session};
 
-pub const RELEASE_SOCKET: &str = "dev.t342.quitlock.session";
-pub const DEV_SOCKET: &str = "dev.t342.quitlock.dev.session";
-const RELEASE_PACKAGE: &str = "dev.t342.quitlock";
-const DEV_PACKAGE: &str = "dev.t342.quitlock.dev";
+pub const RELEASE_SOCKET: &str = "org.quitlock.session";
+pub const DEV_SOCKET: &str = "org.quitlock.dev.session";
+const RELEASE_PACKAGE: &str = "org.quitlock";
+const DEV_PACKAGE: &str = "org.quitlock.dev";
 /// The broadcast that asks the app to listen for adb (android/app LinkReceiver).
-const WAKE_ACTION: &str = "dev.t342.quitlock.LISTEN";
+const WAKE_ACTION: &str = "org.quitlock.LISTEN";
 
 /// How long between attempts when nothing else paces the wait.
 const POLL: Duration = Duration::from_millis(700);

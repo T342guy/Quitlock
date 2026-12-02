@@ -2,6 +2,10 @@
 
 QuitLock was built in milestones. Each entry says what it added; the reasons for choices along the way are in [Decisions](decisions.md), and what is still unchecked in [Open items](open-items.md). The full record is in the git history.
 
+## 16. Own domain, tester builds (2026-12-02)
+
+- **Package ID `org.quitlock`** (dev builds `org.quitlock.dev`), now that the project owns `quitlock.org` ([Decisions](decisions.md#package-id)). A phone with an older build must remove it first; `quitlock provision --check` says so.
+
 ## 15. Fixes from the first phone test (2026-12-01)
 
 The first armed test on a real phone (Android 13) went badly; these are the fixes. [Decisions](decisions.md) has the reasons.

@@ -4,7 +4,9 @@ Every decision the design pages do not explain on their own, with its date and r
 
 ## Package ID
 
-Settled 2026-11-17: **`dev.t342.quitlock`** (dev builds `dev.t342.quitlock.dev`), under the owner's domain `t342.dev`. The Kotlin packages follow it (`dev.t342.quitlock`, `dev.t342.quitlock.core`). It replaced the placeholder `org.quitlock.app`, which claimed `quitlock.org`, a domain the project does not own, and could have been registered first by someone else with Google or a store.
+Settled 2026-12-02: **`org.quitlock`** (dev builds `org.quitlock.dev`, tester builds `org.quitlock.tester`), under the project's own domain `quitlock.org`. The Kotlin packages follow it (`org.quitlock`, `org.quitlock.core`).
+
+It was `dev.t342.quitlock` from 2026-11-17, under the owner's domain `t342.dev`, because the earlier placeholder `org.quitlock.app` claimed `quitlock.org` before the project owned it, and someone else could have registered it first with Google or a store. Once the project held `quitlock.org`, the ID moved to it. No phone ran a release yet, so the move cost only reinstalling test phones.
 
 It cannot change once phones run a release: Android treats another package ID as another app, and device owner cannot move to it, so every phone would need an exit and a fresh setup. The domain must stay renewed, so no one else can appear to own the name.
 

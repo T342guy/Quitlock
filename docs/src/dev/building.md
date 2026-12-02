@@ -16,7 +16,7 @@ It needs Rust for the CLI, and a JDK (17 or newer) and the Android SDK for the a
 
 | | Dev build | Release build |
 |---|---|---|
-| Package ID | `dev.t342.quitlock.dev` | `dev.t342.quitlock` |
+| Package ID | `org.quitlock.dev` | `org.quitlock` |
 | Signing | The local debug key | The release key, held only in CI's secrets |
 | `testOnly` | true | false |
 | Instant removal and developer tools | Present (`src/debug/`) | Absent |

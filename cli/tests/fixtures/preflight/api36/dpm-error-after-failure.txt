@@ -1,6 +1,6 @@
 
 Exception occurred while executing 'set-device-owner':
-java.lang.IllegalArgumentException: Not active admin: ComponentInfo{dev.t342.quitlock.dev/dev.t342.quitlock.QuitLockAdminReceiver}
+java.lang.IllegalArgumentException: Not active admin: ComponentInfo{org.quitlock.dev/org.quitlock.QuitLockAdminReceiver}
 	at com.android.internal.util.Preconditions.checkArgument(Preconditions.java:64)
 	at com.android.server.devicepolicy.DevicePolicyManagerService.setDeviceOwner(DevicePolicyManagerService.java:9790)
 	at com.android.server.devicepolicy.DevicePolicyManagerServiceShellCommand.runSetDeviceOwner(DevicePolicyManagerServiceShellCommand.java:285)
@@ -13,4 +13,4 @@ java.lang.IllegalArgumentException: Not active admin: ComponentInfo{dev.t342.qui
 	at android.app.admin.IDevicePolicyManager$Stub.onTransact(IDevicePolicyManager.java:6592)
 	at android.os.Binder.execTransactInternal(Binder.java:1426)
 	at android.os.Binder.execTransact(Binder.java:1365)
-dev.t342.quitlock.dev/dev.t342.quitlock.QuitLockAdminReceiver was already an admin for user 0. No need to set it again.
+org.quitlock.dev/org.quitlock.QuitLockAdminReceiver was already an admin for user 0. No need to set it again.

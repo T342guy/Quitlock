@@ -372,11 +372,11 @@ mod tests {
         // manifests were taken from (tests/fixtures/README.md).
         assert_eq!(
             package_name(&fixture("dev-manifest.zip.bin")).unwrap(),
-            "dev.t342.quitlock.dev"
+            "org.quitlock.dev"
         );
         assert_eq!(
             package_name(&fixture("release-manifest.zip.bin")).unwrap(),
-            "dev.t342.quitlock"
+            "org.quitlock"
         );
     }
 
@@ -396,7 +396,7 @@ mod tests {
         }
         let xml = zip_entry(&zip, "AndroidManifest.xml").unwrap();
         for cut in 0..xml.len() {
-            assert!(manifest_package(&xml[..cut]).is_none_or(|p| p == "dev.t342.quitlock.dev"));
+            assert!(manifest_package(&xml[..cut]).is_none_or(|p| p == "org.quitlock.dev"));
         }
     }
 }

@@ -1,0 +1,184 @@
+package org.quitlock
+
+import android.content.Context
+import android.os.SystemClock
+import android.provider.Settings
+import org.quitlock.core.BundleProcessor
+import org.quitlock.core.Bytes
+import org.quitlock.core.Clock
+import org.quitlock.core.DelayEngine
+import org.quitlock.core.DelayTier
+import org.quitlock.core.Effects
+import org.quitlock.core.Json
+import org.quitlock.core.Pending
+
+/** The phone's real clocks. */
+class DeviceClock(private val context: Context) : Clock {
+    override fun wallMs() = System.currentTimeMillis()
+
+    /** Includes time spent asleep. */
+    override fun elapsedMs() = SystemClock.elapsedRealtime()
+
+    override fun bootCount() = Settings.Global.getInt(context.contentResolver, Settings.Global.BOOT_COUNT, 0).toLong()
+}
+
+/**
+ * The pieces every entry point shares (screen, session, file import, boot):
+ * one enforcer, one delay engine, one bundle processor. One instance per process.
+ */
+class Core internal constructor(
+    context: Context,
+    val enforcer: Enforcer,
+    clock: Clock,
+) {
+    private val appContext = context.applicationContext
+
+    val engine = DelayEngine(enforcer.store, clock)
+
+    val updater = Updater(context)
+
+    val processor = BundleProcessor(
+        store = enforcer.store,
+        lifecycle = { enforcer.lifecycle },
+        nowMs = clock::wallMs,
+        engine = engine,
+        effects = object : Effects {
+            override fun enforce() = enforcer.applyConfigChange()
+            override fun exit() {
+                enforcer.exitAfterDelay()
+            }
+            override fun enrolled() = enforcer.enrolled()
+            override fun checkUpdate(apk: ByteArray) = updater.check(apk)
+            override fun stageUpdate(apk: ByteArray) = updater.stage(apk)
+            override fun installUpdate(sha256: Bytes) = updater.install(sha256)
+            override fun discardUpdate() = updater.discard()
+        },
+        log = Events.get(context),
+        clock = clock,
+    )
+
+    /**
+     * Remove QuitLock from an UNARMED phone. Holds the bundle processor's
+     * lock first, as every change of state does (processor, then policy):
+     * a bundle being processed cannot then save its keys back after
+     * teardown has cleared them.
+     */
+    fun teardown(): Enforcer.Result = synchronized(processor) { enforcer.teardown() }
+
+    /** How long a re-pair waits in partner mode. In solo mode it is immediate. */
+    val partnerRePairDelayMs: Long
+        get() = DelayEngine.partnerRePairDelayMs(enforcer.config.delayTier)
+
+    val tier: DelayTier get() = enforcer.config.delayTier
+
+    /**
+     * Routine upkeep: apply a pending action whose delay has passed, then
+     * verify policy, then start an update install that waited for a session
+     * to end. Called on app open, on a timer while the screen shows, at boot,
+     * after an update and when a session ends. Returns the action applied, if any.
+     */
+    @Synchronized
+    fun upkeep(): Pending? {
+        // Each step on its own: one that throws must not stop the others,
+        // above all the self-check, which turns adb off after a session and
+        // re-suspends apps. A due action that fails stays pending and is
+        // tried again next time; it can still be cancelled on the phone.
+        val errors = mutableListOf<String>()
+        fun <T> step(name: String, block: () -> T): T? = try {
+            block()
+        } catch (e: Exception) {
+            errors += "$name: " + (e.message ?: e.javaClass.simpleName)
+            null
+        }
+        val applied = step("due") { processor.runDue() }
+        // A removal that did not finish (a failed step, or the process died part-way).
+        step("removal") { synchronized(processor) { enforcer.finishRemoval() } }
+        step("removed") {
+            if (enforcer.store.removed && enforcer.isDeviceOwner) {
+                // Set up again since the last removal.
+                enforcer.store.removed = false
+                enforcer.store.removedDnsHost = null
+            }
+        }
+        step("self_check") { enforcer.selfCheck() }
+        step("update") { updater.commitIfFree() }
+        noteErrors(errors)
+        return applied
+    }
+
+    /**
+     * Record what upkeep could not do, for the status screen, and in the
+     * event log when it differs from last time, so a failure that repeats
+     * every 15 minutes is written once. Never throws.
+     */
+    private fun noteErrors(errors: List<String>) {
+        try {
+            val text = errors.joinToString("; ").take(500).ifEmpty { null }
+            val store = enforcer.store
+            if (text == store.upkeepError) return
+            store.upkeepError = text
+            if (text != null) {
+                Events.get(appContext).record("upkeep_error", mapOf("errors" to Json.Arr(errors.map { Json.Str(it.take(300)) })))
+            }
+        } catch (e: Exception) {
+            // Storage itself is failing; the next upkeep tries again.
+        }
+    }
+
+    /**
+     * Run [upkeep] off the caller's thread. Requests that arrive while one is
+     * waiting to run are folded into it, so a burst of broadcasts costs one run.
+     */
+    fun upkeepSoon() {
+        if (!queued.compareAndSet(false, true)) return
+        background.execute {
+            queued.set(false)
+            upkeep()
+        }
+    }
+
+    private val background = java.util.concurrent.Executors.newSingleThreadExecutor()
+    private val queued = java.util.concurrent.atomic.AtomicBoolean(false)
+
+    /**
+     * Things only the one long-lived instance does: close a session window
+     * left open by a process that died mid-session, listen for installs
+     * while the process lives, and make sure the periodic job is scheduled.
+     */
+    private fun startWatching(context: Context) {
+        if (!DebugWindow.isOpen) {
+            DebugWindow.closeOrphan(context.applicationContext, enforcer.store)
+            enforcer.apps.sessionsClosed(System.currentTimeMillis())
+        }
+        noteVersion(context)
+        PackageWatcher.register(context.applicationContext, this)
+        UpkeepJob.schedule(context.applicationContext)
+    }
+
+    /** An update installed since the last start is logged once, with the version it brought. */
+    private fun noteVersion(context: Context) {
+        val now = BuildConfig.VERSION_CODE.toLong()
+        val before = enforcer.store.lastVersionCode
+        if (before == now) return
+        enforcer.store.lastVersionCode = now
+        if (before != null) {
+            Events.get(context).record(
+                "update",
+                mapOf("step" to org.quitlock.core.Json.Str("installed"), "version" to org.quitlock.core.Json.Str(BuildConfig.VERSION_NAME)),
+            )
+        }
+    }
+
+    companion object {
+        @Volatile
+        private var instance: Core? = null
+
+        fun get(context: Context): Core =
+            instance ?: synchronized(this) {
+                instance ?: Core(context, Enforcer(context), DeviceClock(context.applicationContext)).also {
+                    instance = it
+                    it.startWatching(context)
+                }
+            }
+    }
+}

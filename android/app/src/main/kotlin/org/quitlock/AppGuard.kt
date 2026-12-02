@@ -1,0 +1,388 @@
+package org.quitlock
+
+import android.app.admin.DevicePolicyManager
+import android.content.ComponentName
+import android.content.Context
+import android.content.Intent
+import android.content.pm.ApplicationInfo
+import android.content.pm.PackageInfo
+import android.content.pm.PackageManager
+import android.net.Uri
+import android.os.Build
+import android.provider.Settings
+import android.provider.Telephony
+import android.telecom.TelecomManager
+import android.view.inputmethod.InputMethodManager
+import org.quitlock.core.AppRules
+import org.quitlock.core.AppRules.PackageFacts
+import org.quitlock.core.Config
+import org.quitlock.core.Json
+
+/**
+ * App rules on the device (docs/src/design/enforcement.md, "App rules"): records what each newly
+ * installed app is, suspends what the rules say, and undoes all of it at
+ * teardown. The decisions themselves are in [AppRules].
+ *
+ * Only package names, their installer and whether they are browsers are
+ * stored; nothing about when or how apps are used (invariant: no monitoring).
+ */
+/**
+ * One lock for app rules in the whole process. Each [AppGuard] reads and
+ * writes the same stored state, and more than one can exist (the long-lived
+ * one in [Core], and any made for a single job), so locking each instance on
+ * its own would let two of them interleave a read and a write.
+ */
+private val APP_RULES_LOCK = Any()
+
+class AppGuard(context: Context, private val config: () -> Config) {
+    private val appContext = context.applicationContext
+    private val dpm = appContext.getSystemService(DevicePolicyManager::class.java)
+    private val admin = ComponentName(appContext, QuitLockAdminReceiver::class.java)
+    private val pm = appContext.packageManager
+    private val store = AppStateStore(appContext)
+    private val log = Events.get(appContext)
+
+    /**
+     * At arm: every app installed now is accepted as it is. Apps that are
+     * disabled now are noted as dormant: if one is enabled later it is judged
+     * as a new install, so a disabled browser cannot be switched back on.
+     */
+    fun takeBaseline() = synchronized(APP_RULES_LOCK) {
+        val all = installed()
+        store.save(
+            store.load().copy(
+                ready = true,
+                baseline = all.map { it.packageName }.toSet(),
+                dormant = all.filter { it.applicationInfo?.enabled != true }.map { it.packageName }.toSet(),
+                facts = emptyMap(),
+            )
+        )
+    }
+
+    /**
+     * Look at new apps, then make the set of suspended apps match the rules,
+     * including re-suspending any that was unsuspended behind QuitLock's back.
+     * Returns a description of each problem, empty if none.
+     */
+    fun enforce(): List<String> = synchronized(APP_RULES_LOCK) {
+        // Armed without a baseline: armed by a version without app rules.
+        // Everything installed now is the baseline, as if just armed.
+        if (!store.load().ready) takeBaseline()
+        val state = store.load()
+        val now = System.currentTimeMillis()
+        val packages = installed().associateBy { it.packageName }
+        val present = packages.keys
+
+        // A dormant app that has been enabled leaves the baseline and is judged as new.
+        val woken = state.dormant.filter { packages[it]?.applicationInfo?.enabled == true }.toSet()
+        // Forget what is gone; a reinstall is a new install.
+        val baseline = (state.baseline - woken) intersect present
+        val dormant = (state.dormant - woken) intersect present
+        val facts = state.facts.filterKeys { it in present }.toMutableMap()
+        for ((name, info) in packages) {
+            if (name in baseline || name in facts) continue
+            facts[name] = factsOf(name, info, state.sessions, now)
+        }
+
+        val config = config()
+        val ruled = present.filter { name ->
+            AppRules.reason(name, facts[name], config, appContext.packageName) != null
+        }.toSet()
+        // Never what the phone needs to be unlocked and used (AppRules.kept).
+        val kept = AppRules.kept(ruled, needs(packages, baseline))
+        val wanted = ruled - kept.keys
+
+        val toSuspend = wanted.filter { it !in state.suspended || !isSuspended(it) }
+        val toRelease = (state.suspended - wanted).filter { it in present }
+        val refused = suspend(toSuspend, true)
+        suspend(toRelease, false)
+
+        val suspended = (wanted - refused.toSet())
+        store.save(
+            state.copy(baseline = baseline, dormant = dormant, facts = facts, suspended = suspended, failed = refused.toSet())
+        )
+
+        // The event log gets what QuitLock did to which app and why; nothing about use.
+        for (name in toSuspend.filter { it !in refused }.sorted()) {
+            val why = AppRules.reason(name, facts[name], config, appContext.packageName) ?: continue
+            val step = if (name in state.suspended) "resuspended" else "suspended"
+            log.record("app", mapOf("package" to Json.Str(name), "step" to Json.Str(step), "reason" to Json.Str(why.wire)))
+        }
+        for (name in toRelease.sorted()) {
+            log.record("app", mapOf("package" to Json.Str(name), "step" to Json.Str("released")))
+        }
+
+        val problems = mutableListOf<String>()
+        val drifted = toSuspend.filter { it in state.suspended && it !in refused }
+        if (drifted.isNotEmpty()) problems += "Suspended apps had been unsuspended (re-applied): " + drifted.sorted().joinToString()
+        if (refused.isNotEmpty()) problems += "Could not suspend: " + refused.sorted().joinToString()
+        if (kept.isNotEmpty()) {
+            problems += "Not suspended, because the phone needs them to be usable: " + kept.keys.sorted().joinToString()
+        }
+        return problems
+    }
+
+    /** Teardown, first step: unsuspend everything QuitLock suspended, then forget it all. */
+    fun releaseAll() = synchronized(APP_RULES_LOCK) {
+        val state = store.load()
+        val present = installed().map { it.packageName }.toSet()
+        suspend(state.suspended.filter { it in present }, false)
+        store.save(AppState.EMPTY)
+    }
+
+    /** Apps QuitLock has suspended, with the reason, for the status screen. */
+    fun suspendedApps(): Map<String, AppRules.Reason> {
+        val state = store.load()
+        val config = config()
+        return state.suspended.associateWith { name ->
+            AppRules.reason(name, state.facts[name], config, appContext.packageName) ?: AppRules.Reason.BLOCKLIST
+        }
+    }
+
+    /** Apps QuitLock suspended that are no longer suspended: released behind its back. */
+    fun unsuspended(): List<String> = synchronized(APP_RULES_LOCK) {
+        val state = store.load()
+        state.suspended.filter { name -> installedNow(name) && !isSuspended(name) }
+    }
+
+    /**
+     * Whether [name], just installed, may have come through adb, by the same
+     * rule the app rules use. For the tamper watch during a session.
+     */
+    fun cameThroughAdb(name: String): Boolean = synchronized(APP_RULES_LOCK) {
+        val info = packageInfo(name) ?: return false
+        AppRules.viaAdb(
+            installerOf(name),
+            installerSpoofable = Build.VERSION.SDK_INT < Build.VERSION_CODES.R,
+            installedAtMs = info.lastUpdateTime,
+            sessions = store.load().sessions,
+            nowMs = System.currentTimeMillis(),
+        )
+    }
+
+    private fun packageInfo(name: String): PackageInfo? = try {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            pm.getPackageInfo(name, PackageManager.PackageInfoFlags.of(0))
+        } else {
+            @Suppress("DEPRECATION")
+            pm.getPackageInfo(name, 0)
+        }
+    } catch (e: PackageManager.NameNotFoundException) {
+        null
+    }
+
+    private fun installedNow(name: String) = packageInfo(name) != null
+
+    /** Apps the rules want suspended that the system refused (some system apps). */
+    fun failedApps(): Set<String> = store.load().failed
+
+    /** USB debugging was allowed ([DebugWindow]): installs from now on may come through adb. */
+    fun sessionOpened(nowMs: Long) = store.updateSessions { it + (nowMs to null) }
+
+    /** Close every open adb window. Also run at startup, for a window the process did not live to close. */
+    fun sessionsClosed(nowMs: Long) = store.updateSessions { sessions ->
+        sessions.map { (start, end) -> start to (end ?: nowMs) }.filter { (_, end) -> end > nowMs - KEEP_SESSIONS_MS }
+    }
+
+    // --- The device -----------------------------------------------------
+
+    private fun installed(): List<PackageInfo> = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+        pm.getInstalledPackages(PackageManager.PackageInfoFlags.of(0))
+    } else {
+        @Suppress("DEPRECATION")
+        pm.getInstalledPackages(0)
+    }
+
+    /** What the phone needs apps for right now ([AppRules.Needs]). */
+    private fun needs(packages: Map<String, PackageInfo>, baseline: Set<String>): AppRules.Needs {
+        val system = packages.filterValues { info ->
+            (info.applicationInfo?.flags ?: 0) and ApplicationInfo.FLAG_SYSTEM != 0
+        }.keys
+        val roles = listOf(keyboards(), homeScreens(), dialers(), smsApps())
+            .map { role -> role.filter { it in packages }.distinct() }
+        return AppRules.Needs(system, baseline, roles)
+    }
+
+    /** Each of these asks a system service; any of them failing must not stop the rules, so each answers empty instead. */
+    private fun quietly(block: () -> List<String?>): List<String> = try {
+        block().filterNotNull()
+    } catch (e: RuntimeException) {
+        emptyList()
+    }
+
+    /** The keyboard in use, then every enabled one. */
+    private fun keyboards(): List<String> = quietly {
+        val current = Settings.Secure.getString(appContext.contentResolver, Settings.Secure.DEFAULT_INPUT_METHOD)
+            ?.let(ComponentName::unflattenFromString)?.packageName
+        val enabled = appContext.getSystemService(InputMethodManager::class.java)
+            ?.enabledInputMethodList.orEmpty().map { it.packageName }
+        listOf(current) + enabled
+    }
+
+    /** The home screen in use (if one is chosen), then every app that can be one. */
+    private fun homeScreens(): List<String> = quietly {
+        val intent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
+        val (current, all) = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            pm.resolveActivity(intent, PackageManager.ResolveInfoFlags.of(PackageManager.MATCH_DEFAULT_ONLY.toLong())) to
+                pm.queryIntentActivities(intent, PackageManager.ResolveInfoFlags.of(0))
+        } else {
+            @Suppress("DEPRECATION")
+            pm.resolveActivity(intent, PackageManager.MATCH_DEFAULT_ONLY) to pm.queryIntentActivities(intent, 0)
+        }
+        // With no home screen chosen, the system's chooser answers; that is not one.
+        listOf(current?.activityInfo?.packageName?.takeIf { it != "android" }) + all.map { it.activityInfo?.packageName }
+    }
+
+    private fun dialers(): List<String> = quietly {
+        val telecom = appContext.getSystemService(TelecomManager::class.java)
+        listOf(telecom?.defaultDialerPackage, telecom?.systemDialerPackage)
+    }
+
+    private fun smsApps(): List<String> = quietly { listOf(Telephony.Sms.getDefaultSmsPackage(appContext)) }
+
+    private fun factsOf(name: String, info: PackageInfo, sessions: List<Pair<Long, Long?>>, now: Long): PackageFacts {
+        val installer = installerOf(name)
+        return PackageFacts(
+            installer = installer,
+            duringSession = AppRules.viaAdb(
+                installer,
+                installerSpoofable = Build.VERSION.SDK_INT < Build.VERSION_CODES.R,
+                installedAtMs = info.firstInstallTime,
+                sessions = sessions,
+                nowMs = now,
+            ),
+            browser = isBrowser(name),
+        )
+    }
+
+    /**
+     * The package that asked for the install. From API 30 the system records
+     * the initiating package, which the installer cannot claim to be someone
+     * else; API 29 only has the installer name, which `adb install -i` can set.
+     */
+    private fun installerOf(name: String): String? = try {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            val source = pm.getInstallSourceInfo(name)
+            source.initiatingPackageName ?: source.installingPackageName
+        } else {
+            @Suppress("DEPRECATION")
+            pm.getInstallerPackageName(name)
+        }
+    } catch (e: PackageManager.NameNotFoundException) {
+        null
+    } catch (e: IllegalArgumentException) {
+        null
+    }
+
+    /**
+     * A browser is an app that opens links to any web site. Apps that open
+     * links only for their own sites do not match a made-up host. MATCH_ALL,
+     * because without it the system answers only with the default browser.
+     */
+    private fun isBrowser(name: String): Boolean = listOf("http", "https").any { scheme ->
+        val intent = Intent(Intent.ACTION_VIEW, Uri.parse("$scheme://$PROBE_HOST/"))
+            .addCategory(Intent.CATEGORY_BROWSABLE)
+            .setPackage(name)
+        val matches = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            pm.queryIntentActivities(intent, PackageManager.ResolveInfoFlags.of(PackageManager.MATCH_ALL.toLong()))
+        } else {
+            @Suppress("DEPRECATION")
+            pm.queryIntentActivities(intent, PackageManager.MATCH_ALL)
+        }
+        matches.isNotEmpty()
+    }
+
+    private fun isSuspended(name: String): Boolean = try {
+        dpm.isPackageSuspended(admin, name)
+    } catch (e: PackageManager.NameNotFoundException) {
+        false
+    }
+
+    /** Returns the packages the system refused. */
+    private fun suspend(names: Collection<String>, suspended: Boolean): List<String> {
+        if (names.isEmpty()) return emptyList()
+        return dpm.setPackagesSuspended(admin, names.toTypedArray(), suspended).toList()
+    }
+
+    private companion object {
+        /** Never resolves: `.invalid` is reserved (RFC 2606). */
+        const val PROBE_HOST = "quitlock-browser-check.invalid"
+        const val KEEP_SESSIONS_MS = 30L * 24 * 60 * 60 * 1000
+    }
+}
+
+/**
+ * What [AppGuard] keeps. [ready] is true once a baseline has been taken.
+ * [sessions] are (start, end) wall-clock times; an end of null means open.
+ */
+data class AppState(
+    val ready: Boolean,
+    val baseline: Set<String>,
+    val dormant: Set<String>,
+    val facts: Map<String, PackageFacts>,
+    val suspended: Set<String>,
+    val failed: Set<String>,
+    val sessions: List<Pair<Long, Long?>>,
+) {
+    companion object {
+        val EMPTY = AppState(false, emptySet(), emptySet(), emptyMap(), emptySet(), emptySet(), emptyList())
+    }
+}
+
+/** Device-protected storage, like [StateStore], so boot-time checks can read it. */
+private class AppStateStore(context: Context) {
+    private val prefs = context.createDeviceProtectedStorageContext()
+        .getSharedPreferences("quitlock_apps", Context.MODE_PRIVATE)
+
+    fun load() = synchronized(APP_RULES_LOCK) {
+        AppState(
+            ready = prefs.getBoolean(READY, false),
+            baseline = prefs.getStringSet(BASELINE, null).orEmpty().toSet(),
+            dormant = prefs.getStringSet(DORMANT, null).orEmpty().toSet(),
+            facts = prefs.getString(FACTS, null).orEmpty().lineSequence().filter { it.isNotEmpty() }.mapNotNull { line ->
+                // name, installer (may be empty), duringSession, browser
+                val parts = line.split('\t')
+                if (parts.size != 4) return@mapNotNull null
+                parts[0] to PackageFacts(parts[1].ifEmpty { null }, parts[2] == "1", parts[3] == "1")
+            }.toMap(),
+            suspended = prefs.getStringSet(SUSPENDED, null).orEmpty().toSet(),
+            failed = prefs.getStringSet(FAILED, null).orEmpty().toSet(),
+            sessions = prefs.getString(SESSIONS, null).orEmpty().split(';').filter { it.isNotEmpty() }.mapNotNull { pair ->
+                val (start, end) = pair.split('-', limit = 2).takeIf { it.size == 2 } ?: return@mapNotNull null
+                (start.toLongOrNull() ?: return@mapNotNull null) to end.toLongOrNull()
+            },
+        )
+    }
+
+    /** One commit for everything. */
+    fun save(state: AppState) = synchronized(APP_RULES_LOCK) {
+        val facts = state.facts.entries.sortedBy { it.key }.joinToString("\n") { (name, f) ->
+            listOf(name, f.installer.orEmpty(), if (f.duringSession) "1" else "0", if (f.browser) "1" else "0").joinToString("\t")
+        }
+        val ok = prefs.edit()
+            .putBoolean(READY, state.ready)
+            .putStringSet(BASELINE, state.baseline)
+            .putStringSet(DORMANT, state.dormant)
+            .putString(FACTS, facts)
+            .putStringSet(SUSPENDED, state.suspended)
+            .putStringSet(FAILED, state.failed)
+            .putString(SESSIONS, state.sessions.joinToString(";") { (start, end) -> "$start-${end ?: ""}" })
+            .commit()
+        check(ok) { "could not save app rules state" }
+    }
+
+    fun updateSessions(change: (List<Pair<Long, Long?>>) -> List<Pair<Long, Long?>>) = synchronized(APP_RULES_LOCK) {
+        val state = load()
+        save(state.copy(sessions = change(state.sessions)))
+    }
+
+    private companion object {
+        const val READY = "ready"
+        const val BASELINE = "baseline"
+        const val DORMANT = "dormant"
+        const val FACTS = "facts"
+        const val SUSPENDED = "suspended"
+        const val FAILED = "failed"
+        const val SESSIONS = "sessions"
+    }
+}

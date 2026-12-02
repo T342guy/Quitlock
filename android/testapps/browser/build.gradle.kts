@@ -5,11 +5,11 @@ plugins {
 }
 
 android {
-    namespace = "dev.t342.quitlock.testapp.browser"
+    namespace = "org.quitlock.testapp.browser"
     compileSdk = 37
 
     defaultConfig {
-        applicationId = "dev.t342.quitlock.testapp.browser"
+        applicationId = "org.quitlock.testapp.browser"
         minSdk = 29
         targetSdk = 37
         versionCode = 1

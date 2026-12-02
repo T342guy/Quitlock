@@ -5,11 +5,11 @@ plugins {
 android {
     // Base package ID (docs/src/dev/decisions.md, "Package ID"). It cannot
     // change once phones run a release.
-    namespace = "dev.t342.quitlock"
+    namespace = "org.quitlock"
     compileSdk = 37
 
     defaultConfig {
-        applicationId = "dev.t342.quitlock"
+        applicationId = "org.quitlock"
         minSdk = 29
         targetSdk = 37
         // Overridable for release tags and for building test updates:

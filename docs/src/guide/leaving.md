@@ -41,7 +41,7 @@ A forgotten phone PIN or password does not block an exit: the key is enough in s
 
 ## A dev build
 
-A dev build (package `dev.t342.quitlock.dev`, marked DEV on its screen) can always be removed at once with **Remove now**, armed or not. It is for development only and not protection.
+A dev build (package `org.quitlock.dev`, marked DEV on its screen) can always be removed at once with **Remove now**, armed or not. It is for development only and not protection.
 
 ## What removal undoes, and what it leaves
 

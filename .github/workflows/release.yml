@@ -103,7 +103,7 @@ jobs:
           badging=$("$bt/aapt2" dump badging "$apk")
           manifest=$("$bt/aapt2" dump xmltree --file AndroidManifest.xml "$apk")
           sed -n 1p <<<"$badging"
-          grep -q "^package: name='dev.t342.quitlock' versionCode='$VERSION_CODE' versionName='$VERSION'" <<<"$badging" \
+          grep -q "^package: name='org.quitlock' versionCode='$VERSION_CODE' versionName='$VERSION'" <<<"$badging" \
               || { echo "::error::Unexpected package name or version"; exit 1; }
           if grep -q testOnly <<<"$manifest"; then
               echo "::error::The release APK is marked testOnly"; exit 1

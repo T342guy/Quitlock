@@ -52,7 +52,7 @@ How reproducible the builds are has been checked locally only, not yet against a
 
 The release signing key never exists on a developer machine ([Building](building.md#dev-and-release-builds)). It is made on a system that is not one, put into the repository's secrets, backed up offline, and the system is then shut down.
 
-**The package ID is fixed before the first release.** It is `dev.t342.quitlock` ([Decisions](decisions.md#package-id)). Android treats a different package ID as a different app, so it cannot change once phones run a release. It is under the owner's domain `t342.dev`, which must stay renewed.
+**The package ID is fixed before the first release.** It is `org.quitlock` ([Decisions](decisions.md#package-id)). Android treats a different package ID as a different app, so it cannot change once phones run a release. It is under the project's domain `quitlock.org`, which must stay renewed.
 
 1. **Boot a clean system** that is not a developer machine: for example, a Linux live USB on a computer whose disks are not mounted. It needs a JDK (for `keytool`), `gh`, and network access only for the upload in step 3.
 2. **Make the key:**

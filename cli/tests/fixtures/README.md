@@ -15,14 +15,15 @@ The expected certificate digests in `src/apk.rs` come from
 
 `dev-manifest.zip.bin` and `release-manifest.zip.bin` are ZIPs holding only
 the compiled `AndroidManifest.xml` from this project's dev and release APKs
-(rebuilt 2026-11-17 after the package rename), for reading the package name.
-`aapt2 dump packagename` (build-tools 37.0.0) on the full APKs gave `dev.t342.quitlock.dev` and
-`dev.t342.quitlock`.
+(rebuilt 2026-12-02 after the package ID became `org.quitlock`), for reading the package name.
+`aapt2 dump packagename` (build-tools 37.0.0) on the full APKs gave `org.quitlock.dev` and
+`org.quitlock`.
 
 `preflight/api36` and `preflight/api29` hold the output of `pm list users`,
 `dumpsys account`, `dumpsys device_policy` and `dpm set-device-owner`
 (with an extra user, with an owner already set, with an unknown admin),
 captured on 2026-11-15 from the project's API 36 and API 29 emulators, which
-have no accounts. Package names in them were rewritten from `org.quitlock.app`
-after the rename on 2026-11-17; nothing else changed. See `docs/src/dev/platform-facts.md`, item 11. `api36/dpm-error-after-failure.txt`
+have no accounts. Package names in them were rewritten twice, to follow the
+package ID (`org.quitlock.app`, then `dev.t342.quitlock` on 2026-11-17, then
+`org.quitlock` on 2026-12-02); nothing else changed. See `docs/src/dev/platform-facts.md`, item 11. `api36/dpm-error-after-failure.txt`
 was copied from the terminal, not redirected, when it showed up unasked.

@@ -1,0 +1,77 @@
+package org.quitlock
+
+import org.quitlock.core.Config
+import org.quitlock.core.ConfigChange
+import org.quitlock.core.DelayTier
+import org.quitlock.core.InstallPolicy
+import org.quitlock.core.Setting
+
+/** A config and its changes in plain words, for the waiting card, Settings and the config editor. */
+class ConfigWords(private val host: QuitLockActivity) {
+
+    fun settingName(setting: Setting): String = host.getString(
+        when (setting) {
+            Setting.DNS_HOST -> R.string.setting_dns
+            Setting.DELAY_TIER -> R.string.setting_delay
+            Setting.INSTALL_POLICY -> R.string.setting_installs
+            Setting.TRUSTED_INSTALLERS -> R.string.setting_trusted
+            Setting.APP_BLOCKLIST -> R.string.setting_app_blocklist
+            Setting.APP_ALLOWLIST -> R.string.setting_app_allowlist
+            Setting.BROWSER_ALLOWLIST -> R.string.setting_browsers
+            Setting.SAFESEARCH -> R.string.setting_safesearch
+            Setting.NO_INCOGNITO -> R.string.setting_incognito
+            Setting.URL_BLOCKLIST -> R.string.setting_url_blocklist
+            Setting.URL_ALLOWLIST -> R.string.setting_url_allowlist
+            Setting.UNKNOWN -> R.string.setting_unknown
+        }
+    )
+
+    fun policyName(policy: InstallPolicy): String = host.getString(
+        when (policy) {
+            InstallPolicy.OPEN -> R.string.policy_open
+            InstallPolicy.TRUSTED_INSTALLERS -> R.string.policy_trusted
+            InstallPolicy.APPROVAL_REQUIRED -> R.string.policy_approval
+        }
+    )
+
+    /** "Tightens · Blocked apps: adds com.example". */
+    fun describe(change: ConfigChange): String {
+        val tag = host.getString(if (change.tightening) R.string.change_tightens else R.string.change_loosens)
+        val value = when (change.setting) {
+            Setting.DELAY_TIER -> DelayTier.entries.firstOrNull { it.wire == change.value }?.let(host::tierText) ?: change.value
+            Setting.INSTALL_POLICY -> InstallPolicy.entries.firstOrNull { it.wire == change.value }?.let(::policyName) ?: change.value
+            Setting.SAFESEARCH, Setting.NO_INCOGNITO -> onOff(change.value == "on")
+            else -> change.value
+        }
+        val what = when (change.op) {
+            ConfigChange.Op.ADDED -> host.getString(R.string.change_added, value)
+            ConfigChange.Op.REMOVED -> host.getString(R.string.change_removed, value)
+            ConfigChange.Op.SET -> if (change.setting == Setting.UNKNOWN) "" else host.getString(R.string.change_set, value)
+        }
+        val setting = settingName(change.setting)
+        return if (what.isEmpty()) "$tag · $setting" else "$tag · $setting: $what"
+    }
+
+    /** One bullet per change. */
+    fun lines(changes: List<ConfigChange>): String = changes.joinToString("\n") { "•  " + describe(it) }
+
+    fun onOff(on: Boolean) = host.getString(if (on) R.string.on else R.string.off)
+
+    /** Every setting of [config], as label and value, in the order the config file has them. */
+    fun facts(config: Config): List<Pair<String, String>> {
+        fun list(items: Set<String>) = if (items.isEmpty()) host.getString(R.string.list_empty) else items.sorted().joinToString("\n")
+        return listOf(
+            settingName(Setting.DNS_HOST) to config.dnsHost,
+            settingName(Setting.DELAY_TIER) to host.tierText(config.delayTier),
+            settingName(Setting.INSTALL_POLICY) to policyName(config.installPolicy),
+            settingName(Setting.TRUSTED_INSTALLERS) to list(config.trustedInstallers),
+            settingName(Setting.APP_BLOCKLIST) to list(config.appBlocklist),
+            settingName(Setting.APP_ALLOWLIST) to list(config.appAllowlist),
+            settingName(Setting.BROWSER_ALLOWLIST) to list(config.browserAllowlist),
+            settingName(Setting.SAFESEARCH) to onOff(config.forceSafeSearch),
+            settingName(Setting.NO_INCOGNITO) to onOff(config.disableIncognito),
+            settingName(Setting.URL_BLOCKLIST) to list(config.urlBlocklist),
+            settingName(Setting.URL_ALLOWLIST) to list(config.urlAllowlist),
+        )
+    }
+}

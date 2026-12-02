@@ -6,7 +6,7 @@ A connection adds convenience, not trust. Every change is a signed bundle, check
 
 ## Two transports
 
-- **adb.** When the phone has USB debugging on (not armed, or a dev build, or an armed phone during a debugging window, below), the CLI wakes the app with a broadcast (`am broadcast -a dev.t342.quitlock.LISTEN`) and connects to its socket through `adb forward`. Only the adb shell user can send the broadcast (the receiver requires `android.permission.DUMP`) or connect to the socket. The app listens for 30 seconds after the last connection ends.
+- **adb.** When the phone has USB debugging on (not armed, or a dev build, or an armed phone during a debugging window, below), the CLI wakes the app with a broadcast (`am broadcast -a org.quitlock.LISTEN`) and connects to its socket through `adb forward`. Only the adb shell user can send the broadcast (the receiver requires `android.permission.DUMP`) or connect to the socket. The app listens for 30 seconds after the last connection ends.
 - **The USB accessory** (Android Open Accessory, Linux only). Used when adb cannot be: an armed phone keeps adb off. The CLI switches the phone into accessory mode, and Android hands the accessory to a screenless QuitLock activity. The first time, Android asks which app to open for the QuitLock CLI; choosing QuitLock and **Always** means it never asks again. Windows cannot do this switch while its own MTP driver holds the phone.
 
 `--transport auto` (the default) uses adb when the phone has it on, otherwise the accessory, and never switches a phone that adb can already reach (so its file transfer mode stays as it is). `--transport adb` and `--transport usb` force one.

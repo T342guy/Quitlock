@@ -1,0 +1,476 @@
+package org.quitlock
+
+import android.app.Activity
+import android.app.AlertDialog
+import android.content.ActivityNotFoundException
+import android.content.Context
+import android.content.Intent
+import android.content.res.ColorStateList
+import android.content.res.Configuration
+import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.RippleDrawable
+import android.os.Build
+import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import android.view.Gravity
+import android.view.View
+import android.view.ViewGroup.LayoutParams.MATCH_PARENT
+import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
+import android.widget.Button
+import android.widget.LinearLayout
+import android.widget.ScrollView
+import android.widget.TextView
+import org.quitlock.core.BundleResult
+import org.quitlock.core.DelayTier
+import org.quitlock.core.ResultCode
+import java.util.concurrent.ExecutorService
+import java.util.concurrent.Executors
+import java.util.concurrent.RejectedExecutionException
+
+/**
+ * What every QuitLock screen shares: the look (built in code on the
+ * platform's views, so the app needs no UI library; colours from
+ * res/values(-night)/colors.xml), the theme setting, one worker thread for
+ * slow work, and results from other activities.
+ */
+abstract class QuitLockActivity : Activity() {
+    internal val core: Core by lazy { Core.get(this) }
+    internal val prefs: Prefs by lazy { Prefs(this) }
+    private val worker: ExecutorService = Executors.newSingleThreadExecutor()
+    internal val main = Handler(Looper.getMainLooper())
+    private var themeShown: Prefs.Theme? = null
+
+    /** True while work started with [background] runs; screens disable buttons that would start more. */
+    internal var busy = false
+        set(value) {
+            if (field == value) return
+            field = value
+            if (!isDestroyed) busyChanged()
+        }
+
+    /** [busy] changed. */
+    internal open fun busyChanged() {}
+
+    /**
+     * After any [background] work has reported back, on the main thread. It
+     * must not start [background] work itself, or it runs again when that
+     * finishes, without end.
+     */
+    internal open fun afterWork() {}
+
+    private companion object {
+        const val STATE_AWAITING = "quitlock.awaiting_result"
+    }
+
+    // --- Theme --------------------------------------------------------------
+
+    override fun attachBaseContext(base: Context) {
+        super.attachBaseContext(base)
+        val night = Prefs(base).theme.nightMode ?: return
+        applyOverrideConfiguration(
+            Configuration().apply {
+                uiMode = (base.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK.inv()) or night
+            }
+        )
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        themeShown = prefs.theme
+        shownSystem = systemLook(resources.configuration)
+        // Android closed this screen while another app's screen (the screen
+        // lock, the file picker, the battery dialog) was open over it, so the
+        // step waiting for its answer is gone.
+        if (savedInstanceState?.getBoolean(STATE_AWAITING) == true) {
+            main.post { message(getString(R.string.step_interrupted)) }
+        }
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putBoolean(STATE_AWAITING, results.isNotEmpty())
+    }
+
+    // --- Rebuilding for a new look ------------------------------------------
+    //
+    // A change of dark mode or language would normally make Android rebuild
+    // the screen, which loses whatever step is waiting for another screen's
+    // answer. The manifest takes those changes here instead, and the screen is
+    // rebuilt only when nothing is waiting: at once, or the next time it is
+    // shown with nothing waiting.
+
+    private var shownSystem: Any? = null
+    private var rebuildWanted = false
+    private var answeredThisTime = false
+
+    /** What of the system's configuration shows on screen: dark mode (unless overridden in Settings) and language. */
+    private fun systemLook(config: Configuration): Any = listOf(
+        if (prefs.theme.nightMode == null) config.uiMode and Configuration.UI_MODE_NIGHT_MASK else null,
+        config.locales.toLanguageTags(),
+        config.layoutDirection,
+    )
+
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        val look = systemLook(newConfig)
+        if (look == shownSystem) return
+        if (canRebuild()) recreate() else rebuildWanted = true
+    }
+
+    private fun canRebuild() = results.isEmpty() && !busy && !answeredThisTime
+
+    override fun onResume() {
+        super.onResume()
+        // The theme was changed in Settings while this screen was behind it.
+        if (themeShown != prefs.theme) rebuildWanted = true
+        if (rebuildWanted && canRebuild()) recreate()
+    }
+
+    override fun onPause() {
+        answeredThisTime = false
+        super.onPause()
+    }
+
+    override fun onDestroy() {
+        worker.shutdown()
+        main.removeCallbacksAndMessages(null)
+        super.onDestroy()
+    }
+
+    // --- Building blocks ------------------------------------------------
+
+    internal fun dp(value: Int) = (value * resources.displayMetrics.density).toInt()
+
+    internal fun text(value: String, size: Float, color: Int, bold: Boolean = false) = TextView(this).apply {
+        text = value
+        textSize = size
+        setTextColor(getColor(color))
+        if (bold) setTypeface(typeface, Typeface.BOLD)
+        setLineSpacing(0f, 1.15f)
+    }
+
+    internal fun sectionTitle(label: Int) = sectionTitle(getString(label))
+
+    internal fun sectionTitle(label: String) =
+        text(label.uppercase(), 12f, R.color.text_muted, bold = true).apply {
+            letterSpacing = 0.08f
+            isAccessibilityHeading = true
+        }
+
+    internal fun rounded(fill: Int, radius: Int, stroke: Int? = null, strokeWidth: Int = 1) = GradientDrawable().apply {
+        cornerRadius = dp(radius).toFloat()
+        setColor(getColor(fill))
+        if (stroke != null) setStroke(dp(strokeWidth), getColor(stroke))
+    }
+
+    internal fun card(parent: LinearLayout, accent: Int? = null) = LinearLayout(this).apply {
+        orientation = LinearLayout.VERTICAL
+        setPadding(dp(16), dp(14), dp(16), dp(14))
+        background = rounded(R.color.surface, 16, accent ?: R.color.outline, if (accent != null) 2 else 1)
+        parent.addView(this, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { bottomMargin = dp(10) })
+    }
+
+    /**
+     * A row that opens another screen: [label], a value on the right (set
+     * through the returned view), and a chevron. Returns the row and its value.
+     */
+    internal fun navRow(parent: LinearLayout, label: Int, onClick: () -> Unit): Pair<LinearLayout, TextView> {
+        val value = text("", 14f, R.color.text_muted)
+        val row = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            minimumHeight = dp(48)
+            setPadding(dp(4), 0, dp(4), 0)
+            background = RippleDrawable(ColorStateList.valueOf(getColor(R.color.ripple)), null, rounded(R.color.surface, 10))
+            isClickable = true
+            isFocusable = true
+            setOnClickListener { onClick() }
+            addView(text(getString(label), 16f, R.color.text), LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
+            addView(value)
+            addView(text("›", 22f, R.color.text_muted).apply { setPadding(dp(10), 0, 0, dp(2)) })
+        }
+        parent.addView(row, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
+        return row to value
+    }
+
+    internal fun pill(label: String, fg: Int, bg: Int) = text(label, 12f, fg, bold = true).apply {
+        setPadding(dp(12), dp(5), dp(12), dp(5))
+        background = rounded(bg, 99)
+        letterSpacing = 0.04f
+    }
+
+    internal enum class Style { PRIMARY, SECONDARY, DANGER }
+
+    internal fun button(parent: LinearLayout, label: Int, style: Style, onClick: () -> Unit) =
+        button(parent, getString(label), style, onClick)
+
+    internal fun button(parent: LinearLayout, label: String, style: Style, onClick: () -> Unit) = Button(this).apply {
+        text = label
+        isAllCaps = false
+        textSize = 15f
+        setTypeface(typeface, Typeface.BOLD)
+        stateListAnimator = null
+        minHeight = dp(48)
+        val (fill, fg, stroke) = when (style) {
+            Style.PRIMARY -> Triple(R.color.accent, R.color.on_accent, null)
+            Style.SECONDARY -> Triple(R.color.surface, R.color.accent, R.color.outline)
+            Style.DANGER -> Triple(R.color.danger_soft, R.color.danger, null)
+        }
+        setTextColor(getColor(fg))
+        background = RippleDrawable(ColorStateList.valueOf(getColor(R.color.ripple)), rounded(fill, 14, stroke), null)
+        setOnClickListener { onClick() }
+        parent.addView(this, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = dp(10) })
+    }
+
+    /** A round, text-only button for a header: [label] is a symbol, [description] what TalkBack says. */
+    internal fun iconButton(label: String, description: Int, onClick: () -> Unit) = TextView(this).apply {
+        text = label
+        textSize = 22f
+        gravity = Gravity.CENTER
+        setTextColor(getColor(R.color.text))
+        contentDescription = getString(description)
+        minWidth = dp(48)
+        minHeight = dp(48)
+        background = RippleDrawable(ColorStateList.valueOf(getColor(R.color.ripple)), null, rounded(R.color.surface, 99))
+        isClickable = true
+        isFocusable = true
+        setOnClickListener { onClick() }
+    }
+
+    internal fun factRow(label: String, value: String) = LinearLayout(this).apply {
+        orientation = LinearLayout.HORIZONTAL
+        setPadding(0, dp(4), 0, dp(4))
+        addView(text(label, 14f, R.color.text_muted), LinearLayout.LayoutParams(dp(110), WRAP_CONTENT))
+        addView(text(value, 14f, R.color.text).apply { setTextIsSelectable(true) }, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
+    }
+
+    internal fun View.shown(visible: Boolean) {
+        visibility = if (visible) View.VISIBLE else View.GONE
+    }
+
+    internal fun Button.usable(enabled: Boolean) {
+        isEnabled = enabled
+        alpha = if (enabled) 1f else 0.45f
+    }
+
+    /** The screen's header row: on screens other than the main one, a back arrow before the title. */
+    internal lateinit var header: LinearLayout
+
+    /**
+     * Lay out a screen: a scrolling column with [title] at the top, kept clear
+     * of the system bars. Returns the column to fill.
+     */
+    internal fun screen(title: String, back: Boolean): LinearLayout {
+        val column = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(16), dp(20), dp(16), dp(24))
+        }
+        header = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(0, 0, 0, dp(14))
+        }
+        if (back) header.addView(iconButton("←", R.string.back, ::finish))
+        header.addView(
+            text(title, if (back) 21f else 24f, R.color.text, bold = true).apply {
+                setPadding(dp(if (back) 8 else 4), 0, dp(4), 0)
+                isAccessibilityHeading = true
+            },
+            LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f),
+        )
+        column.addView(header)
+        setContentView(ScrollView(this).apply {
+            setBackgroundColor(getColor(R.color.bg))
+            isFillViewport = true
+            addView(column)
+            // Keep clear of the status and navigation bars, also where Android
+            // draws the app under them (API 35 and later), and keep the margins.
+            setOnApplyWindowInsetsListener { _, insets ->
+                @Suppress("DEPRECATION")
+                val bars = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                    insets.getInsets(android.view.WindowInsets.Type.systemBars() or android.view.WindowInsets.Type.displayCutout())
+                } else {
+                    android.graphics.Insets.of(insets.systemWindowInsetLeft, insets.systemWindowInsetTop, insets.systemWindowInsetRight, insets.systemWindowInsetBottom)
+                }
+                column.setPadding(dp(16) + bars.left, dp(20) + bars.top, dp(16) + bars.right, dp(24) + bars.bottom)
+                insets
+            }
+        })
+        return column
+    }
+
+    // --- Work off the main thread -------------------------------------------
+
+    /**
+     * Run [action] on the worker, then [after] with its result on the main
+     * thread, unless the screen has gone. An exception is shown as a message
+     * instead. With [markBusy], the screen is [busy] meanwhile.
+     */
+    internal fun <T> background(action: () -> T, markBusy: Boolean = false, after: (T) -> Unit) {
+        if (markBusy) busy = true
+        val posted = onWorker {
+            val result: Result<T> = try {
+                Result.success(action())
+            } catch (e: Exception) {
+                Result.failure(e)
+            }
+            main.post {
+                if (markBusy) busy = false
+                if (isDestroyed) return@post
+                result.fold(after) { failed(it) }
+                afterWork()
+            }
+        }
+        if (!posted && markBusy) busy = false
+    }
+
+    /** Queue [work] on the worker. False if the screen has closed and the worker is gone. */
+    internal fun onWorker(work: () -> Unit): Boolean = try {
+        worker.execute(work)
+        true
+    } catch (e: RejectedExecutionException) {
+        false
+    }
+
+    internal open fun failed(e: Throwable) {
+        message(getString(R.string.error_unexpected, e.message ?: e.javaClass.simpleName))
+    }
+
+    internal fun message(text: String) {
+        if (isDestroyed) return
+        AlertDialog.Builder(this).setMessage(text).setPositiveButton(android.R.string.ok, null).show()
+    }
+
+    // --- Other activities -----------------------------------------------
+
+    private val results = HashMap<Int, (Int, Intent?) -> Unit>()
+    private var nextRequest = 1
+
+    /**
+     * Start [intent] for a result, which goes to [then]. False if no app
+     * handles it. (The platform API, to avoid an AndroidX dependency.)
+     */
+    internal fun startForResult(intent: Intent, then: (resultCode: Int, data: Intent?) -> Unit): Boolean {
+        val code = nextRequest++
+        results[code] = then
+        return try {
+            @Suppress("DEPRECATION")
+            startActivityForResult(intent, code)
+            true
+        } catch (e: ActivityNotFoundException) {
+            results.remove(code)
+            false
+        }
+    }
+
+    @Deprecated("Deprecated in the platform, used to avoid an AndroidX dependency")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        @Suppress("DEPRECATION")
+        super.onActivityResult(requestCode, resultCode, data)
+        // What the answer starts (a dialog, slow work) must not be rebuilt
+        // away; the screen is rebuilt the next time it is shown instead.
+        answeredThisTime = true
+        results.remove(requestCode)?.invoke(resultCode, data)
+    }
+
+    /** Ask Android to confirm the phone's screen lock, then run [then]. */
+    internal fun confirmScreenLock(title: String, then: () -> Unit) {
+        val keyguard = getSystemService(android.app.KeyguardManager::class.java)
+        @Suppress("DEPRECATION") // The platform API, available from API 21; avoids a biometric library.
+        val intent = keyguard?.createConfirmDeviceCredentialIntent(title, null)
+        if (intent == null || !startForResult(intent) { code, _ -> if (code == RESULT_OK) then() }) {
+            message(getString(R.string.secret_no_screen_lock))
+        }
+    }
+
+    // --- Words --------------------------------------------------------------
+
+    /** "2 d 3 h", "23 h 59 min", "4 min 10 s": two units, rounded up so it never shows zero early. */
+    internal fun duration(ms: Long): String {
+        val seconds = (ms + 999) / 1000
+        val d = seconds / 86_400
+        val h = seconds % 86_400 / 3600
+        val m = seconds % 3600 / 60
+        val s = seconds % 60
+        return when {
+            d > 0 -> if (h > 0) getString(R.string.duration_d_h, d, h) else getString(R.string.duration_d, d)
+            h > 0 -> if (m > 0) getString(R.string.duration_h_min, h, m) else getString(R.string.duration_h, h)
+            m > 0 -> if (s > 0) getString(R.string.duration_min_s, m, s) else getString(R.string.duration_min, m)
+            else -> getString(R.string.duration_s, s)
+        }
+    }
+
+    internal fun tierName(tier: DelayTier) = getString(
+        when (tier) {
+            DelayTier.SHORT -> R.string.tier_short
+            DelayTier.MEDIUM -> R.string.tier_medium
+            DelayTier.LONG -> R.string.tier_long
+            DelayTier.VERY_LONG -> R.string.tier_very_long
+        }
+    )
+
+    /** "long · 1 d". */
+    internal fun tierText(tier: DelayTier) = tierName(tier) + " · " + duration(tier.millis)
+
+    /** Why a bundle or change was refused, in plain words. */
+    internal fun why(code: ResultCode): String = getString(
+        when (code) {
+            ResultCode.OK -> R.string.bundle_applied
+            ResultCode.MALFORMED -> R.string.why_malformed
+            ResultCode.UNSUPPORTED_VERSION, ResultCode.UNSUPPORTED_TYPE -> R.string.why_unsupported
+            ResultCode.MISSING_SIGNATURE, ResultCode.UNKNOWN_KEY, ResultCode.BAD_SIGNATURE -> R.string.why_signature
+            ResultCode.WRONG_DEVICE -> R.string.why_wrong_device
+            ResultCode.EXPIRED -> R.string.why_expired
+            ResultCode.STALE_SEQUENCE, ResultCode.SEQUENCE_IN_FUTURE -> R.string.why_sequence
+            ResultCode.WRONG_STATE, ResultCode.NOT_PERMITTED -> R.string.why_state
+            ResultCode.INSUFFICIENT_SIGNATURES -> R.string.why_signers
+            ResultCode.CONFIG_CHANGED -> R.string.why_config_changed
+            ResultCode.INVALID_CONFIG -> R.string.why_config
+            ResultCode.PENDING_ACTION_EXISTS -> R.string.why_pending
+            ResultCode.APK_MISMATCH -> R.string.why_apk_mismatch
+            ResultCode.APK_REJECTED -> R.string.why_apk_rejected
+            ResultCode.APPROVAL_PENDING -> R.string.why_approval_pending
+        }
+    )
+
+    /** A wire result code from the event log, in plain words; the code itself if this version does not know it. */
+    internal fun why(wire: String): String = ResultCode.fromWire(wire)?.let(::why) ?: wire
+
+    /** Why a policy action failed, in plain words. */
+    internal fun describe(failure: Enforcer.Result.Failed): String = when (failure.reason) {
+        Enforcer.Reason.DNS_NOT_SERVING -> getString(R.string.dns_error_not_serving)
+        Enforcer.Reason.DNS_SETTING_FAILED -> getString(R.string.dns_error_setting) + (failure.detail?.let { " ($it)" } ?: "")
+        Enforcer.Reason.DNS_INVALID_HOST -> getString(R.string.dns_error_invalid)
+        Enforcer.Reason.NO_CHROME -> getString(R.string.error_no_chrome)
+        Enforcer.Reason.NOT_OWNER -> getString(R.string.error_not_owner)
+        Enforcer.Reason.ALREADY_ARMED -> getString(R.string.error_already_armed)
+        Enforcer.Reason.NOT_ENROLLED -> getString(R.string.error_not_enrolled)
+        Enforcer.Reason.ARMED -> getString(R.string.error_armed)
+        Enforcer.Reason.UNEXPECTED -> getString(R.string.error_unexpected, failure.detail.orEmpty())
+    }
+
+    /** The system's uninstall prompt for QuitLock; only once teardown has given up device owner. */
+    internal fun offerUninstall() {
+        if (core.enforcer.isDeviceOwner) return
+        try {
+            startActivity(Intent(Intent.ACTION_DELETE, android.net.Uri.fromParts("package", packageName, null)))
+        } catch (e: ActivityNotFoundException) {
+            message(getString(R.string.uninstall_by_hand))
+        }
+    }
+
+    internal fun describe(result: BundleResult): String {
+        if (result.code == ResultCode.OK) {
+            return getString(
+                when {
+                    result.waiting -> R.string.bundle_waiting
+                    result.delayed -> R.string.bundle_delayed
+                    else -> R.string.bundle_applied
+                }
+            )
+        }
+        return getString(R.string.bundle_rejected, why(result.code))
+    }
+}

@@ -17,8 +17,8 @@ The app serves a connection only while the phone is unlocked. While it is locked
 
 ### adb
 
-- The CLI first wakes the app: `adb shell am broadcast --include-stopped-packages -a dev.t342.quitlock.LISTEN -p <application id>`. The receiver requires `android.permission.DUMP`, which the shell has and no app can get.
-- The app then listens on a Unix socket in the abstract namespace named `<application id>.session` (so `dev.t342.quitlock.session`, or `dev.t342.quitlock.dev.session` for a dev build), until 30 seconds pass with no connection open. The CLI sends the broadcast again if it needs to.
+- The CLI first wakes the app: `adb shell am broadcast --include-stopped-packages -a org.quitlock.LISTEN -p <application id>`. The receiver requires `android.permission.DUMP`, which the shell has and no app can get.
+- The app then listens on a Unix socket in the abstract namespace named `<application id>.session` (so `org.quitlock.session`, or `org.quitlock.dev.session` for a dev build), until 30 seconds pass with no connection open. The CLI sends the broadcast again if it needs to.
 - The CLI reaches it with `adb forward tcp:<port> localabstract:<name>` and removes the forward when done.
 - The app checks the peer credentials of each connection and closes any whose UID is not the adb shell user (2000), without a hello. A dev build also accepts UID 0, because adbd runs as root on some emulator images.
 - Up to three connections at a time; a fourth gets a `BYE` with reason `busy`.

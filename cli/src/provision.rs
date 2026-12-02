@@ -53,6 +53,11 @@ fn describe(finding: &Finding) -> (String, &'static str) {
             "A work profile, Secure Folder, guest or second user each stop setup. Removing one deletes \
              everything in it. This assistant can remove them after asking.",
         ),
+        Finding::OtherOwner { package, profile_of: None } if package.starts_with("dev.t342.quitlock") => (
+            format!("{package} is already the device owner: QuitLock from before its package ID changed to org.quitlock."),
+            "Remove it first: in the old app, Leave or recover, then Remove now (a dev build can always be removed so; \
+             an armed release build needs an exit).",
+        ),
         Finding::OtherOwner { package, profile_of: None } => (
             format!("{package} is already the device owner."),
             "Only one app can be device owner, and it cannot be taken over. Usually only a factory reset removes it.",
@@ -332,9 +337,7 @@ pub fn run(
     };
 
     // Bring QuitLock to the front, so the owner sees what happens next.
-    let _ = adb.shell(&format!(
-        "am start -n {package}/dev.t342.quitlock.MainActivity"
-    ));
+    let _ = adb.shell(&format!("am start -n {package}/org.quitlock.MainActivity"));
     // adb is already up (the phone is not armed yet), so enrol over it: the
     // USB accessory switch would make the phone drop off USB and come back.
     let over_adb = quitlock::link::Reach {

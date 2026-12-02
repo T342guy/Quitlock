@@ -1,13 +1,13 @@
 Current Device Policy Manager state:
   Device Owner: 
-    admin=ComponentInfo{dev.t342.quitlock.dev/dev.t342.quitlock.QuitLockAdminReceiver}
+    admin=ComponentInfo{org.quitlock.dev/org.quitlock.QuitLockAdminReceiver}
     name=
-    package=dev.t342.quitlock.dev
+    package=org.quitlock.dev
     canAccessDeviceIds=true
     User ID: 0
 
   Enabled Device Admins (User 0, provisioningState: 3):
-    dev.t342.quitlock.dev/dev.t342.quitlock.QuitLockAdminReceiver:
+    org.quitlock.dev/org.quitlock.QuitLockAdminReceiver:
       uid=10116
       testOnlyAdmin=true
       policies:

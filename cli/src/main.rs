@@ -762,8 +762,10 @@ fn check_phrase_copy(words: &[&str]) -> Result<(), AnyError> {
     }
 }
 
-/// A role's phone secret kind from a status answer (`pin`, `password`, `screen_lock`).
-fn phone_secret_of(status: &Value, role: &str) -> Option<String> {
+/// Which kind of phone lock a role has set (`pin`, `password`, `screen_lock`),
+/// from a status answer. Only the kind: the phone never sends the PIN or
+/// password itself, so this is safe to print.
+fn phone_lock_kind(status: &Value, role: &str) -> Option<String> {
     match status.get("phone_secrets")?.get(role)? {
         Value::String(kind) => Some(kind.clone()),
         _ => None,
@@ -1064,7 +1066,7 @@ fn sign_and_deliver(
     } = outgoing;
     let draft = signer.is_none();
     let status = link.session.request("status")?;
-    if draft && phone_secret_of(&status, "owner").is_none() {
+    if draft && phone_lock_kind(&status, "owner").is_none() {
         return Err("a draft is approved on the phone with your phone PIN or password, and this phone has none. Set one on the phone under People, or sign with your key instead (leave out --draft).".into());
     }
     if ask_first && !go_ahead()? {
@@ -1147,7 +1149,7 @@ fn how_to_approve(status: &Value, needs: &[String], file: Option<&Path>) {
     }
     if needs.iter().any(|r| r == "partner") {
         println!("  Your partner, in one of these ways:");
-        if phone_secret_of(status, "partner").is_some() {
+        if phone_lock_kind(status, "partner").is_some() {
             println!("  • On the phone: they tap Approve as the partner and type their phone PIN or password.");
         }
         if status.get("partner_key").is_some() {
@@ -1267,23 +1269,23 @@ fn status(link: &mut Link, store: &KeyStore) -> Result<(), AnyError> {
                 ui::field("Partner key", whose(&key));
             }
         }
-        let secret_name = |kind: Option<String>| match kind.as_deref() {
+        let lock_name = |kind: Option<String>| match kind.as_deref() {
             None => paint(Paint::Dim, "none"),
             Some("pin") => "PIN".to_string(),
             Some("password") => "password".to_string(),
             Some("screen_lock") => "the phone's screen lock".to_string(),
             Some(other) => other.to_string(),
         };
-        let owner_secret = secret_name(phone_secret_of(&status, "owner"));
+        let owner_lock = lock_name(phone_lock_kind(&status, "owner"));
         ui::field(
             "Phone PINs",
             if mode == "partner" {
                 format!(
-                    "owner: {owner_secret}; partner: {}",
-                    secret_name(phone_secret_of(&status, "partner"))
+                    "owner: {owner_lock}; partner: {}",
+                    lock_name(phone_lock_kind(&status, "partner"))
                 )
             } else {
-                format!("owner: {owner_secret}")
+                format!("owner: {owner_lock}")
             },
         );
     }

@@ -14,7 +14,7 @@ use quitlock::ui::{self, paint, Paint};
 
 use crate::{
     compact_time, confirm, connect, create_key, device_id_of, enrolled_keys, local_keys, now_ms,
-    phone_secret_of, pick_key, replace_file, report, sign_and_deliver, unlock, unlocked, with_link,
+    phone_lock_kind, pick_key, replace_file, report, sign_and_deliver, unlock, unlocked, with_link,
     write_new, AnyError, Outgoing, DAY_MS, PARTNER_DAYS,
 };
 
@@ -149,8 +149,8 @@ fn join_in_person(reach: &Reach, store: &KeyStore, key: &str) -> Result<(), AnyE
         if status.get("partner_key").is_some() {
             return Err("this phone already has a partner key".into());
         }
-        let partner_secret = phone_secret_of(&status, "partner").is_some();
-        if !hello.partner_ready && !partner_secret {
+        let partner_lock = phone_lock_kind(&status, "partner").is_some();
+        if !hello.partner_ready && !partner_lock {
             return Err("the phone is not waiting for a partner key. On the phone, the owner taps Add a partner, then \"With your partner's computer, in person\"; then run this again within 10 minutes.".into());
         }
         let created = now_ms()?;

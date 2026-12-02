@@ -12,7 +12,7 @@ Use a phone you can wipe. Use a release build where the item says so; elsewhere 
 
 ## Connecting (any build unless noted)
 
-- [ ] **No tap, unarmed.** On a phone set up with `quitlock setup` (not armed), run `quitlock status` with the phone unlocked. Expected: the answer within about 2 seconds, nothing tapped on the phone.
+- [x] **No tap.** (Galaxy S20 FE, Android 13, dev build, armed, 2026-12-01: `quitlock status` in 0.4 seconds.) On a phone set up with `quitlock setup` (not armed), run `quitlock status` with the phone unlocked. Expected: the answer within about 2 seconds, nothing tapped on the phone.
 - [ ] **adb not authorised.** Revoke USB debugging authorisations in Developer options, replug, and dismiss the prompt. Run `quitlock setup` and `quitlock status`. Expected: both stop at once and say to accept "Allow USB debugging?".
 - [ ] **Locked.** Lock the phone and run `quitlock status`. Expected: "The phone is locked" and a wait; unlocking within a minute lets it finish. Lock the phone during `quitlock dash`. Expected: it says the phone is locked, and reconnects after unlocking.
 - [ ] **Setup twice.** Run `quitlock setup` again with a different setting. Expected: no "already has keys" stop; it sends a config change, reads it back and shows the settings match. The main screen shows the new settings.
@@ -66,9 +66,9 @@ Use a phone you can wipe. Use a release build where the item says so; elsewhere 
 
 ## Added in milestone 13 (any build unless noted)
 
-None of these could be run: on 2026-11-17 neither emulator image would boot on the development computer.
+None of these could be run on 2026-11-17: neither emulator image would boot on the development computer. Those ticked were done on a Samsung Galaxy S20 FE, Android 13, dev build, on 2026-12-01.
 
-- [ ] **`quitlock setup` end to end.** On a fresh phone (or emulator) with USB debugging on, run `quitlock setup` and take each default. Expected: a key is made and its phrase checked back, the app is installed and made device owner, and the phone shows Not armed with the chosen config. Run it again with a config adjusted in the wizard; `quitlock config pull` shows exactly those settings.
+- [x] **`quitlock setup` end to end.** On a fresh phone (or emulator) with USB debugging on, run `quitlock setup` and take each default. Expected: a key is made and its phrase checked back, the app is installed and made device owner, and the phone shows Not armed with the chosen config. Run it again with a config adjusted in the wizard; `quitlock config pull` shows exactly those settings.
 - [ ] **`quitlock setup --udev`** (Linux). Expected: the rule is shown, written with sudo after asking, and after replugging, `quitlock status` reaches the phone over the accessory.
 - [ ] **Theme.** Settings, Theme: Light, then Dark, then Follow the system. Expected: every screen and dialog follows at once, including the main screen behind Settings, and the choice survives a restart.
 - [ ] **Dark mode or language changing mid-flow.** Settings, Theme: Follow the system. Start arming with the screen lock as the owner's approval; on the confirmation screen, switch the system's dark mode (from the quick settings). Expected: arming still goes ahead, and QuitLock takes the new colours the next time it is shown. With Developer options, Don't keep activities on, do the same: Expected: a message says the step did not go ahead.

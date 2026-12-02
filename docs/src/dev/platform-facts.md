@@ -120,6 +120,7 @@ Captured on the API 36 and API 29 emulators into `cli/tests/fixtures/preflight/a
 - **On API 36, the attempt after a refused one failed** with `Not active admin`, and the one after that worked. The refused attempt seems to leave an admin half set up. `quitlock provision` tries once more after two seconds when it sees that. On API 29 the next attempt simply worked.
 - `dpm list-owners` does not exist on API 29, so the CLI reads `dumpsys device_policy` for owners on every version.
 - The emulators report `ro.product.manufacturer` as `unknown`; the manufacturer notes were not seen on a real phone.
+- **A real phone** (2026-12-01): a Samsung Galaxy S20 FE on Android 13 was set up end to end by `quitlock setup` (the owner's test, dev build): preflight, device owner, enrolment, arming. Its output was not captured as fixtures.
 
 ### 12. Setting Private DNS (checked 2026-11-14)
 

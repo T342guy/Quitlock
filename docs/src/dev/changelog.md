@@ -14,7 +14,7 @@ The first armed test on a real phone (Android 13) went badly; these are the fixe
 - **`quitlock dash`** reconnects by itself and reads only new log entries.
 - **The DNS filter host is checked before the phone uses it.** Setup, `config validate`, `config push` and `enrol`/`provision --config` try it from the computer (DNS over TLS on port 853, as Android does). Before, a wrong host showed up only when arming failed.
 - **`quitlock config edit`** opens the phone's settings in your editor and sends the change. `config pull` replaces an existing file after asking; it used to refuse, though setup told you to run it on the file setup wrote.
-- Not run on a phone yet: the emulators still do not start on the development computer.
+- **Tested** 2026-12-01 by the owner on a Samsung Galaxy S20 FE on Android 13, with a dev build: `quitlock setup` from start to end, the chosen settings on the phone, arming, the policies in effect, and CLI commands over adb with nothing tapped (`quitlock status` answered in 0.4 seconds). Not covered there, because a dev build leaves adb on: the USB accessory and Allow USB debugging, which need a release build armed.
 
 ## 14. Review fixes (2026-11-18)
 

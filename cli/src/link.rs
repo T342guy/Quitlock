@@ -1,6 +1,6 @@
-//! Reaching the app: open a session over the USB accessory (Linux) or adb,
-//! and read the hello. Waiting is reported through a callback, so both the
-//! plain commands and the dashboard can show it their own way.
+//! Reaching the app over adb or the USB accessory (Linux), and reading the
+//! hello. The few bounded waits are reported through a callback, so both the
+//! plain commands and the dashboard can show them their own way.
 
 use std::fmt;
 use std::io::{Read, Write};
@@ -8,13 +8,17 @@ use std::net::TcpStream;
 use std::path::PathBuf;
 use std::time::{Duration, Instant};
 
-use crate::adb::{Adb, DeviceState};
+use crate::adb::{Adb, PhoneProblem};
 #[cfg(target_os = "linux")]
 use crate::aoa;
 use crate::session::{self, Session};
 
 pub const RELEASE_SOCKET: &str = "dev.t342.quitlock.session";
 pub const DEV_SOCKET: &str = "dev.t342.quitlock.dev.session";
+const RELEASE_PACKAGE: &str = "dev.t342.quitlock";
+const DEV_PACKAGE: &str = "dev.t342.quitlock.dev";
+/// The broadcast that asks the app to listen for adb (android/app LinkReceiver).
+const WAKE_ACTION: &str = "dev.t342.quitlock.LISTEN";
 
 /// How long between attempts when nothing else paces the wait.
 const POLL: Duration = Duration::from_millis(700);
@@ -25,12 +29,12 @@ const USB_BUDGET: Duration = Duration::from_millis(500);
 /// Which way to reach the phone (`--transport`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, clap::ValueEnum)]
 pub enum Transport {
-    /// The USB accessory where it works (Linux), and adb as well.
+    /// adb when the phone has it on; otherwise the USB accessory (Linux).
     #[default]
     Auto,
     /// Only the USB accessory: no adb needed, and adb stays off on an armed phone. Linux only.
     Usb,
-    /// Only adb. On an armed phone, tap Connect with USB debugging.
+    /// Only adb. On an armed phone, tap Allow USB debugging on it first.
     Adb,
 }
 
@@ -54,50 +58,30 @@ pub struct Reach {
     pub file_fallback: bool,
 }
 
-/// What the user has to do while the CLI waits.
+/// What the user has to do while the CLI waits. Each wait is bounded.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Waiting {
-    /// The phone shows the "Allow USB debugging?" prompt.
-    Authorise,
-    /// No session is open on the phone. `usb`: the USB accessory is on offer,
-    /// so the plain Connect to PC is enough even when armed.
-    Connect { usb: bool },
-    /// The phone is in accessory mode; no session has taken it yet.
-    ConnectUsb,
-    /// This user may not open the phone's USB device.
-    UsbAccess { vendor: u16 },
+    /// The phone refused because it is locked.
+    Unlock,
+    /// The phone was switched to the USB accessory and has not answered:
+    /// the first time, Android asks which app should open it.
+    ChooseApp,
 }
 
 impl Waiting {
     /// One line or a few, for the terminal.
     pub fn instruction(self) -> String {
         match self {
-            Waiting::Authorise => "The phone is asking whether to allow USB debugging from this computer. Accept the prompt and tick \"Always allow from this computer\".".into(),
-            Waiting::Connect { usb: true } => "On the phone, open QuitLock and tap Connect to PC. Waiting...".into(),
-            Waiting::Connect { usb: false } => "On the phone, open QuitLock and tap Connect to PC (on an armed phone, Connect with USB debugging). Waiting...".into(),
-            Waiting::ConnectUsb => "On the phone, open QuitLock and tap Connect to PC. The first time, Android asks which app to open for the QuitLock CLI: choose QuitLock and Always. Waiting...".into(),
-            Waiting::UsbAccess { vendor } => {
-                let rules = udev_rules(&[vendor]);
-                format!(
-                    "This computer does not let you use the phone over USB. Allow it with a udev rule, then plug the phone in again:\n\n    sudo tee /etc/udev/rules.d/70-quitlock.rules <<'EOF'\n{rules}EOF\n    sudo udevadm control --reload-rules\n\n(`quitlock setup --udev` can do this for you.) Or use adb instead: --transport adb, and on an armed phone tap Connect with USB debugging. Waiting..."
-                )
-            }
+            Waiting::Unlock => "The phone is locked. Unlock it to go on. Waiting...".into(),
+            Waiting::ChooseApp => "Connecting over USB. If the phone asks which app to open for the QuitLock CLI, choose QuitLock and Always. Waiting...".into(),
         }
     }
 
     /// A few words, for the dashboard's status line.
     pub fn short(self) -> &'static str {
         match self {
-            Waiting::Authorise => "accept the USB debugging prompt on the phone",
-            Waiting::Connect { usb: true } | Waiting::ConnectUsb => {
-                "on the phone, open QuitLock and tap Connect to PC"
-            }
-            Waiting::Connect { usb: false } => {
-                "on the phone, tap Connect to PC (armed: Connect with USB debugging)"
-            }
-            Waiting::UsbAccess { .. } => {
-                "this computer may not open the phone over USB; quit and run `quitlock setup --udev`"
-            }
+            Waiting::Unlock => "unlock the phone",
+            Waiting::ChooseApp => "if the phone asks which app to open, choose QuitLock and Always",
         }
     }
 }
@@ -121,7 +105,7 @@ pub fn udev_rules(vendors: &[u16]) -> String {
     rules
 }
 
-/// A session's byte stream, whichever way it goes.
+/// A connection's byte stream, whichever way it goes.
 pub enum Stream {
     Tcp(TcpStream),
     #[cfg(target_os = "linux")]
@@ -172,7 +156,7 @@ impl fmt::Display for Via {
     }
 }
 
-/// An open session, and the adb port forward that carries it, if any.
+/// An open connection, and the adb port forward that carries it, if any.
 pub struct Link {
     pub session: Session<Stream>,
     pub via: Via,
@@ -180,7 +164,7 @@ pub struct Link {
 }
 
 impl Link {
-    /// End the session (an adb session turns adb off again on an armed phone) and remove any forward.
+    /// Say goodbye to the phone and remove any forward.
     pub fn finish(self) {
         self.session.finish();
         if let Some((adb, port)) = self.forward {
@@ -189,24 +173,44 @@ impl Link {
     }
 }
 
-/// Reach the app, waiting up to `wait` for the user. Each kind of waiting is
-/// reported once through `told`. `stop` is checked between attempts; when it
-/// returns true the wait ends with an error.
+/// How long a locked phone has to be unlocked.
+const UNLOCK_WAIT: Duration = Duration::from_secs(60);
+/// After the wake-up, how long the app has to start listening.
+const WAKE_WAIT: Duration = Duration::from_secs(6);
+/// How long the phone has to answer over the USB accessory, the app chooser included.
+#[cfg(target_os = "linux")]
+const USB_WAIT: Duration = Duration::from_secs(60);
+/// Per read once connected. Applying a config can take a few seconds (DNS).
+pub const IO_TIMEOUT: Duration = Duration::from_secs(30);
+
+/// Reach the app (docs/src/design/connecting.md). Over adb when the phone has
+/// it on; otherwise, on Linux, over the USB accessory. Nothing on the phone
+/// needs a tap: the app serves any computer while the phone is unlocked.
+/// Fails at once with what to do, except for two bounded waits, each reported
+/// once through `told`: for the phone to be unlocked, and for Android's
+/// accessory app chooser. `stop` is checked while waiting.
 pub fn connect(
     reach: &Reach,
-    wait: Duration,
+    told: &mut dyn FnMut(Waiting),
+    stop: &dyn Fn() -> bool,
+) -> Result<Link, String> {
+    connect_inner(reach, told, stop).map_err(|e| {
+        if reach.file_fallback {
+            format!("{e}\nIf no connection works on this computer, use --to-file and import the file on the phone.")
+        } else {
+            e
+        }
+    })
+}
+
+fn connect_inner(
+    reach: &Reach,
     told: &mut dyn FnMut(Waiting),
     stop: &dyn Fn() -> bool,
 ) -> Result<Link, String> {
     if reach.transport == Transport::Usb && !reach.transport.usb() {
         return Err("the USB accessory transport works on Linux only; use --transport adb".into());
     }
-    let mut adb = Adb::new(reach.adb.as_deref());
-    // With the USB accessory on offer, a missing adb is fine.
-    let mut adb_problem: Option<String> = None;
-    #[cfg(target_os = "linux")]
-    let mut usb = aoa::Usb::new();
-    let started = Instant::now();
     let mut said: Vec<Waiting> = Vec::new();
     let mut tell = |w: Waiting| {
         if !said.contains(&w) {
@@ -215,112 +219,107 @@ pub fn connect(
         }
     };
 
+    // adb first: when it works it keeps the phone's file transfer as it is.
+    let mut adb_problem: Option<PhoneProblem> = None;
+    if reach.transport.adb() {
+        let mut adb = Adb::new(reach.adb.as_deref());
+        match adb.find_phone() {
+            Ok(()) => return over_adb(adb, &mut tell, stop),
+            // adb is on but cannot be used: that is the problem to fix, whatever else might work.
+            Err(
+                p @ (PhoneProblem::Unauthorized
+                | PhoneProblem::Offline
+                | PhoneProblem::NoPermissions
+                | PhoneProblem::Several
+                | PhoneProblem::Other),
+            ) => return Err(p.to_string()),
+            Err(p) if !reach.transport.usb() => return Err(no_adb(p)),
+            // No phone over adb (an armed phone keeps it off) or no adb at all: try USB.
+            Err(p) => adb_problem = Some(p),
+        }
+    }
+
+    #[cfg(target_os = "linux")]
+    {
+        over_usb(reach, adb_problem.as_ref(), &mut tell, stop)
+    }
+    #[cfg(not(target_os = "linux"))]
+    {
+        Err(no_adb(adb_problem.unwrap_or(PhoneProblem::None)))
+    }
+}
+
+/// adb found no phone (or none could be used) and nothing else will be tried.
+fn no_adb(problem: PhoneProblem) -> String {
+    match problem {
+        PhoneProblem::None => format!(
+            "{problem}\nIf QuitLock is armed on the phone, USB debugging stays off: open QuitLock, tap Allow USB debugging, then run this again."
+        ),
+        other => other.to_string(),
+    }
+}
+
+/// Over adb: wake the app, then connect to its socket.
+fn over_adb(
+    adb: Adb,
+    tell: &mut dyn FnMut(Waiting),
+    stop: &dyn Fn() -> bool,
+) -> Result<Link, String> {
+    let started = Instant::now();
+    let mut woken_at: Option<Instant> = None;
     loop {
-        // Whether this round already spent its time waiting on USB.
-        #[cfg_attr(not(target_os = "linux"), allow(unused_mut))]
-        let mut paced = false;
-        #[cfg_attr(not(target_os = "linux"), allow(unused_mut))]
-        let mut waiting = Waiting::Connect {
-            usb: reach.transport.usb(),
-        };
-
-        #[cfg(target_os = "linux")]
-        if reach.transport.usb() {
-            // With adb on offer too, a USB problem is reported only if nothing works.
-            let only_usb = reach.transport == Transport::Usb;
-            let step = match usb.step(USB_BUDGET) {
-                Ok(step) => step,
-                Err(e) if only_usb => return Err(e),
-                Err(e) => {
-                    usb.last_problem = Some(e);
-                    aoa::Step::Idle(aoa::State::Nothing)
-                }
-            };
-            match step {
-                aoa::Step::Ready(stream) => match Session::start(Stream::Usb(stream)) {
-                    Ok(session) => {
-                        return Ok(Link {
-                            session,
-                            via: Via::Usb,
-                            forward: None,
-                        })
-                    }
-                    Err(e) if only_usb => return Err(e.to_string()),
-                    Err(e) => usb.last_problem = Some(e.to_string()),
-                },
-                aoa::Step::Idle(aoa::State::Waiting) => {
-                    paced = true;
-                    waiting = Waiting::ConnectUsb;
-                }
-                aoa::Step::Idle(aoa::State::Switching) => waiting = Waiting::ConnectUsb,
-                aoa::Step::Idle(aoa::State::NoAccess { vendor }) => {
-                    waiting = Waiting::UsbAccess { vendor }
-                }
-                aoa::Step::Idle(aoa::State::Nothing) => {}
-            }
+        // The app listens for a while after each wake-up; wake it again now and then.
+        if woken_at.is_none_or(|at| at.elapsed() > Duration::from_secs(10)) {
+            wake(&adb)?;
+            woken_at = Some(Instant::now());
         }
-
-        if reach.transport.adb() && adb_problem.is_none() {
-            match adb.devices() {
-                Err(e) if reach.transport.usb() => adb_problem = Some(e.to_string()),
-                Err(e) => return Err(e.to_string()),
-                Ok(devices) => {
-                    let ready: Vec<_> = devices
-                        .iter()
-                        .filter(|d| d.state == DeviceState::Device)
-                        .collect();
-                    if ready.len() > 1 {
-                        return Err(
-                            "more than one phone or emulator is connected; leave only one plugged in"
-                                .into(),
-                        );
-                    }
-                    if let Some(device) = ready.first() {
-                        adb.select(&device.serial);
-                        if let Some((session, port)) = try_adb(&adb)? {
-                            return Ok(Link {
-                                session,
-                                via: Via::Adb,
-                                forward: Some((adb, port)),
-                            });
-                        }
-                    } else if devices.iter().any(|d| d.state == DeviceState::Unauthorized) {
-                        tell(Waiting::Authorise);
-                    }
+        match try_adb(&adb) {
+            Ok(Some((session, port))) => {
+                return Ok(Link {
+                    session,
+                    via: Via::Adb,
+                    forward: Some((adb, port)),
+                })
+            }
+            Ok(None) if started.elapsed() > WAKE_WAIT => {
+                return Err("QuitLock on the phone did not answer over adb. Check that it is installed and as new as this tool (`quitlock update`), then run this again.".into());
+            }
+            Ok(None) => {}
+            Err(session::Error::Ended(reason)) if reason == "locked" => {
+                tell(Waiting::Unlock);
+                if started.elapsed() > UNLOCK_WAIT {
+                    return Err(session::Error::Ended(reason).to_string());
                 }
             }
-        }
-
-        tell(waiting);
-        if started.elapsed() > wait {
-            #[cfg(target_os = "linux")]
-            let usb_problem = usb.last_problem.take();
-            #[cfg(not(target_os = "linux"))]
-            let usb_problem: Option<String> = None;
-            return Err(gave_up(
-                reach,
-                adb_problem.as_deref(),
-                usb_problem.as_deref(),
-            ));
+            Err(e) => return Err(e.to_string()),
         }
         if stop() {
             return Err("stopped".into());
         }
-        if !paced {
-            std::thread::sleep(POLL);
-        }
+        std::thread::sleep(POLL);
     }
 }
 
+/// Ask the app to listen (both builds; only an installed one hears it). The
+/// receiver accepts only the shell user, so no other app can send this.
+fn wake(adb: &Adb) -> Result<(), String> {
+    let command = [RELEASE_PACKAGE, DEV_PACKAGE]
+        .map(|p| {
+            format!("am broadcast --include-stopped-packages -a {WAKE_ACTION} -p {p} >/dev/null")
+        })
+        .join("; ");
+    adb.shell(&command).map(|_| ()).map_err(|e| e.to_string())
+}
+
 /// One attempt over adb: forward to the app's socket and read the hello.
-/// None while no session is open on the phone.
-fn try_adb(adb: &Adb) -> Result<Option<(Session<Stream>, u16)>, String> {
+/// None while the app is not listening yet.
+fn try_adb(adb: &Adb) -> Result<Option<(Session<Stream>, u16)>, session::Error> {
     for name in [RELEASE_SOCKET, DEV_SOCKET] {
         let Ok(port) = adb.forward_abstract(name) else {
             continue;
         };
         let attempt = TcpStream::connect(("127.0.0.1", port)).and_then(|stream| {
-            stream.set_read_timeout(Some(Duration::from_secs(10)))?;
+            stream.set_read_timeout(Some(IO_TIMEOUT))?;
             stream.set_nodelay(true)?;
             Ok(stream)
         });
@@ -329,31 +328,89 @@ fn try_adb(adb: &Adb) -> Result<Option<(Session<Stream>, u16)>, String> {
             .and_then(|stream| Session::start(Stream::Tcp(stream)))
         {
             Ok(session) => return Ok(Some((session, port))),
-            // Nothing listening yet, or the session went over USB instead.
+            // Nothing listening on this name (yet).
             Err(session::Error::Closed | session::Error::Io(_)) => adb.remove_forward(port),
             Err(e) => {
                 adb.remove_forward(port);
-                return Err(e.to_string());
+                return Err(e);
             }
         }
     }
     Ok(None)
 }
 
-fn gave_up(reach: &Reach, adb_problem: Option<&str>, usb_problem: Option<&str>) -> String {
-    let mut message = String::from("gave up waiting for a session.");
-    if let Some(problem) = usb_problem {
-        message.push_str(&format!(" Last USB problem: {problem}."));
-    }
-    if reach.transport.adb() {
-        if let Some(problem) = adb_problem {
-            message.push_str(&format!(" adb was not used: {problem}"));
+/// Over the USB accessory (Linux): switch the phone, and wait for the app to answer.
+#[cfg(target_os = "linux")]
+fn over_usb(
+    reach: &Reach,
+    adb_problem: Option<&PhoneProblem>,
+    tell: &mut dyn FnMut(Waiting),
+    stop: &dyn Fn() -> bool,
+) -> Result<Link, String> {
+    let mut usb = aoa::Usb::new();
+    let started = Instant::now();
+    let mut locked_since: Option<Instant> = None;
+    let mut seen = false;
+    loop {
+        match usb.step(USB_BUDGET)? {
+            aoa::Step::Ready(stream) => match Session::start(Stream::Usb(stream)) {
+                Ok(session) => {
+                    return Ok(Link {
+                        session,
+                        via: Via::Usb,
+                        forward: None,
+                    })
+                }
+                Err(session::Error::Ended(reason)) if reason == "locked" => {
+                    tell(Waiting::Unlock);
+                    let since = *locked_since.get_or_insert_with(Instant::now);
+                    if since.elapsed() > UNLOCK_WAIT {
+                        return Err(session::Error::Ended(reason).to_string());
+                    }
+                    std::thread::sleep(POLL);
+                }
+                Err(e) => return Err(e.to_string()),
+            },
+            aoa::Step::Idle(aoa::State::NoAccess { vendor }) => {
+                let rules = udev_rules(&[vendor]);
+                return Err(format!(
+                    "this computer does not let you use the phone over USB. Allow it with a udev rule, then plug the phone in again:\n\n    sudo tee {UDEV_RULES_PATH} <<'EOF'\n{rules}EOF\n    sudo udevadm control --reload-rules\n\n(`quitlock setup --udev` can do this for you.)"
+                ));
+            }
+            aoa::Step::Idle(aoa::State::Nothing) => {
+                let mut message = if seen {
+                    "the phone did not come back as a USB accessory after the switch. Unplug it, plug it in again and run this again.".to_string()
+                } else {
+                    "no phone found over USB. Plug it in (any USB mode will do) and unlock it."
+                        .to_string()
+                };
+                if let Some(problem) = usb.last_problem.take() {
+                    message.push_str(&format!(" Last USB problem: {problem}."));
+                }
+                if reach.transport.adb() {
+                    match adb_problem {
+                        Some(PhoneProblem::None) | None => {}
+                        Some(p) => message.push_str(&format!(" adb was not used: {p}")),
+                    }
+                }
+                return Err(message);
+            }
+            aoa::Step::Idle(aoa::State::Switching | aoa::State::Waiting) => {
+                seen = true;
+                if started.elapsed() > Duration::from_secs(3) {
+                    tell(Waiting::ChooseApp);
+                }
+            }
+        }
+        if started.elapsed() > USB_WAIT {
+            let mut message = String::from("the phone did not answer over USB. Unlock it, and if Android asks which app to open for the QuitLock CLI, choose QuitLock and Always; then run this again.");
+            if let Some(problem) = usb.last_problem.take() {
+                message.push_str(&format!(" Last USB problem: {problem}."));
+            }
+            return Err(message);
+        }
+        if stop() {
+            return Err("stopped".into());
         }
     }
-    if reach.file_fallback {
-        message.push_str(
-            " If no connection works on this computer, use --to-file and import the file on the phone.",
-        );
-    }
-    message
 }

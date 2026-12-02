@@ -13,19 +13,19 @@ import android.os.HandlerThread
 import android.provider.Settings
 
 /**
- * Watches for tampering while a session is open on an armed phone (docs/src/design/sessions.md,
- * "During"). A session gives the computer an adb shell, and a
+ * Watches for tampering while USB debugging is allowed on an armed phone
+ * ([DebugWindow], docs/src/design/connecting.md). That gives the computer an adb shell, and a
  * shell can change some things a device owner has set; docs/src/dev/platform-facts.md,
  * item 16, lists what it can and cannot change.
  *
  * Policy is checked every second, and at once when a global setting
  * changes, an app is installed or released from suspension, or a user
  * restriction changes. The first thing found is reported once to
- * [onTamper], which ends the session; the self-check that follows repairs
+ * [onTamper], which closes the window; the self-check that follows repairs
  * what it can.
  *
  * Checks look at whether policy still holds ([Enforcer.drift]), not at what
- * changed, so QuitLock's own changes during a session never count.
+ * changed, so QuitLock's own changes meanwhile never count.
  */
 class TamperWatch(
     context: Context,
@@ -41,10 +41,11 @@ class TamperWatch(
 
     /**
      * QuitLock cannot undo these two by itself. A background restriction is
-     * lifted only from an adb shell, so only in a session; the battery
-     * exemption may never have been given. If either was already there when
-     * the session opened, it does not end the session (else the session that
-     * could fix it would end at once); the self-check keeps reporting it.
+     * lifted only from an adb shell, so only while debugging is allowed; the
+     * battery exemption may never have been given. If either was already
+     * there when the window opened, it does not close the window (else the
+     * window that could fix it would close at once); the self-check keeps
+     * reporting it.
      */
     private val accepted = enforcer.drift().filter { it in UNFIXABLE }.toSet()
 
@@ -122,7 +123,7 @@ class TamperWatch(
     private fun report(what: List<String>, pkg: String?) {
         if (!running) return
         running = false
-        // Off this thread: ending the session stops this watch.
+        // Off this thread: closing the window stops this watch.
         Thread({ onTamper(what, pkg) }, "quitlock-tamper-end").start()
     }
 

@@ -24,10 +24,16 @@ import dev.t342.quitlock.core.fingerprint
 
 /**
  * The parts of the screen about people (docs/src/guide/phone-app.md): the change waiting
- * for approval, and who can approve and how. Phone secrets are checked off
+ * for approval ([withWaiting], on the main screen), and who can approve and
+ * how ([withPeople], on the People screen). Phone secrets are checked off
  * the main thread, because the hash is slow on purpose.
  */
-class PeopleViews(private val host: QuitLockActivity, column: LinearLayout) {
+class PeopleViews(
+    private val host: QuitLockActivity,
+    column: LinearLayout,
+    private val withWaiting: Boolean,
+    private val withPeople: Boolean,
+) {
     private val core get() = host.core
     private val processor get() = core.processor
     private val approvals = Approvals(host)
@@ -52,8 +58,8 @@ class PeopleViews(private val host: QuitLockActivity, column: LinearLayout) {
     private val addPartnerButton: Button
     private val partnerSecretButton: Button
     private val stopReadyButton: Button
-    /** Request exit lives in the keys card; the host makes it and hands it over. */
-    lateinit var requestExitButton: Button
+    /** Request exit lives on the Leave screen; that screen makes it and hands it over. */
+    var requestExitButton: Button? = null
 
     /** What was last shown, read off the main thread. */
     private var people: People? = null
@@ -101,12 +107,12 @@ class PeopleViews(private val host: QuitLockActivity, column: LinearLayout) {
         val w = waiting
         val enrolled = lifecycle != Lifecycle.NOT_OWNER && p != null && p.ownerKeys.isNotEmpty()
 
-        waitingCard.shown(enrolled && w != null)
-        if (enrolled && w != null) renderWaiting(w, busy, lifecycle == Lifecycle.ARMED)
+        waitingCard.shown(withWaiting && enrolled && w != null)
+        if (withWaiting && enrolled && w != null) renderWaiting(w, busy, lifecycle == Lifecycle.ARMED)
 
-        peopleCard.shown(enrolled)
+        peopleCard.shown(withPeople && enrolled)
         if (!enrolled || p == null) {
-            requestExitButton.shown(false)
+            requestExitButton?.shown(false)
             return
         }
         val keys = p.ownerKeys.joinToString(", ") { fingerprint(it) }
@@ -127,8 +133,8 @@ class PeopleViews(private val host: QuitLockActivity, column: LinearLayout) {
         val partnerAllowed = Role.PARTNER in p.allowMs
         partnerSecretButton.shown(p.hasPartner && (p.partnerSecret != null || partnerAllowed))
         partnerSecretButton.setText(if (p.partnerSecret == null || partnerAllowed) R.string.partner_secret_set else R.string.partner_secret_change)
-        requestExitButton.shown(p.ownerSecret != null && lifecycle == Lifecycle.ARMED)
-        listOf(ownerSecretButton, addPartnerButton, partnerSecretButton, stopReadyButton, requestExitButton).forEach { it.usable(!busy) }
+        requestExitButton?.shown(p.ownerSecret != null && lifecycle == Lifecycle.ARMED)
+        listOfNotNull(ownerSecretButton, addPartnerButton, partnerSecretButton, stopReadyButton, requestExitButton).forEach { it.usable(!busy) }
     }
 
     private fun secretName(kind: SecretKind?) = host.getString(

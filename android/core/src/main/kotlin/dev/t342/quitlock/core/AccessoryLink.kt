@@ -59,6 +59,22 @@ class AccessoryLink(
          */
         private var duplicate: ByteArray? = answered
         private var matched = 0
+        private val answeredRecord = answered
+
+        /** Looks for another computer's sync in what this session receives. */
+        private var watch = Sync.Scanner()
+
+        /**
+         * Whether [n] bytes of [buffer] hold a sync record other than the one
+         * this session was answered with: a new computer took over the cable,
+         * so the old one is gone. Its session may be stuck reading the rest of
+         * a frame that will never come; ending it lets the next sync through.
+         */
+        internal fun foreignSync(buffer: ByteArray, n: Int): Boolean {
+            val found = watch.feed(buffer, n) ?: return false
+            watch = Sync.Scanner()
+            return !found.record.contentEquals(answeredRecord)
+        }
 
         /** What of [bytes] belongs to the session, once a leading duplicate sync is dropped. */
         internal fun afterDuplicate(bytes: ByteArray): ByteArray {
@@ -164,7 +180,12 @@ class AccessoryLink(
         var bytes = buffer.copyOf(n)
         val synced: Synced? = synchronized(lock) {
             val current = channel
-            if (current != null) {
+            if (current != null && current.foreignSync(buffer, n)) {
+                // Dropped with the session: the computer resends its sync
+                // until answered, and the next listen takes it.
+                endChannelLocked()
+                null
+            } else if (current != null) {
                 forSession = current.queue
                 bytes = current.afterDuplicate(bytes)
                 null

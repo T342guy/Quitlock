@@ -8,7 +8,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * The release behaviour: adb off while armed, on only during a session.
+ * The release behaviour: adb off while armed, on only while allowed on the phone (a debugging window).
  *
  * This turns adb off, which cuts the connection the test runner reports
  * through. So it must be started detached (`am instrument` without -w) and it
@@ -29,7 +29,7 @@ class AdbLockTest {
     private fun unlocked() = Device.adbOn && !Device.debuggingLocked
 
     @Test
-    fun adbIsOnOnlyDuringASession() {
+    fun adbIsOnOnlyWhileAllowed() {
         var verdict: String
         try {
             Device.resetToUnarmed()
@@ -41,28 +41,25 @@ class AdbLockTest {
             expect("adb off once armed", locked())
             expect("self-check clean", enforcer.selfCheck().isEmpty())
 
-            val session = SessionManager(Device.context, core, limitOverrideMs = 1500)
-            session.open(adb = true)
-            expect("adb on during session", unlocked())
-            expect("self-check leaves an open session alone", enforcer.selfCheck().isEmpty() && unlocked())
+            val window = DebugWindow(Device.context, core, limitOverrideMs = 1500)
+            expect("window opens", window.open())
+            expect("adb on during the window", unlocked())
+            expect("self-check leaves an open window alone", enforcer.selfCheck().isEmpty() && unlocked())
             Thread.sleep(3000)
-            expect("time limit closed the session", session.remainingMs == null && !SessionManager.isOpen)
+            expect("time limit closed the window", window.remainingMs == null && !DebugWindow.isOpen)
             expect("adb off after time limit", locked())
 
-            session.open(adb = true)
-            expect("adb on in second session", unlocked())
-            session.close()
-            expect("adb off after disconnect", locked())
+            expect("second window opens", window.open())
+            expect("adb on in second window", unlocked())
+            window.close()
+            expect("adb off after turning it off", locked())
 
-            // Connect to PC without USB debugging: the session is open, adb stays off.
-            session.open(adb = false)
-            expect("session open without adb", session.remainingMs != null && !session.usesAdb)
-            expect("adb stays off in a USB accessory session", locked())
-            expect("self-check clean during it", enforcer.selfCheck().isEmpty() && locked())
-            session.close()
-            expect("still off after it", locked())
+            // Serving the computer over the USB accessory or a wake-up never touches adb.
+            Links.get(Device.context).wake()
+            expect("adb stays off while listening", locked())
+            expect("self-check clean meanwhile", enforcer.selfCheck().isEmpty() && locked())
 
-            // As if the app had been killed mid-session: adb on, no session known.
+            // As if the app had been killed with debugging allowed: adb on, no window known.
             Device.dpm.clearUserRestriction(Device.admin, UserManager.DISALLOW_DEBUGGING_FEATURES)
             Device.dpm.setGlobalSetting(Device.admin, Settings.Global.ADB_ENABLED, "1")
             expect("drift set up", unlocked())

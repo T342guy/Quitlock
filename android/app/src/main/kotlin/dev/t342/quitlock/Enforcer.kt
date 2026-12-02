@@ -241,17 +241,17 @@ class Enforcer(context: Context, private val manageAdb: Boolean = !BuildConfig.D
         // it; the line above clears the proxy each time (platform facts, item 16).
         if (!Settings.Global.getString(appContext.contentResolver, LEGACY_PROXY).isNullOrEmpty()) {
             problems += "A proxy is stored in the old http_proxy setting and comes back at every restart " +
-                "(QuitLock clears it each time). To remove it, open a session and run: " +
+                "(QuitLock clears it each time). To remove it, allow USB debugging on the phone and run: " +
                 "adb shell settings delete global http_proxy"
         }
 
-        // Covers the app having been killed in the middle of a session.
-        if (manageAdb && !SessionManager.isOpen && !adbLocked()) {
+        // Covers the app having been killed while USB debugging was allowed.
+        if (manageAdb && !DebugWindow.isOpen && !adbLocked()) {
             val wireless = wirelessAdbOn()
             lockAdb()
             val what = if (wireless) "Wireless debugging" else "USB debugging"
-            problems += if (adbLocked()) "$what was on outside a session (turned off)"
-            else "$what is on outside a session and could not be turned off"
+            problems += if (adbLocked()) "$what was on without being allowed on the phone (turned off)"
+            else "$what is on without being allowed on the phone and could not be turned off"
         }
 
         // An adb shell can cancel the periodic job; without it nothing checks
@@ -264,7 +264,7 @@ class Enforcer(context: Context, private val manageAdb: Boolean = !BuildConfig.D
         // owner cannot undo it (platform facts, item 16).
         if (backgroundRestricted()) {
             problems += "Android restricts QuitLock in the background, which can stop its periodic check. " +
-                "Settings cannot lift it; open a session and run: " +
+                "Settings cannot lift it; allow USB debugging on the phone and run: " +
                 "adb shell cmd appops set ${appContext.packageName} RUN_ANY_IN_BACKGROUND allow"
         }
         // The user agrees to this in a system dialog when arming; only an adb
@@ -499,19 +499,19 @@ class Enforcer(context: Context, private val manageAdb: Boolean = !BuildConfig.D
         }
     }
 
-    // --- adb (docs/src/design/sessions.md) ---
+    // --- adb (docs/src/design/connecting.md) ---
 
-    /** Whether adb is off outside sessions: armed, in a release build. Otherwise it is simply on. */
+    /** Whether adb is off outside a debugging window: armed, in a release build. Otherwise QuitLock leaves it alone. */
     val keepsAdbOff: Boolean get() = manageAdb && lifecycle == Lifecycle.ARMED
 
-    /** Session start: let adb in. Only meaningful while armed in a build that manages adb. */
+    /** A debugging window opened: let adb in. Only meaningful while armed in a build that manages adb. */
     fun openAdbForSession() {
         if (!manageAdb || lifecycle != Lifecycle.ARMED) return
         dpm.clearUserRestriction(admin, UserManager.DISALLOW_DEBUGGING_FEATURES)
         dpm.setGlobalSetting(admin, Settings.Global.ADB_ENABLED, "1")
     }
 
-    /** Session end: adb off again and the restriction back. */
+    /** The debugging window closed: adb off again and the restriction back. */
     fun closeAdbAfterSession() {
         if (manageAdb && lifecycle == Lifecycle.ARMED) lockAdb()
     }

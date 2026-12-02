@@ -301,20 +301,29 @@ fn describe(
             ),
             _ => ("Session opened on the phone".to_string(), Tone::Plain),
         },
-        "session_close" => {
+        "debug_window_open" => (
+            "USB debugging allowed on the phone".to_string(),
+            Tone::Notice,
+        ),
+        "session_close" | "debug_window_close" => {
             let why = match s("reason") {
                 "time_limit" => "time limit reached",
                 "computer_finished" => "the computer was done",
                 "connection_lost" => "connection lost",
                 "tamper" => "something was changed over USB",
-                "app_stopped" => "QuitLock was stopped during the session",
+                "app_stopped" => "QuitLock was stopped meanwhile",
                 "error" => "it could not start properly",
-                _ => "Disconnect tapped on the phone",
+                _ => "turned off on the phone",
             };
             let open = int_of(data, "open_ms")
                 .map(|ms| format!(", open {}", duration(ms)))
                 .unwrap_or_default();
-            (format!("Session closed: {why}{open}"), Tone::Plain)
+            let what = if entry.kind == "session_close" {
+                "Session closed"
+            } else {
+                "USB debugging off"
+            };
+            (format!("{what}: {why}{open}"), Tone::Plain)
         }
         "bundle" => {
             let what = bundle_type(s("type"));
@@ -534,7 +543,7 @@ fn describe(
                 details.push(format!("app: {pkg}"));
             }
             (
-                "Session ended: a change against policy was made over USB".to_string(),
+                "USB debugging ended: a change against policy was made over USB".to_string(),
                 Tone::Alert,
             )
         }
@@ -841,7 +850,7 @@ mod tests {
     }
 
     #[test]
-    fn tampering_during_a_session_is_described() {
+    fn tampering_while_debugging_is_described() {
         let obj = |fields: Vec<(&str, Value)>| Value::object(fields);
         let lines = chain(
             &[
@@ -860,7 +869,7 @@ mod tests {
                     ]),
                 ),
                 (
-                    "session_close",
+                    "debug_window_close",
                     obj(vec![("reason", Value::string("app_stopped"))]),
                 ),
             ],
@@ -870,7 +879,7 @@ mod tests {
         let described = describe_all(&entries);
         assert_eq!(
             described[0].text,
-            "Session ended: a change against policy was made over USB"
+            "USB debugging ended: a change against policy was made over USB"
         );
         assert_eq!(described[0].tone, Tone::Alert);
         assert_eq!(
@@ -887,7 +896,7 @@ mod tests {
         );
         assert_eq!(
             described[2].text,
-            "Session closed: QuitLock was stopped during the session"
+            "USB debugging off: QuitLock was stopped meanwhile"
         );
     }
 

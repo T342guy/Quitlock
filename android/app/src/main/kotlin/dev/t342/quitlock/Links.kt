@@ -1,0 +1,394 @@
+package dev.t342.quitlock
+
+import android.app.KeyguardManager
+import android.content.Context
+import android.hardware.usb.UsbAccessory
+import android.hardware.usb.UsbManager
+import android.net.LocalServerSocket
+import android.net.LocalSocket
+import android.os.ParcelFileDescriptor
+import android.os.Process
+import android.os.SystemClock
+import dev.t342.quitlock.core.AccessoryLink
+import dev.t342.quitlock.core.BundleProcessor
+import dev.t342.quitlock.core.CanonicalJson
+import dev.t342.quitlock.core.Frame
+import dev.t342.quitlock.core.FrameType
+import dev.t342.quitlock.core.Json
+import dev.t342.quitlock.core.Lifecycle
+import dev.t342.quitlock.core.Role
+import dev.t342.quitlock.core.SessionBackend
+import dev.t342.quitlock.core.SessionServer
+import java.io.FileInputStream
+import java.io.FileOutputStream
+import java.io.IOException
+import java.util.concurrent.Executors
+import java.util.concurrent.ScheduledFuture
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicInteger
+
+/**
+ * The phone's end of every connection with the CLI (docs/src/design/connecting.md).
+ * There is nothing to open on the phone: a computer connects, the app
+ * answers, and the connection ends when the CLI is done.
+ *
+ * - **adb**: the CLI wakes the app ([LinkReceiver]), which listens on an
+ *   abstract socket for a short while. Only the adb shell user may connect.
+ *   adb itself is on only where QuitLock leaves it alone (unarmed, dev
+ *   builds) or during a [DebugWindow].
+ * - **The USB accessory**: Android hands the app the CLI's accessory
+ *   ([AccessoryActivity]); the link stays open until the cable goes and
+ *   carries one connection after another.
+ *
+ * Every connection is refused while the phone is locked, and everything that
+ * changes anything is a signed bundle, judged exactly as an imported file
+ * (invariant 12). One instance per process; get it with [Links.get].
+ */
+class Links private constructor(context: Context, private val core: Core) {
+    private val appContext = context.applicationContext
+    private val enforcer = core.enforcer
+    private val timer = Executors.newSingleThreadScheduledExecutor()
+    private val lock = Any()
+
+    private var server: LocalServerSocket? = null
+    private var idleStop: ScheduledFuture<*>? = null
+    private var link: AccessoryLink? = null
+
+    /** Connections being served right now. */
+    private val live = AtomicInteger(0)
+
+    /** When a connection last ended (elapsedRealtime), for the screen. */
+    @Volatile
+    private var lastEnded = 0L
+
+    /** Whether a computer is connected now, or was a moment ago. Takes no lock. */
+    val connected: Boolean
+        get() = live.get() > 0 || SystemClock.elapsedRealtime() - lastEnded < RECENT_MS
+
+    /** Whether anything is open that needs the app kept running ([LinkService]). */
+    val busy: Boolean
+        get() = live.get() > 0 || synchronized(lock) { server != null || link?.isOpen == true }
+
+    private val socketName: String get() = appContext.packageName + ".session"
+
+    // --- adb ------------------------------------------------------------
+
+    /**
+     * The CLI is about to connect over adb: listen for it, and keep
+     * listening until nothing has connected for [IDLE_MS].
+     */
+    fun wake() {
+        synchronized(lock) {
+            if (server == null) {
+                val listening = try {
+                    LocalServerSocket(socketName)
+                } catch (e: IOException) {
+                    return
+                }
+                server = listening
+                Thread({ acceptLoop(listening) }, "quitlock-link-adb").start()
+            }
+            scheduleIdleLocked()
+        }
+        LinkService.update(appContext)
+    }
+
+    private fun acceptLoop(listening: LocalServerSocket) {
+        while (true) {
+            val socket = try {
+                listening.accept()
+            } catch (e: IOException) {
+                return
+            }
+            if (synchronized(lock) { server !== listening }) {
+                quietly { socket.close() }
+                return
+            }
+            if (!peerAllowed(socket)) {
+                quietly { socket.close() }
+                continue
+            }
+            Thread({
+                try {
+                    if (live.get() >= MAX_LIVE) {
+                        bye(socket, "busy")
+                    } else {
+                        serve { SessionServer(backend).serve(socket.inputStream, socket.outputStream) }
+                    }
+                } finally {
+                    quietly { socket.close() }
+                }
+            }, "quitlock-link-adb-serve").start()
+        }
+    }
+
+    private fun bye(socket: LocalSocket, reason: String) = quietly {
+        Frame.write(socket.outputStream, FrameType.BYE, CanonicalJson.encode(Json.Obj(mapOf("reason" to Json.Str(reason)))))
+    }
+
+    /**
+     * Only adb may connect: the peer must be the shell user. On an emulator
+     * image adbd can run as root, which a dev build also accepts.
+     */
+    private fun peerAllowed(socket: LocalSocket): Boolean {
+        val uid = try {
+            socket.peerCredentials.uid
+        } catch (e: IOException) {
+            return false
+        }
+        return uid == Process.SHELL_UID || (BuildConfig.DEBUG && uid == Process.ROOT_UID)
+    }
+
+    private fun scheduleIdleLocked() {
+        idleStop?.cancel(false)
+        idleStop = timer.schedule(::stopIfIdle, IDLE_MS, TimeUnit.MILLISECONDS)
+    }
+
+    /** Stop listening for adb once nothing has used it for a while. */
+    private fun stopIfIdle() {
+        synchronized(lock) {
+            val listening = server ?: return
+            if (live.get() > 0) {
+                scheduleIdleLocked()
+                return
+            }
+            server = null
+            idleStop = null
+            // Closing the server socket does not wake a thread blocked in
+            // accept() on Android: wake it with a throwaway connection, which
+            // it closes on seeing the server is no longer current.
+            quietly { LocalSocket().use { it.connect(listening.localSocketAddress) } }
+            quietly { listening.close() }
+        }
+        LinkService.update(appContext)
+    }
+
+    // --- USB accessory ---------------------------------------------------
+
+    /**
+     * Use the CLI's accessory: [accessory] from Android's attach intent, or,
+     * when null, one already attached that the app may open (the app was
+     * started again with the cable in). Does nothing if a link is open.
+     */
+    fun accessory(accessory: UsbAccessory?) {
+        val manager = appContext.getSystemService(UsbManager::class.java) ?: return
+        val target = accessory?.takeIf(::isCli) ?: manager.accessoryList?.firstOrNull(::isCli) ?: return
+        if (!manager.hasPermission(target)) return
+        synchronized(lock) {
+            if (link?.isOpen == true) return
+            val fd: ParcelFileDescriptor = try {
+                manager.openAccessory(target)
+            } catch (e: RuntimeException) {
+                // Refused, or detached between the list and here.
+                null
+            } ?: return
+            lateinit var opened: AccessoryLink
+            opened = AccessoryLink(FileInputStream(fd.fileDescriptor), FileOutputStream(fd.fileDescriptor)) {
+                quietly { fd.close() }
+                synchronized(lock) { if (link === opened) link = null }
+                LinkService.update(appContext)
+            }
+            link = opened
+            // Listening before reading starts, so the CLI's first sync is not missed.
+            listenOn(opened)
+            opened.start()
+        }
+        LinkService.update(appContext)
+    }
+
+    /** Take the computer's next sync on [opened], and again after each connection, until the cable goes. */
+    private fun listenOn(opened: AccessoryLink) {
+        opened.listen(object : AccessoryLink.Listener {
+            override fun claim() = synchronized(lock) { link === opened }
+
+            override fun serve(channel: AccessoryLink.Channel) {
+                try {
+                    serve { SessionServer(backend).serve(channel.input, channel.output) }
+                } finally {
+                    channel.end()
+                }
+                if (opened.isOpen) listenOn(opened)
+            }
+
+            override fun abandoned() {
+                if (opened.isOpen) listenOn(opened)
+            }
+        })
+    }
+
+    private fun isCli(accessory: UsbAccessory) =
+        accessory.manufacturer == ACCESSORY_MANUFACTURER && accessory.model == ACCESSORY_MODEL
+
+    // --- Serving ---------------------------------------------------------
+
+    private inline fun serve(block: () -> Unit) {
+        live.incrementAndGet()
+        LinkService.update(appContext)
+        try {
+            block()
+        } finally {
+            live.decrementAndGet()
+            lastEnded = SystemClock.elapsedRealtime()
+            synchronized(lock) { if (server != null) scheduleIdleLocked() }
+            LinkService.update(appContext)
+        }
+    }
+
+    private val keyguard by lazy { appContext.getSystemService(KeyguardManager::class.java) }
+
+    private val processor: BundleProcessor get() = core.processor
+
+    /** What a computer would be told on connecting. Read-only; for the developer tools. */
+    internal fun helloForInspection(): Json.Obj = backend.hello()
+
+    /** The inner state, read-only, for the developer tools. */
+    internal fun inspect(): List<Pair<String, String>> = synchronized(lock) {
+        listOf(
+            "listening (adb)" to (server != null).toString(),
+            "accessory link" to (link?.let { if (it.isOpen) "open" else "ended" } ?: "none"),
+            "connections" to live.get().toString(),
+        )
+    }
+
+    private val backend = object : SessionBackend {
+        override fun refusal(): String? = if (keyguard?.isDeviceLocked == true) "locked" else null
+
+        override fun hello(): Json.Obj {
+            val enrolment = enforcer.store.load()
+            return Json.Obj(
+                mapOf(
+                    "protocol" to Json.Num(PROTOCOL),
+                    "app_version" to Json.Str(BuildConfig.VERSION_NAME),
+                    "build" to Json.Str(if (BuildConfig.DEBUG) "dev" else "release"),
+                    "device_id" to Json.Str(enrolment.deviceId?.toHex().orEmpty()),
+                    "state" to Json.Str(stateName()),
+                    "mode" to Json.Str(enrolment.mode),
+                    "last_seq" to Json.Num(enrolment.lastSeq),
+                    "pairing" to Json.Bool(enrolment.awaitingReEnrolment),
+                    "partner_ready" to Json.Bool(processor.people().partnerReadyMs != null),
+                )
+            )
+        }
+
+        override fun request(op: String, request: Json.Obj): Json.Obj? = when (op) {
+            // Read-only: the last self-check's result, not a new one (which
+            // repairs, and can take longer than the computer waits).
+            "status" -> Json.Obj(
+                mapOf(
+                    "state" to Json.Str(stateName()),
+                    "mode" to Json.Str(enforcer.store.load().mode),
+                    // Public keys only: the CLI shows whose they are and needs them to remove one.
+                    "owner_keys" to Json.Arr(enforcer.store.load().ownerKeys.map { Json.Str(it.toHex()) }),
+                    "self_check" to Json.Arr(enforcer.lastProblems.map { Json.Str(it.filter { c -> c >= ' ' }) }),
+                ) + configFields() + pendingFields() + partnerField() + peopleFields()
+            )
+            "config" -> Json.Obj(enforcer.store.load().config?.let { mapOf("config" to it) } ?: emptyMap())
+            // The waiting change, so a partner in person can see and sign it (protocol 8.3.2).
+            "waiting" -> processor.waitingInfo()?.let { info ->
+                Json.Obj(
+                    mapOf(
+                        "bundle" to Json.Str(info.envelope.joinToString("") { "%02x".format(it) }),
+                        "approved" to roles(info.approved),
+                        "needs" to roles(info.needs),
+                    )
+                )
+            } ?: Json.Obj(emptyMap())
+            "log" -> {
+                val from = (request["from"] as? Json.Num)?.value ?: 0
+                val page = Events.get(appContext).page(from)
+                val fields = linkedMapOf<String, Json>("entries" to Json.Arr(page.lines.map(Json::Str)))
+                page.next?.let { fields["next"] = Json.Num(it) }
+                Json.Obj(fields)
+            }
+            else -> null
+        }
+
+        override fun bundle(bytes: ByteArray, apk: ByteArray?) = processor.process(bytes, apk, BundleProcessor.Via.SESSION)
+    }
+
+    /** The enrolled config's headline settings; none before a config has arrived, never the defaults. */
+    private fun configFields(): Map<String, Json> = enforcer.storedConfig?.let {
+        mapOf("dns_host" to Json.Str(it.dnsHost), "delay_tier" to Json.Str(it.delayTier.wire))
+    } ?: emptyMap()
+
+    private fun roles(set: Set<Role>) = Json.Arr(set.sortedBy { it.wire }.map { Json.Str(it.wire) })
+
+    /** Which phone secrets are set (never the secrets), and the waiting change. */
+    private fun peopleFields(): Map<String, Json> {
+        val people = processor.people()
+        val secrets = linkedMapOf<String, Json>()
+        people.ownerSecret?.let { secrets["owner"] = Json.Str(it.wire) }
+        people.partnerSecret?.let { secrets["partner"] = Json.Str(it.wire) }
+        val fields = linkedMapOf<String, Json>("phone_secrets" to Json.Obj(secrets))
+        processor.waitingInfo()?.let { info ->
+            fields["waiting"] = Json.Obj(
+                mapOf(
+                    "type" to Json.Str(info.typeName),
+                    "approved" to roles(info.approved),
+                    "needs" to roles(info.needs),
+                    "expires" to Json.Num(info.payload.expires),
+                )
+            )
+        }
+        return fields
+    }
+
+    private fun partnerField(): Map<String, Json> =
+        enforcer.store.load().partnerKey?.let { mapOf("partner_key" to Json.Str(it.toHex())) } ?: emptyMap()
+
+    private fun pendingFields(): Map<String, Json> {
+        val pending = core.engine.current() ?: return emptyMap()
+        return mapOf(
+            "pending" to Json.Obj(
+                mapOf(
+                    "kind" to Json.Str(pending.kind.wire),
+                    "remaining_ms" to Json.Num(pending.countdown.remainingMs),
+                    "deadline" to Json.Num(core.engine.deadlineMs(pending)),
+                )
+            )
+        )
+    }
+
+    private fun stateName() = when (enforcer.lifecycle) {
+        Lifecycle.ARMED -> "armed"
+        Lifecycle.UNARMED -> "unarmed"
+        Lifecycle.NOT_OWNER -> "not_owner"
+    }
+
+    private inline fun quietly(action: () -> Unit) {
+        try {
+            action()
+        } catch (e: Exception) {
+            // Nothing useful to do.
+        }
+    }
+
+    companion object {
+        /** Session protocol version (docs/src/protocol/sessions.md). */
+        const val PROTOCOL = 2L
+
+        /** What the CLI calls itself as an accessory (cli/src/aoa.rs, res/xml/accessory_filter.xml). */
+        const val ACCESSORY_MANUFACTURER = "QuitLock"
+        const val ACCESSORY_MODEL = "QuitLock CLI"
+
+        /** How long the adb listener stays up with nothing connecting. The CLI wakes it before every command. */
+        const val IDLE_MS = 30_000L
+
+        /** How long after a connection the screen still says a computer is connected. */
+        private const val RECENT_MS = 5_000L
+
+        /** Connections served at once over adb (a dashboard plus a command or two). */
+        private const val MAX_LIVE = 3
+
+        @Volatile
+        private var instance: Links? = null
+
+        fun get(context: Context): Links =
+            instance ?: synchronized(this) {
+                instance ?: Links(context, Core.get(context)).also { instance = it }
+            }
+
+        /** The instance if one exists, without creating it. */
+        fun peek(): Links? = instance
+    }
+}

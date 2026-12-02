@@ -55,8 +55,8 @@ class UpkeepJob : JobService() {
             context.getSystemService(JobScheduler::class.java).getPendingJob(ID) != null
 
         /**
-         * A one-off run just after a session's time limit. If the app's
-         * process died during the session, nothing in it is left to turn adb
+         * A one-off run just after a debugging window's time limit. If the
+         * app's process died meanwhile, nothing in it is left to turn adb
          * off; this run does, without waiting for the periodic job.
          */
         fun scheduleAfterSession(context: Context, limitMs: Long) {

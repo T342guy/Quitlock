@@ -2,10 +2,10 @@
 //! state, any countdown, the change history and the config, and never signs
 //! or sends anything.
 //!
-//! A background thread holds the session and fetches; the screen thread
-//! only draws and reads keys. When the session ends (the phone's 5-minute
-//! limit, Disconnect, the cable) the last data stays on screen and the
-//! thread waits for the next Connect to PC.
+//! A background thread holds the connection and fetches; the screen thread
+//! only draws and reads keys. When the connection ends (the phone locked,
+//! Disconnect, the cable) the last data stays on screen and the thread
+//! connects again by itself, every few seconds.
 
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{self, Receiver, RecvTimeoutError, Sender};
@@ -43,7 +43,7 @@ enum Update {
     Waiting(Waiting),
     Connected(link::Via),
     Data(Box<Snapshot>),
-    /// The session ended or failed; the text says why.
+    /// The connection ended or failed; the text says why.
     Lost(String),
 }
 
@@ -53,12 +53,29 @@ enum Ask {
 }
 
 const REFRESH: Duration = Duration::from_secs(5);
-const CONNECT_WAIT: Duration = Duration::from_secs(24 * 60 * 60);
+/// After a failed connection, how long before trying again.
+const RETRY: Duration = Duration::from_secs(3);
 
-fn fetch(link: &mut link::Link) -> Result<Snapshot, String> {
+/// The log as read so far on this connection: entries are numbered and only
+/// ever added, so each refresh asks only for those after the last one.
+#[derive(Default)]
+struct LogCache {
+    lines: Vec<String>,
+    next: u64,
+}
+
+fn fetch(link: &mut link::Link, log: &mut LogCache) -> Result<Snapshot, String> {
     let status = link.session.request("status").map_err(|e| e.to_string())?;
     let config = link.session.request("config").map_err(|e| e.to_string())?;
-    let lines = link.session.fetch_log().map_err(|e| e.to_string())?;
+    let new = link
+        .session
+        .fetch_log_from(log.next)
+        .map_err(|e| e.to_string())?;
+    if let Some(last) = new.iter().rev().find_map(|l| eventlog::parse(l).ok()) {
+        log.next = last.index + 1;
+    }
+    log.lines.extend(new);
+    let lines = log.lines.clone();
     let entries: Vec<_> = lines
         .iter()
         .filter_map(|l| eventlog::parse(l).ok())
@@ -76,31 +93,47 @@ fn fetch(link: &mut link::Link) -> Result<Snapshot, String> {
     })
 }
 
-/// The session side: connect, fetch, refresh every few seconds, reconnect.
+/// Sleep for `how_long`, or less if the user quits or asks to refresh. Returns false on quit.
+fn pause(how_long: Duration, asks: &Receiver<Ask>, quit: &AtomicBool) -> bool {
+    let until = Instant::now() + how_long;
+    while Instant::now() < until {
+        if quit.load(Ordering::Relaxed) {
+            return false;
+        }
+        if let Ok(Ask::Refresh) = asks.recv_timeout(Duration::from_millis(200)) {
+            break;
+        }
+    }
+    !quit.load(Ordering::Relaxed)
+}
+
+/// The connection side: connect, fetch, refresh every few seconds, reconnect.
 fn worker(reach: link::Reach, updates: Sender<Update>, asks: Receiver<Ask>, quit: Arc<AtomicBool>) {
     while !quit.load(Ordering::Relaxed) {
         let mut told = |w: Waiting| {
             let _ = updates.send(Update::Waiting(w));
         };
         let stop = || quit.load(Ordering::Relaxed);
-        let mut link = match link::connect(&reach, CONNECT_WAIT, &mut told, &stop) {
+        let mut link = match link::connect(&reach, &mut told, &stop) {
             Ok(link) => link,
             Err(e) => {
                 if !quit.load(Ordering::Relaxed) {
                     let _ = updates.send(Update::Lost(e));
-                    std::thread::sleep(Duration::from_secs(2));
+                    pause(RETRY, &asks, &quit);
                 }
                 continue;
             }
         };
         let _ = updates.send(Update::Connected(link.via));
+        let mut log = LogCache::default();
         loop {
-            match fetch(&mut link) {
+            match fetch(&mut link, &mut log) {
                 Ok(snapshot) => {
                     let _ = updates.send(Update::Data(Box::new(snapshot)));
                 }
                 Err(e) => {
                     let _ = updates.send(Update::Lost(e));
+                    pause(RETRY, &asks, &quit);
                     break;
                 }
             }
@@ -108,8 +141,10 @@ fn worker(reach: link::Reach, updates: Sender<Update>, asks: Receiver<Ask>, quit
                 Ok(Ask::Refresh) | Err(RecvTimeoutError::Timeout) => {}
                 Ok(Ask::Disconnect) | Err(RecvTimeoutError::Disconnected) => {
                     link.finish();
-                    let _ = updates.send(Update::Lost("you ended the session".into()));
-                    // Wait for a key before connecting again, so the phone is not reopened at once.
+                    let _ = updates.send(Update::Lost(
+                        "you disconnected; press r to connect again".into(),
+                    ));
+                    // Wait for a key before connecting again.
                     while !quit.load(Ordering::Relaxed) {
                         if let Ok(Ask::Refresh) = asks.recv_timeout(Duration::from_millis(300)) {
                             break;
@@ -172,7 +207,7 @@ pub fn run(reach: link::Reach) -> Result<(), String> {
                     }
                     Update::Connected(via) => {
                         app.linked = true;
-                        app.link = format!("Session open over {via}");
+                        app.link = format!("Connected over {via}");
                     }
                     Update::Data(snapshot) => {
                         if app.history.selected().is_none() && !snapshot.history.is_empty() {
@@ -182,7 +217,7 @@ pub fn run(reach: link::Reach) -> Result<(), String> {
                     }
                     Update::Lost(why) => {
                         app.linked = false;
-                        app.link = format!("Session ended ({why}). Press r to wait for a new one.");
+                        app.link = format!("Not connected: {why}");
                     }
                 }
             }
@@ -309,7 +344,7 @@ fn draw(frame: &mut Frame, app: &mut App) {
         Style::new().fg(if app.linked { GREEN } else { AMBER }),
     );
     let keys = Span::styled(
-        " ←/→ tabs  ↑/↓ move  r refresh  d end session  q quit ",
+        " ←/→ tabs  ↑/↓ move  r refresh  d disconnect  q quit ",
         Style::new().fg(MUTED),
     );
     let [left, right] =
@@ -334,7 +369,7 @@ fn waiting_text(app: &App) -> Paragraph<'static> {
         )),
         Line::from(""),
         Line::from("1. Plug the phone into this computer with a USB cable."),
-        Line::from("2. On the phone, open QuitLock and tap Connect to PC."),
+        Line::from("2. Unlock it. On an armed phone with --transport adb, tap Allow USB debugging in QuitLock."),
         Line::from(""),
         Line::from(Span::styled(app.link.clone(), Style::new().fg(AMBER))),
     ]))

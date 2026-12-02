@@ -176,10 +176,10 @@ class AppGuard(context: Context, private val config: () -> Config) {
     /** Apps the rules want suspended that the system refused (some system apps). */
     fun failedApps(): Set<String> = store.load().failed
 
-    /** A session opened: installs from now on may come through adb. */
+    /** USB debugging was allowed ([DebugWindow]): installs from now on may come through adb. */
     fun sessionOpened(nowMs: Long) = store.updateSessions { it + (nowMs to null) }
 
-    /** Close every open session window. Also run at startup, for a session the process did not live to close. */
+    /** Close every open adb window. Also run at startup, for a window the process did not live to close. */
     fun sessionsClosed(nowMs: Long) = store.updateSessions { sessions ->
         sessions.map { (start, end) -> start to (end ?: nowMs) }.filter { (_, end) -> end > nowMs - KEEP_SESSIONS_MS }
     }

@@ -1,4 +1,4 @@
-//! The CLI side of a session (docs/src/protocol/sessions.md).
+//! The CLI side of a connection to the app (docs/src/protocol/sessions.md).
 //!
 //! Nothing received here is trusted for security. The hello is used for
 //! display and to address new bundles; the phone checks every bundle itself.
@@ -8,7 +8,7 @@ use std::io::{Read, Write};
 
 use crate::cjson::Value;
 
-pub const PROTOCOL_VERSION: u64 = 1;
+pub const PROTOCOL_VERSION: u64 = 2;
 pub const MAX_FRAME: usize = 1 << 20;
 const APK_CHUNK: usize = 64 * 1024;
 /// Far more than a phone keeps (5000), so a misbehaving phone cannot keep the CLI reading forever.
@@ -31,6 +31,8 @@ pub enum Error {
     Io(std::io::Error),
     /// The stream ended where a frame was expected.
     Closed,
+    /// The phone ended the connection itself, saying why (a BYE frame).
+    Ended(String),
     Protocol(String),
 }
 
@@ -38,7 +40,8 @@ impl fmt::Display for Error {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Error::Io(e) => write!(f, "connection to the phone failed: {e}"),
-            Error::Closed => f.write_str("the phone closed the session"),
+            Error::Closed => f.write_str("the phone closed the connection"),
+            Error::Ended(reason) => f.write_str(&ended(reason)),
             Error::Protocol(what) => write!(f, "unexpected reply from the phone: {what}"),
         }
     }
@@ -66,9 +69,34 @@ fn write_frame(out: &mut impl Write, frame_type: FrameType, body: &[u8]) -> Resu
     Ok(())
 }
 
+/// Why the phone ended a connection, in plain words.
+fn ended(reason: &str) -> String {
+    match reason {
+        "locked" => "the phone is locked: unlock it, then run this again".into(),
+        "busy" => "the phone is already busy with other connections; try again in a moment".into(),
+        "error" => "the app on the phone failed while answering; try again, and if it keeps happening, look at History on the phone".into(),
+        other => format!("the phone ended the connection ({other})"),
+    }
+}
+
 fn read_frame(input: &mut impl Read, expect: FrameType) -> Result<Vec<u8>, Error> {
     let mut header = [0u8; 5];
     input.read_exact(&mut header)?;
+    if header[0] == FrameType::Bye as u8 {
+        // The phone says why it ends the connection; a missing or odd reason still ends it.
+        let len = (u32::from_be_bytes(header[1..5].try_into().unwrap()) as usize).min(4096);
+        let mut body = vec![0u8; len];
+        let reason = input
+            .read_exact(&mut body)
+            .ok()
+            .and_then(|_| Value::parse(&body).ok())
+            .and_then(|v| match v.get("reason") {
+                Some(Value::String(r)) => Some(r.clone()),
+                _ => None,
+            })
+            .unwrap_or_else(|| "no reason given".into());
+        return Err(Error::Ended(reason));
+    }
     if header[0] != expect as u8 {
         return Err(Error::Protocol(format!(
             "frame type {:#04x}, expected {expect:?}",
@@ -116,7 +144,7 @@ fn parse_json(body: &[u8]) -> Result<Value, Error> {
     Value::parse(body).map_err(|e| Error::Protocol(e.to_string()))
 }
 
-/// What the app says about itself when a session starts. Unsigned; for display.
+/// What the app says about itself when a connection opens. Unsigned; for display.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Hello {
     pub app_version: String,
@@ -200,8 +228,13 @@ impl<S: Read + Write> Session<S> {
     /// The whole event log, page by page (docs/src/protocol/event-log.md), as
     /// the exact lines the phone stored. Unverified: see `eventlog::verify`.
     pub fn fetch_log(&mut self) -> Result<Vec<String>, Error> {
+        self.fetch_log_from(0)
+    }
+
+    /// The entries numbered `from` and later.
+    pub fn fetch_log_from(&mut self, from: u64) -> Result<Vec<String>, Error> {
         let mut lines = Vec::new();
-        let mut from = 0u64;
+        let mut from = from;
         loop {
             let page = self.request_with("log", vec![("from", Value::Int(from))])?;
             let Some(Value::Array(entries)) = page.get("entries") else {
@@ -246,7 +279,7 @@ impl<S: Read + Write> Session<S> {
         })
     }
 
-    /// Tell the app we are done, which ends the session on the phone.
+    /// Tell the app this connection is done.
     pub fn finish(mut self) {
         let _ = write_frame(&mut self.stream, FrameType::Bye, &[]);
     }
@@ -292,7 +325,7 @@ mod tests {
         }
     }
 
-    const HELLO: &str = r#"{"app_version":"0.1.0","build":"dev","device_id":"","last_seq":0,"mode":"none","protocol":1,"state":"unarmed"}"#;
+    const HELLO: &str = r#"{"app_version":"0.1.0","build":"dev","device_id":"","last_seq":0,"mode":"none","protocol":2,"state":"unarmed"}"#;
 
     #[test]
     fn reads_hello_and_talks() {
@@ -342,13 +375,40 @@ mod tests {
             Session::start(Fake::new(&[(FrameType::Result, "{}")])),
             Err(Error::Protocol(_))
         ));
-        let newer = HELLO.replace(r#""protocol":1"#, r#""protocol":2"#);
+        let newer = HELLO.replace(r#""protocol":2"#, r#""protocol":3"#);
         let Err(e) = Session::start(Fake::new(&[(FrameType::Hello, &newer)])) else {
-            panic!("accepted protocol 2")
+            panic!("accepted protocol 3")
         };
         assert!(e.to_string().contains("update"));
         // Non-canonical JSON from the phone is refused too.
         assert!(Session::start(Fake::new(&[(FrameType::Hello, "{ }")])).is_err());
+    }
+
+    #[test]
+    fn the_phone_saying_bye_is_reported_with_its_reason() {
+        let Err(e) = Session::start(Fake::new(&[(FrameType::Bye, r#"{"reason":"locked"}"#)]))
+        else {
+            panic!("a refusal was taken for a hello")
+        };
+        assert!(matches!(&e, Error::Ended(r) if r == "locked"));
+        assert!(e.to_string().contains("unlock"));
+
+        let mut session = Session::start(Fake::new(&[
+            (FrameType::Hello, HELLO),
+            (FrameType::Bye, r#"{"reason":"error"}"#),
+        ]))
+        .unwrap();
+        assert!(matches!(session.request("status"), Err(Error::Ended(r)) if r == "error"));
+
+        let mut session = Session::start(Fake::new(&[
+            (FrameType::Hello, HELLO),
+            (FrameType::Bye, ""),
+        ]))
+        .unwrap();
+        assert!(matches!(
+            session.send_bundle(b"b", None),
+            Err(Error::Ended(_))
+        ));
     }
 
     #[test]

@@ -1,4 +1,4 @@
-//! The USB accessory transport (Android Open Accessory): sessions without
+//! The USB accessory transport (Android Open Accessory): connections without
 //! adb (docs/src/protocol/sessions.md, "Transport"). Linux only.
 //!
 //! The CLI finds a phone by its USB interfaces, switches it into accessory
@@ -45,8 +45,8 @@ const TRANSFER: usize = 16384;
 const ANSWER_WAIT: Duration = Duration::from_millis(1500);
 /// Stale bytes accepted before the answer: more than any one frame the phone could still be sending.
 const MAX_STALE: usize = 4 << 20;
-/// Per read or write once the session runs, as for the adb transport.
-const IO_TIMEOUT: Duration = Duration::from_secs(15);
+/// Per read or write once connected, as for the adb transport.
+const IO_TIMEOUT: Duration = crate::link::IO_TIMEOUT;
 const CONTROL_TIMEOUT: Duration = Duration::from_secs(1);
 /// After a switch, how long the phone may take to come back as an accessory.
 const SWITCH_SETTLE: Duration = Duration::from_secs(6);

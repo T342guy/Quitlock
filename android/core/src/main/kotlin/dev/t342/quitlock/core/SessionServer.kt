@@ -9,6 +9,13 @@ interface SessionBackend {
     fun hello(): Json.Obj
 
     /**
+     * Why the phone will not talk now (for example `locked`), or null when it
+     * will. Asked before the hello and before each frame is answered; a
+     * reason ends the connection with a BYE that carries it.
+     */
+    fun refusal(): String? = null
+
+    /**
      * Answer a read-only request, or null if the operation is unknown.
      * [request] is the whole request object, for operations that take
      * arguments. Nothing in it is trusted.
@@ -58,6 +65,9 @@ enum class SessionEnd {
 
     /** The computer sent something that is not the session protocol. */
     PROTOCOL_ERROR,
+
+    /** The phone ended it with a BYE and a reason ([SessionBackend.refusal], or an error). */
+    REFUSED,
 }
 
 /**
@@ -67,12 +77,19 @@ enum class SessionEnd {
  */
 class SessionServer(private val backend: SessionBackend) {
 
-    /** Runs until the peer says BYE, the stream ends, or a protocol error. Never throws for bad input. */
+    /**
+     * Runs until the peer says BYE, the stream ends, a protocol error, or
+     * the phone refuses to go on. Never throws: whatever goes wrong on the
+     * phone's side ends the connection with a BYE saying so, so the
+     * computer is never left waiting for an answer.
+     */
     fun serve(input: InputStream, output: OutputStream): SessionEnd {
         try {
+            backend.refusal()?.let { return bye(output, it) }
             Frame.write(output, FrameType.HELLO, CanonicalJson.encode(backend.hello()))
             while (true) {
                 val frame = Frame.read(input) ?: return SessionEnd.CLOSED
+                if (frame.type != FrameType.BYE) backend.refusal()?.let { return bye(output, it) }
                 when (frame.type) {
                     FrameType.REQUEST -> {
                         val request = CanonicalJson.parse(frame.body) as? Json.Obj ?: return SessionEnd.PROTOCOL_ERROR
@@ -95,7 +112,20 @@ class SessionServer(private val backend: SessionBackend) {
         } catch (e: java.io.IOException) {
             // Broken or hostile stream: the session simply ends.
             return SessionEnd.CLOSED
+        } catch (e: RuntimeException) {
+            // A fault on the phone's side, not the computer's: say so rather than go quiet.
+            return bye(output, "error")
         }
+    }
+
+    /** End the connection from the phone's side, saying why. */
+    private fun bye(output: OutputStream, reason: String): SessionEnd {
+        try {
+            Frame.write(output, FrameType.BYE, CanonicalJson.encode(Json.Obj(mapOf("reason" to Json.Str(reason)))))
+        } catch (e: Exception) {
+            // The stream is gone too; nothing more to say.
+        }
+        return SessionEnd.REFUSED
     }
 
     /** Framing only: does this bundle announce APK data to follow? Nothing is trusted from it. */

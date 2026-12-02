@@ -109,7 +109,7 @@ fn owner(reach: &Reach, store: &KeyStore) -> Result<(), AnyError> {
             ),
             "  Until then nothing is enforced.".to_string(),
             format!(
-                "{} tap Connect to PC on the phone, then {} or {}",
+                "{} with the phone plugged in and unlocked, {} or {}",
                 paint(Paint::Bold, "Look:"),
                 cmd("quitlock status"),
                 cmd("quitlock dash")
@@ -163,7 +163,7 @@ fn partner(reach: &Reach, store: &KeyStore) -> Result<(), AnyError> {
         }
         _ => {
             println!("  On their phone: People > Add a partner > With your partner's computer, in person.");
-            println!("  Then tap Connect to PC.");
+            println!("  Then plug it into this computer and keep it unlocked.");
             crate::partner::join(reach, store, None, &key, None)
         }
     }
@@ -315,7 +315,9 @@ fn install_udev(vendors: &[u16]) -> Result<(), AnyError> {
 #[cfg(not(target_os = "linux"))]
 fn usb_access(asked: bool) -> Result<(), AnyError> {
     if asked {
-        ui::info("udev rules are a Linux thing. On this system, sessions go over adb.");
+        ui::info(
+            "udev rules are a Linux thing. On this system, the CLI reaches the phone over adb.",
+        );
     }
     Ok(())
 }

@@ -241,7 +241,7 @@ class AccessoryLinkTest {
         assertEquals(FrameType.RESPONSE, Frame.read(rig.toComputer.input)?.type)
         rig.send(record(11))
         assertTrue(ended.await(5, TimeUnit.SECONDS))
-        assertEquals(SessionEnd.PROTOCOL_ERROR, end, "not BYE, so the phone keeps the session and listens again")
+        assertTrue(end != SessionEnd.BYE, "not BYE, so the phone listens again")
         session.channel!!.end()
         assertFalse(session.channel!!.linkEnded)
 
@@ -251,6 +251,36 @@ class AccessoryLinkTest {
         rig.send(record(11))
         assertTrue(next.served.await(5, TimeUnit.SECONDS))
         assertContentEquals(record(11), rig.toComputer.readExactly(sync.RECORD_SIZE))
+    }
+
+    @Test
+    fun aNewComputersSyncFreesASessionStuckInsideAFrame() {
+        val rig = Rig()
+        val ended = CountDownLatch(1)
+        var end: SessionEnd? = null
+        val session = Session(body = {
+            end = SessionServer(echo).serve(it.input, it.output)
+            ended.countDown()
+        })
+        rig.link.listen(session)
+        rig.send(record(20))
+        rig.toComputer.readExactly(sync.RECORD_SIZE)
+        assertEquals(FrameType.HELLO, Frame.read(rig.toComputer.input)?.type)
+
+        // The first computer was killed after announcing a 1000-byte frame.
+        rig.send(byteArrayOf(FrameType.REQUEST.code.toByte(), 0, 0, 0x03, 0xe8.toByte()) + ByteArray(10))
+        Thread.sleep(100)
+        // A second one syncs; without the check this would be read as frame body.
+        rig.send(record(21))
+        assertTrue(ended.await(5, TimeUnit.SECONDS), "the stuck session ends")
+        assertTrue(end != SessionEnd.BYE)
+        assertFalse(session.channel!!.linkEnded)
+
+        val next = Session()
+        rig.link.listen(next)
+        rig.send(record(21))
+        assertTrue(next.served.await(5, TimeUnit.SECONDS))
+        assertContentEquals(record(21), rig.toComputer.readExactly(sync.RECORD_SIZE))
     }
 
     @Test

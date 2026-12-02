@@ -26,12 +26,12 @@ class DevToolsActivity : QuitLockActivity() {
 
     private val enforcer get() = core.enforcer
     private val store get() = enforcer.store
-    private val sessions get() = SessionManager.get(this)
+    private val links get() = Links.get(this)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val column = screen(getString(R.string.dev_tools), back = true)
-        column.addView(text(getString(R.string.dev_banner), 13f, R.color.danger).apply { setPadding(dp(4), 0, dp(4), dp(12)) })
+        column.addView(text("DEV BUILD. Not for real use: it can be removed instantly.", 13f, R.color.danger).apply { setPadding(dp(4), 0, dp(4), dp(12)) })
 
         val state = card(column)
         state.addView(sectionTitle("State"))
@@ -87,15 +87,19 @@ class DevToolsActivity : QuitLockActivity() {
         action(actions, "Look for drift (read-only)") { enforcer.drift().ifEmpty { listOf("No drift.") }.joinToString("\n") }
         action(actions, "Re-apply policy") { "applyConfigChange: ${enforcer.applyConfigChange()}" }
         action(actions, "Run upkeep") { "Applied: ${core.upkeep()?.kind?.wire ?: "nothing"}" }
-        action(actions, "Act as if the accessory was attached") {
-            sessions.accessoryAttached()
+        action(actions, "Open an attached accessory") {
+            links.accessory(null)
             "Done."
+        }
+        action(actions, "Listen for adb (as the CLI's wake-up does)") {
+            links.wake()
+            "Listening for ${Links.IDLE_MS / 1000} s."
         }
         action(actions, "Clear the update error") {
             store.lastUpdateError = null
             "Cleared."
         }
-        action(actions, "Show the session hello") { pretty(sessions.helloForInspection()) }
+        action(actions, "Show the hello a computer gets") { pretty(links.helloForInspection()) }
 
         val log = card(column)
         log.addView(sectionTitle("Event log"))
@@ -168,7 +172,8 @@ class DevToolsActivity : QuitLockActivity() {
         line("waiting", e.waiting?.let { w -> "approved by " + w.phoneApprovals.keys.joinToString { it.wire } })
         line("update error", store.lastUpdateError)
         appendLine()
-        sessions.inspect().forEach { (label, value) -> line("session $label", value) }
+        links.inspect().forEach { (label, value) -> line("link $label", value) }
+        DebugWindow.get(this@DevToolsActivity).inspect().forEach { (label, value) -> line("debugging $label", value) }
         appendLine()
         appendLine("config in force:")
         append(e.config?.let { pretty(it) } ?: "  none")

@@ -167,9 +167,32 @@ abstract class QuitLockActivity : Activity() {
 
     internal fun card(parent: LinearLayout, accent: Int? = null) = LinearLayout(this).apply {
         orientation = LinearLayout.VERTICAL
-        setPadding(dp(18), dp(16), dp(18), dp(18))
-        background = rounded(R.color.surface, 18, accent ?: R.color.outline, if (accent != null) 2 else 1)
-        parent.addView(this, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { bottomMargin = dp(12) })
+        setPadding(dp(16), dp(14), dp(16), dp(14))
+        background = rounded(R.color.surface, 16, accent ?: R.color.outline, if (accent != null) 2 else 1)
+        parent.addView(this, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { bottomMargin = dp(10) })
+    }
+
+    /**
+     * A row that opens another screen: [label], a value on the right (set
+     * through the returned view), and a chevron. Returns the row and its value.
+     */
+    internal fun navRow(parent: LinearLayout, label: Int, onClick: () -> Unit): Pair<LinearLayout, TextView> {
+        val value = text("", 14f, R.color.text_muted)
+        val row = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            minimumHeight = dp(48)
+            setPadding(dp(4), 0, dp(4), 0)
+            background = RippleDrawable(ColorStateList.valueOf(getColor(R.color.ripple)), null, rounded(R.color.surface, 10))
+            isClickable = true
+            isFocusable = true
+            setOnClickListener { onClick() }
+            addView(text(getString(label), 16f, R.color.text), LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
+            addView(value)
+            addView(text("›", 22f, R.color.text_muted).apply { setPadding(dp(10), 0, 0, dp(2)) })
+        }
+        parent.addView(row, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
+        return row to value
     }
 
     internal fun pill(label: String, fg: Int, bg: Int) = text(label, 12f, fg, bold = true).apply {
@@ -189,7 +212,7 @@ abstract class QuitLockActivity : Activity() {
         textSize = 15f
         setTypeface(typeface, Typeface.BOLD)
         stateListAnimator = null
-        minHeight = dp(50)
+        minHeight = dp(48)
         val (fill, fg, stroke) = when (style) {
             Style.PRIMARY -> Triple(R.color.accent, R.color.on_accent, null)
             Style.SECONDARY -> Triple(R.color.surface, R.color.accent, R.color.outline)
@@ -198,7 +221,7 @@ abstract class QuitLockActivity : Activity() {
         setTextColor(getColor(fg))
         background = RippleDrawable(ColorStateList.valueOf(getColor(R.color.ripple)), rounded(fill, 14, stroke), null)
         setOnClickListener { onClick() }
-        parent.addView(this, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = dp(12) })
+        parent.addView(this, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = dp(10) })
     }
 
     /** A round, text-only button for a header: [label] is a symbol, [description] what TalkBack says. */
@@ -414,6 +437,29 @@ abstract class QuitLockActivity : Activity() {
 
     /** A wire result code from the event log, in plain words; the code itself if this version does not know it. */
     internal fun why(wire: String): String = ResultCode.fromWire(wire)?.let(::why) ?: wire
+
+    /** Why a policy action failed, in plain words. */
+    internal fun describe(failure: Enforcer.Result.Failed): String = when (failure.reason) {
+        Enforcer.Reason.DNS_NOT_SERVING -> getString(R.string.dns_error_not_serving)
+        Enforcer.Reason.DNS_SETTING_FAILED -> getString(R.string.dns_error_setting) + (failure.detail?.let { " ($it)" } ?: "")
+        Enforcer.Reason.DNS_INVALID_HOST -> getString(R.string.dns_error_invalid)
+        Enforcer.Reason.NO_CHROME -> getString(R.string.error_no_chrome)
+        Enforcer.Reason.NOT_OWNER -> getString(R.string.error_not_owner)
+        Enforcer.Reason.ALREADY_ARMED -> getString(R.string.error_already_armed)
+        Enforcer.Reason.NOT_ENROLLED -> getString(R.string.error_not_enrolled)
+        Enforcer.Reason.ARMED -> getString(R.string.error_armed)
+        Enforcer.Reason.UNEXPECTED -> getString(R.string.error_unexpected, failure.detail.orEmpty())
+    }
+
+    /** The system's uninstall prompt for QuitLock; only once teardown has given up device owner. */
+    internal fun offerUninstall() {
+        if (core.enforcer.isDeviceOwner) return
+        try {
+            startActivity(Intent(Intent.ACTION_DELETE, android.net.Uri.fromParts("package", packageName, null)))
+        } catch (e: ActivityNotFoundException) {
+            message(getString(R.string.uninstall_by_hand))
+        }
+    }
 
     internal fun describe(result: BundleResult): String {
         if (result.code == ResultCode.OK) {

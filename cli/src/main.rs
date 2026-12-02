@@ -1,6 +1,6 @@
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
-use std::time::{Duration, SystemTime, UNIX_EPOCH};
+use std::time::{SystemTime, UNIX_EPOCH};
 
 use clap::{Parser, Subcommand};
 use quitlock::bundle::{self, Body, BundleType, Envelope, Payload};
@@ -26,8 +26,10 @@ mod setup;
     version,
     about = "Set up a QuitLock phone and authorise changes to it over USB.",
     long_about = "Set up a QuitLock phone and authorise changes to it over USB.\n\n\
-        Commands that reach the phone need a session: on the phone, open QuitLock and\n\
-        tap Connect to PC. `quitlock dash` shows the phone interactively.\n\n\
+        Commands that reach the phone need it plugged in and unlocked; nothing needs\n\
+        a tap. On an armed phone with no USB accessory (Windows, --transport adb), tap\n\
+        Allow USB debugging in QuitLock first. `quitlock dash` shows the phone\n\
+        interactively.\n\n\
         Colour is used on a terminal; set NO_COLOR=1 to turn it off.",
     after_help = "New here? `quitlock setup` walks you through setting up a phone."
 )]
@@ -93,8 +95,8 @@ enum Command {
     Status,
     /// Interactive view of the phone: status, countdown, history and config
     ///
-    /// Read-only: nothing is signed or sent. Keeps the session open while it
-    /// runs and refreshes every few seconds; q quits and ends the session.
+    /// Read-only: nothing is signed or sent. Stays connected while it runs
+    /// and refreshes every few seconds; q quits.
     Dash,
     /// Enrol your key on a new phone, or pair a new key with one that asks for it
     ///
@@ -309,8 +311,8 @@ enum PartnerCommand {
     /// Partner: make your key and join, in person over USB or from an invite
     ///
     /// In person: the owner taps Add a partner on the phone, then "With your
-    /// partner's computer, in person". Plug the phone into this computer, tap
-    /// Connect to PC, and run this. The owner confirms on the phone that it
+    /// partner's computer, in person". Plug the phone into this computer,
+    /// unlock it, and run this. The owner confirms on the phone that it
     /// shows the same fingerprint as this computer.
     ///
     /// Remotely: give the invite file the owner sent. This writes a reply file
@@ -335,7 +337,7 @@ enum PartnerCommand {
     },
     /// Partner, with the phone: approve the change waiting on it
     ///
-    /// Plug the phone into this computer and tap Connect to PC. This shows
+    /// Plug the phone into this computer and unlock it. This shows
     /// the waiting change exactly, asks you to confirm, and sends your
     /// signature to the phone.
     Review {
@@ -754,8 +756,6 @@ fn phone_secret_of(status: &Value, role: &str) -> Option<String> {
     }
 }
 
-/// How long to wait for the user to tap Connect to PC.
-const CONNECT_WAIT: Duration = Duration::from_secs(300);
 const DAY_MS: u64 = 24 * 60 * 60 * 1000;
 /// How long a bundle waiting for the partner's signature stays valid. The
 /// partner needs time to answer; an approval cannot outlive this.
@@ -773,14 +773,9 @@ fn compact_time(unix_ms: u64) -> String {
         .replace(' ', "-")
 }
 
-/// Reach the app. If no session is open yet, say what to do once and wait.
+/// Reach the app. It answers at once, or the error says what to do.
 fn connect(reach: &Reach) -> Result<Link, AnyError> {
-    let link = link::connect(
-        reach,
-        CONNECT_WAIT,
-        &mut |w| ui::waiting(w.instruction()),
-        &|| false,
-    )?;
+    let link = link::connect(reach, &mut |w| ui::waiting(w.instruction()), &|| false)?;
     if link.session.hello.build == "dev" {
         ui::warn("this phone runs a DEV build of QuitLock. It can be removed instantly and is");
         eprintln!("         not for real use. Install the release build for that.");
@@ -788,7 +783,7 @@ fn connect(reach: &Reach) -> Result<Link, AnyError> {
     Ok(link)
 }
 
-/// Run `body` with the link, and always end the session afterwards.
+/// Run `body` with the link, and always close it afterwards.
 fn with_link<T>(
     link: Link,
     body: impl FnOnce(&mut Link) -> Result<T, AnyError>,
@@ -1142,7 +1137,7 @@ fn how_to_approve(status: &Value, needs: &[String], file: Option<&Path>) {
             println!("  • On the phone: they tap Approve as the partner and type their phone PIN or password.");
         }
         if status.get("partner_key").is_some() {
-            println!("  • In person: plug the phone into their computer, tap Connect to PC, and they run");
+            println!("  • In person: plug the phone into their computer, unlock it, and they run");
             println!("      quitlock partner review");
             if let Some(path) = file {
                 let file = path.display();

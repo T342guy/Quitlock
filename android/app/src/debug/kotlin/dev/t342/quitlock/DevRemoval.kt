@@ -9,9 +9,9 @@ import android.content.Context
 object DevRemoval {
     val hook: DevRemovalHook? = object : DevRemovalHook {
         override fun removeNow(context: Context): Enforcer.Result {
-            // An open session first: closing it turns adb back off and ends
-            // its use of the policy, which teardown is about to undo.
-            SessionManager.get(context).close()
+            // An open debugging window first: closing it turns adb back off,
+            // and teardown is about to undo the policy it watches.
+            DebugWindow.peek()?.close()
             val core = Core.get(context)
             val enforcer = core.enforcer
             // Skipping the delay is the whole of "instant removal": drop the

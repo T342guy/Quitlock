@@ -2,31 +2,30 @@
 <resources>
     <string name="app_name">QuitLock</string>
 
-    <string name="dev_banner">DEV BUILD. Not for real use: it can be removed instantly.</string>
 
     <string name="state_not_owner">Not set up</string>
+    <string name="state_no_keys">Almost set up</string>
     <string name="state_unarmed">Not armed</string>
     <string name="state_armed">Armed</string>
 
-    <string name="detail_not_owner">QuitLock is installed but is not the device owner. Nothing is being enforced. Run “quitlock provision” on your computer to set it up.</string>
+    <string name="detail_not_owner">Not set up yet. Run “quitlock setup” on your computer.</string>
+    <string name="detail_no_keys">QuitLock is the device owner, but your computer has not sent your key and settings yet. Run “quitlock setup” on it again.</string>
     <string name="detail_removed">QuitLock has undone all its settings and is no longer the device owner. Nothing is being enforced. You can uninstall it now.</string>
     <string name="detail_removed_dns">Private DNS could not be set back to automatic and is still set to %1$s. You can change it in Settings, under Network and internet, Private DNS.</string>
     <string name="button_uninstall">Uninstall QuitLock</string>
     <string name="uninstall_by_hand">This phone has no uninstall screen for apps. Uninstall QuitLock from Settings, Apps.</string>
-    <string name="removal_unfinished">Removal did not finish. QuitLock keeps trying on its own; tap Remove to try now.</string>
-    <string name="detail_unarmed">QuitLock is the device owner but nothing is being enforced yet. You can remove it instantly.</string>
+    <string name="removal_unfinished">Removal did not finish. QuitLock keeps trying; you can also try again under Leave or recover.</string>
+    <string name="needs_setup">Set QuitLock up from your computer first: run “quitlock setup”.</string>
+    <string name="detail_unarmed">Ready. Nothing is enforced until you tap Arm, and until then you can remove QuitLock at once.</string>
     <string name="detail_armed">Protection is on. Loosening any of it waits out the delay.</string>
     <string name="label_mode">Mode</string>
     <string name="label_delay">Delay</string>
     <string name="label_dns">DNS filter</string>
     <string name="label_version">Version</string>
-    <string name="mode_none">no keys</string>
     <string name="mode_solo">solo</string>
     <string name="mode_partner">partner · loosening needs both of you</string>
 
-    <string name="arm_needs_enrolment">Arming needs an owner key and a config. Enrol them from your computer first.</string>
-    <string name="check_ok">All policies in place</string>
-    <string name="check_failed">Self-check found problems</string>
+    <string name="check_ok">All protections in place</string>
     <string name="apps_suspended_title">Suspended apps</string>
     <string name="apps_suspended">To allow one, tap Allow and approve the change, or push a config from your computer.</string>
     <string name="why_app_blocklist">on the blocklist</string>
@@ -46,7 +45,6 @@
 
     <string name="remove_title">Remove QuitLock?</string>
     <string name="remove_message">All QuitLock settings will be undone and it will stop being the device owner.</string>
-    <string name="remove_working">Removing…</string>
     <string name="remove_failed">Removal did not finish: %1$s. It is safe to try again.</string>
 
     <string name="dns_error_not_serving">the DNS host could not be reached or does not support DNS over TLS. Arming needs the phone to be online.</string>
@@ -54,24 +52,21 @@
     <string name="error_no_chrome">Chrome is not installed. Chrome is the one browser QuitLock manages; install it first.</string>
     <string name="dns_error_invalid">the DNS host name is not valid.</string>
 
-    <string name="button_connect">Connect to PC</string>
-    <string name="button_connect_adb">Connect with USB debugging</string>
-    <string name="button_disconnect">Disconnect</string>
+    <string name="button_debugging_on">Allow USB debugging (%1$s)</string>
+    <string name="button_debugging_off">Turn off USB debugging</string>
     <string name="button_import">Import bundle from file</string>
     <string name="section_computer">Computer</string>
-    <string name="session_idle">Connect when you want to send a change from your computer. A session ends by itself after %1$s, or after %2$s with USB debugging on.</string>
-    <string name="session_idle_unmanaged">Connect when you want to send a change from your computer. A session ends by itself after %1$s.</string>
-    <string name="adb_unmanaged_dev">USB debugging: this is a dev build, so QuitLock never turns it off. It stays as set in Developer options, and adb works with or without a session.</string>
-    <string name="adb_unmanaged_unarmed">USB debugging: QuitLock does not control it until the phone is armed. It stays as set in Developer options.</string>
-    <string name="arm_adb">• USB debugging off. It comes on only for a session opened with Connect with USB debugging, at most %1$s.</string>
-    <string name="arm_adb_dev">• USB debugging: not controlled, because this is a dev build. It stays as set in Developer options.</string>
-    <string name="session_open">Session open · %1$s left</string>
-    <string name="session_open_hint">Plug in the USB cable and run a quitlock command on your computer. If the phone asks which app to open for the QuitLock CLI, choose QuitLock and Always.</string>
-    <string name="session_open_hint_adb">USB debugging is on until the session ends. Plug in the USB cable and run a quitlock command on your computer.</string>
-    <string name="session_failed">Could not open a session: %1$s</string>
-    <string name="session_channel">Session with your computer</string>
-    <string name="session_notice">Session open with your computer</string>
-    <string name="session_notice_adb">Session open: USB debugging is on until it ends</string>
+    <string name="computer_connected">Connected to a computer</string>
+    <string name="computer_idle">No computer connected. Plug in the cable and run a quitlock command; nothing to tap here.</string>
+    <string name="computer_idle_armed">No computer connected. Plug in the cable and run a quitlock command. On Windows, tap Allow USB debugging first.</string>
+    <string name="debugging_open">USB debugging on · %1$s left</string>
+    <string name="debugging_failed">Could not turn on USB debugging: %1$s</string>
+    <string name="arm_adb">• USB debugging off, except when you allow it here (at most %1$s).</string>
+    <string name="arm_adb_dev">• USB debugging: not controlled, because this is a dev build.</string>
+    <string name="session_channel">Connection with your computer</string>
+    <string name="link_notice_ready">Ready for your computer</string>
+    <string name="link_notice_connected">Connected to your computer</string>
+    <string name="link_notice_debugging">USB debugging is on for a few minutes</string>
 
     <string name="import_too_large">That file is too large to be a bundle.</string>
     <string name="import_unreadable">Could not read that file.</string>
@@ -109,18 +104,23 @@
     <string name="cancel_pending_message">Cancel the pending change? It is dropped at once and protection stays as it is.</string>
     <string name="keep">Keep it</string>
 
-    <string name="section_keys">Keys</string>
     <string name="button_re_pair">Pair a new key</string>
     <string name="re_pair_title">Pair a new key?</string>
     <string name="re_pair_message">For a lost key, or to move to a new one. The phone will accept one new enrolment from your computer, which replaces every key. Until then your current keys keep working.\n\nProtection stays on throughout, and the new key can loosen nothing without waiting out the delay.</string>
     <string name="re_pair_message_partner">For a lost key. In partner mode this waits %1$s first, so the partner cannot be dropped at once. After that the phone accepts one new enrolment from your computer, which replaces every key. Protection stays on throughout, and you can cancel until then.</string>
     <string name="re_pair_waiting_title">Waiting for a new key</string>
-    <string name="re_pair_waiting">On your computer, run:\n\nquitlock enrol --key &lt;name&gt;\n\nthen tap Connect to PC. The config on this phone is kept.</string>
+    <string name="re_pair_waiting">With the phone plugged in, run “quitlock enrol --key &lt;name&gt;” on your computer. The config on this phone is kept.</string>
     <string name="button_stop_re_pair">Stop waiting</string>
-    <string name="leaving_hint_partner">To remove QuitLock while armed, run “quitlock exit request” on your computer, or tap Request exit below if you have a phone PIN or password; your partner then approves it. It waits out the delay and can be cancelled here. Lost your key? Pair a new one first.</string>
-    <string name="leaving_hint">To remove QuitLock while armed, run “quitlock exit request” on your computer, or tap Request exit below if you have a phone PIN or password. It waits out the delay and can be cancelled here. Lost your key? Pair a new one first.</string>
+    <string name="leaving_hint_partner">To leave while armed, run “quitlock exit request” on your computer, or tap Request exit; your partner approves it. It waits out the delay and can be cancelled. Lost your key? Pair a new one.</string>
+    <string name="leaving_hint">To leave while armed, run “quitlock exit request” on your computer, or tap Request exit. It waits out the delay and can be cancelled. Lost your key? Pair a new one.</string>
 
-    <string name="section_history">Recent changes</string>
+    <string name="section_history">History</string>
+    <string name="section_checks">Checks and apps</string>
+    <string name="section_leave">Leave or recover</string>
+    <string name="checks_title">Self-check</string>
+    <string name="apps_none_suspended">No apps are suspended.</string>
+    <string name="battery_allow">Leave QuitLock out of battery optimization</string>
+    <string name="leave_unarmed">Nothing is enforced, so you can remove QuitLock at once.</string>
     <string name="history_empty">Nothing yet.</string>
     <string name="ev_arm">Armed</string>
     <string name="ev_disarm_exit">Exit finished: protection removed</string>
@@ -134,14 +134,16 @@
     <string name="ev_session_open">Session opened</string>
     <string name="ev_session_open_adb">Session opened, with USB debugging on</string>
     <string name="ev_session_close">Session closed: %1$s</string>
+    <string name="ev_debug_open">USB debugging allowed</string>
+    <string name="ev_debug_close">USB debugging turned off: %1$s</string>
     <string name="ev_close_time_limit">time limit</string>
     <string name="ev_close_error">it could not start properly</string>
     <string name="ev_close_finished">the computer finished</string>
     <string name="ev_close_lost">the connection ended</string>
-    <string name="ev_close_here">disconnected here</string>
+    <string name="ev_close_here">turned off on the phone</string>
     <string name="ev_close_tamper">something was changed over USB</string>
-    <string name="ev_close_app_stopped">QuitLock was stopped during the session</string>
-    <string name="ev_tamper">Session ended because %1$s</string>
+    <string name="ev_close_app_stopped">QuitLock was stopped meanwhile</string>
+    <string name="ev_tamper">USB debugging ended because %1$s</string>
     <string name="tamper_proxy">a global proxy was set</string>
     <string name="tamper_private_dns">Private DNS was changed</string>
     <string name="tamper_restrictions">a restriction was lifted</string>
@@ -223,7 +225,7 @@
     <string name="add_partner_computer">With your partner\'s computer, in person</string>
     <string name="add_partner_remote">With your partner\'s computer, remotely</string>
     <string name="add_partner_pin_message">Hand the phone to your partner. They choose a PIN or password and type it here in private.\n\nFrom then on, loosening any protection needs both of you. Removing the partner later needs both of you and waits out the delay.</string>
-    <string name="add_partner_computer_message">This phone now waits 10 minutes for your partner\'s key.\n\nPlug it into your partner\'s computer, tap Connect to PC, and have them run:\n\nquitlock partner join\n\nThis phone will then show their key\'s fingerprint for you to confirm.</string>
+    <string name="add_partner_computer_message">This phone now waits 10 minutes for your partner\'s key.\n\nPlug it into your partner\'s computer and have them run:\n\nquitlock partner join\n\nThis phone will then show their key\'s fingerprint for you to confirm.</string>
     <string name="add_partner_remote_message">On your computer, run:\n\nquitlock partner invite\n\nSend the file it writes to your partner. They run “quitlock partner join” on it and send back a reply file, which you enrol with “quitlock partner accept”. Then compare fingerprints over a call.</string>
     <string name="partner_ready_text">Waiting for your partner\'s key · %1$s left</string>
     <string name="stop_partner_ready">Stop waiting for a partner key</string>
@@ -322,7 +324,7 @@
     <string name="allow_app">Allow %1$s…</string>
     <string name="error_not_owner">QuitLock is not the device owner.</string>
     <string name="error_already_armed">it is already armed.</string>
-    <string name="error_not_enrolled">it needs an owner key and a config first. Enrol them from your computer.</string>
+    <string name="error_not_enrolled">it needs your key and settings from your computer first (“quitlock setup”).</string>
     <string name="error_armed">QuitLock is armed, so removing it waits out the delay.</string>
 
     <!-- Settings -->
@@ -334,13 +336,13 @@
     <string name="theme_dark">Dark</string>
     <string name="settings_history_rows">History entries on the main screen</string>
     <string name="settings_clock_24">24-hour clock in the history</string>
-    <string name="settings_screen_on">Keep the screen on during a session</string>
+    <string name="settings_screen_on">Keep the screen on while a computer is connected</string>
     <string name="settings_screen_on_detail">Only while QuitLock is showing.</string>
     <string name="settings_notification">Session notification</string>
     <string name="settings_notification_detail">Choose how Android shows it.</string>
     <string name="settings_notification_missing">This phone has no settings for that.</string>
     <string name="settings_protection">Protection in force</string>
-    <string name="settings_protection_none">Nothing is set up yet. Set QuitLock up from your computer first.</string>
+    <string name="settings_protection_none">No settings yet. Run “quitlock setup” on your computer.</string>
     <string name="settings_protection_detail">To change it from your computer: “quitlock config pull”, edit the file, then “quitlock config push”. Or propose a change here.</string>
     <string name="propose_change">Propose a change</string>
     <string name="settings_export">Save a copy</string>
@@ -385,4 +387,12 @@
     <string name="propose_send">Approve and send</string>
     <string name="propose_reset">Start again</string>
     <string name="propose_needs_secret">A change made on the phone is approved with your phone PIN, password or screen lock, so that nobody else holding the phone can make one. Set one first.</string>
+    <plurals name="check_problems">
+        <item quantity="one">%1$d problem found · tap for details</item>
+        <item quantity="other">%1$d problems found · tap for details</item>
+    </plurals>
+    <plurals name="apps_suspended_count">
+        <item quantity="one">%1$d suspended</item>
+        <item quantity="other">%1$d suspended</item>
+    </plurals>
 </resources>

@@ -54,10 +54,10 @@ class SettingsActivity : QuitLockActivity() {
         sessions.addView(sectionTitle(R.string.section_computer))
         switchRow(sessions, R.string.settings_screen_on, R.string.settings_screen_on_detail, prefs.keepScreenOn) { prefs.keepScreenOn = it }
         linkRow(sessions, R.string.settings_notification, R.string.settings_notification_detail) {
-            SessionService.createChannel(this)
+            LinkService.createChannel(this)
             val intent = Intent(Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS)
                 .putExtra(Settings.EXTRA_APP_PACKAGE, packageName)
-                .putExtra(Settings.EXTRA_CHANNEL_ID, SessionService.CHANNEL)
+                .putExtra(Settings.EXTRA_CHANNEL_ID, LinkService.CHANNEL)
             try {
                 startActivity(intent)
             } catch (e: android.content.ActivityNotFoundException) {

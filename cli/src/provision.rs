@@ -331,7 +331,7 @@ pub fn run(
         }
     };
 
-    // Bring QuitLock to the front, so Connect to PC is one tap away.
+    // Bring QuitLock to the front, so the owner sees what happens next.
     let _ = adb.shell(&format!(
         "am start -n {package}/dev.t342.quitlock.MainActivity"
     ));

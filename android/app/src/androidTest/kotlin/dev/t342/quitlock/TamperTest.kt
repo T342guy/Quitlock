@@ -13,7 +13,7 @@ import org.junit.runner.RunWith
 import dev.t342.quitlock.core.Json
 
 /**
- * The tamper watch (docs/src/design/sessions.md, "During"; docs/src/dev/platform-facts.md, item 16).
+ * The tamper watch (docs/src/design/connecting.md, "The debugging window"; docs/src/dev/platform-facts.md, item 16).
  * Each case does, from the adb shell the instrumentation runs as, one of the
  * things a shell can do against a device owner, and expects the session to
  * end at once, the tamper to be logged and the self-check to repair it.
@@ -25,7 +25,7 @@ import dev.t342.quitlock.core.Json
 class TamperTest {
     private val pkg = Device.context.packageName
     private lateinit var core: Core
-    private lateinit var session: SessionManager
+    private lateinit var session: DebugWindow
 
     @Before
     fun setUp() {
@@ -33,7 +33,7 @@ class TamperTest {
         core = Device.core()
         assertEquals(Enforcer.Result.Ok, core.enforcer.arm())
         assertTrue("clean after arming", core.enforcer.selfCheck().isEmpty())
-        session = SessionManager(Device.context, core, limitOverrideMs = 60_000)
+        session = DebugWindow(Device.context, core, limitOverrideMs = 60_000, evenWithAdbUnmanaged = true)
     }
 
     @After
@@ -46,8 +46,8 @@ class TamperTest {
     }
 
     @Test
-    fun aGlobalProxyEndsTheSession() {
-        session.open(adb = true)
+    fun aGlobalProxyClosesTheWindow() {
+        assertTrue(session.open())
         // A new value each time: writing the value already there changes nothing.
         Device.shell("settings put global http_proxy 10.0.2.2:" + (20000 + System.nanoTime() % 10000))
         assertEndedFor("proxy")
@@ -59,16 +59,16 @@ class TamperTest {
     }
 
     @Test
-    fun cancellingThePeriodicJobEndsTheSession() {
-        session.open(adb = true)
+    fun cancellingThePeriodicJobClosesTheWindow() {
+        assertTrue(session.open())
         Device.shell("cmd jobscheduler cancel $pkg")
         assertEndedFor("job_cancelled")
         assertTrue("job scheduled again", UpkeepJob.scheduled(Device.context))
     }
 
     @Test
-    fun aBackgroundRestrictionEndsTheSession() {
-        session.open(adb = true)
+    fun aBackgroundRestrictionClosesTheWindow() {
+        assertTrue(session.open())
         Device.shell("cmd appops set $pkg RUN_ANY_IN_BACKGROUND ignore")
         assertEndedFor("background_restricted")
         assertTrue(
@@ -78,33 +78,33 @@ class TamperTest {
     }
 
     @Test
-    fun aBackgroundRestrictionFromBeforeTheSessionIsLeftToTheSelfCheck() {
+    fun aBackgroundRestrictionFromBeforeTheWindowIsLeftToTheSelfCheck() {
         Device.shell("cmd appops set $pkg RUN_ANY_IN_BACKGROUND ignore")
-        session.open(adb = true)
+        assertTrue(session.open())
         Thread.sleep(3_000)
         assertNotNull("still open", session.remainingMs)
     }
 
     @Test
-    fun removingTheBatteryExemptionEndsTheSession() {
+    fun removingTheBatteryExemptionClosesTheWindow() {
         assertTrue(Battery.exempt(Device.context))
-        session.open(adb = true)
+        assertTrue(session.open())
         Device.shell("cmd deviceidle whitelist -$pkg")
         assertEndedFor("battery_optimized")
         assertTrue(core.enforcer.selfCheck().any { "Battery optimization applies to QuitLock" in it })
     }
 
     @Test
-    fun noBatteryExemptionBeforeTheSessionIsLeftToTheSelfCheck() {
+    fun noBatteryExemptionBeforeTheWindowIsLeftToTheSelfCheck() {
         Device.shell("cmd deviceidle whitelist -$pkg")
-        session.open(adb = true)
+        assertTrue(session.open())
         Thread.sleep(3_000)
         assertNotNull("still open", session.remainingMs)
     }
 
     @Test
-    fun anInstallThroughAdbEndsTheSession() {
-        session.open(adb = true)
+    fun anInstallThroughAdbClosesTheWindow() {
+        assertTrue(session.open())
         Device.shell("pm install -t /data/local/tmp/quitlock-testapps/plain.apk")
         val entry = assertEndedFor("adb_install")
         assertEquals("dev.t342.quitlock.testapp.plain", (entry["data"] as Json.Obj)["package"].let { (it as Json.Str).value })
@@ -112,10 +112,10 @@ class TamperTest {
     }
 
     @Test
-    fun driftFromBeforeTheSessionIsRepairedNotCountedAsTampering() {
+    fun driftFromBeforeTheWindowIsRepairedNotCountedAsTampering() {
         Device.shell("settings put global http_proxy 10.0.2.2:" + (30000 + System.nanoTime() % 10000))
         Thread.sleep(500)
-        session.open(adb = true)
+        assertTrue(session.open())
         Thread.sleep(2_000)
         assertNotNull("still open", session.remainingMs)
         assertNull(lastOf("tamper", since = sessionOpenIndex()))
@@ -123,8 +123,8 @@ class TamperTest {
     }
 
     @Test
-    fun quitLocksOwnWorkDuringASessionIsNotTampering() {
-        session.open(adb = true)
+    fun quitLocksOwnWorkWhileDebuggingIsAllowedIsNotTampering() {
+        assertTrue(session.open())
         // What QuitLock itself does while a session is open: the self-check,
         // putting a config into force, judging apps.
         repeat(3) {
@@ -141,7 +141,7 @@ class TamperTest {
         val until = System.currentTimeMillis() + 5_000
         while (session.remainingMs != null && System.currentTimeMillis() < until) Thread.sleep(100)
         assertNull("session ended", session.remainingMs)
-        assertFalse(SessionManager.isOpen)
+        assertFalse(DebugWindow.isOpen)
         // Closing runs the self-check after the session is marked closed;
         // upkeep is synchronized, so this waits for that run to finish.
         core.upkeep()
@@ -151,7 +151,7 @@ class TamperTest {
         tamper!!
         val what = ((tamper["data"] as Json.Obj)["what"] as Json.Arr).items.map { (it as Json.Str).value }
         assertTrue("$code in $what", code in what)
-        val close = lastOf("session_close", since)!!
+        val close = lastOf("debug_window_close", since)!!
         assertEquals("tamper", ((close["data"] as Json.Obj)["reason"] as Json.Str).value)
         return tamper
     }
@@ -160,7 +160,7 @@ class TamperTest {
 
     private fun kind(entry: Json.Obj) = (entry["kind"] as Json.Str).value
 
-    private fun sessionOpenIndex(): Int = entries().indexOfLast { kind(it) == "session_open" }
+    private fun sessionOpenIndex(): Int = entries().indexOfLast { kind(it) == "debug_window_open" }
 
     private fun lastOf(kind: String, since: Int): Json.Obj? =
         entries().drop(since).lastOrNull { kind(it) == kind }

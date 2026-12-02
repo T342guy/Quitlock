@@ -32,7 +32,7 @@ object Device {
     /** Put an owned device back to UNARMED with no policy, without giving up ownership. */
     fun resetToUnarmed() {
         check(isOwner) { NOT_OWNER }
-        SessionManager.get(context).close()
+        DebugWindow.peek()?.close()
         val store = StateStore(context)
         store.armed = false
         store.removing = false

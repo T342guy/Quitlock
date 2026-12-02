@@ -123,9 +123,13 @@ class Updater(context: Context) {
         return true
     }
 
-    /** Commit a written session unless a session with the computer is open; closing it calls this again. */
+    /**
+     * Commit a written install session, unless USB debugging is allowed right
+     * now: the restart would cut the window short with adb on until the new
+     * version starts. Closing the window runs upkeep, which calls this again.
+     */
     fun commitIfFree() {
-        if (SessionManager.isOpen) return
+        if (DebugWindow.isOpen) return
         val id = synchronized(this) { ready.also { ready = null } } ?: return
         val installer = context.packageManager.packageInstaller
         val intent = Intent(context, UpdateResultReceiver::class.java)

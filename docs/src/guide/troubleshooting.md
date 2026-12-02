@@ -11,6 +11,18 @@ The CLI says what is wrong. The usual fixes:
 - The first time over the USB accessory, Android asks which app to open for the QuitLock CLI. Choose QuitLock and tick **Always**. If you dismissed it, unplug and plug in again.
 - **Windows,** or `--transport adb`, on an armed phone: in QuitLock, tap **Allow USB debugging (5 min)** first.
 
+## adb lists no phone, though USB debugging is on
+
+The adb server on the computer can miss a phone that came back after switching USB modes (for example after the USB accessory was used). Restart it: `adb kill-server`, then `adb devices`. If the phone then shows as "unauthorized", see below.
+
+## The phone says "Almost set up"
+
+QuitLock is the device owner, but your key and settings never arrived, so setup stopped partway. Run `quitlock setup` again; it picks up where it stopped. If you have the settings saved, `quitlock enrol --config quitlock.toml` sends them directly.
+
+## Arming fails because of the DNS filter
+
+The phone tests the DNS filter host when it switches to it, and refuses to arm if the host does not answer DNS over TLS. Check the phone is online. If it is, the host is probably wrong: `quitlock config edit` changes it, and checks the new one from the computer before sending it (`quitlock config validate <file>` checks a saved file).
+
 ## Installing the APK by tapping it fails
 
 - **"The package appears to be invalid"** with a dev build: dev builds are marked test-only, and Android's installer refuses those on purpose, so a dev build cannot be mistaken for a real install. Install it over USB instead: `quitlock setup` or `quitlock provision <apk>` do that, or `adb install -t -r <apk>`.
@@ -47,7 +59,7 @@ The phone's history says why. "Something was changed over USB" means the tamper 
 
 - **A proxy in the old `http_proxy` setting:** remove it while USB debugging is allowed, `adb shell settings delete global http_proxy`.
 - **QuitLock is restricted in the background** (only adb can set that; Settings cannot lift it): while USB debugging is allowed, `adb shell cmd appops set dev.t342.quitlock RUN_ANY_IN_BACKGROUND allow`.
-- **Battery optimization:** tap the line on the main screen and allow the exemption.
+- **Battery optimization:** tap the self-check line on the main screen, then **Leave QuitLock out of battery optimization**, and allow it.
 
 ## "The key file is damaged" or "wrong PIN or password"
 

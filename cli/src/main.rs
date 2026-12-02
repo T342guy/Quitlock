@@ -119,7 +119,7 @@ enum Command {
         #[arg(long, value_name = "PATH", visible_alias = "out")]
         to_file: Option<PathBuf>,
     },
-    /// Create and check config files
+    /// Change the phone's settings, or create and check config files
     #[command(subcommand)]
     Config(ConfigCommand),
     /// Remove QuitLock from the phone, after the phone's delay

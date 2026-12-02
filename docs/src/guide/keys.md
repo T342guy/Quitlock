@@ -30,7 +30,7 @@ Both are loosening changes: they wait out the delay, and in partner mode need yo
 
 ## Phone PINs and passwords
 
-On the phone, each person can also have a **phone PIN or password** (People, on the main screen). It is typed on QuitLock's own keypad, which no keyboard app sees, in a window that screenshots show as black. Five wrong tries are free; after that each try waits longer, up to an hour, and nothing is ever wiped. The owner may use the phone's own screen lock instead.
+On the phone, each person can also have a **phone PIN or password** (the **People** screen, from the main screen). It is typed on QuitLock's own keypad, which no keyboard app sees, in a window that screenshots show as black. Five wrong tries are free; after that each try waits longer, up to an hour, and nothing is ever wiped. The owner may use the phone's own screen lock instead.
 
 With one, the owner can:
 
@@ -47,7 +47,7 @@ With one, the owner can:
 
 If you have its recovery phrase, `quitlock key restore` brings it back. Otherwise:
 
-1. On the phone, tap **Pair a new key**.
+1. On the phone, under **Leave or recover**, tap **Pair a new key**.
 2. On the computer: `quitlock key new <new name>`, then, with the phone plugged in and unlocked, `quitlock enrol`.
 
 The new key replaces every key on the phone and clears both phone PINs. In solo mode this is immediate. In partner mode the phone first waits the longer of the delay and 72 hours, so a partner cannot be dropped at once; **Stop waiting** cancels it. The phone stays armed and keeps its config, so the new key can loosen nothing without waiting out the delay.

@@ -618,7 +618,7 @@ class Enforcer(context: Context, private val manageAdb: Boolean = !BuildConfig.D
         /**
          * User restrictions applied at arm, besides the Private DNS lock
          * (applied with the DNS setting) and the debugging lock (managed
-         * around sessions).
+         * around debugging windows).
          *
          * Deliberately absent: DISALLOW_INSTALL_UNKNOWN_SOURCES (it would
          * block F-Droid; app rules replace it) and DISALLOW_USB_FILE_TRANSFER

@@ -18,7 +18,7 @@ quitlock dash       # a live view: overview, history, config; q quits
 quitlock log pull   # the full history of changes, with its hash chain checked
 ```
 
-The phone's own screen shows the state, any countdown, the latest history and, in Settings, the protection in force.
+On the phone, the main screen shows the state and any countdown; **History** lists recent changes, and Settings shows the protection in force.
 
 ## Changing a setting
 

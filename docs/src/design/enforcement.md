@@ -22,10 +22,9 @@ What an armed phone enforces, and how. Android 10 (API 29) is the minimum; the a
 | `DISALLOW_NETWORK_RESET` | Stop a network settings reset |
 | `DISALLOW_ADD_USER` | Stop a clean secondary user |
 | `DISALLOW_ADD_MANAGED_PROFILE` | Stop a work profile |
-| `DISALLOW_ADD_PRIVATE_PROFILE` | Stop Private Space, where the API level has it |
 | `DISALLOW_CONFIG_DATE_TIME` | Protect the countdown clock |
 
-Also: QuitLock blocks its own uninstall, and automatic time is forced on.
+Also: QuitLock blocks its own uninstall, and automatic time is forced on. Private Space (`DISALLOW_ADD_PRIVATE_PROFILE`, API 35 and later) needs nothing from QuitLock: Android already enforces it on any phone with a device owner, and a device owner cannot change it.
 
 Two restrictions are deliberately not set: `DISALLOW_INSTALL_UNKNOWN_SOURCES` (it would block F-Droid; app rules replace it) and `DISALLOW_USB_FILE_TRANSFER` (the file fallback needs it).
 

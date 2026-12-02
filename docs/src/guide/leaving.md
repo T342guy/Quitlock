@@ -5,7 +5,7 @@ How to remove QuitLock depends on its state, which the phone's status screen alw
 | State on the phone | How to remove it | Wait |
 |---|---|---|
 | Not the device owner (setup never finished) | Uninstall it like any app | None |
-| **Not armed** | Tap **Remove now** in QuitLock, then confirm the uninstall prompt | None |
+| **Not armed** | In QuitLock, under **Leave or recover**, tap **Remove now**, then confirm the uninstall prompt | None |
 | **Armed** | Request an exit, wait out the delay, then confirm the uninstall prompt | The delay tier in your config |
 | Armed, key lost | Pair a new key first, then request an exit | As above; in partner mode at least 72 hours more first |
 
@@ -13,7 +13,7 @@ Removal always ends the same way: QuitLock undoes everything it set (see the las
 
 ## Not armed
 
-Nothing is enforced yet, so removal is instant. Open QuitLock, tap **Remove now** and confirm. If it reports that removal did not finish (for example, the phone went offline while Private DNS was being returned to automatic), tap it again: each step is safe to repeat.
+Nothing is enforced yet, so removal is instant. Open QuitLock, go to **Leave or recover**, tap **Remove now** and confirm. If it reports that removal did not finish (for example, the phone went offline while Private DNS was being returned to automatic), tap it again: each step is safe to repeat.
 
 ## Armed: requesting an exit
 
@@ -25,7 +25,7 @@ An exit is a loosening change, so it waits out the delay tier of the config in f
      quitlock exit request
      ```
      If adb does not work on this computer, `quitlock exit request --to-file exit.qlb` writes the exit to a file instead. Copy it to the phone and use **Import bundle from file**.
-   - **On the phone**, if you set an owner phone PIN or password (People): tap **Request exit** and type it.
+   - **On the phone**, if you set an owner phone PIN or password (on the People screen): under **Leave or recover**, tap **Request exit** and type it.
 2. **In partner mode**, your partner must approve it before the countdown starts: on the phone with their phone PIN or password, with `quitlock partner review` on their computer while the phone is plugged in, or remotely with `quitlock partner sign` on the file the CLI wrote (send it back and run `quitlock send <file>`). See [Partners](partner.md).
 3. **Wait.** The phone shows "Removing QuitLock" with a countdown. It survives reboots, and changing the clock does not shorten it. **Cancel this change** stops it at once if you change your mind.
 4. When the countdown ends, QuitLock tears itself down: at once if the app is open, otherwise at its next periodic check (within about 15 minutes) or when you open it. Android's uninstall prompt then appears; confirm it.
@@ -35,7 +35,7 @@ Only one change can be counting down at a time. If another one is already pendin
 ## Armed, and the key is lost
 
 - **If you have the key's recovery phrase** (24 words), restore the key on any computer with `quitlock key restore <name>` and request the exit as above.
-- **Otherwise**, tap **Pair a new key** on the phone, make a new key with `quitlock key new <name>`, and run `quitlock enrol` with the phone plugged in. The new key replaces every key on the phone. In solo mode this is immediate. In partner mode the phone first waits the longer of the delay tier and 72 hours, so a partner cannot be dropped at once; **Stop waiting** cancels it. Then request the exit with the new key. Protection stays on throughout, and the exit still waits out the delay.
+- **Otherwise**, tap **Pair a new key** on the phone (under **Leave or recover**), make a new key with `quitlock key new <name>`, and run `quitlock enrol` with the phone plugged in. The new key replaces every key on the phone. In solo mode this is immediate. In partner mode the phone first waits the longer of the delay tier and 72 hours, so a partner cannot be dropped at once; **Stop waiting**, on the main screen, cancels it. Then request the exit with the new key. Protection stays on throughout, and the exit still waits out the delay.
 
 A forgotten phone PIN or password does not block an exit: the key is enough in solo mode. To replace one, see [Keys, PINs and passwords](keys.md#forgotten-phone-pin-or-password).
 

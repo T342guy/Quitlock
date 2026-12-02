@@ -34,7 +34,7 @@ quitlock setup
 
 It walks you through it: a key for signing changes (write down its recovery phrase), USB debugging on the phone, the app, your first settings, and making QuitLock the device owner. The phone must have no accounts while this happens; you sign back in afterwards. Then open QuitLock on the phone and tap **Arm**.
 
-Afterwards, tap **Connect to PC** on the phone whenever a command needs it:
+Afterwards, plug the phone in and unlock it whenever a command needs it; there is nothing to tap:
 
 ```
 quitlock status

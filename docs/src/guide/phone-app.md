@@ -4,22 +4,28 @@
 
 From the top:
 
-- **Status:** Not set up, Not armed or Armed; the mode, delay and DNS filter; the self-check result. If the self-check says QuitLock is under battery optimization, tap that line to fix it.
+- **Status:** one of four states, each with one sentence on what comes next.
+  - **Not set up:** QuitLock is not the device owner. Run `quitlock setup` on your computer.
+  - **Almost set up:** QuitLock is the device owner, but your computer has not sent your key and settings yet. Run `quitlock setup` again.
+  - **Not armed:** ready. Nothing is enforced until you tap **Arm**.
+  - **Armed.**
+
+  Below the state: the mode, delay and DNS filter, shown only once your settings have reached the phone; and, when armed, one self-check line. Tap it for the details.
 - **Counting down:** a loosening change waiting out the delay, with the time left and **Cancel this change**, which drops it at once and needs nothing.
 - **Waiting for approval:** a change that still needs someone, with what it changes, who has approved and who still needs to, Approve buttons and Cancel.
-- **Computer:** Connect to PC (and, when armed, Connect with USB debugging) with the session timer; Import bundle from file.
-- **People:** owner and partner, their key fingerprints and phone PINs; Add a partner.
-- **Keys:** how to leave, Request exit, and Pair a new key.
-- **Suspended apps,** each with why, and Allow where a config change can allow it.
-- **Recent changes,** from the event log. `quitlock log pull` shows all of it.
-- **Arm** (when not armed) and **Remove now** (when not armed, and in dev builds).
+- **Computer:** whether a computer is connected. On an armed phone, **Allow USB debugging (5 min)** for a computer that cannot use the USB accessory ([Everyday use](everyday.md#reaching-the-phone)); while it is on, the time left and **Turn off**. **Import bundle from file** is here too.
+- A short list of other screens:
+  - **People:** owner and partner, their key fingerprints and phone PINs; Add a partner.
+  - **Checks and apps:** what the self-check found, a fix for battery optimization, and the apps QuitLock has suspended, each with why and, where a config change can allow it, Allow.
+  - **History:** recent changes from the event log. `quitlock log pull` shows all of it.
+  - **Leave or recover:** how to leave, Request exit, Pair a new key, and Remove now (when not armed, and in dev builds).
 
-The ⚙ button opens Settings.
+The state and any countdown are always on the main screen, and cannot be hidden. The ⚙ button opens Settings.
 
 ## Settings
 
-- **Appearance:** the theme (follow the system, light or dark), how many history entries the main screen shows, and a 24-hour clock for them.
-- **Computer:** keep the screen on during a session (while QuitLock is showing), and the session notification's system settings.
+- **Appearance:** the theme (follow the system, light or dark), how many entries History shows, and a 24-hour clock for them.
+- **Computer:** keep the screen on while a computer is connected or USB debugging is allowed (while QuitLock is showing), and the system settings for the notification shown meanwhile.
 - **Protection in force:** every setting of the config, in plain words, and **Propose a change**.
 - **About:** version and build, package, device ID, key fingerprints, licence.
 - **Save a copy:** save the history as a file (`quitlock log verify <file>` checks it on a computer), or a plain-text status report for someone helping you. Android's own save dialog asks where; QuitLock needs no storage permission.
@@ -32,4 +38,4 @@ None of these can loosen protection.
 
 ## Dev builds
 
-A dev build says so at the top, can be removed instantly even when armed, and has **Developer tools** in Settings: the app's inner state, the event log with its chain checked, and buttons to finish or shorten a countdown and to run checks. None of it exists in a release build. A dev build is not for real use.
+A dev build shows DEV at the top, can be removed instantly even when armed, and has **Developer tools** in Settings: the app's inner state, the event log with its chain checked, and buttons to finish or shorten a countdown and to run checks. None of it exists in a release build. A dev build is not for real use.

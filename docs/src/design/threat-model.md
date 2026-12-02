@@ -21,7 +21,7 @@ Out of scope: a state-level attacker, physical attacks on the phone's hardware, 
 1. **The filter**: Private DNS set to a filtering resolver and locked; Chrome's managed settings (no incognito, SafeSearch, Chrome's own DNS-over-HTTPS off, site lists); app rules that suspend new browsers and apps from untrusted sources.
 2. **The locks that keep the filter in place**: the user restrictions applied at arming (VPN, Private DNS, debugging, safe mode, factory reset from Settings, network reset, new users and profiles, date and time), the uninstall block on QuitLock, and device owner status itself.
 3. **The delay**: any loosening change, an app update, an exit, a shorter delay or a key change waits out the delay tier on the phone, measured so that changing the clock or rebooting earns nothing.
-4. **The record**: a hash-chained event log on the phone of every change to QuitLock, every session and everything that ended one early.
+4. **The record**: a hash-chained event log on the phone of every change to QuitLock, every debugging window and everything that ended one early.
 
 QuitLock never records browsing or app use (invariant 4). There is nothing of that kind to protect or leak.
 
@@ -43,26 +43,26 @@ QuitLock never records browsing or app use (invariant 4). There is nothing of th
 | Send a crafted or replayed bundle | Ed25519 over the exact bytes received; device binding, sequence number and expiry (invariants 8 and 9); shared test vectors | — |
 | Install a modified QuitLock | An update must be signed with the installed app's certificate, is a loosening change, and waits out the delay (invariant 10) | — |
 | Lose or "lose" the key | Re-pairing replaces keys but cannot loosen anything; loosening still waits | — |
-| Use the computer while a session is open | Over the USB accessory, the computer gets only the session protocol. With USB debugging, see the next section | With USB debugging, a window of at most 5 minutes; over the accessory, 15 minutes of the session protocol only |
-| Kill QuitLock's process | A foreground service keeps it alive during a session; jobs, the boot receiver and app open run the self-check otherwise | — |
+| Use a computer the phone is plugged into | Over the USB accessory, the computer gets only the connection protocol, and only while the phone is unlocked. With USB debugging, see the next section | With USB debugging, a window of at most 5 minutes |
+| Kill QuitLock's process | A foreground service keeps it alive while it serves a computer or a debugging window is open; jobs, the boot receiver and app open run the self-check otherwise | — |
 | Doze, or restricting QuitLock's battery use | QuitLock asks to be left out of battery optimization before arming. Settings cannot restrict a device owner; only adb can, and that is tampering ([platform facts](../dev/platform-facts.md), item 16) | If the user declines the exemption, the self-check says so on every check |
 | Another network that blocks DNS over TLS | Fails closed: no name resolution on that network | No internet there ([known limits](../guide/limits.md)) |
 | Another device | Not covered | Known limit |
 
 ## Sessions: the deliberate window
 
-A plain Connect to PC opens a session over the USB accessory ([Sessions](sessions.md)). The computer then reaches only QuitLock's session protocol: read-only requests and bundles, judged exactly as an imported file. It gets no shell, and adb stays off. Whatever USB host the phone is plugged into can read status, config and the event log while the session lasts; that is no more than the phone's own screen shows.
+An armed phone is reached over the USB accessory ([Connecting](connecting.md)). The computer then reaches only QuitLock's connection protocol: read-only requests and bundles, judged exactly as an imported file. It gets no shell, and adb stays off. Whatever USB host the unlocked phone is plugged into can read status, config and the event log; that is no more than the phone's own screen shows. A locked phone refuses.
 
-**Connect with USB debugging** gives the computer an adb shell for at most five minutes. It exists for computers that cannot use the accessory (Windows, for now). It is the main window an urge could use, and one tap away, so it is limited by:
+**Allow USB debugging** gives the computer an adb shell for at most five minutes. It exists for computers that cannot use the accessory (Windows, for now). It is the main window an urge could use, and one tap away, so it is limited by:
 
-- **Who opens it.** Only a tap on the phone opens one, never the computer. While armed, adb is off at every other time (invariant 13), and the event log records which sessions had it on.
+- **Who opens it.** Only a tap on the phone opens one, never the computer. While armed, adb is off at every other time (invariant 13), and the event log records every window.
 - **What the shell can do.** Android refuses most of what matters to a shell facing a device owner: changing Private DNS or automatic time, force-stopping, clearing, disabling, suspending, hiding or uninstalling QuitLock, unsuspending what it suspended, new users, safe mode ([platform facts](../dev/platform-facts.md), item 16, has the full table).
-- **The tamper watch.** The shell can still change a few things: set a global proxy, cancel QuitLock's jobs, restrict it in the background, take it off the battery allowlist, install an app, release an app from suspension. The watch looks every second, and at once on any global setting change, install, unsuspension or restriction change. The first change it finds ends the session and turns adb off, and the change is logged. In the release build tested on the API 36 emulator, adb was gone 222 ms after a proxy was set. The closing self-check then undoes what it can.
+- **The tamper watch.** The shell can still change a few things: set a global proxy, cancel QuitLock's jobs, restrict it in the background, take it off the battery allowlist, install an app, release an app from suspension. The watch looks every second, and at once on any global setting change, install, unsuspension or restriction change. The first change it finds closes the window and turns adb off, and the change is logged. In the release build tested on the API 36 emulator, adb was gone 222 ms after a proxy was set. The closing self-check then undoes what it can.
 - **What cannot be undone is reported.** A background restriction and a lost battery exemption cannot be reversed by QuitLock. The self-check reports them on the status screen until they are fixed, and the log shows when they happened.
 - **Apps installed over adb** are never trusted and are suspended.
-- **The log.** Every session is recorded with how long it was open and why it closed, so a partner can see how often sessions are opened and whether one ended early.
+- **The log.** Every window is recorded with how long it was open and why it closed, so a partner can see how often one is opened and whether one ended early.
 
-What is left: a few shell commands were not tried ([platform facts](../dev/platform-facts.md), item 16, "Not checked"), and manufacturer builds add their own. Commands chained in one line can all run before the watch reacts (it reacts in milliseconds, not instantly), so its job is to end the session and record what happened, not to prevent every command. `adb reboot recovery` reaches recovery mode, where a factory reset is possible (see above).
+What is left: a few shell commands were not tried ([platform facts](../dev/platform-facts.md), item 16, "Not checked"), and manufacturer builds add their own. Commands chained in one line can all run before the watch reacts (it reacts in milliseconds, not instantly), so its job is to close the window and record what happened, not to prevent every command. `adb reboot recovery` reaches recovery mode, where a factory reset is possible (see above).
 
 ## Secrets
 
@@ -94,4 +94,4 @@ Not covered: someone watching the screen while a phone PIN is typed; an accessib
 
 ## Known limits
 
-[Known limits](../guide/limits.md) is the plain-language list. In short: recovery-mode factory reset; the session window; content inside apps that are not suspended; other devices; the accounts and profiles that setup requires removing; no internet on networks that block DNS over TLS; the remote partner's fingerprint check; phone PINs typed in view of others; recovery phrases kept carelessly.
+[Known limits](../guide/limits.md) is the plain-language list. In short: recovery-mode factory reset; the debugging window; content inside apps that are not suspended; other devices; the accounts and profiles that setup requires removing; no internet on networks that block DNS over TLS; the remote partner's fingerprint check; phone PINs typed in view of others; recovery phrases kept carelessly.

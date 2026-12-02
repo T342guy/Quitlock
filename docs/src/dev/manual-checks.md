@@ -7,27 +7,37 @@ Use a phone you can wipe. Use a release build where the item says so; elsewhere 
 ## Setting up
 
 - [ ] **Provisioning on real phones** ([platform facts](platform-facts.md), item 11). Run `quitlock provision --check` on a phone with a Google account, a second user and, on a Samsung, Secure Folder. Expected: each is listed, accounts by type only, never by name. Then `quitlock provision` gets the phone to device owner. Note anything a manufacturer does differently, for Samsung, Xiaomi and OnePlus at least.
-- [ ] **adb on Windows.** Run the Windows CLI against a phone through the Google USB driver, and the manufacturer's driver if there is one. Expected: `provision --check` and a session work.
+- [ ] **adb on Windows.** Run the Windows CLI against a phone through the Google USB driver, and the manufacturer's driver if there is one. Expected: `provision --check` and `quitlock status` work.
 - [ ] **The battery dialog on manufacturer builds.** Tap Arm. Expected: Android's dialog asking to let QuitLock run in the background. After Allow, the self-check is clean. Some manufacturers add their own battery managers; note whether QuitLock shows up in them and whether they can restrict it.
 
-## USB accessory sessions (Linux computer, release build armed)
+## Connecting (any build unless noted)
 
-- [ ] **First connection** ([platform facts](platform-facts.md), item 22). With the phone in file transfer mode, run `quitlock status`. Expected: Android asks which app to open for the QuitLock CLI. Choose QuitLock and Always. Tap Connect to PC. Expected: the status appears; adb stays off throughout (`adb devices` lists nothing); the log shows "Session opened" without USB debugging.
+- [ ] **No tap, unarmed.** On a phone set up with `quitlock setup` (not armed), run `quitlock status` with the phone unlocked. Expected: the answer within about 2 seconds, nothing tapped on the phone.
+- [ ] **adb not authorised.** Revoke USB debugging authorisations in Developer options, replug, and dismiss the prompt. Run `quitlock setup` and `quitlock status`. Expected: both stop at once and say to accept "Allow USB debugging?".
+- [ ] **Locked.** Lock the phone and run `quitlock status`. Expected: "The phone is locked" and a wait; unlocking within a minute lets it finish. Lock the phone during `quitlock dash`. Expected: it says the phone is locked, and reconnects after unlocking.
+- [ ] **Setup twice.** Run `quitlock setup` again with a different setting. Expected: no "already has keys" stop; it sends a config change, reads it back and shows the settings match. The main screen shows the new settings.
+- [ ] **Old app.** With an app from before 2026-12-01 on the phone, run `quitlock status`. Expected: it says the app did not answer and to update it.
+
+## USB accessory (Linux computer, release build armed)
+
+- [ ] **First connection** ([platform facts](platform-facts.md), item 22). With the phone in file transfer mode, run `quitlock status`. Expected: Android asks which app to open for the QuitLock CLI. Choose QuitLock and Always. Expected: the status appears with nothing else tapped; adb stays off throughout (`adb devices` lists nothing).
 - [ ] **The other USB modes.** Repeat from charging only, and from photo transfer (PTP). Note whether the CLI finds the phone in each.
-- [ ] **Later sessions.** Run `quitlock status` twice more, unplugging between them and not. Expected: no dialog after Always; each works.
-- [ ] **Session order.** Run the command before tapping Connect to PC, and after. Both should work.
+- [ ] **Later connections.** Run `quitlock status` twice more, unplugging between them and not. Expected: no dialog after Always; each works.
 - [ ] **A large transfer.** `quitlock log pull` with a long history, and `quitlock update` with a release APK. Expected: no hang, no error.
-- [ ] **Ending early.** Start `quitlock dash`, then tap Disconnect on the phone; then let a session with USB debugging reach its 5-minute limit (15 minutes over the accessory); then pull the cable mid-session. Expected: each ends cleanly, and the next session works without unplugging (except after pulling the cable).
 - [ ] **Killed CLI.** Press Ctrl-C during `quitlock dash`, then run `quitlock status` with the cable still in. Expected: it works (the stale data is skipped).
-- [ ] **Connect with USB debugging** while the CLI is already waiting over the accessory. Expected: the session is served once, over either transport, and adb is off after it.
 - [ ] **Without permission.** On a Linux account without the udev rule, expected: the CLI prints the rule. After installing it and replugging, it works.
 
-## adb and sessions (release build)
+## The debugging window (release build, armed)
 
-- [ ] **adb switched by the device owner** ([platform facts](platform-facts.md), item 13). Arm. Expected: the computer loses adb. Tap Connect to PC. Expected: adb comes back, with no developer-options step, and goes again when the session ends.
-- [ ] **adb authorisation survives** ([platform facts](platform-facts.md), item 14). After the first session, open a second one. Expected: no new "Allow USB debugging?" prompt on the phone.
-- [ ] **Wireless debugging** ([platform facts](platform-facts.md), item 16). If the phone offers it: try to turn it on during a session. Expected: the session ends, and wireless debugging is off afterwards.
-- [ ] **Shell commands the emulators lack.** During a session, look at `adb shell cmd -l` for manufacturer services, and try any that look as if they could change networking, apps or policy. Expected: either refused, or the session ends. Add what is found to [platform facts](platform-facts.md), item 16.
+- [ ] **adb switched by the device owner** ([platform facts](platform-facts.md), item 13). Arm. Expected: the computer loses adb; `quitlock status --transport adb` says to tap Allow USB debugging. Tap it. Expected: adb comes back, with no developer-options step; several commands work in a row; the screen counts down from 5:00; at 0:00 adb goes, and the history shows it opened and closed.
+- [ ] **Turn off.** Allow USB debugging, then tap Turn off, on the screen and in the notification. Expected: adb goes at once.
+- [ ] **adb authorisation survives** ([platform facts](platform-facts.md), item 14). Open a second window. Expected: no new "Allow USB debugging?" prompt on the phone.
+- [ ] **Wireless debugging** ([platform facts](platform-facts.md), item 16). If the phone offers it: try to turn it on during a window. Expected: the window closes, and wireless debugging is off afterwards.
+- [ ] **Shell commands the emulators lack.** During a window, look at `adb shell cmd -l` for manufacturer services, and try any that look as if they could change networking, apps or policy. Expected: either refused, or the window closes. Add what is found to [platform facts](platform-facts.md), item 16.
+
+## The main screen
+
+- [ ] **Each stage says one thing.** Not set up (app installed, not device owner), almost set up (device owner, before enrolment: stop `quitlock setup` after the device-owner step), not armed, armed. Expected: the main screen, Settings and Propose a change agree each time; no settings are shown before enrolment.
 
 ## Filtering
 
@@ -60,7 +70,6 @@ None of these could be run: on 2026-11-17 neither emulator image would boot on t
 
 - [ ] **`quitlock setup` end to end.** On a fresh phone (or emulator) with USB debugging on, run `quitlock setup` and take each default. Expected: a key is made and its phrase checked back, the app is installed and made device owner, and the phone shows Not armed with the chosen config. Run it again with a config adjusted in the wizard; `quitlock config pull` shows exactly those settings.
 - [ ] **`quitlock setup --udev`** (Linux). Expected: the rule is shown, written with sudo after asking, and after replugging, `quitlock status` reaches the phone over the accessory.
-- [ ] **A 15-minute accessory session** (release build, armed). Tap Connect to PC and leave it. Expected: the timer starts at 15:00 and the session ends at 0:00. Connect with USB debugging: the timer starts at 5:00.
 - [ ] **Theme.** Settings, Theme: Light, then Dark, then Follow the system. Expected: every screen and dialog follows at once, including the main screen behind Settings, and the choice survives a restart.
 - [ ] **Dark mode or language changing mid-flow.** Settings, Theme: Follow the system. Start arming with the screen lock as the owner's approval; on the confirmation screen, switch the system's dark mode (from the quick settings). Expected: arming still goes ahead, and QuitLock takes the new colours the next time it is shown. With Developer options, Don't keep activities on, do the same: Expected: a message says the step did not go ahead.
 - [ ] **Proposing while a change counts down** (armed). Start a loosening change, then Settings, Propose a change. Expected: a note at the top says loosening is refused until it ends; a loosening edit cannot be sent; a tightening one can, and applies at once.
@@ -69,5 +78,5 @@ None of these could be run: on 2026-11-17 neither emulator image would boot on t
 - [ ] **Propose a loosening change on the phone** (armed, solo). Turn SafeSearch off. Expected: the review says it waits the delay; after approving, the countdown appears on the main screen and Cancel drops it. In partner mode it waits for the partner instead.
 - [ ] **Allow a suspended app.** Install an app from a browser download while armed. Expected: it is listed with an Allow button that opens the editor with the app added to the allowlist.
 - [ ] **Save the history.** Settings, Save the history, to Downloads. Copy it to the computer and run `quitlock log verify <file>`. Expected: the chain is unbroken.
-- [ ] **The session notification.** During a session, tap the notification: QuitLock opens. Tap Disconnect in it: the session ends, and with USB debugging, adb goes off.
+- [ ] **The notification.** While a computer is connected or USB debugging is allowed, tap the notification: QuitLock opens.
 - [ ] **Developer tools** (dev build). Settings, Developer tools. With an exit counting down, "Finish the countdown now". Expected: teardown runs. In a release build there is no Developer tools row.

@@ -2,6 +2,18 @@
 
 QuitLock was built in milestones. Each entry says what it added; the reasons for choices along the way are in [Decisions](decisions.md), and what is still unchecked in [Open items](open-items.md). The full record is in the git history.
 
+## 15. Fixes from the first phone test (2026-12-01)
+
+The first armed test on a real phone (Android 13) went badly; these are the fixes. [Decisions](decisions.md) has the reasons.
+
+- **No more sessions, and no tap.** A command plugs in, connects, works and disconnects. The phone answers while it is unlocked, and says so when it is locked. Over adb the CLI wakes the app with a broadcast only the shell can send; over the USB accessory a screenless activity takes the accessory. Connection protocol 2: the phone ends a connection with a `BYE` that says why.
+- **The CLI no longer hangs.** It used to wait 5 minutes for Connect to PC. It now answers at once or says what to do: an unauthorised, offline or unpermitted phone stops setup at once, adb calls time out, and only an unlock and Android's accessory chooser are waited for (a minute each).
+- **Allow USB debugging (5 min)** replaces Connect with USB debugging, for armed phones on computers without the accessory. New events `debug_window_open` and `debug_window_close`; old session entries still show.
+- **Setup's settings reach the phone, or are kept.** They are saved to `quitlock.toml` first, sent, read back and compared. `enrol` and `provision` take `--config`. Running setup again on an enrolled phone sends them as a config change. An unfinished removal no longer wipes a new enrolment (new event `removal_abandoned`). The phone no longer shows default settings as if they were in force, and status no longer runs a self-check.
+- **A short main screen.** One setup stage (not set up, almost set up, not armed, armed) drives every message. The screen keeps the state, the settings once they exist, one self-check line, any countdown or approval, and the computer line; People, Checks and apps, History, and Leave or recover are now their own screens.
+- **`quitlock dash`** reconnects by itself and reads only new log entries.
+- Not run on a phone yet: the emulators still do not start on the development computer.
+
 ## 14. Review fixes (2026-11-18)
 
 Fixes from a review of the whole project, safety first.

@@ -26,15 +26,26 @@ The enrolment after a re-pair carries a config, so it replaces the config as wel
 
 The CLI looks for a phone by its MTP, PTP or adb interface. A PTP camera matches too, and is then sent AOA request 51, which it should stall. Harmless as far as is known; narrowing the match would miss phones in PTP mode.
 
+## Made after the first phone test (2026-12-01)
+
+The owner's first armed test on a real phone (Android 13) found the CLI hanging, setup's settings never reaching the phone, and a main screen that contradicted itself. Decisions, each confirmed by the owner:
+
+- **Sessions are gone; the phone answers while it is unlocked, with no tap.** A session had to be opened on the phone before every command; the CLI then waited up to 5 minutes for it, which looked like a hang, and each command used up the session. Unarmed and in dev builds the tap protected nothing, since adb was on anyway. Now a command connects, works and disconnects. Requiring the phone to be unlocked keeps an idle phone from answering whatever it is plugged into. Every change still needs a signature, so serving without a tap adds no way out.
+- **The 5-minute USB debugging tap stays for armed phones** (renamed **Allow USB debugging**), with its limit, tamper watch, self-check and log entries, because an adb shell is still a shell. Invariant 13 is unchanged in substance.
+- **The CLI fails at once** when adb says the phone is unauthorised, offline or not permitted, with what to do, instead of waiting. It waits only for the phone to be unlocked and for Android's accessory chooser.
+- **`--transport auto` uses adb first** when the phone has it on, and the USB accessory only otherwise, so a phone that adb reaches is never switched out of file transfer.
+- **Running setup again on an enrolled phone sends the settings as a config change,** signed with the enrolled owner key, instead of stopping. Setup saves the settings to `quitlock.toml` before touching the phone and reads them back afterwards.
+- **The phone shows no settings until some have arrived,** instead of the defaults it would enforce, so a failed enrolment is visible.
+
 ## Made in milestone 14 (2026-11-18)
 
-- **A hard never-suspend rule, decided on the phone.** A blocklisted keyboard could leave a phone with a password screen lock impossible to unlock, and undoing it needs a session, which needs the phone: a lockout only a recovery wipe ends. The phone works out what it needs each time it applies the rules, rather than trusting a fixed list of names, because names differ between makers and an absent system app's name can be taken by a sideloaded app. Exempting every system app was the alternative; rejected, since some system apps are browsers. Role holders installed after arming are protected only when they are the last one left, which leaves a narrow, visible gap (a browser that is the only keyboard) in exchange for never locking the owner out.
+- **A hard never-suspend rule, decided on the phone.** A blocklisted keyboard could leave a phone with a password screen lock impossible to unlock, and undoing it needs the CLI, which needs the unlocked phone: a lockout only a recovery wipe ends. The phone works out what it needs each time it applies the rules, rather than trusting a fixed list of names, because names differ between makers and an absent system app's name can be taken by a sideloaded app. Exempting every system app was the alternative; rejected, since some system apps are browsers. Role holders installed after arming are protected only when they are the last one left, which leaves a narrow, visible gap (a browser that is the only keyboard) in exchange for never locking the owner out.
 
 ## Made in milestone 13 (2026-11-17)
 
-- **Sessions over the USB accessory last 15 minutes; with adb, 5.** The 5-minute limit exists because adb is a shell on the phone. An accessory session exposes only the session protocol, where every change needs a signature, so its length gives no extra way out, and 5 minutes was tight for `quitlock setup`, `dash` and a partner reading a review. Changes invariant 13.
+- **Sessions over the USB accessory last 15 minutes; with adb, 5.** The 5-minute limit exists because adb is a shell on the phone. An accessory session exposes only the session protocol, where every change needs a signature, so its length gives no extra way out, and 5 minutes was tight for `quitlock setup`, `dash` and a partner reading a review. Changes invariant 13. Superseded 2026-12-01: there are no sessions; the adb window keeps its 5 minutes.
 - **Config changes can start on the phone** (Propose a change, and Allow for a suspended app), behind the owner phone secret. Replaces "no config editing on the phone". It adds no way out: a phone-made change is exactly a `config push --draft` approved with the owner phone secret, so loosening still waits and still needs the partner. Closes milestone 6's gap that allowing an app needed a computer.
-- **Settings are display preferences only,** stored apart from enrolment (`quitlock_settings`), so nothing there can weaken protection. No adb default: adb stays a choice made for each session.
+- **Settings are display preferences only,** stored apart from enrolment (`quitlock_settings`), so nothing there can weaken protection. No adb default: adb stays a choice made on the phone each time.
 - **The theme setting** applies through a configuration override in every QuitLock screen, rather than `UiModeManager.setApplicationNightMode` on API 31 and later: one way for every API level.
 - **Screens keep their state across rotation** (`configChanges`), rather than saving and restoring each pending step: the screens are built in code, so nothing needs reloading, and a dialog's answer is not lost.
 - **The developer tools change state directly** (finish a countdown, drop a waiting change). They exist only in dev builds, which can be removed instantly anyway.
@@ -49,7 +60,7 @@ The CLI looks for a phone by its MTP, PTP or adb interface. A PTP camera matches
 - **The CLI may download a release from GitHub** (2026-11-15). The only network code in the project, in the CLI; the phone stays offline, and a download goes through the signed, delayed update path. It trusts nothing it fetches: `SHA256SUMS` only catches a damaged download; the signer checks, the owner's signature and the delay protect the phone.
 - **People and approvals** (2026-11-15, milestone 9): phone secrets for both people, waiting changes, three ways for a partner to join and to approve, recovery phrases. Before, approval meant a signature only.
 - **`config` bundles may name the config they replace** (2026-11-15, milestone 8), so a partner is shown exactly what changes, and an approval cannot be reused once the config has moved on.
-- **Sessions over the USB accessory** (2026-11-17, milestone 12), with adb kept as the fallback. Windows keeps adb: its MTP driver blocks the switch, and the alternative (libusb with the UsbDk driver) would need every user to install a driver. Both transports are offered in every session. The accessory stays open between sessions, because a closed accessory cannot be reopened while a read on it is blocked; while plugged in, the phone stays in accessory mode and file transfer is off.
+- **Sessions over the USB accessory** (2026-11-17, milestone 12), with adb kept as the fallback. Since 2026-12-01 adb comes first when the phone has it on, and there are no sessions. Windows keeps adb: its MTP driver blocks the switch, and the alternative (libusb with the UsbDk driver) would need every user to install a driver. Both transports are offered in every session. The accessory stays open between sessions, because a closed accessory cannot be reopened while a read on it is blocked; while plugged in, the phone stays in accessory mode and file transfer is off.
 
 ## Protocol and keys
 
@@ -70,7 +81,7 @@ The CLI looks for a phone by its MTP, PTP or adb interface. A PTP camera matches
 ## The phone
 
 - **No UI library:** the screens are plain platform views, so the app depends on nothing but `:core` and Bouncy Castle. Smaller, easier to reproduce and audit.
-- **Permissions added, each for one call:** `REQUEST_DELETE_PACKAGES` (the uninstall prompt), `RECEIVE_BOOT_COMPLETED` (countdowns after reboot), `QUERY_ALL_PACKAGES` (seeing new installs on API 30 and later), `FOREGROUND_SERVICE` and `FOREGROUND_SERVICE_SPECIAL_USE` (keeping the process alive during a session; the closer types need network permissions), `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS` (asking out of Doze). No notification permission: on Android 13 and later the session notification may not show, and the service keeps the process alive regardless.
+- **Permissions added, each for one call:** `REQUEST_DELETE_PACKAGES` (the uninstall prompt), `RECEIVE_BOOT_COMPLETED` (countdowns after reboot), `QUERY_ALL_PACKAGES` (seeing new installs on API 30 and later), `FOREGROUND_SERVICE` and `FOREGROUND_SERVICE_SPECIAL_USE` (keeping the process alive while it serves a computer or USB debugging is allowed; the closer types need network permissions), `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS` (asking out of Doze). No notification permission: on Android 13 and later the notification may not show, and the service keeps the process alive regardless.
 - **The typed confirmation is `ARM`**, in capitals; the field asks for them.
 - **Cancel asks for confirmation:** one extra tap, no key, no delay.
 - **A tightening change is accepted while something is pending;** only a second loosening action is refused.
@@ -87,18 +98,18 @@ The CLI looks for a phone by its MTP, PTP or adb interface. A PTP camera matches
 - **Browsers installed before arming are left alone;** the guide says to uninstall or blocklist them first.
 - **Apps disabled at arm are dormant:** enabling one later counts as a new install.
 - **Facts are kept, the verdict recomputed:** taking a browser off `browser_allowlist` later suspends it again.
-- **The session window** (an app first installed during a session is untrusted) applies on API 29 only. On API 30 and later the system records the shell as the installer whatever adb claims. On API 29 any install during a session also ends the session.
+- **The adb window** (an app first installed while USB debugging was allowed is untrusted) applies on API 29 only. On API 30 and later the system records the shell as the installer whatever adb claims. On API 29 any install during the window also closes it.
 - **An app installed while QuitLock's process is dead may run for up to about 15 minutes,** the shortest period of a periodic job.
 - **Package names are logged** when QuitLock suspends or releases an app: QuitLock's own action, not monitoring of use.
 
-## Sessions
+## Connecting
 
-- **A session ends when its connection ends,** so each command needs its own tap on Connect to PC (`dash` keeps one open while it runs).
 - **The hello reports `not_owner`,** so the CLI can talk to an app that is not yet device owner.
 - **A dev build accepts a root peer,** for emulator images whose adbd runs as root.
-- **A tamper ends the session; it does not lock sessions out.** Every tamper is in the log for a partner to see.
-- **A background restriction already in place when a session opens does not end it,** since only an adb shell can lift it. The self-check reports it, with the command, until it is lifted.
-- **The session runs the self-check as it opens,** which can take a few seconds if DNS has to be set again.
+- **A tamper closes the debugging window; it does not lock the button out.** Every tamper is in the log for a partner to see.
+- **A background restriction already in place when the window opens does not close it,** since only an adb shell can lift it. The self-check reports it, with the command, until it is lifted.
+- **The window runs the self-check as it opens,** which can take a few seconds if DNS has to be set again.
+- **Status reports the last self-check, not a new one,** since a new one repairs and can take longer than the CLI waits.
 
 ## Setup and releases
 
@@ -118,7 +129,7 @@ The CLI looks for a phone by its MTP, PTP or adb interface. A PTP camera matches
 | Question | Answer |
 |---|---|
 | Length of the `short` tier | 3 hours |
-| Session time limit | 15 minutes over the accessory, 5 with adb |
-| A limit on how often a session can be opened | None; sessions are logged |
+| USB debugging window on an armed phone | 5 minutes |
+| A limit on how often it can be opened | None; each one is logged |
 | Whether partner approval shortens or skips the delay | No |
 | Whether arming needs a signature | No: a button on the phone with a typed confirmation, or the owner phone secret |

@@ -279,7 +279,7 @@ class Enforcer(context: Context, private val manageAdb: Boolean = !BuildConfig.D
 
     /**
      * What has been changed against policy, without repairing anything. The
-     * tamper watch asks this during a session (docs/src/design/sessions.md). Each item is
+     * tamper watch asks this while USB debugging is allowed (docs/src/design/connecting.md). Each item is
      * a code for the event log.
      *
      * Only things QuitLock never does to itself are looked at, so its own

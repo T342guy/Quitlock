@@ -16,10 +16,12 @@ It asks one question at a time and says what it is about to do before doing it. 
 2. **Your key.** Changes to the phone are signed with a key kept on your computer, locked by a PIN or a password. Choose a key you have, create one, or restore one from its recovery phrase. A new key shows its 24-word **recovery phrase** once; write it down. Setup then asks for three of the words to check your copy.
 3. **The phone.** Turn on USB debugging (Settings, About phone: tap Build number seven times; then Settings, System, Developer options: USB debugging) and plug the phone in. When it asks "Allow USB debugging?", tick "Always allow from this computer". On Linux, setup checks that you may open the phone over USB and offers the udev rule if not.
 4. **The app:** the latest release from GitHub, or an APK you downloaded.
-5. **Settings:** the recommended ones, or adjust the delay, the DNS filter, which new apps may run and the block lists. It can save them as `quitlock.toml` for later changes. See [Config](../design/config.md) for what each one means.
-6. **Set up the phone.** QuitLock checks the phone and helps clear what stops setup, installs the app, makes it device owner and enrols your key with your settings.
+5. **Settings:** the recommended ones, or adjust the delay, the DNS filter, which new apps may run and the block lists. They are saved as `quitlock.toml` before anything is done to the phone, so they are not lost if setup stops. See [Config](../design/config.md) for what each one means.
+6. **Set up the phone.** QuitLock checks the phone and helps clear what stops setup, installs the app, makes it device owner and enrols your key with your settings. It then reads the settings back from the phone and checks they are the ones you chose.
 
-Nothing is enforced yet. When you are ready, open QuitLock on the phone and tap **Arm**. Before arming, the phone asks whether QuitLock may ignore battery optimization: allow it, so Android cannot hold back the checks that turn USB debugging off after a session.
+If setup stops partway, run it again, or send the saved settings with `quitlock enrol --config quitlock.toml`. Running setup again on a phone your key is already enrolled on sends the settings as an ordinary config change: tightening applies at once; loosening waits out the delay once armed.
+
+Nothing is enforced yet. When you are ready, open QuitLock on the phone and tap **Arm**. Before arming, the phone asks whether QuitLock may ignore battery optimization: allow it, so Android cannot hold back the checks that turn USB debugging off again.
 
 ## By hand
 
@@ -29,7 +31,7 @@ quitlock provision --check      # what stops this phone being set up; changes no
 quitlock provision --github     # or: quitlock provision <apk>
 ```
 
-`provision --check` lists what is in the way: accounts by type only (never their names), users and profiles, another device owner, an Android older than 10, and notes for Samsung, Xiaomi and OnePlus phones. `provision` then walks through it: it asks before removing each user or profile, opens the accounts screen for you to remove accounts, checks the APK, installs it, makes it device owner and enrols your key with the default config. If Android still refuses, the CLI says what the message means and shows Android's own words. If you have several keys, add `--key <name>`.
+`provision --check` lists what is in the way: accounts by type only (never their names), users and profiles, another device owner, an Android older than 10, and notes for Samsung, Xiaomi and OnePlus phones. `provision` then walks through it: it asks before removing each user or profile, opens the accounts screen for you to remove accounts, checks the APK, installs it, makes it device owner and enrols your key with the default config, or with `--config <file>` your own settings. If Android still refuses, the CLI says what the message means and shows Android's own words. If you have several keys, add `--key <name>`.
 
 ## Afterwards
 

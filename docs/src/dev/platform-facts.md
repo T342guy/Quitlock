@@ -159,7 +159,7 @@ The AOSP emulator images have `ro.adb.secure=0`, so there is no authorisation to
 ### 15. Session socket through adb (checked 2026-11-14)
 
 - An abstract-namespace `LocalServerSocket` in the app is reachable with `adb forward tcp:0 localabstract:<name>`; `tcp:0` makes adb pick a free port and print it.
-- `LocalSocket.getPeerCredentials()` reports UID 2000 (shell) for a connection that arrives through adb: the CLI completed sessions against the API 36 emulator with the check in force. A connection from the app's own UID is refused (`SessionTest`, API 36 and API 29).
+- `LocalSocket.getPeerCredentials()` reports UID 2000 (shell) for a connection that arrives through adb: the CLI completed sessions against the API 36 emulator with the check in force. A connection from the app's own UID is refused (then `SessionTest`, now `LinksTest`; API 36 and API 29).
 - On API 29 the full path through adb was not exercised with the CLI; only the listening socket, the refusal of a non-shell peer, and that `adb shell` runs as UID 2000 there.
 - Closing a `LocalServerSocket` does not wake a thread blocked in `accept()`; the app wakes it with a throwaway connection.
 
@@ -187,7 +187,7 @@ Checked on the API 36 and API 29 AOSP emulators, with the dev build armed as dev
 
 **Allowed:**
 
-1. **A global proxy** (`settings put global http_proxy host:port`). The system copies it into `global_http_proxy_host`, and the shell can also write that directly. The self-check clears it with `setRecommendedGlobalProxy(null)`, but the `http_proxy` string stays, a device owner cannot clear it, and **at the next boot Android turns it back into a global proxy** (seen on API 36 after a cold start). The boot receiver's self-check clears that each time. The self-check now also reports the stored string, with the command that removes it (`adb shell settings delete global http_proxy`, in a session).
+1. **A global proxy** (`settings put global http_proxy host:port`). The system copies it into `global_http_proxy_host`, and the shell can also write that directly. The self-check clears it with `setRecommendedGlobalProxy(null)`, but the `http_proxy` string stays, a device owner cannot clear it, and **at the next boot Android turns it back into a global proxy** (seen on API 36 after a cold start). The boot receiver's self-check clears that each time. The self-check now also reports the stored string, with the command that removes it (`adb shell settings delete global http_proxy`, while USB debugging is allowed).
 2. **Cancelling QuitLock's jobs** (`cmd jobscheduler cancel <package>`). Without the periodic job nothing checks while the app is closed. The self-check now schedules it again.
 3. **Restricting QuitLock in the background** (`cmd appops set <package> RUN_ANY_IN_BACKGROUND ignore`). Settings cannot do this for a device owner: on both API levels its battery page shows the control greyed out ("Background usage can't be restricted" on 29, "This app requires unrestricted battery usage" on 36), and its battery optimization list says "Battery optimization not available" for QuitLock. Only a shell can set it, and a device owner cannot lift it. What it does differs:
    - API 29: the periodic job never runs (`dumpsys jobscheduler` shows `readyNotRestrictedInBg: false`).

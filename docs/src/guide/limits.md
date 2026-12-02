@@ -3,7 +3,7 @@
 QuitLock makes every way out slow, visible and deliberate. It does not make them impossible. In plain words:
 
 - **A factory reset from recovery mode** removes QuitLock and wipes the phone.
-- **A session with USB debugging** turns adb on while it lasts, at most 5 minutes. Sessions are opened only on the phone, logged and followed by a self-check, but they are a window. The plain Connect to PC uses the USB accessory and leaves adb off; on Windows, for now, USB debugging is needed.
+- **Allow USB debugging** turns adb on for at most 5 minutes. It is opened only on the phone, logged and followed by a self-check, but it is a window. On Linux the CLI uses the USB accessory and adb stays off; on Windows, for now, USB debugging is needed.
 - **Content inside apps that are not suspended** (social and messaging apps) is not filtered.
 - **Browser detection** finds apps that declare they open web links. An app that shows web pages without declaring that is not recognised as a browser.
 - **Apps already installed when you arm** are left alone, browsers included, unless they are on the blocklist. Uninstall other browsers before arming, or blocklist them.

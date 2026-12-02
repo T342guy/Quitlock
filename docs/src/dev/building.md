@@ -20,7 +20,7 @@ It needs Rust for the CLI, and a JDK (17 or newer) and the Android SDK for the a
 | Signing | The local debug key | The release key, held only in CI's secrets |
 | `testOnly` | true | false |
 | Instant removal and developer tools | Present (`src/debug/`) | Absent |
-| adb while armed | Left on | Off except during a session opened with USB debugging |
+| adb while armed | Left on | Off except while USB debugging is allowed on the phone (5 minutes) |
 | Arming without Chrome or an enrolled key | Allowed | Refused |
 
 The release certificate's SHA-256 is compiled into the release CLI (`QUITLOCK_RELEASE_CERT_SHA256` at build time). A CLI built without it provisions dev builds only, and says so. Builds aim to be reproducible, so anyone can check a release against the source ([Releasing](releasing.md)).

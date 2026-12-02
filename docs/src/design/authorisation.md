@@ -39,7 +39,7 @@ There are two roles, **owner** and **partner**. Either can approve in two ways, 
 | Replace a forgotten phone secret | A key of that role (`phone_secret_allow`) | Same | None |
 | Pair a new key (on the phone) | Nothing | Nothing | None in solo mode; partner mode: the [re-pair delay](delays.md) |
 | Cancel a pending action or a waiting change (on the phone) | Nothing | Nothing | Instant |
-| Open a session (on the phone) | Nothing | Nothing | Instant |
+| Allow USB debugging for 5 minutes (on the phone) | Nothing | Nothing | Instant |
 
 The rules in full, as the phone checks them: [Who may do what](../protocol/verification.md#who-may-do-what).
 
@@ -58,7 +58,7 @@ A change that still lacks an approval waits on the phone instead of being refuse
 
 - The phone holds **at most one waiting change**. It shows what the change does in plain words, who has approved it and who still needs to, its expiry and a Cancel button. Its countdown, if it has one, has not started.
 - A bundle waits when it passes every acceptance check except the approvals. It may be signed by the owner only, or by nobody: a **draft**, to be approved on the phone.
-- Missing approvals can arrive in any order and any way: a phone secret typed on the phone, the same bundle sent again with more signatures (over a session or as a file), or a signature added by `quitlock partner review` over a session.
+- Missing approvals can arrive in any order and any way: a phone secret typed on the phone, the same bundle sent again with more signatures (over USB or as a file), or a signature added by `quitlock partner review` over USB.
 - When the last approval arrives, the change is accepted as if it had arrived then: a tightening change applies, a loosening one starts its countdown. If a countdown is already running, the change keeps waiting and the phone says why.
 - A waiting change does not consume the sequence number, and a newer bundle accepted meanwhile does not spoil it. It is checked again in full when it completes, except for the sequence number: a config that names the config it replaces is dropped if that config has changed since.
 - A waiting change is dropped when it expires, when it is cancelled, after a re-pair, and at teardown. Each step is in the event log.
@@ -79,7 +79,7 @@ Each way gives the phone a partner at once, since adding a partner tightens prot
 | How | Steps |
 |---|---|
 | **PIN or password on the phone** | On the phone: Add a partner, then With a PIN or password on this phone. The partner types it there in private. |
-| **CLI, in person** | On the phone: Add a partner, then With your partner's computer, in person. The phone waits 10 minutes for a partner key. It is plugged into the partner's computer, a session is opened, and the partner runs `quitlock partner join`. Their CLI creates the key and sends it. The phone and the partner's CLI show the same fingerprint, and the owner confirms on the phone: with the owner phone secret if there is one, otherwise with a tap. |
+| **CLI, in person** | On the phone: Add a partner, then With your partner's computer, in person. The phone waits 10 minutes for a partner key. It is plugged into the partner's computer, unlocked, and the partner runs `quitlock partner join`. Their CLI creates the key and sends it. The phone and the partner's CLI show the same fingerprint, and the owner confirms on the phone: with the owner phone secret if there is one, otherwise with a tap. |
 | **CLI, remote** | The owner runs `quitlock partner invite`, which writes an invite file naming the phone, and sends it. The partner runs `quitlock partner join <invite>`, which creates their key and writes a reply file to send back. The owner runs `quitlock partner accept <reply>`, which adds the owner's signature and sends it. Both then compare fingerprints over a call. |
 
 A remote partner cannot see the phone. The owner could enrol a second key of their own as the "partner" and read out its fingerprint. Checking the phone in person once is the only proof the partner has.

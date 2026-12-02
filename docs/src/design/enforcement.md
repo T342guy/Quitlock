@@ -16,7 +16,7 @@ What an armed phone enforces, and how. Android 10 (API 29) is the minimum; the a
 |---|---|
 | `DISALLOW_CONFIG_PRIVATE_DNS` | Lock DNS |
 | `DISALLOW_CONFIG_VPN` | Stop a VPN bypass |
-| `DISALLOW_DEBUGGING_FEATURES` | Keep adb off outside sessions ([Sessions](sessions.md)) |
+| `DISALLOW_DEBUGGING_FEATURES` | Keep adb off outside a debugging window ([Connecting](connecting.md)) |
 | `DISALLOW_SAFE_BOOT` | Stop a safe-mode bypass |
 | `DISALLOW_FACTORY_RESET` | Close the Settings reset path |
 | `DISALLOW_NETWORK_RESET` | Stop a network settings reset |
@@ -55,7 +55,7 @@ Checked on every package install (while QuitLock's process runs), at boot and on
 | `browser_allowlist` | Browsers exempt from automatic suspension |
 
 - **Browsers:** any newly installed app that can open `http` or `https` links as a browser is suspended unless it is Chrome or on `browser_allowlist`, whatever the install policy.
-- Apps installed through adb (possible only during a session with USB debugging) count as coming from an untrusted source.
+- Apps installed through adb (possible only while USB debugging is allowed) count as coming from an untrusted source.
 - Apps already installed when the phone is armed are left alone, browsers included, unless they are on the blocklist.
 - Suspension uses `setPackagesSuspended`. Some system packages cannot be suspended; failures are logged and shown in the status.
 - **What the phone needs is never suspended,** whatever the config, so the phone can always be unlocked and QuitLock reached (`AppRules.kept`):
@@ -69,7 +69,7 @@ Checked on every package install (while QuitLock's process runs), at boot and on
 
 ## Self-check
 
-Runs at boot, when the app opens, on the periodic job and at the end of every session. It checks every policy above, re-applies any that drifted, clears a global HTTP proxy, and, when armed with no session open, makes sure adb is off and the debugging restriction applied (this covers the app being killed mid-session). Problems are shown on the status screen and written to the event log.
+Runs at boot, when the app opens, on the periodic job and at the end of every debugging window. It checks every policy above, re-applies any that drifted, clears a global HTTP proxy, and, when armed with no debugging window open, makes sure adb is off and the debugging restriction applied (this covers the app being killed with a window open). Problems are shown on the status screen and written to the event log.
 
 ## Teardown
 

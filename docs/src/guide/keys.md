@@ -48,6 +48,6 @@ With one, the owner can:
 If you have its recovery phrase, `quitlock key restore` brings it back. Otherwise:
 
 1. On the phone, tap **Pair a new key**.
-2. On the computer: `quitlock key new <new name>`, then `quitlock enrol` in a session.
+2. On the computer: `quitlock key new <new name>`, then, with the phone plugged in and unlocked, `quitlock enrol`.
 
 The new key replaces every key on the phone and clears both phone PINs. In solo mode this is immediate. In partner mode the phone first waits the longer of the delay and 72 hours, so a partner cannot be dropped at once; **Stop waiting** cancels it. The phone stays armed and keeps its config, so the new key can loosen nothing without waiting out the delay.

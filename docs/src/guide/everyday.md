@@ -2,11 +2,12 @@
 
 ## Reaching the phone
 
-Every command that talks to the phone needs a **session**: on the phone, open QuitLock and tap **Connect to PC**. The command waits until you do. A session ends by itself after 15 minutes (5 with USB debugging), when the command finishes, or when you tap Disconnect, on the screen or in the notification.
+Plug the phone in, unlock it, and run the command. There is nothing to tap: QuitLock answers any command while the phone is unlocked, and the command answers at once or says what to do. A locked phone is refused; the command asks you to unlock it and waits a minute.
 
-- **Linux:** the session goes over the USB accessory, with no USB debugging. The first time, Android asks which app to open for the QuitLock CLI: choose QuitLock and tick Always. While the cable stays in, file transfer is off; unplug to get it back.
-- **Windows:** the CLI uses adb, because Windows' own driver for the phone blocks the accessory. On an armed phone, tap **Connect with USB debugging** instead: USB debugging comes on for that session only.
-- `--transport usb` or `--transport adb` picks one way; the default tries both.
+- **Not armed (or a dev build):** USB debugging is on, and the CLI uses adb.
+- **Armed, on Linux:** QuitLock keeps USB debugging off, so the CLI uses the USB accessory. The first time, Android asks which app to open for the QuitLock CLI: choose QuitLock and tick Always. While the cable stays in, file transfer is off; unplug to get it back.
+- **Armed, on Windows:** Windows' own driver for the phone blocks the accessory, so the CLI needs adb. In QuitLock on the phone, tap **Allow USB debugging (5 min)** first; it turns off by itself after 5 minutes, or when you tap Turn off.
+- `--transport usb` or `--transport adb` picks one way.
 - **No working connection?** Commands that send something take `--to-file <path>` (or `--out <path>`). Copy the file to the phone and tap **Import bundle from file**.
 
 ## Looking

@@ -25,7 +25,7 @@ QuitLock is for someone restricting their own phone. The person it guards agains
 
 - **[User guide](guide/install.md):** installing, setting up a phone, everyday use, keys, partners, the phone app, leaving, known limits and troubleshooting.
 - **[How it works](design/overview.md):** the design, its invariants and the threat model.
-- **[Protocol](protocol/bundles.md):** the bundle and session formats, for anyone writing another client or checking this one.
+- **[Protocol](protocol/bundles.md):** the bundle and connection formats, for anyone writing another client or checking this one.
 - **[Development](dev/contributing.md):** building, testing, releasing, the platform facts QuitLock relies on, and the decisions behind it.
 
 QuitLock is free software under the GPLv3.

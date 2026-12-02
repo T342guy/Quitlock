@@ -20,7 +20,7 @@ Nothing is enforced yet, so removal is instant. Open QuitLock, tap **Remove now*
 An exit is a loosening change, so it waits out the delay tier of the config in force (3, 12, 24 or 72 hours). Shortening the tier first does not help: that is itself a loosening change and waits out the old delay.
 
 1. Start the exit, one of two ways:
-   - **From your computer.** Connect the phone with a USB cable, open QuitLock, tap **Connect to PC**, and run:
+   - **From your computer.** Connect the phone with a USB cable, unlock it, and run:
      ```
      quitlock exit request
      ```
@@ -35,7 +35,7 @@ Only one change can be counting down at a time. If another one is already pendin
 ## Armed, and the key is lost
 
 - **If you have the key's recovery phrase** (24 words), restore the key on any computer with `quitlock key restore <name>` and request the exit as above.
-- **Otherwise**, tap **Pair a new key** on the phone, make a new key with `quitlock key new <name>`, and run `quitlock enrol` in a session. The new key replaces every key on the phone. In solo mode this is immediate. In partner mode the phone first waits the longer of the delay tier and 72 hours, so a partner cannot be dropped at once; **Stop waiting** cancels it. Then request the exit with the new key. Protection stays on throughout, and the exit still waits out the delay.
+- **Otherwise**, tap **Pair a new key** on the phone, make a new key with `quitlock key new <name>`, and run `quitlock enrol` with the phone plugged in. The new key replaces every key on the phone. In solo mode this is immediate. In partner mode the phone first waits the longer of the delay tier and 72 hours, so a partner cannot be dropped at once; **Stop waiting** cancels it. Then request the exit with the new key. Protection stays on throughout, and the exit still waits out the delay.
 
 A forgotten phone PIN or password does not block an exit: the key is enough in solo mode. To replace one, see [Keys, PINs and passwords](keys.md#forgotten-phone-pin-or-password).
 
@@ -54,7 +54,7 @@ Teardown, in this order:
 5. Lifts the block on uninstalling QuitLock.
 6. Stops being the device owner.
 
-Left as they were, for you to change if you want: automatic time stays on, and USB debugging stays in whatever state it was (off, on an armed phone outside a session). QuitLock's own data, including its history of changes, goes with the uninstall. Save the history first with `quitlock log pull --out <file>` if you want to keep it.
+Left as they were, for you to change if you want: automatic time stays on, and USB debugging stays in whatever state it was (off, on an armed phone unless it was allowed at that moment). QuitLock's own data, including its history of changes, goes with the uninstall. Save the history first with `quitlock log pull --out <file>` if you want to keep it.
 
 If teardown is interrupted (the phone switched off, or a step did not take), QuitLock is left not armed and finishes the removal on its own: at boot, at its next periodic check, or when you open it. You can also tap **Remove now**. Every step is safe to repeat. QuitLock stays device owner until every step it alone can undo is done, so nothing is left behind that nobody could remove.
 

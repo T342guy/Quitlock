@@ -1,6 +1,6 @@
 # Bundles
 
-These pages are normative for the bundle format (this page, [Verification](verification.md) and [Test vectors](vectors.md)), the [session protocol](sessions.md) with the [event log](event-log.md) it carries, and the [files the CLI writes](files.md). The Rust CLI creates bundles and the Kotlin app verifies them; both are tested against the shared vectors in `protocol/vectors/`.
+These pages are normative for the bundle format (this page, [Verification](verification.md) and [Test vectors](vectors.md)), the [connection protocol](sessions.md) with the [event log](event-log.md) it carries, and the [files the CLI writes](files.md). The Rust CLI creates bundles and the Kotlin app verifies them; both are tested against the shared vectors in `protocol/vectors/`.
 
 The words MUST, MUST NOT, SHOULD and MAY are used as in RFC 2119.
 
@@ -126,7 +126,7 @@ A list holds at most 1000 entries, each at most 2048 bytes. The four sections `d
 | `apk_sha256` | string | SHA-256 of the APK, 64 hex characters. |
 | `apk_size` | integer | Size of the APK in bytes. |
 
-The APK is not inside the signed payload. In a file it follows the envelope directly: the remaining bytes of the file are the APK and their count MUST equal `apk_size`. In a session it is sent in `APK_DATA` frames ([Sessions](sessions.md)). In both cases the phone MUST check the size and hash before using the APK (step 10a), and MUST also require that the APK is the same app, signed with the same certificates as the installed app, with a version code not lower than the installed one (step 10b).
+The APK is not inside the signed payload. In a file it follows the envelope directly: the remaining bytes of the file are the APK and their count MUST equal `apk_size`. Over a connection it is sent in `APK_DATA` frames ([Connection protocol](sessions.md)). In both cases the phone MUST check the size and hash before using the APK (step 10a), and MUST also require that the APK is the same app, signed with the same certificates as the installed app, with a version code not lower than the installed one (step 10b).
 
 A phone accepts APKs of at most 64 MiB. A session that sends more in `APK_DATA` frames is ended.
 

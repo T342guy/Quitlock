@@ -1,12 +1,15 @@
 # Troubleshooting
 
-## "Waiting for the phone" and nothing happens
+## A command cannot reach the phone
 
-- On the phone, open QuitLock and tap **Connect to PC**. A session is only ever opened there.
+The CLI says what is wrong. The usual fixes:
+
+- **Unlock the phone.** QuitLock does not answer while it is locked.
 - Is the cable a data cable? Charging-only cables show nothing at all.
+- **"did not answer over adb":** QuitLock on the phone is missing or older than the CLI. `quitlock update` (or `quitlock setup`) installs the matching app.
 - **Linux:** if the CLI says this computer may not open the phone over USB, run `quitlock setup --udev`, then unplug and replug.
-- The first time, Android asks which app to open for the QuitLock CLI. Choose QuitLock and tick **Always**. If you dismissed it, unplug and plug in again.
-- **Windows,** or `--transport adb`: on an armed phone, tap **Connect with USB debugging**, not Connect to PC.
+- The first time over the USB accessory, Android asks which app to open for the QuitLock CLI. Choose QuitLock and tick **Always**. If you dismissed it, unplug and plug in again.
+- **Windows,** or `--transport adb`, on an armed phone: in QuitLock, tap **Allow USB debugging (5 min)** first.
 
 ## Installing the APK by tapping it fails
 
@@ -36,14 +39,14 @@ The CLI shows what Android's message means, with Android's own words below it. T
 
 `quitlock provision --check` lists what is in the way without changing anything.
 
-## The session ended early
+## USB debugging turned off early
 
-The phone's history says why. "Something was changed over USB" means the tamper watch saw a change an adb shell made (a proxy, an app installed over USB, a restriction lifted) and ended the session; the self-check then undid it. A session also ends at its time limit: 15 minutes over the accessory, 5 with USB debugging.
+The phone's history says why. "Something was changed over USB" means the tamper watch saw a change an adb shell made (a proxy, an app installed over USB, a restriction lifted) and turned USB debugging off; the self-check then undid the change. Otherwise it turns off after 5 minutes.
 
 ## Problems the self-check reports
 
-- **A proxy in the old `http_proxy` setting:** remove it during a session with USB debugging, `adb shell settings delete global http_proxy`.
-- **QuitLock is restricted in the background** (only adb can set that; Settings cannot lift it): during a session with USB debugging, `adb shell cmd appops set dev.t342.quitlock RUN_ANY_IN_BACKGROUND allow`.
+- **A proxy in the old `http_proxy` setting:** remove it while USB debugging is allowed, `adb shell settings delete global http_proxy`.
+- **QuitLock is restricted in the background** (only adb can set that; Settings cannot lift it): while USB debugging is allowed, `adb shell cmd appops set dev.t342.quitlock RUN_ANY_IN_BACKGROUND allow`.
 - **Battery optimization:** tap the line on the main screen and allow the exemption.
 
 ## "The key file is damaged" or "wrong PIN or password"

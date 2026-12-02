@@ -80,13 +80,13 @@ There is no automatic or silent self-update outside the bundle path.
 
 ### 12. Security never depends on the transport
 
-A bundle is verified the same way however it arrives. The session channel is untrusted.
+A bundle is verified the same way however it arrives. The connection to the computer is untrusted.
 
-- **Enforced by:** one acceptance path (`BundleProcessor.process`) that sessions and file import both feed; the transport parity tests.
+- **Enforced by:** one acceptance path (`BundleProcessor.process`) that connections and file import both feed; the transport parity tests.
 
-### 13. While armed, adb is on only during a session the user opened on the phone with USB debugging
+### 13. While armed, adb is on only during a debugging window the user opened on the phone
 
-A plain Connect to PC uses the USB accessory and leaves adb off. Every session has a hard time limit (5 minutes with adb, 15 minutes over the accessory), ends with a self-check and is logged.
+Connecting over the USB accessory leaves adb off. **Allow USB debugging** on the phone opens a window with a hard 5-minute limit, watched for tampering, ended by a self-check and logged ([Connecting](connecting.md#the-debugging-window)). The computer cannot open one.
 
-- **Why:** an adb shell can change things a device owner cannot fully lock ([platform facts](../dev/platform-facts.md), item 16). A session over the accessory carries only the session protocol, where every change still needs a signature, so it may last longer.
-- **Enforced by:** `SessionManager` and `Enforcer.keepsAdbOff`; the self-check turns adb off whenever no session is open; `AdbLockTest` and `SessionTest`.
+- **Why:** an adb shell can change things a device owner cannot fully lock ([platform facts](../dev/platform-facts.md), item 16). A connection over the accessory carries only the connection protocol, where every change still needs a signature.
+- **Enforced by:** `DebugWindow` and `Enforcer.keepsAdbOff`; the self-check turns adb off whenever no window is open; `AdbLockTest` and `LinksTest`.

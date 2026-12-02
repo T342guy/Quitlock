@@ -9,10 +9,10 @@ QuitLock has two parts and no server.
 
 They meet in two places:
 
-- A **session** is a short USB link that the user opens on the phone. It is the normal way the CLI talks to the phone: over the USB accessory, or over adb where that does not work. See [Sessions](sessions.md).
-- A **bundle** is one change: a config, an app update, a key, an exit. Every change is a bundle, whether it arrives over a session or as an imported file. It is signed on a computer, approved on the phone with a PIN or password, or both. See [Authorisation](authorisation.md) and, for the format, [Bundles](../protocol/bundles.md).
+- The CLI **connects** to the app over USB for each command: over adb when the phone has it on, otherwise over the USB accessory. The phone answers while it is unlocked, with nothing to tap. See [Connecting](connecting.md).
+- A **bundle** is one change: a config, an app update, a key, an exit. Every change is a bundle, whether it arrives over USB or as an imported file. It is signed on a computer, approved on the phone with a PIN or password, or both. See [Authorisation](authorisation.md) and, for the format, [Bundles](../protocol/bundles.md).
 
-The user should never have to think about bundles: they run a command, tap Connect to PC on the phone, and the change is sent. Files are a fallback.
+The user should never have to think about bundles: they plug the phone in, run a command, and the change is sent. Files are a fallback.
 
 ## No network
 

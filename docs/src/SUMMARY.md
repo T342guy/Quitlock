@@ -24,14 +24,14 @@
 - [Authorisation](design/authorisation.md)
 - [Delays](design/delays.md)
 - [Config](design/config.md)
-- [Sessions](design/sessions.md)
+- [Connecting](design/connecting.md)
 - [Threat model](design/threat-model.md)
 
 # Protocol
 
 - [Bundles](protocol/bundles.md)
 - [Verification](protocol/verification.md)
-- [Sessions](protocol/sessions.md)
+- [Connection protocol](protocol/sessions.md)
 - [Event log](protocol/event-log.md)
 - [Files](protocol/files.md)
 - [Test vectors](protocol/vectors.md)

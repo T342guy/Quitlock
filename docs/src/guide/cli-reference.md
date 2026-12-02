@@ -9,8 +9,8 @@
 | `quitlock setup` | Set up a phone step by step: your key, the phone, the app and a first config |
 | `quitlock setup --udev` | Linux: show, and offer to install, the udev rule the USB accessory needs |
 | `quitlock provision --check` | What stops this phone being set up; changes nothing |
-| `quitlock provision <apk>` or `--github [--tag <tag>]` | Clear what blocks setup (asking first), install the app, make it device owner, enrol your key |
-| `quitlock enrol` | Enrol your key on a new phone, or pair a new key after Pair a new key on the phone |
+| `quitlock provision <apk>` or `--github [--tag <tag>]` | Clear what blocks setup (asking first), install the app, make it device owner, enrol your key; `--config <file>` enrols those settings instead of the defaults |
+| `quitlock enrol [--config <file>]` | Enrol your key and settings on a new phone, or pair a new key after Pair a new key on the phone. On a phone your key is already enrolled on, `--config` sends the settings as a config change |
 
 ## Keys
 
@@ -64,7 +64,7 @@
 | Option | Meaning |
 |---|---|
 | `--key <name>` | Which of your keys to use; the default is your only key, and a terminal offers a menu when there are several |
-| `--transport auto\|usb\|adb` | How to reach the phone; `auto` tries the USB accessory (Linux) and adb |
+| `--transport auto\|usb\|adb` | How to reach the phone; `auto` uses adb when the phone has it on, otherwise the USB accessory (Linux) |
 | `--adb <path>` | The adb program, if not on your path |
 | `--to-file <path>`, `--out <path>` | Write the signed bundle to a file instead of sending it |
 | `--draft` | Send it unsigned, to be approved on the phone with your phone PIN or password |

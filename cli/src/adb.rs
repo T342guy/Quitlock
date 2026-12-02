@@ -2,8 +2,16 @@
 //! found on `PATH` or given with `--adb`.
 
 use std::fmt;
+use std::io::Read;
 use std::path::{Path, PathBuf};
-use std::process::Command;
+use std::process::{Command, Output, Stdio};
+use std::time::{Duration, Instant};
+
+/// How long one adb command may take before it is given up on. A wedged adb
+/// server (often while a phone re-enumerates) would otherwise hang the CLI.
+const COMMAND_TIMEOUT: Duration = Duration::from_secs(20);
+/// Installing an APK copies megabytes and lets the phone verify it.
+const INSTALL_TIMEOUT: Duration = Duration::from_secs(300);
 
 #[derive(Debug)]
 pub enum Error {
@@ -15,6 +23,8 @@ pub enum Error {
         output: String,
     },
     Unexpected(String),
+    /// adb did not finish in time.
+    TimedOut(String),
 }
 
 impl fmt::Display for Error {
@@ -27,6 +37,10 @@ impl fmt::Display for Error {
             ),
             Error::Failed { command, output } => write!(f, "`adb {command}` failed: {output}"),
             Error::Unexpected(what) => write!(f, "unexpected output from adb: {what}"),
+            Error::TimedOut(command) => write!(
+                f,
+                "`adb {command}` did not finish in time. Unplug the phone and plug it in again; if that does not help, run `adb kill-server`."
+            ),
         }
     }
 }
@@ -40,6 +54,8 @@ pub enum DeviceState {
     /// Plugged in, but this computer has not been allowed on the phone.
     Unauthorized,
     Offline,
+    /// This computer's user may not open the phone over USB (Linux udev).
+    NoPermissions,
     Other,
 }
 
@@ -62,6 +78,7 @@ pub fn parse_devices(output: &str) -> Vec<Device> {
                 "device" => DeviceState::Device,
                 "unauthorized" => DeviceState::Unauthorized,
                 "offline" => DeviceState::Offline,
+                "no" if parts.next() == Some("permissions") => DeviceState::NoPermissions,
                 _ => DeviceState::Other,
             };
             Some(Device {
@@ -90,15 +107,32 @@ impl Adb {
         self.serial = Some(serial.to_string());
     }
 
-    fn run(&self, args: &[&str]) -> Result<String, Error> {
+    fn command(&self, scoped: bool) -> Command {
         let mut command = Command::new(&self.program);
-        if let Some(serial) = &self.serial {
-            command.args(["-s", serial]);
+        if scoped {
+            if let Some(serial) = &self.serial {
+                command.args(["-s", serial]);
+            }
         }
-        let output = command
-            .args(args)
-            .output()
-            .map_err(|e| Error::NotFound(self.program.clone(), e))?;
+        command
+    }
+
+    /// Run adb with `args`, giving up after `limit`.
+    fn output(&self, scoped: bool, args: &[&str], limit: Duration) -> Result<Output, Error> {
+        let mut command = self.command(scoped);
+        command.args(args);
+        run_within(command, limit).map_err(|e| match e {
+            RunError::Spawn(e) => Error::NotFound(self.program.clone(), e),
+            RunError::TimedOut => Error::TimedOut(args.join(" ")),
+        })
+    }
+
+    fn run(&self, args: &[&str]) -> Result<String, Error> {
+        self.run_within(args, COMMAND_TIMEOUT)
+    }
+
+    fn run_within(&self, args: &[&str], limit: Duration) -> Result<String, Error> {
+        let output = self.output(true, args, limit)?;
         let stdout = String::from_utf8_lossy(&output.stdout).into_owned();
         if !output.status.success() {
             let stderr = String::from_utf8_lossy(&output.stderr);
@@ -112,11 +146,28 @@ impl Adb {
 
     pub fn devices(&self) -> Result<Vec<Device>, Error> {
         // Never scoped to a serial: this is how the serial is found.
-        let output = Command::new(&self.program)
-            .arg("devices")
-            .output()
-            .map_err(|e| Error::NotFound(self.program.clone(), e))?;
-        Ok(parse_devices(&String::from_utf8_lossy(&output.stdout)))
+        let output = self.output(false, &["devices"], COMMAND_TIMEOUT)?;
+        let stdout = String::from_utf8_lossy(&output.stdout);
+        if !output.status.success() {
+            return Err(Error::Failed {
+                command: "devices".into(),
+                output: format!(
+                    "{}{}",
+                    stdout.trim(),
+                    String::from_utf8_lossy(&output.stderr).trim()
+                ),
+            });
+        }
+        Ok(parse_devices(&stdout))
+    }
+
+    /// Select the one phone adb can use, or say plainly why there is none.
+    /// Never waits: a phone that is not ready is an error with what to do.
+    pub fn find_phone(&mut self) -> Result<(), PhoneProblem> {
+        let devices = self.devices().map_err(PhoneProblem::Adb)?;
+        let serial = pick_phone(&devices)?;
+        self.select(&serial);
+        Ok(())
     }
 
     /// Forward a free local TCP port to an abstract Unix socket on the phone.
@@ -134,14 +185,7 @@ impl Adb {
     /// `dpm` and `pm` matter as much as their output. `command` is passed to
     /// the phone's shell as is, so callers pass only fixed text and numbers.
     pub fn shell(&self, command: &str) -> Result<(bool, String), Error> {
-        let mut process = Command::new(&self.program);
-        if let Some(serial) = &self.serial {
-            process.args(["-s", serial]);
-        }
-        let output = process
-            .args(["shell", command])
-            .output()
-            .map_err(|e| Error::NotFound(self.program.clone(), e))?;
+        let output = self.output(true, &["shell", command], COMMAND_TIMEOUT)?;
         let mut text = String::from_utf8_lossy(&output.stdout).replace("\r\n", "\n");
         text.push_str(&String::from_utf8_lossy(&output.stderr).replace("\r\n", "\n"));
         Ok((output.status.success(), text))
@@ -156,7 +200,7 @@ impl Adb {
             args.push("-t");
         }
         args.push(&path);
-        let out = self.run(&args)?;
+        let out = self.run_within(&args, INSTALL_TIMEOUT)?;
         if out.contains("Success") {
             Ok(())
         } else {
@@ -171,6 +215,135 @@ impl Adb {
         // Best effort: the forward also disappears when adb goes off.
         let _ = self.run(&["forward", "--remove", &format!("tcp:{port}")]);
     }
+}
+
+/// Why no phone can be used over adb. Each says what to do.
+#[derive(Debug)]
+pub enum PhoneProblem {
+    /// adb itself could not be run or failed.
+    Adb(Error),
+    None,
+    Several,
+    Unauthorized,
+    Offline,
+    NoPermissions,
+    /// A state this CLI does not know, as adb printed it.
+    Other,
+}
+
+impl fmt::Display for PhoneProblem {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            PhoneProblem::Adb(e) => write!(f, "{e}"),
+            PhoneProblem::None => f.write_str(
+                "no phone found over adb. Plug it in and turn on USB debugging: Settings > About phone, \
+                 tap Build number seven times, then Settings > System > Developer options > USB debugging.",
+            ),
+            PhoneProblem::Several => f.write_str(
+                "more than one phone or emulator is connected; leave only one plugged in",
+            ),
+            PhoneProblem::Unauthorized => f.write_str(
+                "the phone has not allowed USB debugging from this computer. Unlock the phone and accept \
+                 \"Allow USB debugging?\" (tick \"Always allow from this computer\"), then run this again. \
+                 No prompt? Unplug the phone and plug it in again, or in Developer options tap \
+                 \"Revoke USB debugging authorisations\" and replug.",
+            ),
+            PhoneProblem::Offline => f.write_str(
+                "adb reports the phone offline. Unplug it and plug it in again (or turn USB debugging \
+                 off and on), then run this again.",
+            ),
+            PhoneProblem::NoPermissions => f.write_str(
+                "this computer does not let you use the phone over USB. Run `quitlock setup --udev`, \
+                 plug the phone in again, then run this again.",
+            ),
+            PhoneProblem::Other => f.write_str(
+                "adb sees the phone but cannot use it yet. Unplug it and plug it in again, then run this again.",
+            ),
+        }
+    }
+}
+
+impl std::error::Error for PhoneProblem {}
+
+/// The serial of the one usable phone in `devices`, or why there is none.
+/// A usable phone wins over others that are not ready, which are often
+/// stale entries; two usable ones are refused.
+pub fn pick_phone(devices: &[Device]) -> Result<String, PhoneProblem> {
+    let ready: Vec<_> = devices
+        .iter()
+        .filter(|d| d.state == DeviceState::Device)
+        .collect();
+    match ready.as_slice() {
+        [one] => return Ok(one.serial.clone()),
+        [_, _, ..] => return Err(PhoneProblem::Several),
+        [] => {}
+    }
+    let has = |state| devices.iter().any(|d| d.state == state);
+    Err(if devices.is_empty() {
+        PhoneProblem::None
+    } else if has(DeviceState::Unauthorized) {
+        PhoneProblem::Unauthorized
+    } else if has(DeviceState::NoPermissions) {
+        PhoneProblem::NoPermissions
+    } else if has(DeviceState::Offline) {
+        PhoneProblem::Offline
+    } else {
+        PhoneProblem::Other
+    })
+}
+
+enum RunError {
+    Spawn(std::io::Error),
+    TimedOut,
+}
+
+/// Run `command` to the end, collecting its output, or kill it after `limit`.
+fn run_within(mut command: Command, limit: Duration) -> Result<Output, RunError> {
+    let mut child = command
+        .stdin(Stdio::null())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .map_err(RunError::Spawn)?;
+    // Drain both pipes on their own threads, so a chatty adb never blocks on a full pipe.
+    let drain = |pipe: Option<Box<dyn Read + Send>>| {
+        std::thread::spawn(move || {
+            let mut bytes = Vec::new();
+            if let Some(mut pipe) = pipe {
+                let _ = pipe.read_to_end(&mut bytes);
+            }
+            bytes
+        })
+    };
+    let stdout = drain(
+        child
+            .stdout
+            .take()
+            .map(|p| Box::new(p) as Box<dyn Read + Send>),
+    );
+    let stderr = drain(
+        child
+            .stderr
+            .take()
+            .map(|p| Box::new(p) as Box<dyn Read + Send>),
+    );
+    let started = Instant::now();
+    let status = loop {
+        match child.try_wait().map_err(RunError::Spawn)? {
+            Some(status) => break status,
+            None if started.elapsed() > limit => {
+                let _ = child.kill();
+                let _ = child.wait();
+                return Err(RunError::TimedOut);
+            }
+            None => std::thread::sleep(Duration::from_millis(20)),
+        }
+    };
+    Ok(Output {
+        status,
+        stdout: stdout.join().unwrap_or_default(),
+        stderr: stderr.join().unwrap_or_default(),
+    })
 }
 
 #[cfg(test)]
@@ -198,7 +371,7 @@ mod tests {
                 ("emulator-5554", DeviceState::Device),
                 ("R58M12ABCDE", DeviceState::Unauthorized),
                 ("0123456789ABCDEF", DeviceState::Offline),
-                ("ZY22", DeviceState::Other),
+                ("ZY22", DeviceState::NoPermissions),
             ]
         );
 
@@ -212,5 +385,69 @@ mod tests {
         let adb = Adb::new(Some(Path::new("/nonexistent/adb")));
         let message = adb.devices().unwrap_err().to_string();
         assert!(message.contains("--adb"), "{message}");
+    }
+
+    fn device(serial: &str, state: DeviceState) -> Device {
+        Device {
+            serial: serial.into(),
+            state,
+        }
+    }
+
+    #[test]
+    fn a_phone_that_is_not_ready_is_an_error_at_once() {
+        use DeviceState::*;
+        let problem = |devices: &[super::Device]| pick_phone(devices).unwrap_err();
+        assert!(matches!(problem(&[]), PhoneProblem::None));
+        assert!(matches!(
+            problem(&[device("a", Unauthorized)]),
+            PhoneProblem::Unauthorized
+        ));
+        assert!(matches!(
+            problem(&[device("a", Offline)]),
+            PhoneProblem::Offline
+        ));
+        assert!(matches!(
+            problem(&[device("a", NoPermissions)]),
+            PhoneProblem::NoPermissions
+        ));
+        assert!(matches!(
+            problem(&[device("a", Other)]),
+            PhoneProblem::Other
+        ));
+        assert!(matches!(
+            problem(&[device("a", Device), device("b", Device)]),
+            PhoneProblem::Several
+        ));
+        // Unauthorised is named even when another device is offline.
+        assert!(matches!(
+            problem(&[device("a", Offline), device("b", Unauthorized)]),
+            PhoneProblem::Unauthorized
+        ));
+        assert!(problem(&[device("a", Unauthorized)])
+            .to_string()
+            .contains("Allow USB debugging"));
+    }
+
+    #[test]
+    fn one_ready_phone_is_picked_beside_stale_entries() {
+        let devices = [
+            device("old", DeviceState::Offline),
+            device("new", DeviceState::Device),
+        ];
+        assert_eq!(pick_phone(&devices).unwrap(), "new");
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_command_that_hangs_is_killed() {
+        let mut command = Command::new("sleep");
+        command.arg("5");
+        let started = Instant::now();
+        assert!(matches!(
+            run_within(command, Duration::from_millis(200)),
+            Err(RunError::TimedOut)
+        ));
+        assert!(started.elapsed() < Duration::from_secs(2));
     }
 }

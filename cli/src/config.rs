@@ -715,7 +715,12 @@ url_allowlist = []
         let mut config = Config::default_config();
         config.app_blocklist.insert("com.example.app".into());
         assert!(blocklisted_but_needed(&config).is_empty());
-        config.app_blocklist.insert("com.google.android.inputmethod.latin".into());
-        assert_eq!(blocklisted_but_needed(&config), vec!["com.google.android.inputmethod.latin"]);
+        config
+            .app_blocklist
+            .insert("com.google.android.inputmethod.latin".into());
+        assert_eq!(
+            blocklisted_but_needed(&config),
+            vec!["com.google.android.inputmethod.latin"]
+        );
     }
 }

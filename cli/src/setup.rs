@@ -50,7 +50,7 @@ fn owner(reach: &Reach, store: &KeyStore) -> Result<(), AnyError> {
     let key = choose_key(store, "owner")?;
 
     step(2, "The phone");
-    prepare_phone()?;
+    prepare_phone(reach)?;
 
     step(3, "The QuitLock app");
     let source = choose_apk()?;
@@ -202,7 +202,7 @@ fn ask_key_name(default: &str) -> Result<String, AnyError> {
 
 // --- Step 2: the phone -------------------------------------------------------
 
-fn prepare_phone() -> Result<(), AnyError> {
+fn prepare_phone(reach: &Reach) -> Result<(), AnyError> {
     println!("  Setup talks to the phone over adb, so turn on USB debugging:");
     println!("  1. Settings > About phone: tap Build number seven times.");
     println!("  2. Settings > System > Developer options: turn on USB debugging.");
@@ -218,7 +218,12 @@ fn prepare_phone() -> Result<(), AnyError> {
         )
     );
     ui::press_enter("Press Enter when the phone is plugged in.")?;
-    usb_access(false)
+    usb_access(false)?;
+    // Now, not at the last step: a phone that has not allowed this computer
+    // stops setup here, with what to do, before any more questions.
+    crate::provision::find_phone(reach.adb.as_deref())?;
+    ui::ok("Found the phone over adb.");
+    Ok(())
 }
 
 /// On Linux, check this user may open the phone over USB, and offer the

@@ -166,18 +166,29 @@ pub struct Facts {
 
 /// Read the facts from the selected phone. Only reads; changes nothing.
 pub fn read_facts(adb: &Adb) -> Result<Facts, adb::Error> {
+    // A failed command is an error, never facts: if the phone dropped off
+    // (unauthorised, offline), adb's error text must not be read as output.
+    let run = |command: &str| -> Result<String, adb::Error> {
+        match adb.shell(command)? {
+            (true, text) => Ok(text),
+            (false, text) => Err(adb::Error::Failed {
+                command: format!("shell {command}"),
+                output: text.trim().to_string(),
+            }),
+        }
+    };
     let prop = |name: &str| -> Result<String, adb::Error> {
-        Ok(adb.shell(&format!("getprop {name}"))?.1.trim().to_string())
+        Ok(run(&format!("getprop {name}"))?.trim().to_string())
     };
     let sdk = prop("ro.build.version.sdk")?.parse().ok();
     let release = prop("ro.build.version.release")?;
     let manufacturer = prop("ro.product.manufacturer")?;
-    let users = parse_users(&adb.shell("pm list users")?.1);
+    let users = parse_users(&run("pm list users")?);
     // The text holds account names: it goes straight to the parser, which
     // keeps types only, and is never printed or saved.
-    let accounts = parse_account_types(&adb.shell("dumpsys account")?.1);
-    let owners = parse_owners(&adb.shell("dumpsys device_policy")?.1);
-    let listed = adb.shell("pm list packages dev.t342.quitlock")?.1;
+    let accounts = parse_account_types(&run("dumpsys account")?);
+    let owners = parse_owners(&run("dumpsys device_policy")?);
+    let listed = run("pm list packages dev.t342.quitlock")?;
     let installed = [RELEASE_PACKAGE, DEV_PACKAGE]
         .into_iter()
         .filter(|p| listed.lines().any(|l| l.trim() == format!("package:{p}")))

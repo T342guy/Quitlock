@@ -4,68 +4,21 @@
 //! enrols the owner key.
 
 use std::path::{Path, PathBuf};
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
-use quitlock::adb::{Adb, DeviceState};
+use quitlock::adb::Adb;
 use quitlock::keystore::KeyStore;
 use quitlock::preflight::{self, Facts, Finding, DEV_PACKAGE, RELEASE_PACKAGE};
 use quitlock::ui::{self, paint, Paint};
 
 use crate::{AnyError, ApkSource};
 
-const AUTHORISE_WAIT: Duration = Duration::from_secs(120);
-
-/// How to get a phone ready for adb, for when none is found.
-pub const NO_PHONE: &str =
-    "no phone found. Plug it in and turn on USB debugging: Settings > About phone, \
-    tap Build number seven times, then Settings > System > Developer options > USB debugging.";
-
-/// Find the one phone over adb, waiting for "Allow USB debugging?".
+/// Find the one phone over adb. A phone that is not ready (not yet
+/// allowed, offline, no USB permission) is an error at once, saying what to do.
 pub fn find_phone(adb_path: Option<&Path>) -> Result<Adb, AnyError> {
     let mut adb = Adb::new(adb_path);
-    let started = Instant::now();
-    let mut told: Vec<DeviceState> = Vec::new();
-    loop {
-        let devices = adb.devices()?;
-        let ready: Vec<_> = devices
-            .iter()
-            .filter(|d| d.state == DeviceState::Device)
-            .collect();
-        if ready.len() > 1 {
-            return Err(
-                "more than one phone or emulator is connected; leave only one plugged in".into(),
-            );
-        }
-        if let Some(device) = ready.first() {
-            adb.select(&device.serial);
-            return Ok(adb);
-        }
-        if devices.is_empty() {
-            return Err(NO_PHONE.into());
-        }
-        // Say what the phone is waiting for, once per kind of wait.
-        let state = devices[0].state;
-        if !told.contains(&state) {
-            match &state {
-                DeviceState::Unauthorized => {
-                    ui::waiting(quitlock::link::Waiting::Authorise.instruction())
-                }
-                DeviceState::Offline => ui::waiting(
-                    "The phone is connected but adb reports it offline. Unplug it and plug it in again, \
-                     or turn USB debugging off and on. Waiting...",
-                ),
-                _ => ui::waiting(
-                    "adb sees the phone but cannot use it. On Linux this is usually USB permissions: \
-                     run `quitlock setup --udev`, then plug the phone in again. Waiting...",
-                ),
-            }
-            told.push(state);
-        }
-        if started.elapsed() > AUTHORISE_WAIT {
-            return Err("gave up waiting for the phone to be ready over adb".into());
-        }
-        std::thread::sleep(Duration::from_millis(700));
-    }
+    adb.find_phone()?;
+    Ok(adb)
 }
 
 /// A finding in plain words: what it is, and what to do.

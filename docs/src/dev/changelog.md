@@ -12,6 +12,8 @@ The first armed test on a real phone (Android 13) went badly; these are the fixe
 - **Setup's settings reach the phone, or are kept.** They are saved to `quitlock.toml` first, sent, read back and compared. `enrol` and `provision` take `--config`. Running setup again on an enrolled phone sends them as a config change. An unfinished removal no longer wipes a new enrolment (new event `removal_abandoned`). The phone no longer shows default settings as if they were in force, and status no longer runs a self-check.
 - **A short main screen.** One setup stage (not set up, almost set up, not armed, armed) drives every message. The screen keeps the state, the settings once they exist, one self-check line, any countdown or approval, and the computer line; People, Checks and apps, History, and Leave or recover are now their own screens.
 - **`quitlock dash`** reconnects by itself and reads only new log entries.
+- **The DNS filter host is checked before the phone uses it.** Setup, `config validate`, `config push` and `enrol`/`provision --config` try it from the computer (DNS over TLS on port 853, as Android does). Before, a wrong host showed up only when arming failed.
+- **`quitlock config edit`** opens the phone's settings in your editor and sends the change. `config pull` replaces an existing file after asking; it used to refuse, though setup told you to run it on the file setup wrote.
 - Not run on a phone yet: the emulators still do not start on the development computer.
 
 ## 14. Review fixes (2026-11-18)

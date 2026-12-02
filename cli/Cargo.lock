@@ -1061,11 +1061,13 @@ dependencies = [
  "nusb",
  "ratatui",
  "rpassword",
+ "rustls",
  "serde_json",
  "sha2",
  "tempfile",
  "toml",
  "ureq",
+ "webpki-roots",
  "zeroize",
 ]
 

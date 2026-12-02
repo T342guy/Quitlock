@@ -115,10 +115,9 @@ fn owner(reach: &Reach, store: &KeyStore) -> Result<(), AnyError> {
                 cmd("quitlock dash")
             ),
             format!(
-                "{} {}, edit it, then {}",
+                "{} {} (opens the phone's settings in your editor)",
                 paint(Paint::Bold, "Change:"),
-                cmd("quitlock config pull quitlock.toml"),
-                cmd("quitlock config push quitlock.toml")
+                cmd("quitlock config edit")
             ),
             "  Tightening applies at once; loosening waits out the phone's delay.".to_string(),
             format!(
@@ -398,10 +397,34 @@ fn choose_config() -> Result<Config, AnyError> {
     )?;
     if adjust == 1 {
         adjust_config(&mut config)?;
+    }
+    // Arming is where the phone first tries the host; find out now instead.
+    while !crate::check_dns_host(&config.dns_host) {
+        if !ui::yes_no("Choose another DNS filter host?", true)? {
+            break;
+        }
+        ask_dns_host(&mut config)?;
+    }
+    if adjust == 1 {
         println!();
         ui::panel("Your settings", &crate::config_rows(&config));
     }
     Ok(config)
+}
+
+/// Ask for the DNS filter host; an empty answer keeps the one there is.
+fn ask_dns_host(config: &mut Config) -> Result<(), AnyError> {
+    loop {
+        let answer = ui::ask(&format!("DNS filter host [{}]:", config.dns_host))?;
+        if answer.is_empty() {
+            return Ok(());
+        }
+        if config::host_is_valid(&answer) {
+            config.dns_host = answer;
+            return Ok(());
+        }
+        ui::warn("that is not a host name (for example family-filter-dns.cleanbrowsing.org)");
+    }
 }
 
 fn adjust_config(config: &mut Config) -> Result<(), AnyError> {
@@ -418,17 +441,8 @@ fn adjust_config(config: &mut Config) -> Result<(), AnyError> {
 
     println!();
     println!("  The phone's DNS goes to a filtering service. The default blocks adult sites.");
-    loop {
-        let answer = ui::ask(&format!("DNS filter host [{}]:", config.dns_host))?;
-        if answer.is_empty() {
-            break;
-        }
-        if config::host_is_valid(&answer) {
-            config.dns_host = answer;
-            break;
-        }
-        ui::warn("that is not a host name (for example family-filter-dns.cleanbrowsing.org)");
-    }
+    println!("  It must offer DNS over TLS (Android's Private DNS).");
+    ask_dns_host(config)?;
 
     println!();
     config.install_policy = ui::choose(

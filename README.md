@@ -39,8 +39,7 @@ Afterwards, plug the phone in and unlock it whenever a command needs it; there i
 ```
 quitlock status
 quitlock dash
-quitlock config pull quitlock.toml   # edit it, then:
-quitlock config push quitlock.toml
+quitlock config edit                 # change settings in your editor
 ```
 
 More in [Setting up a phone](docs/src/guide/setup.md) and [Everyday use](docs/src/guide/everyday.md).

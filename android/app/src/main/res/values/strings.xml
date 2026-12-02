@@ -47,7 +47,7 @@
     <string name="remove_message">All QuitLock settings will be undone and it will stop being the device owner.</string>
     <string name="remove_failed">Removal did not finish: %1$s. It is safe to try again.</string>
 
-    <string name="dns_error_not_serving">the DNS host could not be reached or does not support DNS over TLS. Arming needs the phone to be online.</string>
+    <string name="dns_error_not_serving">the DNS filter host did not answer, or does not offer DNS over TLS. Check the phone is online. If it is, the host is probably wrong: change it from your computer with “quitlock config edit”.</string>
     <string name="dns_error_setting">the system refused the Private DNS setting. This happens when extra users or profiles exist.</string>
     <string name="error_no_chrome">Chrome is not installed. Chrome is the one browser QuitLock manages; install it first.</string>
     <string name="dns_error_invalid">the DNS host name is not valid.</string>

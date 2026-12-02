@@ -25,12 +25,14 @@ The phone's own screen shows the state, any countdown, the latest history and, i
 From the computer:
 
 ```
-quitlock config pull quitlock.toml
-# edit quitlock.toml
-quitlock config push quitlock.toml
+quitlock config edit
 ```
 
-`config push` shows every change and whether it tightens or loosens. A change that only tightens applies at once. Anything else waits out the delay on the phone (3 to 72 hours, as set in the config), shown with a countdown that can be cancelled with one tap; before sending one, the CLI asks "Send it?" (skip that with `--yes`). Only one such change can count down at a time. Shortening the delay is itself loosening, and waits out the old delay.
+It opens the phone's settings in your text editor (`$VISUAL` or `$EDITOR`; otherwise nano or vi, or Notepad on Windows). Save and close, and it sends what you changed. To keep the settings in a file instead, `quitlock config pull quitlock.toml`, edit it, then `quitlock config push quitlock.toml`.
+
+A new DNS filter host is checked from the computer first: the phone only finds out it does not work when it switches to it, so arming would fail, and an armed phone would have no working internet. If it does not answer, the CLI says so and sends nothing unless you say yes.
+
+Either way, the CLI shows every change and whether it tightens or loosens. A change that only tightens applies at once. Anything else waits out the delay on the phone (3 to 72 hours, as set in the config), shown with a countdown that can be cancelled with one tap; before sending one, the CLI asks "Send it?" (skip that with `--yes`). Only one such change can count down at a time. Shortening the delay is itself loosening, and waits out the old delay.
 
 On the phone: Settings, then **Propose a change**. Edit, review, then **Approve and send** with your phone PIN, password or screen lock. The same rules apply. The first time, the phone asks you to set a phone PIN or password.
 

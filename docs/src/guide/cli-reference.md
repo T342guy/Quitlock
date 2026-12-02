@@ -33,14 +33,15 @@
 | `quitlock dash` | A live view: overview, history, config. `q` quits |
 | `quitlock log pull [--out <file>]` | The phone's history of changes, with its hash chain checked |
 | `quitlock log verify <file>` | Check a saved history (from `log pull --out`, or saved on the phone) |
-| `quitlock config pull [file]` | Fetch the config the phone is using |
+| `quitlock config edit` | Open the phone's config in your editor; send what you changed |
+| `quitlock config pull [file]` | Fetch the config the phone is using (replaces an existing file after asking) |
 
 ## Changing things
 
 | Command | What it does |
 |---|---|
 | `quitlock config init [file]` | Write a config file with the defaults, to edit |
-| `quitlock config validate [file]` | Check a config file and show what it says |
+| `quitlock config validate [file]` | Check a config file, show what it says, and check its DNS filter host answers |
 | `quitlock config push <file>` | Show what would change, sign it, send it |
 | `quitlock update <apk>` or `--github [--tag <tag>]` | Sign and send a new version of the app |
 | `quitlock exit request` | Remove QuitLock, after the delay |

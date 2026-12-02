@@ -7,6 +7,7 @@ pub mod apk;
 pub mod bundle;
 pub mod cjson;
 pub mod config;
+pub mod dnscheck;
 pub mod eventlog;
 pub mod github;
 pub mod inspect;

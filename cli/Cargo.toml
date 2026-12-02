@@ -20,6 +20,10 @@ toml = "1.2.1"
 # no system TLS library, and it builds on Windows without extra tools.
 ureq = { version = "3.5.2", default-features = false, features = ["rustls"] }
 serde_json = "1.0.154"
+# Both already come in through ureq, with the same features: used directly
+# to check a DNS filter host answers DNS over TLS (src/dnscheck.rs).
+rustls = { version = "0.23.46", default-features = false, features = ["ring", "std", "tls12", "logging"] }
+webpki-roots = "1.0.12"
 # The interactive dashboard (`quitlock dash`). Its crossterm backend also
 # gives colour output on Windows consoles; crossterm is used through
 # ratatui::crossterm so the two always agree on a version.

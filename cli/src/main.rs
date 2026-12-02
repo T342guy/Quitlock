@@ -244,12 +244,26 @@ enum ConfigCommand {
         #[arg(default_value = "quitlock.toml")]
         file: PathBuf,
     },
+    /// Change the phone's settings in your text editor
+    ///
+    /// Fetches the config the phone has and opens it in $VISUAL or $EDITOR
+    /// (otherwise nano or vi, or Notepad on Windows). When you save and
+    /// close, it shows what changed and sends it, as `config push` does.
+    /// Nothing is sent if nothing changed.
+    Edit {
+        /// Name of your owner key (default: your only key)
+        #[arg(long, value_name = "NAME")]
+        key: Option<String>,
+        /// Send it unsigned, to approve on the phone with your phone PIN or password
+        #[arg(long, conflicts_with = "key")]
+        draft: bool,
+    },
     /// Fetch the config the phone is using
     ///
     /// The phone is the source of truth; this recovers the config on a
     /// computer that has no copy of it.
     Pull {
-        /// File to write; must not exist. Printed if omitted.
+        /// File to write (an existing one is replaced after asking). Printed if omitted.
         file: Option<PathBuf>,
     },
     /// Show what would change, sign it, and send it to the phone
@@ -1526,6 +1540,32 @@ fn enrol(
     Ok(())
 }
 
+/// Check from this computer that the DNS filter host answers DNS over TLS,
+/// and say so. The phone checks only when it switches to the host: when
+/// arming, which then fails, or on an armed phone, which then has no DNS.
+/// False when it did not answer.
+pub(crate) fn check_dns_host(host: &str) -> bool {
+    match ui::spin(&format!("Checking the DNS filter {host}"), || {
+        quitlock::dnscheck::check(host)
+    }) {
+        Ok(()) => {
+            ui::ok(format!("The DNS filter {host} answers."));
+            true
+        }
+        Err(why) => {
+            ui::warn(format!("the DNS filter {host} does not answer: {why}."));
+            eprintln!(
+                "         The phone would refuse to arm with it, and an armed phone would have no"
+            );
+            eprintln!(
+                "         working internet. Check the name. (If this computer blocks port 853, the"
+            );
+            eprintln!("         phone may still reach it.)");
+            false
+        }
+    }
+}
+
 /// A config file, read and checked.
 fn read_config(file: &Path) -> Result<quitlock::config::Config, AnyError> {
     let text = std::fs::read_to_string(file).map_err(|e| format!("{}: {e}", file.display()))?;
@@ -1538,6 +1578,7 @@ fn config_validate(file: &Path) -> Result<(), AnyError> {
     ui::ok(format!("{} is a valid config.", file.display()));
     show_config(&config);
     quitlock::config::warn_needed(&config);
+    check_dns_host(&config.dns_host);
     Ok(())
 }
 
@@ -1609,6 +1650,121 @@ fn config_push(
     })
 }
 
+/// `quitlock config edit`: pull, edit in the user's editor, push.
+fn config_edit(
+    reach: &Reach,
+    store: &KeyStore,
+    key: Option<&str>,
+    draft: bool,
+) -> Result<(), AnyError> {
+    if !ui::interactive() {
+        return Err("`quitlock config edit` opens an editor, so it needs a terminal. Use `config pull` and `config push` instead.".into());
+    }
+    let owner = signer(store, key, draft)?;
+    let current = with_link(connect(reach)?, pull_config)?;
+    if !current.unknown_keys.is_empty() {
+        return Err(format!(
+            "the phone's config has settings this tool does not know ({}); editing it here would drop them. Update the CLI.",
+            current.unknown_keys.join(", ")
+        )
+        .into());
+    }
+
+    let mut nonce = [0u8; 4];
+    getrandom::fill(&mut nonce)?;
+    let path = std::env::temp_dir().join(format!("quitlock-config-{}.toml", hex::encode(nonce)));
+    write_new(&path, current.to_toml().as_bytes())?;
+    let kept = |path: &Path| -> AnyError {
+        format!(
+            "not sent. Your edit is kept in {}; send it with `quitlock config push {}`",
+            path.display(),
+            path.display()
+        )
+        .into()
+    };
+    let proposed = loop {
+        open_editor(&path)?;
+        let text =
+            std::fs::read_to_string(&path).map_err(|e| format!("{}: {e}", path.display()))?;
+        match quitlock::config::Config::from_toml(&text) {
+            Ok(config) => break config,
+            Err(e) => {
+                ui::error(format!("that is not a valid config: {e}"));
+                if !ui::yes_no("Edit it again?", true)? {
+                    return Err(kept(&path));
+                }
+            }
+        }
+    };
+    if proposed == current {
+        let _ = std::fs::remove_file(&path);
+        ui::ok("Nothing changed, so nothing was sent.");
+        return Ok(());
+    }
+    quitlock::config::warn_needed(&proposed);
+    match with_link(connect(reach)?, |link| {
+        push_config(link, owner.as_ref(), &proposed, None)
+    }) {
+        Ok(()) => {
+            let _ = std::fs::remove_file(&path);
+            Ok(())
+        }
+        Err(e) => {
+            ui::error(e.to_string());
+            Err(kept(&path))
+        }
+    }
+}
+
+/// Open `path` in the user's editor and wait for it to close.
+fn open_editor(path: &Path) -> Result<(), AnyError> {
+    use std::process::Command;
+    let chosen = ["VISUAL", "EDITOR"]
+        .iter()
+        .filter_map(|v| std::env::var(v).ok())
+        .find(|v| !v.trim().is_empty());
+    let mut tries: Vec<Command> = Vec::new();
+    match chosen {
+        // It may carry arguments ("code --wait"), so it goes through the shell.
+        Some(editor) if cfg!(windows) => {
+            let mut c = Command::new("cmd");
+            c.arg("/C").arg(format!("{editor} \"{}\"", path.display()));
+            tries.push(c);
+        }
+        Some(editor) => {
+            let mut c = Command::new("sh");
+            c.arg("-c")
+                .arg(format!("{editor} \"$1\""))
+                .arg("sh")
+                .arg(path);
+            tries.push(c);
+        }
+        None if cfg!(windows) => {
+            let mut c = Command::new("notepad");
+            c.arg(path);
+            tries.push(c);
+        }
+        None => {
+            for program in ["nano", "vi"] {
+                let mut c = Command::new(program);
+                c.arg(path);
+                tries.push(c);
+            }
+        }
+    }
+    for mut command in tries {
+        match command.status() {
+            Ok(status) if status.success() => return Ok(()),
+            Ok(status) => {
+                return Err(format!("the editor stopped with {status}; nothing was sent").into())
+            }
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => continue,
+            Err(e) => return Err(format!("could not start an editor: {e}").into()),
+        }
+    }
+    Err("no editor found. Set EDITOR (for example `export EDITOR=nano`) and run this again.".into())
+}
+
 /// Show what changes from the phone's config to `proposed`, then sign and
 /// send it. When it applies at once, read it back to confirm it.
 fn push_config(
@@ -1630,6 +1786,13 @@ fn push_config(
         println!("  {}  {}", ui::change_tag(change.tightening), change.text);
     }
     let armed = hello.state == "armed";
+    // Unarmed, arming will switch to the host; armed, a new host is switched to at once.
+    if (!armed || proposed.dns_host != current.dns_host) && !check_dns_host(&proposed.dns_host) {
+        let send = ui::interactive() && ui::yes_no("Send it anyway?", false)?;
+        if !send {
+            return Err("not sent: fix the DNS filter host first".into());
+        }
+    }
     if !armed {
         ui::info(
             "The phone is not armed, so nothing is enforced yet and this applies as soon as the phone accepts it.",
@@ -2069,6 +2232,9 @@ fn run(cli: Cli) -> Result<(), AnyError> {
             // Before touching the phone: the key and the settings must be good.
             let owner = pick_key(&store, key.as_deref())?;
             let config = config.as_deref().map(read_config).transpose()?;
+            if let Some(config) = &config {
+                check_dns_host(&config.dns_host);
+            }
             provision::run(
                 reach,
                 &store,
@@ -2089,6 +2255,9 @@ fn run(cli: Cli) -> Result<(), AnyError> {
             to_file,
         } => {
             let config = config.as_deref().map(read_config).transpose()?;
+            if let Some(config) = &config {
+                check_dns_host(&config.dns_host);
+            }
             enrol(
                 reach,
                 &store,
@@ -2119,11 +2288,32 @@ fn run(cli: Cli) -> Result<(), AnyError> {
             }
             match file {
                 Some(path) => {
-                    write_new(&path, config.to_toml().as_bytes())?;
+                    let bytes = config.to_toml();
+                    if path.exists() {
+                        let replace = ui::interactive()
+                            && ui::yes_no(
+                                &format!(
+                                    "{} exists. Replace it with the phone's config?",
+                                    path.display()
+                                ),
+                                false,
+                            )?;
+                        if !replace {
+                            return Err(
+                                format!("{} exists; nothing written", path.display()).into()
+                            );
+                        }
+                        replace_file(&path, bytes.as_bytes())?;
+                    } else {
+                        write_new(&path, bytes.as_bytes())?;
+                    }
                     ui::ok(format!("Wrote the phone's config to {}.", path.display()));
                 }
                 None => print!("{}", config.to_toml()),
             }
+        }
+        Command::Config(ConfigCommand::Edit { key, draft }) => {
+            config_edit(reach, &store, key.as_deref(), draft)?
         }
         Command::Config(ConfigCommand::Push {
             file,

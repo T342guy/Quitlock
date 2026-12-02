@@ -36,6 +36,13 @@ None of these can loosen protection.
 
 **Propose a change** edits a copy of the config in force: the delay, the DNS filter, which apps may run, SafeSearch and incognito, and every list. The review at the bottom lists each change and what will happen: a change that only tightens applies at once; anything else waits out the delay, and in partner mode needs your partner first. **Approve and send** asks for your phone PIN, password or screen lock. This is exactly like `quitlock config push --draft` approved on the phone.
 
-## Dev builds
+## Dev and tester builds
 
-A dev build shows DEV at the top, can be removed instantly even when armed, and has **Developer tools** in Settings: the app's inner state, the event log with its chain checked, and buttons to finish or shorten a countdown and to run checks. None of it exists in a release build. A dev build is not for real use.
+> [!NOTE]
+> These are for testing QuitLock, not for real use.
+
+A **dev build** shows DEV at the top, can be removed instantly even when armed, and has **Developer tools** in Settings: the app's inner state, the event log with its chain checked, and buttons to finish or shorten a countdown and to run checks.
+
+A **tester build** shows TESTER at the top and otherwise behaves exactly as a release. **Leave or recover** has one extra button, **Remove with the tester code**, which removes it at once with the code made when it was built ([Building](../dev/building.md#tester-builds)).
+
+None of this exists in a release build.

@@ -70,4 +70,7 @@ If the countdown ended while QuitLock was closed, it shows **Uninstall QuitLock*
 
 ## The last resort: factory reset
 
-A factory reset from **recovery mode** (started with the phone's buttons) removes QuitLock along with everything else on the phone. The Settings menu's reset is blocked while armed, but recovery mode cannot be. QuitLock does not try to stop this; it is the documented way out when nothing else is possible, and it wipes the phone. Back up what you need first, and know your account passwords: after a reset Android may ask for the Google account that was on the phone (factory reset protection).
+A factory reset from **recovery mode** (started with the phone's buttons) removes QuitLock along with everything else on the phone. The Settings menu's reset is blocked while armed, but recovery mode cannot be. QuitLock does not try to stop this; it is the documented way out when nothing else is possible.
+
+> [!CAUTION]
+> A factory reset wipes the phone. Back up what you need first, and know your account passwords: after a reset Android may ask for the Google account that was on the phone (factory reset protection).

@@ -12,6 +12,7 @@
 - [The phone app](guide/phone-app.md)
 - [Leaving](guide/leaving.md)
 - [Known limits](guide/limits.md)
+- [Tested devices](guide/tested-devices.md)
 - [Troubleshooting](guide/troubleshooting.md)
 - [CLI reference](guide/cli-reference.md)
 

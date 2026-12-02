@@ -17,7 +17,8 @@ A wrong PIN or password is asked again, up to three times. For scripts, `QUITLOC
 
 When a key is made, the CLI shows its **recovery phrase**: 24 words that *are* the key. `quitlock key restore <name>` rebuilds the key from them on any computer, under a new PIN or password, and nothing on the phone needs to change. `quitlock key phrase <name>` shows the words again.
 
-Anyone with the words can sign as you. Write them on paper or keep them in a password manager, never in a photo or a chat.
+> [!CAUTION]
+> Anyone with the words can sign as you. Write them on paper or keep them in a password manager, never in a photo or a chat.
 
 ## More than one key
 

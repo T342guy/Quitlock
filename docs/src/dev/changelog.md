@@ -6,6 +6,9 @@ QuitLock was built in milestones. Each entry says what it added; the reasons for
 
 - **Tester builds** (`scripts/build.sh apk --tester`, package `org.quitlock.tester`): a release build in every way, signed with the local debug key, plus an override code made on the computer that built it, which removes QuitLock at once. For testing what a release does without dev-build shortcuts in the way ([Building](building.md#tester-builds)).
 - **Package ID `org.quitlock`** (dev builds `org.quitlock.dev`), now that the project owns `quitlock.org` ([Decisions](decisions.md#package-id)). A phone with an older build must remove it first; `quitlock provision --check` says so.
+- **A security policy** (`SECURITY.md`): report privately through GitHub's vulnerability reporting; what counts, and what the documented limits leave out.
+- **CodeQL:** `quitlock status` was reported as logging sensitive data. It prints only which kind of phone lock each person has (PIN, password, screen lock), never the PIN itself; the helper was renamed to say so.
+- **The book and README** have a logo, badges, callouts for warnings and a new [Tested devices](../guide/tested-devices.md) page.
 
 ## 15. Fixes from the first phone test (2026-12-01)
 

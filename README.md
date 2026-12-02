@@ -1,26 +1,56 @@
-# QuitLock
+<p align="center">
+  <img src="docs/src/images/logo.svg" alt="QuitLock logo" width="104" height="104">
+</p>
 
-QuitLock is an open-source commitment tool for people quitting porn. An Android app, set up as device owner, blocks most adult content and makes its own removal slow. A command-line tool for Linux and Windows sets it up and authorises changes over a USB cable.
+<h1 align="center">QuitLock</h1>
 
-> **Preview:** tested on Android emulators (Android 10 and 16), not yet on real phones, and no signed release has been published yet.
+<p align="center">
+  <strong>A commitment tool for Android that makes leaving slow, visible and deliberate.</strong>
+</p>
 
-**[Read the documentation](https://quitlock.t342.dev/)** (source in [`docs/src`](docs/src/index.md)).
+<p align="center">
+  <a href="https://github.com/T342guy/Quitlock/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/T342guy/Quitlock/actions/workflows/ci.yml/badge.svg?branch=main"></a>
+  <a href="https://github.com/T342guy/Quitlock/actions/workflows/codeql.yml"><img alt="CodeQL" src="https://github.com/T342guy/Quitlock/actions/workflows/codeql.yml/badge.svg?branch=main"></a>
+  <a href="https://quitlock.t342.dev/"><img alt="Documentation" src="https://github.com/T342guy/Quitlock/actions/workflows/book.yml/badge.svg?branch=main"></a>
+  <a href="LICENSE"><img alt="Licence: GPLv3" src="https://img.shields.io/badge/licence-GPLv3-2f5bea"></a>
+  <br>
+  <a href="https://quitlock.t342.dev/guide/tested-devices.html"><img alt="Android 10 and later" src="https://img.shields.io/badge/Android-10%2B-3DDC84?logo=android&logoColor=white"></a>
+  <a href="https://quitlock.t342.dev/guide/install.html"><img alt="CLI for Linux and Windows" src="https://img.shields.io/badge/CLI-Linux%20%7C%20Windows-14171C?logo=rust&logoColor=white"></a>
+  <a href="https://quitlock.t342.dev/guide/tested-devices.html"><img alt="Tested on a Galaxy S20 FE" src="https://img.shields.io/badge/tested%20on-Galaxy%20S20%20FE-1a8754"></a>
+  <a href="https://quitlock.t342.dev/dev/manual-checks.html"><img alt="Status: preview" src="https://img.shields.io/badge/status-preview-a86200"></a>
+</p>
+
+<p align="center">
+  <a href="https://quitlock.t342.dev/"><strong>Documentation</strong></a> ·
+  <a href="https://quitlock.t342.dev/guide/install.html">Install</a> ·
+  <a href="https://quitlock.t342.dev/guide/setup.html">Set up a phone</a> ·
+  <a href="https://quitlock.t342.dev/guide/tested-devices.html">Tested devices</a> ·
+  <a href="SECURITY.md">Security</a>
+</p>
+
+---
+
+QuitLock is an open-source commitment tool for people quitting porn. An Android app, set up as **device owner**, blocks most adult content and makes its own removal slow. A command-line tool for Linux and Windows sets it up and authorises changes over a USB cable.
+
+> [!WARNING]
+> **Preview.** Tested on Android emulators and on one real phone, a Samsung Galaxy S20 FE on Android 13, with a dev build ([Tested devices](docs/src/guide/tested-devices.md)). No signed release has been published yet. Use it on a phone you could wipe.
 
 ## What it is and is not
 
 QuitLock guards you against yourself, during an urge, holding both the phone and the computer. It does not try to be unbreakable; it makes every way out slow, visible and deliberate.
 
-- **Blocks:** adult content through a locked filtering DNS; VPNs and proxies; incognito, with SafeSearch on in Chrome; apps from outside trusted stores, and new browsers.
-- **Delays:** every loosening change, an update or an exit waits 3 to 72 hours, with a countdown on the phone that anyone can cancel. A **partner** can be made to approve them too.
-- **No server, no account, no monitoring.** The phone keeps a history of changes to QuitLock itself, and nothing about what you browse or use.
-- **No stealth.** The app is always visible and shows whether it is armed.
-- **You can always get out,** after the delay, even without your key.
+- 🛡️ **Blocks**: adult content through a locked filtering DNS; VPNs and proxies; incognito, with SafeSearch on in Chrome; apps from outside trusted stores, and new browsers.
+- ⏳ **Delays**: every loosening change, an update or an exit waits 3 to 72 hours, with a countdown on the phone that anyone can cancel. A **partner** can be made to approve them too.
+- 🔒 **Keeps nothing on you**: no server, no account, no monitoring. The phone keeps a history of changes to QuitLock itself, and nothing about what you browse or use.
+- 👁️ **Hides nothing**: the app is always visible and shows whether it is armed.
+- 🚪 **Always lets you out**: after the delay, even without your key.
 
-It cannot stop a factory reset, and it does not filter content inside apps it allows. See the [known limits](docs/src/guide/limits.md).
+> [!NOTE]
+> It cannot stop a factory reset, and it does not filter content inside apps it allows. See the [known limits](docs/src/guide/limits.md).
 
 ## Install
 
-1. Download the APK, the CLI for your system and `SHA256SUMS` from the releases page, and check them: `sha256sum -c SHA256SUMS --ignore-missing`.
+1. Download the APK, the CLI for your system and `SHA256SUMS` from the [releases page](https://github.com/T342guy/Quitlock/releases), and check them: `sha256sum -c SHA256SUMS --ignore-missing`.
 2. Put the CLI on your path as `quitlock` (`quitlock.exe` on Windows).
 3. Install adb (Android platform tools), which setup needs.
 
@@ -28,7 +58,7 @@ Details: [Installing](docs/src/guide/install.md).
 
 ## Quick start
 
-```
+```sh
 quitlock setup
 ```
 
@@ -36,7 +66,7 @@ It walks you through it: a key for signing changes (write down its recovery phra
 
 Afterwards, plug the phone in and unlock it whenever a command needs it; there is nothing to tap:
 
-```
+```sh
 quitlock status
 quitlock dash
 quitlock config edit                 # change settings in your editor
@@ -51,6 +81,19 @@ More in [Setting up a phone](docs/src/guide/setup.md) and [Everyday use](docs/sr
 ## For developers
 
 How QuitLock works, its protocol, building, testing and releasing are all in the book: start at [Contributing](docs/src/dev/contributing.md). The [threat model](docs/src/design/threat-model.md) covers every way around QuitLock and how each is handled.
+
+| Part | Language | Where |
+|---|---|---|
+| Phone app | Kotlin, Android 10 and later | [`android/`](android) |
+| CLI | Rust, for Linux and Windows | [`cli/`](cli) |
+| Protocol and test vectors | Specification, JSON | [`protocol/`](protocol) |
+| This book | mdBook | [`docs/src/`](docs/src/index.md) |
+
+To try release behaviour without a release, build a **tester build** (`scripts/build.sh apk --tester`): it is a release in every way, plus a code that removes it at once ([Building](docs/src/dev/building.md#tester-builds)).
+
+## Security
+
+Please report vulnerabilities privately; see [SECURITY.md](SECURITY.md).
 
 ## Licence
 

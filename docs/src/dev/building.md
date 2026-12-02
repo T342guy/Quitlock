@@ -38,7 +38,10 @@ scripts/build.sh apk --tester              # writes dist/quitlock-tester.apk
 quitlock provision dist/quitlock-tester.apk
 ```
 
-It runs the release's code in every way, with one addition: an **override code** that removes QuitLock at once, armed or not, apart from the exit and its delay. The first tester build on a computer makes the code and keeps it in `android/tester-code.txt` (20 characters, such as `7K2M-QX4D-...`; git ignores the file). Only its SHA-256 goes into the APK, and each later build on that computer uses the same code. Keep the file: without it, an armed tester build is as hard to remove as a release.
+It runs the release's code in every way, with one addition: an **override code** that removes QuitLock at once, armed or not, apart from the exit and its delay. The first tester build on a computer makes the code and keeps it in `android/tester-code.txt` (20 characters, such as `7K2M-QX4D-...`; git ignores the file). Only its SHA-256 goes into the APK, and each later build on that computer uses the same code.
+
+> [!WARNING]
+> Keep `android/tester-code.txt`. Without it, an armed tester build is as hard to remove as a release: an exit that waits out the delay, or a factory reset.
 
 To use it: on the phone, **Leave or recover**, **Remove with the tester code**, and type the code (case, spaces and dashes do not matter). Removal is the same teardown as an exit, and the history records it as removed with the tester code.
 

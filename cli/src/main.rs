@@ -74,7 +74,7 @@ enum Command {
     /// Nothing is enforced until you arm QuitLock on the phone.
     Provision {
         /// Only check the phone; change nothing
-        #[arg(long, conflicts_with_all = ["apk", "github", "tag", "repo", "key", "partner"])]
+        #[arg(long, conflicts_with_all = ["apk", "github", "tag", "repo", "key", "partner", "config"])]
         check: bool,
         #[command(flatten)]
         source: ApkSourceArgs,
@@ -84,6 +84,10 @@ enum Command {
         /// Partner's public key, 64 hex characters. Turns on partner mode.
         #[arg(long, value_name = "HEX")]
         partner: Option<String>,
+        /// Settings to enrol with, a config file (default: the recommended settings).
+        /// On a phone your key is already enrolled on, they are sent as a config change.
+        #[arg(long, value_name = "FILE")]
+        config: Option<PathBuf>,
     },
     /// Show the phone's state, mode, countdown and self-check result
     Status,
@@ -95,8 +99,10 @@ enum Command {
     /// Enrol your key on a new phone, or pair a new key with one that asks for it
     ///
     /// A new phone (device owner, not armed, no keys) gets your key and the
-    /// default config. A phone where "Pair a new key" was tapped gets your
-    /// key in place of all its keys, and keeps its config.
+    /// settings from --config, or the recommended ones. A phone where "Pair a
+    /// new key" was tapped gets your key in place of all its keys, and keeps
+    /// its config. A phone your key is already enrolled on gets the settings
+    /// from --config as a config change.
     Enrol {
         /// Name of your owner key (default: your only key)
         #[arg(long, value_name = "NAME")]
@@ -104,6 +110,9 @@ enum Command {
         /// Partner's public key, 64 hex characters. Turns on partner mode.
         #[arg(long, value_name = "HEX")]
         partner: Option<String>,
+        /// Settings to enrol with, a config file (default: the recommended settings)
+        #[arg(long, value_name = "FILE")]
+        config: Option<PathBuf>,
         /// Write the signed bundle to a file instead of sending it (new phones only)
         #[arg(long, value_name = "PATH", visible_alias = "out")]
         to_file: Option<PathBuf>,
@@ -1269,8 +1278,18 @@ fn status(link: &mut Link, store: &KeyStore) -> Result<(), AnyError> {
             },
         );
     }
-    ui::field("Delay", text_of(&status, "delay_tier").replace('_', " "));
-    ui::field("DNS filter", text_of(&status, "dns_host"));
+    if status.get("dns_host").is_some() {
+        ui::field("Delay", text_of(&status, "delay_tier").replace('_', " "));
+        ui::field("DNS filter", text_of(&status, "dns_host"));
+    } else {
+        ui::field(
+            "Settings",
+            paint(
+                Paint::Yellow,
+                "none on the phone yet; run `quitlock setup` (or `quitlock enrol --config <file>`)",
+            ),
+        );
+    }
     ui::field(
         "Device ID",
         if hello.device_id.is_empty() {
@@ -1386,8 +1405,10 @@ fn enrol(
             Some(bytes)
         }
     };
+    // Settings given on purpose may also go to a phone that is already
+    // enrolled, as a config change; the recommended ones never replace those.
+    let chosen = config.is_some();
     let config = config.unwrap_or_else(quitlock::config::Config::default_config);
-    // Unlock before any session opens: the phone ends a session after a few minutes.
     println!(
         "Enrolling with your key '{}'.",
         paint(Paint::Bold, &owner.name)
@@ -1464,7 +1485,23 @@ fn enrol(
             return Err("QuitLock is installed on the phone but is not the device owner yet. Finish setting it up with `quitlock provision` (or `quitlock setup`).".into());
         }
         if hello.mode != "none" && !hello.pairing {
-            return Err("this phone already has keys enrolled. To replace them (for example, a lost key), tap \"Pair a new key\" on the phone first.".into());
+            let (owners, _) = enrolled_keys(link)?;
+            if !owners.contains(&owner.public_key) {
+                return Err(format!("this phone already has keys enrolled, and your key '{}' is not one of them. To replace them (for example, a lost key), tap \"Pair a new key\" on the phone first.", owner.name).into());
+            }
+            if !chosen {
+                return Err("your key is already enrolled on this phone. To change its settings, use `quitlock config push <file>` (or `quitlock enrol --config <file>`).".into());
+            }
+            ui::info(format!(
+                "Your key '{}' is already enrolled on this phone, so the settings go as a config change.",
+                owner.name
+            ));
+            let signer = Signer {
+                entry: owner.clone(),
+                key: signing_key.clone(),
+            };
+            push_config(link, Some(&signer), &config, None)?;
+            return Ok((hello.state == "armed", false));
         }
         let re_pair = hello.pairing;
         let armed = hello.state == "armed";
@@ -1484,6 +1521,8 @@ fn enrol(
         }
         explain(re_pair, armed);
         report(&link.session.send_bundle(&make(device_id, &config)?, None)?)?;
+        // Read the settings back: proof that the phone has what was chosen.
+        confirm_config(link, &config)?;
         Ok((armed, re_pair))
     })?;
     if !armed && !re_pair {
@@ -1492,10 +1531,15 @@ fn enrol(
     Ok(())
 }
 
-fn config_validate(file: &Path) -> Result<(), AnyError> {
+/// A config file, read and checked.
+fn read_config(file: &Path) -> Result<quitlock::config::Config, AnyError> {
     let text = std::fs::read_to_string(file).map_err(|e| format!("{}: {e}", file.display()))?;
-    let config = quitlock::config::Config::from_toml(&text)
-        .map_err(|e| format!("{}: {e}", file.display()))?;
+    Ok(quitlock::config::Config::from_toml(&text)
+        .map_err(|e| format!("{}: {e}", file.display()))?)
+}
+
+fn config_validate(file: &Path) -> Result<(), AnyError> {
+    let config = read_config(file)?;
     ui::ok(format!("{} is a valid config.", file.display()));
     show_config(&config);
     quitlock::config::warn_needed(&config);
@@ -1559,56 +1603,81 @@ fn config_push(
     to_file: Option<PathBuf>,
     draft: bool,
 ) -> Result<(), AnyError> {
-    let text = std::fs::read_to_string(file).map_err(|e| format!("{}: {e}", file.display()))?;
-    let proposed = quitlock::config::Config::from_toml(&text)
-        .map_err(|e| format!("{}: {e}", file.display()))?;
+    let proposed = read_config(file)?;
     quitlock::config::warn_needed(&proposed);
     let owner = signer(store, key, draft)?;
 
     // The diff needs the phone's current config, so a session comes first.
     with_link(connect(reach)?, |link| {
-        let (current_raw, current) = pull_config_raw(link)?;
-        let hello = link.session.hello.clone();
-        let changes = quitlock::config::diff(&current, &proposed);
-        if changes.is_empty() {
-            ui::ok("The phone already has exactly this config. Nothing to send.");
-            return Ok(());
-        }
-        let tightening = changes.iter().all(|c| c.tightening);
-        ui::heading("Changes to the phone's config");
-        for change in &changes {
-            println!("  {}  {}", ui::change_tag(change.tightening), change.text);
-        }
-        let armed = hello.state == "armed";
-        if !armed {
-            ui::info(
-                "The phone is not armed, so nothing is enforced yet and this applies as soon as the phone accepts it.",
-            );
-        } else if tightening {
-            ui::info("Every change tightens, so this applies at once.");
-        } else {
-            ui::info(format!(
-                "At least one change loosens, so the whole change waits out the phone's delay: {}.",
-                paint(Paint::Yellow, current.delay_text())
-            ));
-            println!("  It can be cancelled on the phone until then.");
-        }
-        // Naming the config it replaces lets a partner see exactly this diff,
-        // and the phone refuses the bundle once its config has moved on.
-        sign_and_deliver(
-            link,
-            owner.as_ref(),
-            Outgoing {
-                bundle_type: BundleType::Config,
-                body: Value::object([("config", proposed.to_value()), ("replaces", current_raw)]),
-                apk: None,
-                needs_partner: !tightening && hello.mode == "partner",
-                ask_first: armed && !tightening,
-            },
-            to_file.as_deref(),
-        )?;
+        push_config(link, owner.as_ref(), &proposed, to_file.as_deref())?;
         Ok(())
     })
+}
+
+/// Show what changes from the phone's config to `proposed`, then sign and
+/// send it. When it applies at once, read it back to confirm it.
+fn push_config(
+    link: &mut Link,
+    owner: Option<&Signer>,
+    proposed: &quitlock::config::Config,
+    to_file: Option<&Path>,
+) -> Result<(), AnyError> {
+    let (current_raw, current) = pull_config_raw(link)?;
+    let hello = link.session.hello.clone();
+    let changes = quitlock::config::diff(&current, proposed);
+    if changes.is_empty() {
+        ui::ok("The phone already has exactly these settings. Nothing to send.");
+        return Ok(());
+    }
+    let tightening = changes.iter().all(|c| c.tightening);
+    ui::heading("Changes to the phone's config");
+    for change in &changes {
+        println!("  {}  {}", ui::change_tag(change.tightening), change.text);
+    }
+    let armed = hello.state == "armed";
+    if !armed {
+        ui::info(
+            "The phone is not armed, so nothing is enforced yet and this applies as soon as the phone accepts it.",
+        );
+    } else if tightening {
+        ui::info("Every change tightens, so this applies at once.");
+    } else {
+        ui::info(format!(
+            "At least one change loosens, so the whole change waits out the phone's delay: {}.",
+            paint(Paint::Yellow, current.delay_text())
+        ));
+        println!("  It can be cancelled on the phone until then.");
+    }
+    // Naming the config it replaces lets a partner see exactly this diff,
+    // and the phone refuses the bundle once its config has moved on.
+    let result = sign_and_deliver(
+        link,
+        owner,
+        Outgoing {
+            bundle_type: BundleType::Config,
+            body: Value::object([("config", proposed.to_value()), ("replaces", current_raw)]),
+            apk: None,
+            needs_partner: !tightening && hello.mode == "partner",
+            ask_first: armed && !tightening,
+        },
+        to_file,
+    )?;
+    if let Some(result) = result {
+        if !matches!(result.effect.as_deref(), Some("delayed" | "waiting")) {
+            confirm_config(link, proposed)?;
+        }
+    }
+    Ok(())
+}
+
+/// Read the phone's settings back and check they are `expected`.
+fn confirm_config(link: &mut Link, expected: &quitlock::config::Config) -> Result<(), AnyError> {
+    let on_phone = pull_config(link)?;
+    if &on_phone != expected {
+        return Err("the phone accepted the settings, but reports different ones when asked. Run `quitlock config pull` to see what it has.".into());
+    }
+    ui::ok("Checked: the phone reports exactly these settings.");
+    Ok(())
 }
 
 fn exit_request(
@@ -1999,17 +2068,19 @@ fn run(cli: Cli) -> Result<(), AnyError> {
             source,
             key,
             partner,
+            config,
         } => {
             source.check()?;
-            // Before touching the phone: the key must exist.
+            // Before touching the phone: the key and the settings must be good.
             let owner = pick_key(&store, key.as_deref())?;
+            let config = config.as_deref().map(read_config).transpose()?;
             provision::run(
                 reach,
                 &store,
                 provision::Options {
                     key: owner.name,
                     partner,
-                    config: None,
+                    config,
                 },
                 &mut || source.resolve(),
             )?;
@@ -2019,15 +2090,19 @@ fn run(cli: Cli) -> Result<(), AnyError> {
         Command::Enrol {
             key,
             partner,
+            config,
             to_file,
-        } => enrol(
-            reach,
-            &store,
-            key.as_deref(),
-            partner.as_deref(),
-            to_file,
-            None,
-        )?,
+        } => {
+            let config = config.as_deref().map(read_config).transpose()?;
+            enrol(
+                reach,
+                &store,
+                key.as_deref(),
+                partner.as_deref(),
+                to_file,
+                config,
+            )?
+        }
         Command::Config(ConfigCommand::Init { file }) => {
             write_new(
                 &file,

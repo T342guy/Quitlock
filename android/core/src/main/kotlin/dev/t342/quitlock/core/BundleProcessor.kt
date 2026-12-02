@@ -64,6 +64,12 @@ interface Effects {
     fun exit()
 
     /**
+     * Keys and a config were just enrolled. The owner chose to set the phone
+     * up, so a removal left unfinished must not go on and wipe it.
+     */
+    fun enrolled() {}
+
+    /**
      * Whether [apk] may replace the installed app: same package, signed with
      * the same certificate, version not lower. Returns its version name, or
      * null if it may not. [apk] is untrusted bytes.
@@ -231,6 +237,7 @@ class BundleProcessor(
                 )
                 logKeys(if (enrolment.ownerKeys.isEmpty()) "enrolment" else "re_pair")
                 if (body.config != enrolment.config) logConfig(body.config)
+                effects.enrolled()
                 effects.enforce()
                 return BundleResult(ResultCode.OK)
             }

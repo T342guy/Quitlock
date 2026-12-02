@@ -290,6 +290,10 @@ fn describe(
             "Removal did not finish; the phone keeps trying".to_string(),
             Tone::Alert,
         ),
+        "removal_abandoned" => (
+            "An unfinished removal was dropped: a key was enrolled again".to_string(),
+            Tone::Notice,
+        ),
         "session_open" => match data.get("adb") {
             Some(Value::Bool(true)) => (
                 "Session opened on the phone, with USB debugging on".to_string(),

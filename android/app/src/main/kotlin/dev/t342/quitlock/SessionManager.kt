@@ -376,16 +376,16 @@ class SessionManager internal constructor(
         }
 
         override fun request(op: String, request: Json.Obj): Json.Obj? = when (op) {
+            // Read-only: the last self-check's result, not a new one (which
+            // repairs, and can take longer than the computer waits).
             "status" -> Json.Obj(
                 mapOf(
                     "state" to Json.Str(stateName()),
                     "mode" to Json.Str(enforcer.store.load().mode),
                     // Public keys only: the CLI shows whose they are and needs them to remove one.
                     "owner_keys" to Json.Arr(enforcer.store.load().ownerKeys.map { Json.Str(it.toHex()) }),
-                    "dns_host" to Json.Str(enforcer.config.dnsHost),
-                    "delay_tier" to Json.Str(enforcer.config.delayTier.wire),
-                    "self_check" to Json.Arr(enforcer.selfCheck().map { Json.Str(it.filter { c -> c >= ' ' }) }),
-                ) + pendingFields() + partnerField() + peopleFields()
+                    "self_check" to Json.Arr(enforcer.lastProblems.map { Json.Str(it.filter { c -> c >= ' ' }) }),
+                ) + configFields() + pendingFields() + partnerField() + peopleFields()
             )
             "config" -> Json.Obj(enforcer.store.load().config?.let { mapOf("config" to it) } ?: emptyMap())
             // The waiting change, so a partner in person can see and sign it (protocol 8.3.2).
@@ -410,6 +410,11 @@ class SessionManager internal constructor(
 
         override fun bundle(bytes: ByteArray, apk: ByteArray?) = processor.process(bytes, apk, BundleProcessor.Via.SESSION)
     }
+
+    /** The enrolled config's headline settings; none before a config has arrived, never the defaults. */
+    private fun configFields(): Map<String, Json> = enforcer.storedConfig?.let {
+        mapOf("dns_host" to Json.Str(it.dnsHost), "delay_tier" to Json.Str(it.delayTier.wire))
+    } ?: emptyMap()
 
     private fun roles(set: Set<Role>) = Json.Arr(set.sortedBy { it.wire }.map { Json.Str(it.wire) })
 

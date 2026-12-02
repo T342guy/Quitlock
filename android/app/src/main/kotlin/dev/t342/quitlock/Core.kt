@@ -47,6 +47,7 @@ class Core internal constructor(
             override fun exit() {
                 enforcer.exitAfterDelay()
             }
+            override fun enrolled() = enforcer.enrolled()
             override fun checkUpdate(apk: ByteArray) = updater.check(apk)
             override fun stageUpdate(apk: ByteArray) = updater.stage(apk)
             override fun installUpdate(sha256: Bytes) = updater.install(sha256)

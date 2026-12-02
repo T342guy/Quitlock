@@ -132,7 +132,7 @@ pub fn check(adb_path: Option<&Path>) -> Result<(), AnyError> {
         .iter()
         .any(|f| matches!(f, Finding::AlreadyOwner { .. }))
     {
-        ui::info("Setup is done but for enrolment: run `quitlock enrol`.");
+        ui::info("QuitLock is set up on this phone. If it has no key yet, run `quitlock setup` again, or `quitlock enrol --config quitlock.toml`.");
     } else if blockers == 0 {
         ui::info("Ready: run `quitlock setup`, or `quitlock provision <APK>` (or --github).");
     }
@@ -146,7 +146,8 @@ pub fn check(adb_path: Option<&Path>) -> Result<(), AnyError> {
 pub struct Options {
     pub key: String,
     pub partner: Option<String>,
-    /// The config to enrol with; the default config if None.
+    /// The config to enrol with; the recommended config if None. When given,
+    /// a phone the key is already enrolled on gets it as a config change.
     pub config: Option<quitlock::config::Config>,
 }
 
@@ -277,6 +278,9 @@ pub fn run(
     let package = match owner.as_deref() {
         Some(p @ (RELEASE_PACKAGE | DEV_PACKAGE)) => {
             ui::info("QuitLock is already the device owner; going on to enrolment.");
+            println!(
+                "  The app on the phone is kept as it is; `quitlock update` installs a newer one."
+            );
             p.to_string()
         }
         _ => {

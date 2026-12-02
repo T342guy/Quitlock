@@ -552,6 +552,7 @@ class MainActivity : QuitLockActivity() {
             "disarm" -> getString(if (str("how") == "exit") R.string.ev_disarm_exit else R.string.ev_disarm_dev)
             "teardown" -> getString(R.string.ev_teardown)
             "teardown_failed" -> getString(R.string.ev_teardown_failed)
+            "removal_abandoned" -> getString(R.string.ev_removal_abandoned)
             "upkeep_error" -> getString(R.string.ev_upkeep_error)
             "state" -> getString(if (str("step") == "restored") R.string.ev_state_restored else R.string.ev_state_damaged)
             "session_open" -> getString(if ((data["adb"] as? Json.Bool)?.value == true) R.string.ev_session_open_adb else R.string.ev_session_open)

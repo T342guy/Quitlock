@@ -126,6 +126,7 @@
     <string name="ev_disarm_exit">Exit finished: protection removed</string>
     <string name="ev_disarm_dev">Removed instantly (dev build)</string>
     <string name="ev_teardown">All QuitLock settings undone</string>
+    <string name="ev_removal_abandoned">Unfinished removal dropped: a key was enrolled again</string>
     <string name="ev_state_restored">Stored settings were damaged; the backup copy was used</string>
     <string name="ev_state_damaged">Stored settings were damaged; QuitLock is in strict mode</string>
     <string name="ev_upkeep_error">A background check could not finish</string>

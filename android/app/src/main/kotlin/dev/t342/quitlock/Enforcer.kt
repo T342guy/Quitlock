@@ -52,9 +52,25 @@ class Enforcer(context: Context, private val manageAdb: Boolean = !BuildConfig.D
     val lifecycle: Lifecycle
         get() = Lifecycle.resolve(isDeviceOwner, store.armed)
 
-    /** The config in force: the enrolled one, or the defaults in a dev build armed without enrolment. */
+    /**
+     * The config to enforce: the enrolled one, or the defaults in a dev build
+     * armed without enrolment. Never show this as the phone's settings: use
+     * [storedConfig], which is null until a config has been enrolled.
+     */
     val config: Config
-        get() = store.load().config?.let(Config::parse) ?: Config.DEFAULT
+        get() = storedConfig ?: Config.DEFAULT
+
+    /** The enrolled config, or null when none has arrived yet. */
+    val storedConfig: Config?
+        get() = store.load().config?.let(Config::parse)
+
+    /**
+     * What the last self-check found, without checking again (which repairs,
+     * and can take seconds). Empty when not armed.
+     */
+    val lastProblems: List<String>
+        get() = if (lifecycle != Lifecycle.ARMED) emptyList()
+        else store.loggedProblems.split('\n').filter { it.isNotEmpty() }
 
     val chromeInstalled: Boolean
         get() = try {
@@ -150,6 +166,18 @@ class Enforcer(context: Context, private val manageAdb: Boolean = !BuildConfig.D
         store.armed = false
         log.record("disarm", mapOf("how" to Json.Str("exit")))
         return teardownLocked()
+    }
+
+    /**
+     * An enrolment was accepted. A removal left unfinished (store.removing)
+     * would otherwise be finished by the next upkeep, wiping the enrolment
+     * that just arrived and giving up device owner.
+     */
+    fun enrolled() = synchronized(POLICY_LOCK) {
+        if (store.removing && !store.armed) {
+            store.removing = false
+            log.record("removal_abandoned", mapOf("why" to Json.Str("enrolled")))
+        }
     }
 
     /**

@@ -52,6 +52,7 @@ class SessionAndProcessorTest {
     private class FakeEffects(var enforceable: Boolean = true) : Effects {
         var enforced = 0
         var exits = 0
+        var enrolments = 0
         /** The version an update APK reports, or null to refuse every APK. */
         var updateVersion: String? = "0.2.0"
         var staged: ByteArray? = null
@@ -63,6 +64,9 @@ class SessionAndProcessorTest {
         }
         override fun exit() {
             exits++
+        }
+        override fun enrolled() {
+            enrolments++
         }
         override fun checkUpdate(apk: ByteArray) = updateVersion
         override fun stageUpdate(apk: ByteArray): Boolean {
@@ -216,6 +220,17 @@ class SessionAndProcessorTest {
         assertEquals(ResultCode.WRONG_STATE, later.process(other.bytes).code)
         store.saves = 1
         assertEquals(1, store.saves)
+    }
+
+    @Test
+    fun anAcceptedEnrolmentTellsTheDevice() {
+        // So the app can drop a removal left unfinished, which would otherwise wipe it.
+        val v = vector("enrol_with_partner_valid")
+        val rig = Rig(v, MemoryStore())
+        assertEquals(BundleResult(ResultCode.OK), rig.processor.process(v.bytes))
+        assertEquals(1, rig.effects.enrolments)
+        assertEquals(ResultCode.STALE_SEQUENCE, rig.processor.process(v.bytes).code)
+        assertEquals(1, rig.effects.enrolments)
     }
 
     @Test

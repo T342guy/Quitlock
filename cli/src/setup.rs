@@ -74,8 +74,10 @@ fn owner(reach: &Reach, store: &KeyStore) -> Result<(), AnyError> {
     if !ui::yes_no("Go ahead?", true)? {
         return Err(stopped("the phone was not changed"));
     }
+    // Saved first, so a failure on the way to the phone never loses them.
+    let saved = save_config(&config)?;
     let mut source = source;
-    crate::provision::run(
+    let done = crate::provision::run(
         reach,
         store,
         crate::provision::Options {
@@ -84,9 +86,17 @@ fn owner(reach: &Reach, store: &KeyStore) -> Result<(), AnyError> {
             config: Some(config.clone()),
         },
         &mut || source.take(),
-    )?;
-    // Only now: these are the settings the phone has.
-    save_config(&config)?;
+    );
+    if let Err(e) = done {
+        if let Some(path) = saved {
+            ui::info(format!(
+                "Your settings are saved in {}. Once the problem is fixed, run `quitlock setup` again, or send them with `quitlock enrol --config {}`.",
+                path.display(),
+                path.display()
+            ));
+        }
+        return Err(e);
+    }
 
     println!();
     let cmd = |c: &str| paint(Paint::Cyan, c);
@@ -470,23 +480,38 @@ pub fn parse_list(text: &str) -> BTreeSet<String> {
         .collect()
 }
 
-fn save_config(config: &Config) -> Result<(), AnyError> {
+/// Save the chosen settings to quitlock.toml, for changing them later and
+/// for sending them again if setup stops part-way. Returns where, if saved.
+fn save_config(config: &Config) -> Result<Option<PathBuf>, AnyError> {
     let path = PathBuf::from("quitlock.toml");
     if path.exists() {
-        ui::info(format!(
-            "{} already exists here and is left as it is. `quitlock config pull` fetches the phone's settings any time.",
-            path.display()
-        ));
-        return Ok(());
+        let same = std::fs::read_to_string(&path)
+            .ok()
+            .and_then(|text| Config::from_toml(&text).ok())
+            .is_some_and(|saved| &saved == config);
+        if same {
+            return Ok(Some(path));
+        }
+        if !ui::yes_no(
+            "quitlock.toml here holds other settings. Replace it with these?",
+            false,
+        )? {
+            ui::info("quitlock.toml is left as it is; it does not match what goes to the phone.");
+            return Ok(None);
+        }
+        std::fs::write(&path, config.to_toml()).map_err(|e| format!("{}: {e}", path.display()))?;
+        ui::ok(format!("Saved these settings to {}.", path.display()));
+        return Ok(Some(path));
     }
     if ui::yes_no(
         "Save these settings to quitlock.toml, for changing them later?",
         true,
     )? {
         crate::write_new(&path, config.to_toml().as_bytes())?;
-        ui::ok(format!("Wrote {}.", path.display()));
+        ui::ok(format!("Saved these settings to {}.", path.display()));
+        return Ok(Some(path));
     }
-    Ok(())
+    Ok(None)
 }
 
 fn stopped(what: &str) -> AnyError {

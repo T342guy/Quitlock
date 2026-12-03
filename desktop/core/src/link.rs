@@ -29,7 +29,7 @@ const POLL: Duration = Duration::from_millis(700);
 const USB_BUDGET: Duration = Duration::from_millis(500);
 
 /// Which way to reach the phone (`--transport`).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, clap::ValueEnum)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum Transport {
     /// adb when the phone has it on; otherwise the USB accessory (Linux).
     #[default]

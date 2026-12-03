@@ -1,6 +1,6 @@
 # Shared test vectors
 
-These files are read by both test suites: the Rust CLI tests (`cli/tests/vectors.rs`) and the Kotlin tests (`android/core`). The format of `bundles.json` is described in [Test vectors](../../docs/src/protocol/vectors.md).
+These files are read by both test suites: the Rust CLI tests (`desktop/core/tests/vectors.rs`) and the Kotlin tests (`android/core`). The format of `bundles.json` is described in [Test vectors](../../docs/src/protocol/vectors.md).
 
 | File | Contents |
 |---|---|
@@ -10,7 +10,7 @@ These files are read by both test suites: the Rust CLI tests (`cli/tests/vectors
 
 ## Generating
 
-`bundles.json` and `keys.json` are produced by `cli/tests/vectors.rs`, and `classifier.json` by `cli/tests/classifier_vectors.rs`, where each case states its expected answer by hand. Ed25519 signatures are deterministic, so the output is reproducible byte for byte, and the same test fails if the files here differ from what it generates.
+`bundles.json` and `keys.json` are produced by `desktop/core/tests/vectors.rs`, and `classifier.json` by `desktop/core/tests/classifier_vectors.rs`, where each case states its expected answer by hand. Ed25519 signatures are deterministic, so the output is reproducible byte for byte, and the same test fails if the files here differ from what it generates.
 
 To regenerate after an intended change:
 

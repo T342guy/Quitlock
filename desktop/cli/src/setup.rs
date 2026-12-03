@@ -5,11 +5,11 @@
 use std::collections::BTreeSet;
 use std::path::PathBuf;
 
-use quitlock::config::{self, Config};
-use quitlock::inspect::fingerprint;
-use quitlock::keystore::{Entry, KeyStore};
-use quitlock::link::Reach;
-use quitlock::ui::{self, paint, Paint};
+use crate::ui::{self, paint, Paint};
+use quitlock_core::config::{self, Config};
+use quitlock_core::inspect::fingerprint;
+use quitlock_core::keystore::{Entry, KeyStore};
+use quitlock_core::link::Reach;
 
 use crate::{AnyError, ApkSource};
 
@@ -239,7 +239,7 @@ fn prepare_phone(reach: &Reach) -> Result<(), AnyError> {
 /// udev rule if not. `asked`: the user ran `setup --udev`, so always show it.
 #[cfg(target_os = "linux")]
 fn usb_access(asked: bool) -> Result<(), AnyError> {
-    use quitlock::aoa::{self, Access};
+    use quitlock_core::aoa::{self, Access};
     let vendors = match aoa::access()? {
         Access::Fine if !asked => return Ok(()),
         Access::Fine => {
@@ -269,8 +269,8 @@ fn usb_access(asked: bool) -> Result<(), AnyError> {
 fn install_udev(vendors: &[u16]) -> Result<(), AnyError> {
     use std::io::Write;
     use std::process::{Command, Stdio};
-    let path = quitlock::link::UDEV_RULES_PATH;
-    let rules = quitlock::link::udev_rules(vendors);
+    let path = quitlock_core::link::UDEV_RULES_PATH;
+    let rules = quitlock_core::link::udev_rules(vendors);
     println!();
     println!("  The rule, for {path}:");
     for line in rules.lines() {
@@ -341,7 +341,7 @@ impl LazyApk {
                 apk: std::fs::read(&path).map_err(|e| format!("{}: {e}", path.display()))?,
                 label: format!("file {}", path.display()),
             }),
-            None => crate::fetch_from_github(quitlock::github::DEFAULT_REPO, None),
+            None => crate::fetch_from_github(quitlock_core::github::DEFAULT_REPO, None),
         }
     }
 }
@@ -462,7 +462,7 @@ fn adjust_config(config: &mut Config) -> Result<(), AnyError> {
         config,
         |c, list| c.app_blocklist = list,
     )?;
-    quitlock::config::warn_needed(config);
+    ui::warn_needed(config);
     config.url_blocklist = ask_list(
         "Websites to block in Chrome (e.g. example.com):",
         config,

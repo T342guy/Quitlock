@@ -14,7 +14,7 @@ use sha2::Digest;
 use crate::bundle::{self, Body, Envelope, ParsedPayload, Role};
 use crate::cjson::Value;
 use crate::config::{self, Config};
-use crate::ui::{self, paint, Paint};
+use crate::style::{self, paint, Paint};
 
 /// The short form people compare: the first 8 bytes of the key ID as
 /// `A1B2 C3D4 E5F6 0718` (docs/src/design/authorisation.md). The phone shows the same.
@@ -263,7 +263,7 @@ fn describe_body(
                 let _ = writeln!(
                     out,
                     "    {}  {}",
-                    ui::change_tag(change.tightening),
+                    style::change_tag(change.tightening),
                     change.text
                 );
             }
@@ -754,7 +754,7 @@ mod tests {
     fn describes_every_shared_vector_that_parses() {
         let path = concat!(
             env!("CARGO_MANIFEST_DIR"),
-            "/../protocol/vectors/bundles.json"
+            "/../../protocol/vectors/bundles.json"
         );
         let vectors: serde_json::Value =
             serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap();

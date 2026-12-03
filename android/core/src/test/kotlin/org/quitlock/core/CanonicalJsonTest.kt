@@ -27,7 +27,7 @@ class CanonicalJsonTest {
         assertEquals(Json.Str("😀"), parse("\"😀\""))
     }
 
-    /** The same list as the Rust tests in cli/src/cjson.rs. Keep them in step. */
+    /** The same list as the Rust tests in desktop/core/src/cjson.rs. Keep them in step. */
     @Test
     fun rejectsEverythingNonCanonical() {
         val bad = listOf(

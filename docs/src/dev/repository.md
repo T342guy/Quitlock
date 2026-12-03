@@ -11,7 +11,9 @@
 | `android/app/src/instantRemoval/` | Removal without the delay, shared by dev and tester builds |
 | `android/app/src/androidTest/` | Device-owner tests, run on an emulator |
 | `android/testapps/` | Code-free apps the app-rules tests install |
-| `cli/` | The `quitlock` command-line tool (Rust). `src/lib.rs` holds the library parts (bundles, keys, config, the connection client, transports); `src/main.rs` and `setup.rs`, `provision.rs`, `partner.rs`, `tui.rs` the commands. |
+| `desktop/` | The Rust workspace for computers, with one `Cargo.lock` and the dependency policy `deny.toml` |
+| `desktop/core/` | `quitlock-core`, the library: bundles, keys, config, reaching the phone (adb, the USB accessory, the connection protocol), the setup checks. No terminal or window code |
+| `desktop/cli/` | `quitlock`, the command line: `main.rs` and `setup.rs`, `provision.rs`, `partner.rs` the commands, `ui.rs` and `prompt.rs` the terminal, `tui.rs` the dashboard |
 | `protocol/vectors/` | Test vectors shared by both test suites ([Test vectors](../protocol/vectors.md)) |
 | `docs/` | This book: `docs/src/` is its source, `docs/book.toml` its settings, `docs/theme/` its stylesheet and icon |
 | `SECURITY.md` | How to report a vulnerability |

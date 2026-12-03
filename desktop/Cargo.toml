@@ -1,11 +1,26 @@
-[package]
-name = "quitlock"
+# The desktop side of QuitLock: one library and two programs.
+#
+#   core/  quitlock-core  every operation (keys, bundles, config, reaching
+#                         the phone, setup steps). No terminal or window code.
+#   cli/   quitlock       the command line and `quitlock dash`
+#   gui/   quitlock-gui   the desktop app
+#
+# docs/src/dev/repository.md describes the split; scripts/check-invariants.sh
+# keeps core free of terminal and window libraries.
+
+[workspace]
+resolver = "2"
+members = ["core", "cli"]
+
+[workspace.package]
 version = "0.1.0"
 edition = "2021"
 license = "GPL-3.0-or-later"
-description = "Desktop CLI for QuitLock: provisioning, key management and signed changes over USB"
+repository = "https://github.com/T342guy/Quitlock"
+publish = false
 
-[dependencies]
+[workspace.dependencies]
+quitlock-core = { path = "core" }
 ed25519-dalek = "3.0.0"
 sha2 = "0.11.1"
 hex = "0.4.3"
@@ -16,12 +31,12 @@ getrandom = "0.4.3"
 rpassword = "7.5.5"
 zeroize = "1.9.1"
 toml = "1.2.1"
-# Only for `quitlock update --github`. rustls with ring and bundled web roots:
-# no system TLS library, and it builds on Windows without extra tools.
+# Only for downloading a release from GitHub. rustls with ring and bundled
+# web roots: no system TLS library, and it builds on Windows without extra tools.
 ureq = { version = "3.5.2", default-features = false, features = ["rustls"] }
 serde_json = "1.0.154"
 # Both already come in through ureq, with the same features: used directly
-# to check a DNS filter host answers DNS over TLS (src/dnscheck.rs).
+# to check a DNS filter host answers DNS over TLS (core/src/dnscheck.rs).
 rustls = { version = "0.23.46", default-features = false, features = ["ring", "std", "tls12", "logging"] }
 webpki-roots = "1.0.12"
 # The interactive dashboard (`quitlock dash`). Its crossterm backend also
@@ -30,11 +45,5 @@ webpki-roots = "1.0.12"
 ratatui = { version = "0.30.2", default-features = false, features = ["crossterm"] }
 miniz_oxide = "0.9.1"
 bip39 = { version = "2.2.2", default-features = false, features = ["std"] }
-
-# The USB accessory transport (src/aoa.rs), Linux only: pure Rust, through
-# the kernel's usbfs, so the static musl build needs no C library.
-[target.'cfg(target_os = "linux")'.dependencies]
 nusb = "0.2.9"
-
-[dev-dependencies]
 tempfile = "3.27.0"

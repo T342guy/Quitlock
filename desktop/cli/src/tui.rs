@@ -21,12 +21,12 @@ use ratatui::widgets::{
 };
 use ratatui::Frame;
 
-use crate::cjson::Value;
-use crate::config::Config;
-use crate::eventlog::{self, Chain, Described, Tone};
-use crate::inspect;
-use crate::link::{self, Waiting};
-use crate::session::Hello;
+use quitlock_core::cjson::Value;
+use quitlock_core::config::Config;
+use quitlock_core::eventlog::{self, Chain, Described, Tone};
+use quitlock_core::inspect;
+use quitlock_core::link::{self, Waiting};
+use quitlock_core::session::Hello;
 
 /// Everything read from the phone in one go.
 struct Snapshot {

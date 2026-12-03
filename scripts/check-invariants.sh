@@ -78,6 +78,31 @@ for apk in android/app/build/outputs/apk/release/*.apk; do
     fi
 done
 
+# The desktop library does the work and the programs talk to people
+# (docs/src/dev/repository.md): quitlock-core depends on no terminal or
+# window library, and never prints or reads the terminal itself.
+if hits=$(grep -nE '^(clap|ratatui|crossterm|rpassword|eframe|egui|winit)\b' desktop/core/Cargo.toml); then
+    echo "FAIL: desktop/core depends on a terminal or window library:"
+    echo "$hits" | sed 's/^/  /'
+    fail=1
+fi
+if hits=$(grep -rnE '\b(e?println!|e?print!|dbg!)|io::(stdin|stdout|stderr)\(' desktop/core/src); then
+    echo "FAIL: desktop/core uses the terminal; leave that to the programs:"
+    echo "$hits" | sed 's/^/  /'
+    fail=1
+fi
+
+# Dependencies: advisories, licences, banned crates and sources
+# (desktop/deny.toml). CI always runs this; locally it needs cargo-deny.
+if command -v cargo-deny >/dev/null 2>&1; then
+    if ! (cd desktop && cargo deny --log-level error check >/dev/null 2>&1); then
+        echo "FAIL: cargo deny check found a problem; run it in desktop/ for details"
+        fail=1
+    fi
+else
+    echo "note: cargo-deny is not installed (cargo install --locked cargo-deny); CI checks dependencies"
+fi
+
 if [ "$fail" -eq 0 ]; then
     echo "Invariant checks passed."
 fi

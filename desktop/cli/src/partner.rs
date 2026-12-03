@@ -3,14 +3,14 @@
 
 use std::path::{Path, PathBuf};
 
-use quitlock::bundle::{self, Body, BundleType, Envelope, Payload, Role};
-use quitlock::cjson::Value;
-use quitlock::inspect::{self, fingerprint};
-use quitlock::invite::{self, Invite};
-use quitlock::keystore::{Entry, KeyStore};
-use quitlock::link::Reach;
-use quitlock::session;
-use quitlock::ui::{self, paint, Paint};
+use crate::ui::{self, paint, Paint};
+use quitlock_core::bundle::{self, Body, BundleType, Envelope, Payload, Role};
+use quitlock_core::cjson::Value;
+use quitlock_core::inspect::{self, fingerprint};
+use quitlock_core::invite::{self, Invite};
+use quitlock_core::keystore::{Entry, KeyStore};
+use quitlock_core::link::Reach;
+use quitlock_core::session;
 
 use crate::{
     compact_time, confirm, connect, create_key, device_id_of, enrolled_keys, local_keys, now_ms,

@@ -6,10 +6,12 @@
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
-use quitlock::adb::Adb;
-use quitlock::keystore::KeyStore;
-use quitlock::preflight::{self, Facts, Finding, DEV_PACKAGE, RELEASE_PACKAGE, TESTER_PACKAGE};
-use quitlock::ui::{self, paint, Paint};
+use crate::ui::{self, paint, Paint};
+use quitlock_core::adb::Adb;
+use quitlock_core::keystore::KeyStore;
+use quitlock_core::preflight::{
+    self, Facts, Finding, DEV_PACKAGE, RELEASE_PACKAGE, TESTER_PACKAGE,
+};
 
 use crate::{AnyError, ApkSource};
 
@@ -153,7 +155,7 @@ pub struct Options {
     pub partner: Option<String>,
     /// The config to enrol with; the recommended config if None. When given,
     /// a phone the key is already enrolled on gets it as a config change.
-    pub config: Option<quitlock::config::Config>,
+    pub config: Option<quitlock_core::config::Config>,
 }
 
 /// Clear what can be cleared here, asking first. Returns the facts once nothing blocks.
@@ -227,10 +229,10 @@ fn clear_blockers(adb: &Adb, mut facts: Facts) -> Result<Facts, AnyError> {
 
 /// Check the APK is a QuitLock build this CLI may provision. Returns its package.
 fn check_apk(apk: &[u8]) -> Result<&'static str, AnyError> {
-    let package = quitlock::apk::package_name(apk)?;
-    let signer = quitlock::apk::signer_cert_sha256(apk)?;
+    let package = quitlock_core::apk::package_name(apk)?;
+    let signer = quitlock_core::apk::signer_cert_sha256(apk)?;
     match package.as_str() {
-        RELEASE_PACKAGE => match quitlock::apk::release_cert_sha256() {
+        RELEASE_PACKAGE => match quitlock_core::apk::release_cert_sha256() {
             Some(release) if release == signer => {
                 ui::ok("The APK is the QuitLock release build, signed with the release certificate.");
                 Ok(RELEASE_PACKAGE)
@@ -275,7 +277,7 @@ impl Drop for TempApk {
 
 /// `quitlock provision`.
 pub fn run(
-    reach: &quitlock::link::Reach,
+    reach: &quitlock_core::link::Reach,
     store: &KeyStore,
     options: Options,
     source: &mut dyn FnMut() -> Result<ApkSource, AnyError>,
@@ -345,9 +347,9 @@ pub fn run(
     let _ = adb.shell(&format!("am start -n {package}/org.quitlock.MainActivity"));
     // adb is already up (the phone is not armed yet), so enrol over it: the
     // USB accessory switch would make the phone drop off USB and come back.
-    let over_adb = quitlock::link::Reach {
+    let over_adb = quitlock_core::link::Reach {
         adb: reach.adb.clone(),
-        transport: quitlock::link::Transport::Adb,
+        transport: quitlock_core::link::Transport::Adb,
         file_fallback: false,
     };
     crate::enrol(

@@ -80,13 +80,13 @@ if [ -n "$published_cli" ]; then
     # A copy at a fixed-length temporary path, remapped the way CI does.
     src="$work/src"
     mkdir "$src"
-    (cd "$ROOT" && git archive HEAD cli protocol) | tar -x -C "$src"
+    (cd "$ROOT" && git archive HEAD desktop protocol) | tar -x -C "$src"
     sysroot=$(rustup run "$version" rustc --print sysroot) || die "Rust $version is not installed: rustup toolchain install $version --target $target"
     export RUSTFLAGS="--remap-path-prefix=$src=/quitlock --remap-path-prefix=$sysroot=/rust --remap-path-prefix=${CARGO_HOME:-$HOME/.cargo}=/cargo"
     export SOURCE_DATE_EPOCH="$(git -C "$ROOT" log -1 --format=%ct)"
     export QUITLOCK_RELEASE_CERT_SHA256="$cert"
-    (cd "$src/cli" && cargo "+$version" build --quiet --release --locked --target "$target")
-    built=$(sha256sum "$src/cli/target/$target/release/quitlock" | cut -d' ' -f1)
+    (cd "$src/desktop" && cargo "+$version" build --quiet --release --locked -p quitlock --target "$target")
+    built=$(sha256sum "$src/desktop/target/$target/release/quitlock" | cut -d' ' -f1)
     theirs=$(sha256sum "$published_cli" | cut -d' ' -f1)
     if [ "$built" = "$theirs" ]; then
         echo "CLI: identical ($built)."

@@ -28,6 +28,11 @@ The enrolment after a re-pair carries a config, so it replaces the config as wel
 
 The CLI looks for a phone by its MTP, PTP or adb interface. A PTP camera matches too, and is then sent AOA request 51, which it should stall. Harmless as far as is known; narrowing the match would miss phones in PTP mode.
 
+## Made for the desktop app (2026-12-02)
+
+- **One library, two programs.** `desktop/core` (`quitlock-core`) holds every operation; `desktop/cli` (`quitlock`) and the desktop app only ask questions and show answers. The library prints nothing and depends on no terminal or window library, which `scripts/check-invariants.sh` checks. Emphasis in the library's text goes through a painter each program installs (`style.rs`), so the CLI keeps its colours and the app gets plain text.
+- **Dependencies are checked with cargo-deny** (`desktop/deny.toml`): RustSec advisories, GPL-compatible licences, crates.io only, and bans on a second TLS or HTTP stack and on async runtimes, so the rule that only the GitHub download and the DNS filter check use the network stays checkable as the app adds crates. Its first run found RUSTSEC-2026-0620 in curve25519-dalek 5.0.0; QuitLock never builds the affected AVX-512 backend, and 5.1.0 is used now.
+
 ## Made after the first phone test (2026-12-01)
 
 The owner's first armed test on a real phone (Android 13) found the CLI hanging, setup's settings never reaching the phone, and a main screen that contradicted itself. Decisions, each confirmed by the owner:

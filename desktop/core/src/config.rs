@@ -423,17 +423,18 @@ pub fn blocklisted_but_needed(config: &Config) -> Vec<&str> {
         .collect()
 }
 
-/// Warn about [`blocklisted_but_needed`] entries, if any.
-pub fn warn_needed(config: &Config) {
+/// A warning about [`blocklisted_but_needed`] entries, if there are any.
+pub fn needed_warning(config: &Config) -> Option<String> {
     let needed = blocklisted_but_needed(config);
-    if !needed.is_empty() {
-        crate::ui::warn(format!(
-            "the blocklist names {}, which the phone may need to be unlocked and used. \
-             QuitLock does not suspend an app the phone needs (its keyboard, home screen, dialer \
-             or a core system app), whatever the blocklist says.",
-            needed.join(", ")
-        ));
+    if needed.is_empty() {
+        return None;
     }
+    Some(format!(
+        "the blocklist names {}, which the phone may need to be unlocked and used. \
+         QuitLock does not suspend an app the phone needs (its keyboard, home screen, dialer \
+         or a core system app), whatever the blocklist says.",
+        needed.join(", ")
+    ))
 }
 
 /// Every difference from `current` to `proposed`. The change as a whole is
@@ -564,7 +565,7 @@ mod tests {
     fn default_matches_the_shared_vectors() {
         let path = concat!(
             env!("CARGO_MANIFEST_DIR"),
-            "/../protocol/vectors/bundles.json"
+            "/../../protocol/vectors/bundles.json"
         );
         let vectors: serde_json::Value =
             serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap();

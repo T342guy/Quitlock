@@ -178,16 +178,16 @@ jobs:
         if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y musl-tools
       - name: Tests
-        working-directory: cli
-        run: cargo test --locked
+        working-directory: desktop
+        run: cargo test --workspace --locked
       - name: Build
-        working-directory: cli
+        working-directory: desktop
         run: |
           # Paths of this machine are left out of the binary, so a build
           # elsewhere from the same source and toolchain can match it.
           export RUSTFLAGS="--remap-path-prefix=$GITHUB_WORKSPACE=/quitlock --remap-path-prefix=$(rustc --print sysroot)=/rust --remap-path-prefix=${CARGO_HOME:-$HOME/.cargo}=/cargo"
           export SOURCE_DATE_EPOCH="$(git log -1 --format=%ct)"
-          cargo build --release --locked --target ${{ matrix.target }}
+          cargo build --release --locked -p quitlock --target ${{ matrix.target }}
           suffix="${{ matrix.exe }}"; suffix="${suffix#quitlock}"
           cp "target/${{ matrix.target }}/release/${{ matrix.exe }}" "$GITHUB_WORKSPACE/quitlock-$VERSION-${{ matrix.name }}$suffix"
       - name: Check the certificate hash is compiled in

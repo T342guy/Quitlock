@@ -46,3 +46,16 @@ It runs the release's code in every way, with one addition: an **override code**
 To use it: on the phone, **Leave or recover**, **Remove with the tester code**, and type the code (case, spaces and dashes do not matter). Removal is the same teardown as an exit, and the history records it as removed with the tester code.
 
 The Gradle build type is `qa` (`./gradlew :app:assembleQa`), because Gradle refuses build type names that begin with "test". The code lives only in the `src/qa` source set, with the removal it shares with dev builds in `src/instantRemoval`; a release build contains neither ([Invariants](../design/invariants.md), invariant 5). Builds aim to be reproducible, so anyone can check a release against the source ([Releasing](releasing.md)).
+
+## Dependencies
+
+The desktop programs live in one Rust workspace, `desktop/`, with one `Cargo.lock`. Every build uses `--locked`, so a build from the same commit uses the same crates.
+
+`cargo deny check` (in `desktop/`, after `cargo install --locked cargo-deny`) checks them against `desktop/deny.toml`:
+
+- **Advisories:** any [RustSec](https://rustsec.org) advisory against a crate in use fails, and so does a yanked version.
+- **Licences:** only licences compatible with the GPL-3.0-or-later.
+- **Banned crates:** a second TLS or HTTP stack (OpenSSL, native-tls, reqwest, hyper) or an async runtime. The only network code is the GitHub download and the DNS filter check, both through ureq and rustls ([Decisions](decisions.md)).
+- **Sources:** crates.io only.
+
+CI runs it on every push, and `scripts/check-invariants.sh` runs it when cargo-deny is installed.

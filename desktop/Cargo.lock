@@ -395,9 +395,9 @@ dependencies = [
 
 [[package]]
 name = "curve25519-dalek"
-version = "5.0.0"
+version = "5.1.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "b5eed333089e2e1c1ac8c6c0398e5e2497b4c9926ca6d0365ed1e099afa5bc23"
+checksum = "94c1aa5a9b7626ed65ac0cf5ea9d4f1547af89017fbac20bd4de40022fff516f"
 dependencies = [
  "cfg-if",
  "cpufeatures",
@@ -1050,17 +1050,29 @@ dependencies = [
 name = "quitlock"
 version = "0.1.0"
 dependencies = [
+ "clap",
+ "ed25519-dalek",
+ "getrandom 0.4.3",
+ "hex",
+ "quitlock-core",
+ "ratatui",
+ "rpassword",
+ "sha2",
+ "zeroize",
+]
+
+[[package]]
+name = "quitlock-core"
+version = "0.1.0"
+dependencies = [
  "argon2",
  "bip39",
  "chacha20poly1305",
- "clap",
  "ed25519-dalek",
  "getrandom 0.4.3",
  "hex",
  "miniz_oxide",
  "nusb",
- "ratatui",
- "rpassword",
  "rustls",
  "serde_json",
  "sha2",

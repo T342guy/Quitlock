@@ -111,7 +111,7 @@ The [UserManager reference](https://developer.android.com/reference/android/os/U
 
 ### 11. Preflight command output (checked 2026-11-15)
 
-Captured on the API 36 and API 29 emulators into `cli/tests/fixtures/preflight/api36` and `api29`; the parsers in `cli/src/preflight.rs` are tested against them.
+Captured on the API 36 and API 29 emulators into `desktop/core/tests/fixtures/preflight/api36` and `api29`; the parsers in `desktop/core/src/preflight.rs` are tested against them.
 
 - `pm list users`: the same on both, `Users:` then one `UserInfo{id:name:flags}` line per user, ` running` after it when running. A name given to `pm create-user` through `adb shell` is cut at the first space by the phone's shell (it is not quoted), so the test user is just "Preflight".
 - `dumpsys account`: a block per user (`User UserInfo{0:Owner:...}:`) with `Accounts: N`. **No account could be added on these images** (no Google services), so the line for an account, `Account {name=..., type=...}`, comes from the AOSP source (`AccountManagerService`) and the test using it is synthesised, not captured. The parser keeps the type and drops the name at once. Check against a real phone with accounts.

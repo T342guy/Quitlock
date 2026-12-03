@@ -85,7 +85,7 @@ How QuitLock works, its protocol, building, testing and releasing are all in the
 | Part | Language | Where |
 |---|---|---|
 | Phone app | Kotlin, Android 10 and later | [`android/`](android) |
-| CLI | Rust, for Linux and Windows | [`cli/`](cli) |
+| CLI and its library | Rust, for Linux and Windows | [`desktop/`](desktop) |
 | Protocol and test vectors | Specification, JSON | [`protocol/`](protocol) |
 | This book | mdBook | [`docs/src/`](docs/src/index.md) |
 

@@ -3,22 +3,25 @@ use std::process::ExitCode;
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use clap::{Parser, Subcommand};
-use quitlock::bundle::{self, Body, BundleType, Envelope, Payload};
-use quitlock::cjson::Value;
-use quitlock::eventlog::{self, Chain, Tone};
-use quitlock::inspect::{self, fingerprint, KnownKey};
-use quitlock::keyfile::{self, KdfParams};
-use quitlock::keystore::KeyStore;
-use quitlock::link::{self, Link, Reach, Transport};
-use quitlock::phrase::{self, Unlock};
-use quitlock::session::BundleResult;
-use quitlock::ui::{self, paint, Paint};
+use quitlock_core::bundle::{self, Body, BundleType, Envelope, Payload};
+use quitlock_core::cjson::Value;
+use quitlock_core::eventlog::{self, Chain, Tone};
+use quitlock_core::inspect::{self, fingerprint, KnownKey};
+use quitlock_core::keyfile::{self, KdfParams};
+use quitlock_core::keystore::KeyStore;
+use quitlock_core::link::{self, Link, Reach, Transport};
+use quitlock_core::phrase::{self, Unlock};
+use quitlock_core::session::BundleResult;
 use sha2::Digest;
+use ui::{paint, Paint};
 use zeroize::Zeroizing;
 
 mod partner;
+mod prompt;
 mod provision;
 mod setup;
+mod tui;
+mod ui;
 
 #[derive(Parser)]
 #[command(
@@ -43,8 +46,8 @@ struct Cli {
     adb: Option<PathBuf>,
 
     /// How to reach the phone: auto uses the USB accessory on Linux, and adb
-    #[arg(long, global = true, value_enum, default_value_t = Transport::Auto)]
-    transport: Transport,
+    #[arg(long, global = true, value_enum, default_value_t = TransportArg::Auto)]
+    transport: TransportArg,
 
     /// Do not ask "Send it?" before a loosening change; for scripts
     #[arg(long, short = 'y', global = true)]
@@ -52,6 +55,27 @@ struct Cli {
 
     #[command(subcommand)]
     command: Command,
+}
+
+/// `--transport`: [`Transport`] with the help text clap shows.
+#[derive(Clone, Copy, clap::ValueEnum)]
+enum TransportArg {
+    /// adb when the phone has it on; otherwise the USB accessory (Linux).
+    Auto,
+    /// Only the USB accessory: no adb needed, and adb stays off on an armed phone. Linux only.
+    Usb,
+    /// Only adb. On an armed phone, tap Allow USB debugging on it first.
+    Adb,
+}
+
+impl From<TransportArg> for Transport {
+    fn from(arg: TransportArg) -> Self {
+        match arg {
+            TransportArg::Auto => Transport::Auto,
+            TransportArg::Usb => Transport::Usb,
+            TransportArg::Adb => Transport::Adb,
+        }
+    }
 }
 
 #[derive(Subcommand)]
@@ -219,7 +243,7 @@ impl ApkSourceArgs {
             (None, true) => fetch_from_github(
                 self.repo
                     .as_deref()
-                    .unwrap_or(quitlock::github::DEFAULT_REPO),
+                    .unwrap_or(quitlock_core::github::DEFAULT_REPO),
                 self.tag.as_deref(),
             ),
             (None, false) => Err("give the QuitLock APK to install, or --github".into()),
@@ -577,7 +601,7 @@ fn unlock(store: &KeyStore, name: &str) -> Result<ed25519_dalek::SigningKey, Any
         attempt += 1;
         let secret = passphrase(false)?;
         match ui::spin("Unlocking the key", || store.load(name, secret.as_bytes())) {
-            Err(quitlock::keystore::Error::KeyFile(_, keyfile::Error::WrongPassphrase))
+            Err(quitlock_core::keystore::Error::KeyFile(_, keyfile::Error::WrongPassphrase))
                 if !scripted && attempt < TRIES =>
             {
                 ui::warn("wrong PIN or password; try again")
@@ -589,7 +613,7 @@ fn unlock(store: &KeyStore, name: &str) -> Result<ed25519_dalek::SigningKey, Any
 
 /// A key picked and unlocked, ready to sign.
 struct Signer {
-    entry: quitlock::keystore::Entry,
+    entry: quitlock_core::keystore::Entry,
     key: ed25519_dalek::SigningKey,
 }
 
@@ -618,7 +642,7 @@ fn name_is_free(store: &KeyStore, name: &str) -> Result<(), AnyError> {
 }
 
 /// Make a key called `name`: a new PIN or password, then the recovery phrase.
-fn create_key(store: &KeyStore, name: &str) -> Result<quitlock::keystore::Entry, AnyError> {
+fn create_key(store: &KeyStore, name: &str) -> Result<quitlock_core::keystore::Entry, AnyError> {
     name_is_free(store, name)?;
     println!(
         "Choose a PIN or password for the key '{}'. A password of at least 10 characters",
@@ -642,7 +666,7 @@ fn create_key(store: &KeyStore, name: &str) -> Result<quitlock::keystore::Entry,
 }
 
 /// Rebuild a key from its recovery phrase and store it as `name`.
-fn restore_key(store: &KeyStore, name: &str) -> Result<quitlock::keystore::Entry, AnyError> {
+fn restore_key(store: &KeyStore, name: &str) -> Result<quitlock_core::keystore::Entry, AnyError> {
     name_is_free(store, name)?;
     let words = match std::env::var("QUITLOCK_PHRASE") {
         Ok(words) => Zeroizing::new(words),
@@ -913,18 +937,18 @@ fn write_new(path: &Path, bytes: &[u8]) -> Result<(), AnyError> {
 }
 
 /// The config the phone reports. Unsigned, like everything read over a session.
-fn pull_config(link: &mut Link) -> Result<quitlock::config::Config, AnyError> {
+fn pull_config(link: &mut Link) -> Result<quitlock_core::config::Config, AnyError> {
     Ok(pull_config_raw(link)?.1)
 }
 
 /// The config the phone reports, also exactly as sent: a config bundle names
 /// it in `replaces`, and the phone compares that by value.
-fn pull_config_raw(link: &mut Link) -> Result<(Value, quitlock::config::Config), AnyError> {
+fn pull_config_raw(link: &mut Link) -> Result<(Value, quitlock_core::config::Config), AnyError> {
     let answer = link.session.request("config")?;
     let Some(config) = answer.get("config") else {
         return Err("this phone has no config yet; enrol it first with `quitlock enrol`".into());
     };
-    let parsed = quitlock::config::Config::from_value(config)
+    let parsed = quitlock_core::config::Config::from_value(config)
         .map_err(|e| format!("the phone reported a config this tool cannot read: {e}"))?;
     Ok((config.clone(), parsed))
 }
@@ -997,7 +1021,10 @@ fn signer(store: &KeyStore, name: Option<&str>, draft: bool) -> Result<Option<Si
 }
 
 /// The key to use: the one named, the only one there is, or, on a terminal, the one chosen.
-fn pick_key(store: &KeyStore, name: Option<&str>) -> Result<quitlock::keystore::Entry, AnyError> {
+fn pick_key(
+    store: &KeyStore,
+    name: Option<&str>,
+) -> Result<quitlock_core::keystore::Entry, AnyError> {
     let mut keys = store.list()?;
     match name {
         Some(name) => keys
@@ -1187,7 +1214,7 @@ struct ApkSource {
 }
 
 fn fetch_from_github(repo: &str, tag: Option<&str>) -> Result<ApkSource, AnyError> {
-    use quitlock::github::{checksum_for, Client};
+    use quitlock_core::github::{checksum_for, Client};
     let token = std::env::var("GH_TOKEN")
         .ok()
         .or_else(|| std::env::var("GITHUB_TOKEN").ok());
@@ -1382,8 +1409,8 @@ fn status(link: &mut Link, store: &KeyStore) -> Result<(), AnyError> {
             "",
             format!(
                 "approved by {}; still needs {}",
-                roles(&quitlock::session::strings(waiting, "approved")),
-                roles(&quitlock::session::strings(waiting, "needs"))
+                roles(&quitlock_core::session::strings(waiting, "approved")),
+                roles(&quitlock_core::session::strings(waiting, "needs"))
             ),
         );
         if let Some(Value::Int(expires)) = waiting.get("expires") {
@@ -1411,7 +1438,7 @@ fn enrol(
     key: Option<&str>,
     partner: Option<&str>,
     to_file: Option<PathBuf>,
-    config: Option<quitlock::config::Config>,
+    config: Option<quitlock_core::config::Config>,
 ) -> Result<(), AnyError> {
     let owner = pick_key(store, key)?;
     let partner_key = match partner {
@@ -1430,7 +1457,7 @@ fn enrol(
     // Settings given on purpose may also go to a phone that is already
     // enrolled, as a config change; the recommended ones never replace those.
     let chosen = config.is_some();
-    let config = config.unwrap_or_else(quitlock::config::Config::default_config);
+    let config = config.unwrap_or_else(quitlock_core::config::Config::default_config);
     println!(
         "Enrolling with your key '{}'.",
         paint(Paint::Bold, &owner.name)
@@ -1438,7 +1465,7 @@ fn enrol(
     let signing_key = unlock(store, &owner.name)?;
 
     let make = |device_id: [u8; bundle::DEVICE_ID_LEN],
-                config: &quitlock::config::Config|
+                config: &quitlock_core::config::Config|
      -> Result<Vec<u8>, AnyError> {
         let mut body = vec![
             ("device_id", Value::string(hex::encode(device_id))),
@@ -1559,7 +1586,7 @@ fn enrol(
 /// False when it did not answer.
 pub(crate) fn check_dns_host(host: &str) -> bool {
     match ui::spin(&format!("Checking the DNS filter {host}"), || {
-        quitlock::dnscheck::check(host)
+        quitlock_core::dnscheck::check(host)
     }) {
         Ok(()) => {
             ui::ok(format!("The DNS filter {host} answers."));
@@ -1580,9 +1607,9 @@ pub(crate) fn check_dns_host(host: &str) -> bool {
 }
 
 /// A config file, read and checked.
-fn read_config(file: &Path) -> Result<quitlock::config::Config, AnyError> {
+fn read_config(file: &Path) -> Result<quitlock_core::config::Config, AnyError> {
     let text = std::fs::read_to_string(file).map_err(|e| format!("{}: {e}", file.display()))?;
-    Ok(quitlock::config::Config::from_toml(&text)
+    Ok(quitlock_core::config::Config::from_toml(&text)
         .map_err(|e| format!("{}: {e}", file.display()))?)
 }
 
@@ -1590,13 +1617,13 @@ fn config_validate(file: &Path) -> Result<(), AnyError> {
     let config = read_config(file)?;
     ui::ok(format!("{} is a valid config.", file.display()));
     show_config(&config);
-    quitlock::config::warn_needed(&config);
+    ui::warn_needed(&config);
     check_dns_host(&config.dns_host);
     Ok(())
 }
 
 /// A config in a few lines.
-fn config_rows(config: &quitlock::config::Config) -> Vec<String> {
+fn config_rows(config: &quitlock_core::config::Config) -> Vec<String> {
     let mut rows = Vec::new();
     rows.push(ui::row("DNS filter", &config.dns_host));
     rows.push(ui::row("Delay", config.delay_text()));
@@ -1631,7 +1658,7 @@ fn config_rows(config: &quitlock::config::Config) -> Vec<String> {
     rows
 }
 
-fn show_config(config: &quitlock::config::Config) {
+fn show_config(config: &quitlock_core::config::Config) {
     for row in config_rows(config) {
         println!("  {row}");
     }
@@ -1653,7 +1680,7 @@ fn config_push(
     draft: bool,
 ) -> Result<(), AnyError> {
     let proposed = read_config(file)?;
-    quitlock::config::warn_needed(&proposed);
+    ui::warn_needed(&proposed);
     let owner = signer(store, key, draft)?;
 
     // The diff needs the phone's current config, so a session comes first.
@@ -1699,7 +1726,7 @@ fn config_edit(
         open_editor(&path)?;
         let text =
             std::fs::read_to_string(&path).map_err(|e| format!("{}: {e}", path.display()))?;
-        match quitlock::config::Config::from_toml(&text) {
+        match quitlock_core::config::Config::from_toml(&text) {
             Ok(config) => break config,
             Err(e) => {
                 ui::error(format!("that is not a valid config: {e}"));
@@ -1714,7 +1741,7 @@ fn config_edit(
         ui::ok("Nothing changed, so nothing was sent.");
         return Ok(());
     }
-    quitlock::config::warn_needed(&proposed);
+    ui::warn_needed(&proposed);
     match with_link(connect(reach)?, |link| {
         push_config(link, owner.as_ref(), &proposed, None)
     }) {
@@ -1783,12 +1810,12 @@ fn open_editor(path: &Path) -> Result<(), AnyError> {
 fn push_config(
     link: &mut Link,
     owner: Option<&Signer>,
-    proposed: &quitlock::config::Config,
+    proposed: &quitlock_core::config::Config,
     to_file: Option<&Path>,
 ) -> Result<(), AnyError> {
     let (current_raw, current) = pull_config_raw(link)?;
     let hello = link.session.hello.clone();
-    let changes = quitlock::config::diff(&current, proposed);
+    let changes = quitlock_core::config::diff(&current, proposed);
     if changes.is_empty() {
         ui::ok("The phone already has exactly these settings. Nothing to send.");
         return Ok(());
@@ -1842,7 +1869,10 @@ fn push_config(
 }
 
 /// Read the phone's settings back and check they are `expected`.
-fn confirm_config(link: &mut Link, expected: &quitlock::config::Config) -> Result<(), AnyError> {
+fn confirm_config(
+    link: &mut Link,
+    expected: &quitlock_core::config::Config,
+) -> Result<(), AnyError> {
     let on_phone = pull_config(link)?;
     if &on_phone != expected {
         return Err("the phone accepted the settings, but reports different ones when asked. Run `quitlock config pull` to see what it has.".into());
@@ -2108,7 +2138,7 @@ fn run(cli: Cli) -> Result<(), AnyError> {
     ASSUME_YES.store(cli.yes, std::sync::atomic::Ordering::Relaxed);
     let reach = &Reach {
         adb: cli.adb.clone(),
-        transport: cli.transport,
+        transport: cli.transport.into(),
         file_fallback: cli.command.writes_files(),
     };
 
@@ -2260,7 +2290,7 @@ fn run(cli: Cli) -> Result<(), AnyError> {
             )?;
         }
         Command::Status => with_link(connect(reach)?, |link| status(link, &store))?,
-        Command::Dash => quitlock::tui::run(reach.clone())?,
+        Command::Dash => crate::tui::run(reach.clone())?,
         Command::Enrol {
             key,
             partner,
@@ -2283,7 +2313,7 @@ fn run(cli: Cli) -> Result<(), AnyError> {
         Command::Config(ConfigCommand::Init { file }) => {
             write_new(
                 &file,
-                quitlock::config::Config::default_config()
+                quitlock_core::config::Config::default_config()
                     .to_toml()
                     .as_bytes(),
             )?;
@@ -2425,17 +2455,17 @@ fn update(
     to_file: Option<PathBuf>,
 ) -> Result<(), AnyError> {
     let apk = source.apk;
-    if apk.len() as u64 > quitlock::github::MAX_APK {
+    if apk.len() as u64 > quitlock_core::github::MAX_APK {
         return Err(format!(
             "the APK is {} bytes; the phone accepts at most {}",
             apk.len(),
-            quitlock::github::MAX_APK
+            quitlock_core::github::MAX_APK
         )
         .into());
     }
-    let signer = quitlock::apk::signer_cert_sha256(&apk)?;
+    let signer = quitlock_core::apk::signer_cert_sha256(&apk)?;
     let hash: [u8; 32] = sha2::Sha256::digest(&apk).into();
-    let release_cert = quitlock::apk::release_cert_sha256();
+    let release_cert = quitlock_core::apk::release_cert_sha256();
     ui::heading("App update");
     ui::field("From", &source.label);
     ui::field("Size", format!("{} bytes", apk.len()));
@@ -2510,6 +2540,7 @@ fn update(
 }
 
 fn main() -> ExitCode {
+    ui::install_painter();
     match run(Cli::parse()) {
         Ok(()) => ExitCode::SUCCESS,
         Err(e) => {

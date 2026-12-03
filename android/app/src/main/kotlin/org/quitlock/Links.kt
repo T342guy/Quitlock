@@ -367,7 +367,7 @@ class Links private constructor(context: Context, private val core: Core) {
         /** Session protocol version (docs/src/protocol/sessions.md). */
         const val PROTOCOL = 2L
 
-        /** What the CLI calls itself as an accessory (cli/src/aoa.rs, res/xml/accessory_filter.xml). */
+        /** What the CLI calls itself as an accessory (desktop/core/src/aoa.rs, res/xml/accessory_filter.xml). */
         const val ACCESSORY_MANUFACTURER = "QuitLock"
         const val ACCESSORY_MODEL = "QuitLock CLI"
 

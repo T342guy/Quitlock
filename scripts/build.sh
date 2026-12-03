@@ -68,19 +68,19 @@ build_cli() {
     echo "==> CLI"
     # --locked, as CI and scripts/verify-release.sh build: the lockfile is
     # what makes a local build match a release.
-    local args=(build --release --locked --manifest-path "$ROOT/cli/Cargo.toml")
-    local out="$ROOT/cli/target/release"
+    local args=(build --release --locked --manifest-path "$ROOT/desktop/Cargo.toml" -p quitlock)
+    local out="$ROOT/desktop/target/release"
     if [ -n "$target" ]; then
         args+=(--target "$target")
-        out="$ROOT/cli/target/$target/release"
+        out="$ROOT/desktop/target/$target/release"
     fi
     if ! cargo "${args[@]}"; then
         # The usual cause: Cargo.toml changed (a version bump, a dependency)
         # and Cargo.lock was not updated with it.
-        if ! cargo metadata --locked --format-version 1 --manifest-path "$ROOT/cli/Cargo.toml" >/dev/null 2>&1; then
-            die "cli/Cargo.lock is out of date with cli/Cargo.toml. Run
-       cargo update --workspace --manifest-path cli/Cargo.toml
-     then commit cli/Cargo.lock with the change to Cargo.toml (CI builds with --locked too)."
+        if ! cargo metadata --locked --format-version 1 --manifest-path "$ROOT/desktop/Cargo.toml" >/dev/null 2>&1; then
+            die "desktop/Cargo.lock is out of date with the Cargo.toml files. Run
+       cargo update --workspace --manifest-path desktop/Cargo.toml
+     then commit desktop/Cargo.lock with the change to Cargo.toml (CI builds with --locked too)."
         fi
         die "the CLI did not build"
     fi

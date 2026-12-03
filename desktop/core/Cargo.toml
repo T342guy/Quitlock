@@ -1,0 +1,34 @@
+[package]
+name = "quitlock-core"
+description = "QuitLock desktop library: keys, bundles, config, reaching the phone and setting it up"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+# No terminal or window libraries here (scripts/check-invariants.sh): the
+# programs in ../cli and ../gui ask the questions and show the answers.
+[dependencies]
+ed25519-dalek.workspace = true
+sha2.workspace = true
+hex.workspace = true
+argon2.workspace = true
+chacha20poly1305.workspace = true
+getrandom.workspace = true
+zeroize.workspace = true
+toml.workspace = true
+ureq.workspace = true
+serde_json.workspace = true
+rustls.workspace = true
+webpki-roots.workspace = true
+miniz_oxide.workspace = true
+bip39.workspace = true
+
+# The USB accessory transport (src/aoa.rs), Linux only: pure Rust, through
+# the kernel's usbfs, so the static musl build needs no C library.
+[target.'cfg(target_os = "linux")'.dependencies]
+nusb.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true

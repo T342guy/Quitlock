@@ -1,5 +1,5 @@
 # Rust
-/cli/target/
+/desktop/target/
 
 # Gradle / Android
 /android/.gradle/

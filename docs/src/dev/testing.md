@@ -1,12 +1,13 @@
 # Testing
 
 ```
-cd cli && cargo test                 # CLI and shared test vectors
-cd cli && cargo test -- --ignored    # also the test that talks to GitHub
-cd android && ./gradlew :core:test   # Kotlin logic; needs only a JDK
+cd desktop && cargo test --workspace                 # library, CLI and shared test vectors
+cd desktop && cargo test --workspace -- --ignored    # also the test that talks to GitHub
+cd desktop && cargo deny check                       # advisories, licences, banned crates
+cd android && ./gradlew :core:test                   # Kotlin logic; needs only a JDK
 cd android && ./gradlew :app:assembleDebug :app:assembleRelease
-scripts/check-invariants.sh          # permissions, no networking code, no dev code in release
-scripts/check-docs.sh                # the book builds, and its links resolve
+scripts/check-invariants.sh                          # permissions, no networking code, no dev code in release
+scripts/check-docs.sh                                # the book builds, and its links resolve
 ```
 
 CI runs all of these on every push.
@@ -14,7 +15,7 @@ CI runs all of these on every push.
 ## What is tested where
 
 - **Kotlin unit tests** (`android/core`): bundle verification against the shared vectors, the tightening classifier, the delay engine with a fake clock, replay and expiry, waiting changes and phone secrets, the event log chain, the connection protocol (including the phone's `BYE`), the USB accessory link over in-memory pipes.
-- **Rust unit tests** (`cli`): key files, recovery phrases, bundle creation against the shared vectors, config validation and diff, preflight parsers against captured command output, prompts, the USB accessory sync.
+- **Rust unit tests** (`desktop`): key files, recovery phrases, bundle creation against the shared vectors, config validation and diff, preflight parsers against captured command output, prompts, the USB accessory sync.
 - **Transport parity:** the same vectors give the same result over a connection and by file import.
 - **Device tests** (`android/app/src/androidTest`, on an emulator): arming and the self-check, policy drift and re-apply, teardown leaving nothing behind, app rules, updates, connecting and the debugging window (adb off after every kind of close, the time limit, a non-shell peer refused), the tamper watch, the PIN screen.
 

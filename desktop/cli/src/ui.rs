@@ -42,31 +42,24 @@ fn ansi() -> bool {
     std::env::var("TERM").map_or(true, |term| term != "dumb")
 }
 
-#[derive(Clone, Copy)]
-pub enum Paint {
-    Bold,
-    Dim,
-    Green,
-    Yellow,
-    Red,
-    Blue,
-    Magenta,
-    Cyan,
+pub use quitlock_core::style::{change_tag, Paint};
+
+fn code(paint: Paint) -> &'static str {
+    match paint {
+        Paint::Bold => "1",
+        Paint::Dim => "2",
+        Paint::Green => "1;32",
+        Paint::Yellow => "1;33",
+        Paint::Red => "1;31",
+        Paint::Blue => "1;34",
+        Paint::Magenta => "1;35",
+        Paint::Cyan => "36",
+    }
 }
 
-impl Paint {
-    fn code(self) -> &'static str {
-        match self {
-            Paint::Bold => "1",
-            Paint::Dim => "2",
-            Paint::Green => "1;32",
-            Paint::Yellow => "1;33",
-            Paint::Red => "1;31",
-            Paint::Blue => "1;34",
-            Paint::Magenta => "1;35",
-            Paint::Cyan => "36",
-        }
-    }
+/// Colours the library's text the way [`paint`] does (installed at start).
+pub fn install_painter() {
+    quitlock_core::style::set_painter(|p, text| paint(p, text));
 }
 
 /// `text` in `paint` for stdout.
@@ -76,7 +69,7 @@ pub fn paint(paint: Paint, text: impl Display) -> String {
 
 pub fn paint_for(stream: Stream, paint: Paint, text: impl Display) -> String {
     if enabled(stream) {
-        format!("\x1b[{}m{text}\x1b[0m", paint.code())
+        format!("\x1b[{}m{text}\x1b[0m", code(paint))
     } else {
         text.to_string()
     }
@@ -127,12 +120,10 @@ pub fn state(state: &str) -> String {
     }
 }
 
-/// `tightens` in green, `LOOSENS` in yellow, for config diffs.
-pub fn change_tag(tightening: bool) -> String {
-    if tightening {
-        paint(Paint::Green, "tightens")
-    } else {
-        paint(Paint::Yellow, "LOOSENS ")
+/// Warn about blocklist entries the phone needs, if any.
+pub fn warn_needed(config: &quitlock_core::config::Config) {
+    if let Some(warning) = quitlock_core::config::needed_warning(config) {
+        warn(warning);
     }
 }
 

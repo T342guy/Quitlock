@@ -1,4 +1,6 @@
-//! QuitLock desktop library: the code behind the `quitlock` binary.
+//! QuitLock desktop library: everything the `quitlock` command line and the
+//! `quitlock-gui` desktop app do, without any terminal or window code. The
+//! programs ask the questions and show the answers.
 
 pub mod adb;
 #[cfg(target_os = "linux")]
@@ -17,7 +19,5 @@ pub mod keystore;
 pub mod link;
 pub mod phrase;
 pub mod preflight;
-mod prompt;
 pub mod session;
-pub mod tui;
-pub mod ui;
+pub mod style;

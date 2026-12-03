@@ -12,13 +12,13 @@
 ## Commits
 
 - One concern per commit, small where possible.
-- Subject: a lowercase area prefix and a plain summary, for example `cli: quitlock setup` or `core, app: sessions over the USB accessory`. Areas: `cli`, `core`, `app`, `docs`, `scripts`, `ci`.
+- Subject: a lowercase area prefix and a plain summary, for example `cli: quitlock setup` or `core, app: sessions over the USB accessory`. Areas: `cli`, `gui`, `desktop` (the Rust library), `core`, `app`, `docs`, `scripts`, `ci`.
 - The body says why, and what a reader would not see in the diff.
 
 ## Before sending a change
 
 ```
-cd cli && cargo fmt --check && cargo clippy --all-targets --locked -- -D warnings && cargo test --locked
+cd desktop && cargo fmt --all --check && cargo clippy --workspace --all-targets --locked -- -D warnings && cargo test --workspace --locked && cargo deny check
 cd android && ./gradlew :core:test :app:assembleDebug :app:assembleRelease
 scripts/check-invariants.sh
 scripts/check-docs.sh

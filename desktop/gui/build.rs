@@ -10,6 +10,7 @@ fn main() {
         res.set("ProductName", "QuitLock");
         res.set("FileDescription", "QuitLock");
         res.set("LegalCopyright", "GPL-3.0-or-later");
-        res.compile().expect("the Windows resources (icon) did not compile");
+        res.compile()
+            .expect("the Windows resources (icon) did not compile");
     }
 }

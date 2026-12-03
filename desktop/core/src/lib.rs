@@ -7,17 +7,30 @@ pub mod adb;
 pub mod aoa;
 pub mod apk;
 pub mod bundle;
+pub mod change;
 pub mod cjson;
 pub mod config;
 pub mod dnscheck;
 pub mod eventlog;
+pub mod files;
 pub mod github;
 pub mod inspect;
 pub mod invite;
 pub mod keyfile;
+pub mod keys;
 pub mod keystore;
 pub mod link;
+pub mod phone;
 pub mod phrase;
 pub mod preflight;
+pub mod provision;
+pub mod release;
 pub mod session;
+pub mod status;
 pub mod style;
+pub mod watch;
+
+/// The error the library's operations return: a message for a person,
+/// which says what to do where it can. Send, so a background thread can
+/// hand it to the window.
+pub type Error = Box<dyn std::error::Error + Send + Sync>;

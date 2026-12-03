@@ -7,10 +7,7 @@
 //! Disconnect, the cable) the last data stays on screen and the thread
 //! connects again by itself, every few seconds.
 
-use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::mpsc::{self, Receiver, RecvTimeoutError, Sender};
-use std::sync::Arc;
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use ratatui::crossterm::event::{self, Event, KeyCode, KeyEventKind, KeyModifiers};
 use ratatui::layout::{Constraint, Layout, Rect};
@@ -22,144 +19,10 @@ use ratatui::widgets::{
 use ratatui::Frame;
 
 use quitlock_core::cjson::Value;
-use quitlock_core::config::Config;
 use quitlock_core::eventlog::{self, Chain, Described, Tone};
 use quitlock_core::inspect;
-use quitlock_core::link::{self, Waiting};
-use quitlock_core::session::Hello;
-
-/// Everything read from the phone in one go.
-struct Snapshot {
-    hello: Hello,
-    status: Value,
-    config: Option<Config>,
-    lines: Vec<String>,
-    history: Vec<Described>,
-    chain: Chain,
-    at: Instant,
-}
-
-enum Update {
-    Waiting(Waiting),
-    Connected(link::Via),
-    Data(Box<Snapshot>),
-    /// The connection ended or failed; the text says why.
-    Lost(String),
-}
-
-enum Ask {
-    Refresh,
-    Disconnect,
-}
-
-const REFRESH: Duration = Duration::from_secs(5);
-/// After a failed connection, how long before trying again.
-const RETRY: Duration = Duration::from_secs(3);
-
-/// The log as read so far on this connection: entries are numbered and only
-/// ever added, so each refresh asks only for those after the last one.
-#[derive(Default)]
-struct LogCache {
-    lines: Vec<String>,
-    next: u64,
-}
-
-fn fetch(link: &mut link::Link, log: &mut LogCache) -> Result<Snapshot, String> {
-    let status = link.session.request("status").map_err(|e| e.to_string())?;
-    let config = link.session.request("config").map_err(|e| e.to_string())?;
-    let new = link
-        .session
-        .fetch_log_from(log.next)
-        .map_err(|e| e.to_string())?;
-    if let Some(last) = new.iter().rev().find_map(|l| eventlog::parse(l).ok()) {
-        log.next = last.index + 1;
-    }
-    log.lines.extend(new);
-    let lines = log.lines.clone();
-    let entries: Vec<_> = lines
-        .iter()
-        .filter_map(|l| eventlog::parse(l).ok())
-        .collect();
-    Ok(Snapshot {
-        hello: link.session.hello.clone(),
-        status,
-        config: config
-            .get("config")
-            .and_then(|c| Config::from_value(c).ok()),
-        chain: eventlog::verify(&lines),
-        history: eventlog::describe_all(&entries),
-        lines,
-        at: Instant::now(),
-    })
-}
-
-/// Sleep for `how_long`, or less if the user quits or asks to refresh. Returns false on quit.
-fn pause(how_long: Duration, asks: &Receiver<Ask>, quit: &AtomicBool) -> bool {
-    let until = Instant::now() + how_long;
-    while Instant::now() < until {
-        if quit.load(Ordering::Relaxed) {
-            return false;
-        }
-        if let Ok(Ask::Refresh) = asks.recv_timeout(Duration::from_millis(200)) {
-            break;
-        }
-    }
-    !quit.load(Ordering::Relaxed)
-}
-
-/// The connection side: connect, fetch, refresh every few seconds, reconnect.
-fn worker(reach: link::Reach, updates: Sender<Update>, asks: Receiver<Ask>, quit: Arc<AtomicBool>) {
-    while !quit.load(Ordering::Relaxed) {
-        let mut told = |w: Waiting| {
-            let _ = updates.send(Update::Waiting(w));
-        };
-        let stop = || quit.load(Ordering::Relaxed);
-        let mut link = match link::connect(&reach, &mut told, &stop) {
-            Ok(link) => link,
-            Err(e) => {
-                if !quit.load(Ordering::Relaxed) {
-                    let _ = updates.send(Update::Lost(e));
-                    pause(RETRY, &asks, &quit);
-                }
-                continue;
-            }
-        };
-        let _ = updates.send(Update::Connected(link.via));
-        let mut log = LogCache::default();
-        loop {
-            match fetch(&mut link, &mut log) {
-                Ok(snapshot) => {
-                    let _ = updates.send(Update::Data(Box::new(snapshot)));
-                }
-                Err(e) => {
-                    let _ = updates.send(Update::Lost(e));
-                    pause(RETRY, &asks, &quit);
-                    break;
-                }
-            }
-            match asks.recv_timeout(REFRESH) {
-                Ok(Ask::Refresh) | Err(RecvTimeoutError::Timeout) => {}
-                Ok(Ask::Disconnect) | Err(RecvTimeoutError::Disconnected) => {
-                    link.finish();
-                    let _ = updates.send(Update::Lost(
-                        "you disconnected; press r to connect again".into(),
-                    ));
-                    // Wait for a key before connecting again.
-                    while !quit.load(Ordering::Relaxed) {
-                        if let Ok(Ask::Refresh) = asks.recv_timeout(Duration::from_millis(300)) {
-                            break;
-                        }
-                    }
-                    break;
-                }
-            }
-            if quit.load(Ordering::Relaxed) {
-                link.finish();
-                return;
-            }
-        }
-    }
-}
+use quitlock_core::link;
+use quitlock_core::watch::{Snapshot, Update, Watch};
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Tab {
@@ -181,11 +44,8 @@ struct App {
 
 /// Run the dashboard until the user quits.
 pub fn run(reach: link::Reach) -> Result<(), String> {
-    let (updates_tx, updates) = mpsc::channel();
-    let (asks, asks_rx) = mpsc::channel();
-    let quit = Arc::new(AtomicBool::new(false));
-    let thread_quit = quit.clone();
-    let handle = std::thread::spawn(move || worker(reach, updates_tx, asks_rx, thread_quit));
+    // Read-only: no jobs, so nothing comes back from them.
+    let watch: Watch<()> = Watch::start(reach, true, || {});
 
     let mut terminal =
         ratatui::try_init().map_err(|e| format!("could not open the terminal: {e}"))?;
@@ -199,7 +59,7 @@ pub fn run(reach: link::Reach) -> Result<(), String> {
     };
     let result = (|| -> Result<(), String> {
         loop {
-            while let Ok(update) = updates.try_recv() {
+            for update in watch.updates() {
                 match update {
                     Update::Waiting(w) => {
                         app.linked = false;
@@ -215,10 +75,19 @@ pub fn run(reach: link::Reach) -> Result<(), String> {
                         }
                         app.data = Some(snapshot);
                     }
-                    Update::Lost(why) => {
+                    Update::Lost { why, retrying } => {
                         app.linked = false;
-                        app.link = format!("Not connected: {why}");
+                        app.link = if retrying {
+                            format!("Not connected: {why}")
+                        } else {
+                            "Disconnected; press r to connect again".into()
+                        };
                     }
+                    Update::Idle => {
+                        app.linked = false;
+                        app.link = "Disconnected; press r to connect again".into();
+                    }
+                    Update::Done { .. } | Update::NotRun { .. } => {}
                 }
             }
             terminal
@@ -239,12 +108,9 @@ pub fn run(reach: link::Reach) -> Result<(), String> {
                 KeyCode::Char('c') if key.modifiers.contains(KeyModifiers::CONTROL) => {
                     return Ok(())
                 }
-                KeyCode::Char('r') => {
-                    let _ = asks.send(Ask::Refresh);
-                }
-                KeyCode::Char('d') => {
-                    let _ = asks.send(Ask::Disconnect);
-                }
+                KeyCode::Char('r') if app.linked => watch.refresh(),
+                KeyCode::Char('r') => watch.connect(),
+                KeyCode::Char('d') => watch.disconnect(),
                 KeyCode::Char('1') => app.tab = Tab::Overview,
                 KeyCode::Char('2') => app.tab = Tab::History,
                 KeyCode::Char('3') => app.tab = Tab::Config,
@@ -275,9 +141,7 @@ pub fn run(reach: link::Reach) -> Result<(), String> {
         }
     })();
     ratatui::restore();
-    quit.store(true, Ordering::Relaxed);
-    drop(asks);
-    let _ = handle.join();
+    drop(watch);
     result
 }
 
@@ -381,8 +245,8 @@ fn overview(frame: &mut Frame, area: Rect, app: &App) {
         frame.render_widget(waiting_text(app).block(panel("Phone")), area);
         return;
     };
-    let pending = data.status.get("pending");
-    let problems: Vec<String> = match data.status.get("self_check") {
+    let pending = data.raw_status.get("pending");
+    let problems: Vec<String> = match data.raw_status.get("self_check") {
         Some(Value::Array(items)) => items
             .iter()
             .filter_map(|p| match p {
@@ -392,7 +256,7 @@ fn overview(frame: &mut Frame, area: Rect, app: &App) {
             .collect(),
         _ => Vec::new(),
     };
-    let check_height = if text_of(&data.status, "state") == "armed" {
+    let check_height = if text_of(&data.raw_status, "state") == "armed" {
         problems.len().max(1) as u16 + 2
     } else {
         0
@@ -405,7 +269,7 @@ fn overview(frame: &mut Frame, area: Rect, app: &App) {
     ])
     .areas(area);
 
-    let state = text_of(&data.status, "state");
+    let state = text_of(&data.raw_status, "state");
     let (badge, color) = match state {
         "armed" => ("● ARMED", GREEN),
         "unarmed" => ("● NOT ARMED", AMBER),
@@ -417,21 +281,21 @@ fn overview(frame: &mut Frame, area: Rect, app: &App) {
         Line::from(""),
         Line::from(vec![
             label("Mode"),
-            Span::raw(text_of(&data.status, "mode").to_string()),
+            Span::raw(text_of(&data.raw_status, "mode").to_string()),
         ]),
         Line::from(vec![
             label("Delay"),
             Span::raw(
                 data.config
                     .as_ref()
-                    .map_or(text_of(&data.status, "delay_tier").to_string(), |c| {
+                    .map_or(text_of(&data.raw_status, "delay_tier").to_string(), |c| {
                         c.delay_text()
                     }),
             ),
         ]),
         Line::from(vec![
             label("DNS filter"),
-            Span::raw(text_of(&data.status, "dns_host").to_string()),
+            Span::raw(text_of(&data.raw_status, "dns_host").to_string()),
         ]),
         Line::from(vec![
             label("App"),
@@ -455,25 +319,14 @@ fn overview(frame: &mut Frame, area: Rect, app: &App) {
     frame.render_widget(Paragraph::new(lines).block(panel("Phone")), phone);
 
     if let Some(pending) = pending {
-        let remaining = match pending.get("remaining_ms") {
+        let sent = match pending.get("remaining_ms") {
             Some(Value::Int(ms)) => *ms,
             _ => 0,
         };
         // The total comes from when the countdown started, which the log has.
-        let total = data
-            .history
-            .iter()
-            .rev()
-            .find(|d| d.entry.kind == "pending_start")
-            .and_then(|d| match d.entry.data.get("delay_ms") {
-                Some(Value::Int(ms)) => Some(*ms),
-                _ => None,
-            })
-            .unwrap_or(remaining)
-            .max(remaining)
-            .max(1);
+        let total = quitlock_core::status::countdown_total(&data.history, sent);
         // Count down between refreshes too.
-        let remaining = remaining.saturating_sub(data.at.elapsed().as_millis() as u64);
+        let remaining = data.remaining_ms().unwrap_or(0);
         let deadline = match pending.get("deadline") {
             Some(Value::Int(at)) => format!(" · at about {}", inspect::format_time(*at)),
             _ => String::new(),

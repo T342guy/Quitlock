@@ -3,77 +3,21 @@
 //! before removing anything), installs the app, makes it device owner and
 //! enrols the owner key.
 
-use std::path::{Path, PathBuf};
-use std::time::Duration;
+use std::path::Path;
 
 use crate::ui::{self, paint, Paint};
 use quitlock_core::adb::Adb;
 use quitlock_core::keystore::KeyStore;
-use quitlock_core::preflight::{
-    self, Facts, Finding, DEV_PACKAGE, RELEASE_PACKAGE, TESTER_PACKAGE,
-};
+use quitlock_core::preflight::{self, Facts, Finding};
+use quitlock_core::provision::{self as steps, describe};
+use quitlock_core::release::{ApkSource, Build};
 
-use crate::{AnyError, ApkSource};
+use crate::AnyError;
 
 /// Find the one phone over adb. A phone that is not ready (not yet
 /// allowed, offline, no USB permission) is an error at once, saying what to do.
 pub fn find_phone(adb_path: Option<&Path>) -> Result<Adb, AnyError> {
-    let mut adb = Adb::new(adb_path);
-    adb.find_phone()?;
-    Ok(adb)
-}
-
-/// A finding in plain words: what it is, and what to do.
-fn describe(finding: &Finding) -> (String, &'static str) {
-    match finding {
-        Finding::TooOld { sdk } => (
-            format!("Android API {sdk} is too old: QuitLock needs Android 10 (API 29) or newer."),
-            "",
-        ),
-        Finding::UnknownVersion => ("Could not read the Android version.".into(), ""),
-        Finding::Accounts(types) => (
-            format!(
-                "Accounts are signed in: {}.",
-                types
-                    .iter()
-                    .map(|(kind, n)| format!("{} x{n}", preflight::account_label(kind)))
-                    .collect::<Vec<_>>()
-                    .join(", ")
-            ),
-            "Remove each one in Settings > Accounts (\"Passwords & accounts\" on some phones). \
-             Your data stays with the account; sign back in once setup is done.",
-        ),
-        Finding::ExtraUsers(users) => (
-            format!(
-                "Other users or profiles exist: {}.",
-                users
-                    .iter()
-                    .map(|u| format!("{} \"{}\"", u.id, u.name))
-                    .collect::<Vec<_>>()
-                    .join(", ")
-            ),
-            "A work profile, Secure Folder, guest or second user each stop setup. Removing one deletes \
-             everything in it. This assistant can remove them after asking.",
-        ),
-        Finding::OtherOwner { package, profile_of: None } if package.starts_with("dev.t342.quitlock") => (
-            format!("{package} is already the device owner: QuitLock from before its package ID changed to org.quitlock."),
-            "Remove it first: in the old app, Leave or recover, then Remove now (a dev build can always be removed so; \
-             an armed release build needs an exit).",
-        ),
-        Finding::OtherOwner { package, profile_of: None } => (
-            format!("{package} is already the device owner."),
-            "Only one app can be device owner, and it cannot be taken over. Usually only a factory reset removes it.",
-        ),
-        Finding::OtherOwner { package, profile_of: Some(user) } => (
-            format!("{package} manages the profile of user {user}."),
-            "Remove that profile (Settings > Accounts, or the work profile's settings) first.",
-        ),
-        Finding::AlreadyOwner { package } => (format!("QuitLock ({package}) is already the device owner."), ""),
-        Finding::Unreadable(command) => (
-            format!("Could not read `{command}`: its output is not in a format this CLI knows."),
-            "Setup may still work: Android checks again when the device owner is set.",
-        ),
-    }
+    Ok(steps::find_phone(adb_path)?)
 }
 
 fn show(facts: &Facts, findings: &[Finding]) {
@@ -167,7 +111,7 @@ fn clear_blockers(adb: &Adb, mut facts: Facts) -> Result<Facts, AnyError> {
         }
         for finding in &findings {
             match finding {
-                Finding::TooOld { .. } | Finding::UnknownVersion | Finding::OtherOwner { .. } => {
+                f if steps::cannot_clear(f) => {
                     return Err("this phone cannot be set up while that is so (see above)".into());
                 }
                 Finding::ExtraUsers(users) => {
@@ -181,19 +125,8 @@ fn clear_blockers(adb: &Adb, mut facts: Facts) -> Result<Facts, AnyError> {
                                 "setup cannot go on while other users or profiles exist".into()
                             );
                         }
-                        // The ID is a number read from the phone: safe to pass to its shell.
-                        let (_, out) = adb.shell(&format!("pm remove-user {}", user.id))?;
-                        if out.contains("Success") {
-                            ui::ok(format!("Removed user {}.", user.id));
-                        } else {
-                            ui::warn(format!(
-                                "the phone did not remove user {}: {}",
-                                user.id,
-                                out.trim()
-                            ));
-                            ui::info("Remove it in Settings on the phone (Secure Folder has its own Uninstall), then run this again.");
-                            return Err("an extra user is still on the phone".into());
-                        }
+                        steps::remove_user(adb, user.id)?;
+                        ui::ok(format!("Removed user {}.", user.id));
                     }
                 }
                 Finding::Accounts(_) => {
@@ -205,7 +138,7 @@ fn clear_blockers(adb: &Adb, mut facts: Facts) -> Result<Facts, AnyError> {
                     if !ui::yes_no("  Open the accounts screen on the phone now?", true)? {
                         return Err("stopped; nothing else was changed".into());
                     }
-                    let _ = adb.shell("am start -a android.settings.SYNC_SETTINGS");
+                    steps::open_accounts(adb);
                     println!("  Remove every account listed there.");
                     if ui::ask("  Press Enter when they are all gone (or type q to stop):")?
                         .eq_ignore_ascii_case("q")
@@ -213,7 +146,7 @@ fn clear_blockers(adb: &Adb, mut facts: Facts) -> Result<Facts, AnyError> {
                         return Err("stopped; nothing else was changed".into());
                     }
                 }
-                Finding::AlreadyOwner { .. } | Finding::Unreadable(_) => {}
+                _ => {}
             }
         }
         facts = preflight::read_facts(adb)?;
@@ -227,52 +160,16 @@ fn clear_blockers(adb: &Adb, mut facts: Facts) -> Result<Facts, AnyError> {
     }
 }
 
-/// Check the APK is a QuitLock build this CLI may provision. Returns its package.
-fn check_apk(apk: &[u8]) -> Result<&'static str, AnyError> {
-    let package = quitlock_core::apk::package_name(apk)?;
-    let signer = quitlock_core::apk::signer_cert_sha256(apk)?;
-    match package.as_str() {
-        RELEASE_PACKAGE => match quitlock_core::apk::release_cert_sha256() {
-            Some(release) if release == signer => {
-                ui::ok("The APK is the QuitLock release build, signed with the release certificate.");
-                Ok(RELEASE_PACKAGE)
-            }
-            Some(_) => Err("this APK claims to be QuitLock but is NOT signed with the release certificate. Do not install it.".into()),
-            None => Err("this CLI was built without the release certificate, so it cannot check a release APK and \
-                provisions dev builds only. Use a CLI from a QuitLock release."
-                .into()),
-        },
-        DEV_PACKAGE => {
-            ui::warn("this is a DEV build of QuitLock. It can be removed instantly and is not for real use;");
-            eprintln!("         use the release build from a QuitLock release for that.");
-            Ok(DEV_PACKAGE)
+/// Check the APK is a QuitLock build this CLI may provision, and say which.
+fn check_apk(apk: &[u8]) -> Result<Build, AnyError> {
+    let build = quitlock_core::release::check_apk(apk)?;
+    match build.warning() {
+        None => {
+            ui::ok("The APK is the QuitLock release build, signed with the release certificate.")
         }
-        TESTER_PACKAGE => {
-            ui::warn("this is a TESTER build of QuitLock: it works like a release, but the code made when");
-            eprintln!("         it was built removes it at once. It is for testing, not for real use.");
-            Ok(TESTER_PACKAGE)
-        }
-        other => Err(format!("this APK is {other}, not QuitLock").into()),
+        Some(warning) => ui::warn(warning),
     }
-}
-
-/// A file holding the APK for `adb install`, removed when dropped.
-struct TempApk(PathBuf);
-
-impl TempApk {
-    fn new(apk: &[u8]) -> Result<TempApk, AnyError> {
-        let mut name = [0u8; 8];
-        getrandom::fill(&mut name).map_err(|_| "could not get random bytes")?;
-        let path = std::env::temp_dir().join(format!("quitlock-{}.apk", hex::encode(name)));
-        crate::write_new(&path, apk)?;
-        Ok(TempApk(path))
-    }
-}
-
-impl Drop for TempApk {
-    fn drop(&mut self) {
-        let _ = std::fs::remove_file(&self.0);
-    }
+    Ok(build)
 }
 
 /// `quitlock provision`.
@@ -288,7 +185,7 @@ pub fn run(
 
     let owner = facts.owners.as_ref().and_then(|o| o.device_owner.clone());
     let package = match owner.as_deref() {
-        Some(p @ (RELEASE_PACKAGE | DEV_PACKAGE | TESTER_PACKAGE)) => {
+        Some(p) if preflight::PACKAGES.contains(&p) => {
             ui::info("QuitLock is already the device owner; going on to enrolment.");
             println!(
                 "  The app on the phone is kept as it is; `quitlock update` installs a newer one."
@@ -301,42 +198,20 @@ pub fn run(
             let source = source()?;
             ui::heading("Install");
             ui::field("From", &source.label);
-            let package = check_apk(&source.apk)?;
+            let build = check_apk(&source.apk)?;
+            let package = build.package();
             let facts = clear_blockers(&adb, facts)?;
             if facts.installed.iter().any(|p| p != package) {
                 ui::warn("another QuitLock build is installed too. It is left alone; remove it with `adb uninstall` if it is not wanted.");
             }
-            let file = TempApk::new(&source.apk)?;
             ui::waiting("Installing...");
-            adb.install(&file.0, package == DEV_PACKAGE)?;
+            steps::install(&adb, &source.apk, build)?;
             ui::ok("Installed.");
 
             ui::heading("Device owner");
-            let command = format!(
-                "dpm set-device-owner {}",
-                preflight::admin_component(package)
-            );
-            let (_, mut out) = adb.shell(&command)?;
-            if preflight::needs_retry(&out) {
-                std::thread::sleep(Duration::from_secs(2));
-                out = adb.shell(&command)?.1;
-            }
-            if !out.contains("Success") {
-                match preflight::interpret_dpm_error(&out) {
-                    Some(why) => ui::error(why),
-                    None => ui::error("Android refused to make QuitLock the device owner."),
-                }
-                eprintln!("  Android said: {}", out.trim());
+            if let Err(e) = steps::set_device_owner(&adb, build) {
+                ui::error(e);
                 return Err("QuitLock is installed but is not the device owner".into());
-            }
-            let now = preflight::read_facts(&adb)?
-                .owners
-                .and_then(|o| o.device_owner);
-            if now.as_deref() != Some(package) {
-                return Err(
-                    "Android reported success, but QuitLock is not listed as the device owner"
-                        .into(),
-                );
             }
             ui::ok("QuitLock is the device owner.");
             package.to_string()
@@ -344,7 +219,7 @@ pub fn run(
     };
 
     // Bring QuitLock to the front, so the owner sees what happens next.
-    let _ = adb.shell(&format!("am start -n {package}/org.quitlock.MainActivity"));
+    steps::start_app(&adb, &package);
     // adb is already up (the phone is not armed yet), so enrol over it: the
     // USB accessory switch would make the phone drop off USB and come back.
     let over_adb = quitlock_core::link::Reach {

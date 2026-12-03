@@ -4,18 +4,22 @@
 use std::path::{Path, PathBuf};
 
 use crate::ui::{self, paint, Paint};
-use quitlock_core::bundle::{self, Body, BundleType, Envelope, Payload, Role};
+use quitlock_core::bundle::{self, BundleType, Envelope};
 use quitlock_core::cjson::Value;
 use quitlock_core::inspect::{self, fingerprint};
 use quitlock_core::invite::{self, Invite};
 use quitlock_core::keystore::{Entry, KeyStore};
 use quitlock_core::link::Reach;
-use quitlock_core::session;
+
+use quitlock_core::files::{compact_time, now_ms, replace_file, write_new};
+use quitlock_core::keys;
+use quitlock_core::phone::{
+    self, device_id_of, enrolled_keys, phone_lock_kind, Outgoing, DAY_MS, PARTNER_DAYS,
+};
 
 use crate::{
-    compact_time, confirm, connect, create_key, device_id_of, enrolled_keys, local_keys, now_ms,
-    phone_lock_kind, pick_key, replace_file, report, sign_and_deliver, unlock, unlocked, with_link,
-    write_new, AnyError, Outgoing, DAY_MS, PARTNER_DAYS,
+    confirm, connect, create_key, pick_key, report, sign_and_deliver, unlock, unlocked, with_link,
+    AnyError,
 };
 
 /// `quitlock partner invite`: the owner writes an invite for a remote partner.
@@ -46,7 +50,7 @@ pub fn invite(
         }
         let created = now_ms()?;
         let invite = Invite {
-            device_id: device_id_of(link)?,
+            device_id: device_id_of(&link.session.hello)?,
             owner_keys: owners,
             created,
             expires: created + invite::LIFETIME_MS,
@@ -101,20 +105,8 @@ fn key_add(
     created: u64,
     expires: u64,
 ) -> Result<Vec<u8>, AnyError> {
-    let payload = Payload {
-        bundle_type: BundleType::KeyAdd,
-        device_id,
-        seq: created,
-        expires,
-        body: Value::object([
-            ("public_key", Value::string(hex::encode(entry.public_key))),
-            ("role", Value::string("partner")),
-        ]),
-    };
     let signing_key = unlock(store, &entry.name)?;
-    let mut envelope = Envelope::new(payload.encode()?);
-    envelope.sign(&signing_key);
-    Ok(envelope.encode())
+    phone::partner_key_add(&signing_key, device_id, created, expires)
 }
 
 fn show_fingerprint(public_key: &[u8; 32]) {
@@ -157,7 +149,7 @@ fn join_in_person(reach: &Reach, store: &KeyStore, key: &str) -> Result<(), AnyE
         let bytes = key_add(
             store,
             &entry,
-            device_id_of(link)?,
+            device_id_of(&link.session.hello)?,
             created,
             created + DAY_MS,
         )?;
@@ -227,32 +219,6 @@ fn join_remote(
     Ok(())
 }
 
-/// A reply from `partner join`: a `key_add` partner, signed by the key it adds.
-fn check_reply(bytes: &[u8]) -> Result<([u8; 32], bundle::ParsedPayload), AnyError> {
-    let not = "this is not a reply from `quitlock partner join`";
-    let (envelope, rest) = Envelope::decode(bytes).map_err(|_| not)?;
-    if !rest.is_empty() {
-        return Err(not.into());
-    }
-    let parsed = bundle::parse_payload(&envelope.payload).map_err(|_| not)?;
-    let Body::KeyAdd {
-        public_key,
-        role: Role::Partner,
-    } = parsed.body
-    else {
-        return Err(not.into());
-    };
-    let own = bundle::key_id(&public_key);
-    let proved = envelope
-        .signatures
-        .iter()
-        .any(|s| s.key_id == own && bundle::signature_is_valid(&envelope.payload, &public_key, s));
-    if !proved {
-        return Err("the reply is not signed by the key it adds, so the phone would refuse it. Ask your partner to run `quitlock partner join` again.".into());
-    }
-    Ok((public_key, parsed))
-}
-
 /// `quitlock partner accept`: the owner enrols a remote partner from their reply.
 pub fn accept(
     reach: &Reach,
@@ -261,7 +227,7 @@ pub fn accept(
     key: Option<&str>,
 ) -> Result<(), AnyError> {
     let bytes = std::fs::read(file).map_err(|e| format!("{}: {e}", file.display()))?;
-    let (partner, parsed) = check_reply(&bytes)?;
+    let (partner, parsed) = phone::check_reply(&bytes)?;
     if now_ms()? >= parsed.expires {
         return Err(
             "this reply has expired; ask your partner to run `quitlock partner join` again".into(),
@@ -269,7 +235,7 @@ pub fn accept(
     }
     let owner = pick_key(store, key)?;
     with_link(connect(reach)?, |link| {
-        if device_id_of(link)? != parsed.device_id {
+        if device_id_of(&link.session.hello)? != parsed.device_id {
             return Err("this reply was made for a different phone".into());
         }
         if link.session.hello.mode == "partner" {
@@ -302,39 +268,13 @@ fn approve(
     partner: &Entry,
     phone_owners: &[[u8; 32]],
 ) -> Result<Vec<u8>, AnyError> {
-    let mut known = local_keys(store)?;
-    known.extend(phone_owners.iter().map(|k| inspect::KnownKey {
-        label: "an owner key on the phone".into(),
-        public_key: *k,
-    }));
-    let summary = inspect::summarise(bytes, &known, now_ms()?)?;
+    let summary = phone::summarise_for_approval(bytes, keys::local_keys(store)?, phone_owners)?;
     println!("{}", paint(Paint::Dim, "You are asked to approve this:"));
     println!();
     print!("{}", summary.text);
     println!();
-    if summary.expired {
-        return Err(
-            "this has expired, and the phone would refuse it. Ask the owner to make it again."
-                .into(),
-        );
-    }
-    if summary
-        .signer_ids
-        .contains(&bundle::key_id(&partner.public_key))
-    {
-        return Err(format!(
-            "this already carries the signature of your key '{}'",
-            partner.name
-        )
-        .into());
-    }
-    if matches!(summary.payload.body, Body::Enrol { .. }) {
-        return Err("an enrolment does not take a partner's signature".into());
-    }
-    if summary.apk_matches == Some(false) {
-        return Err(
-            "the APK in this file is not the one the owner signed; do not approve it".into(),
-        );
+    if let Some(why) = phone::approval_refusal(&summary, partner) {
+        return Err(why.into());
     }
     if !summary.needs_partner {
         ui::info("This change does not need your approval: the owner's alone is enough. Signing it does no harm.");
@@ -368,16 +308,13 @@ pub fn review(reach: &Reach, store: &KeyStore, key: Option<&str>) -> Result<(), 
             }
             Some(_) => {}
         }
-        let waiting = link.session.request("waiting")?;
-        let Some(Value::String(hex_bundle)) = waiting.get("bundle") else {
+        let Some(waiting) = phone::fetch_waiting(link)? else {
             ui::ok("Nothing is waiting for approval on the phone.");
             return Ok(());
         };
-        let needs = session::strings(&waiting, "needs");
-        let bytes =
-            hex::decode(hex_bundle).map_err(|_| "the phone sent a malformed waiting change")?;
-        if !needs.iter().any(|r| r == "partner") {
-            let summary = inspect::summarise(&bytes, &local_keys(store)?, now_ms()?)?;
+        let bytes = waiting.bytes;
+        if !waiting.needs.iter().any(|r| r == "partner") {
+            let summary = inspect::summarise(&bytes, &keys::local_keys(store)?, now_ms()?)?;
             print!("{}", summary.text);
             println!();
             ui::info("This change does not wait for you: the owner still has to approve it on the phone.");

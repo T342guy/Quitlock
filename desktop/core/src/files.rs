@@ -1,0 +1,98 @@
+//! Files on this computer: bundles, configs, invites, the time for their names.
+
+use std::path::{Path, PathBuf};
+use std::time::{SystemTime, UNIX_EPOCH};
+
+use crate::config::Config;
+use crate::{inspect, Error};
+
+/// Write `bytes` to a new file at `path`; an existing file is an error, never replaced.
+pub fn write_new(path: &Path, bytes: &[u8]) -> Result<(), Error> {
+    std::fs::OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .open(path)
+        .and_then(|mut f| std::io::Write::write_all(&mut f, bytes))
+        .map_err(|e| format!("{}: {e}", path.display()).into())
+}
+
+/// Replace `path` with `bytes` all at once: a crash leaves the old file or the new one.
+pub fn replace_file(path: &Path, bytes: &[u8]) -> Result<(), Error> {
+    let mut temp = path.as_os_str().to_owned();
+    temp.push(".partial");
+    let temp = PathBuf::from(temp);
+    write_new(&temp, bytes)?;
+    std::fs::rename(&temp, path).map_err(|e| {
+        let _ = std::fs::remove_file(&temp);
+        format!("{}: {e}", path.display()).into()
+    })
+}
+
+/// A config file, read and checked.
+pub fn read_config(file: &Path) -> Result<Config, Error> {
+    let text = std::fs::read_to_string(file).map_err(|e| format!("{}: {e}", file.display()))?;
+    Ok(Config::from_toml(&text).map_err(|e| format!("{}: {e}", file.display()))?)
+}
+
+/// A whole file, with its name in any error.
+pub fn read(file: &Path) -> Result<Vec<u8>, Error> {
+    std::fs::read(file).map_err(|e| format!("{}: {e}", file.display()).into())
+}
+
+/// Milliseconds since 1970, UTC.
+pub fn now_ms() -> Result<u64, Error> {
+    Ok(SystemTime::now().duration_since(UNIX_EPOCH)?.as_millis() as u64)
+}
+
+/// `20261115-1432`, for file names (UTC).
+pub fn compact_time(unix_ms: u64) -> String {
+    inspect::format_time(unix_ms)
+        .trim_end_matches(" UTC")
+        .replace(['-', ':'], "")
+        .replace(' ', "-")
+}
+
+/// A file in the system's temporary folder, removed when dropped.
+pub struct TempFile(PathBuf);
+
+impl TempFile {
+    /// A new file holding `bytes`, named `quitlock-<random><suffix>`.
+    pub fn new(bytes: &[u8], suffix: &str) -> Result<TempFile, Error> {
+        let mut name = [0u8; 8];
+        getrandom::fill(&mut name).map_err(|_| "could not get random bytes")?;
+        let path = std::env::temp_dir().join(format!("quitlock-{}{suffix}", hex::encode(name)));
+        write_new(&path, bytes)?;
+        Ok(TempFile(path))
+    }
+
+    pub fn path(&self) -> &Path {
+        &self.0
+    }
+}
+
+impl Drop for TempFile {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_file(&self.0);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn compact_time_is_safe_in_file_names() {
+        let t = compact_time(1_763_217_120_000);
+        assert!(t.chars().all(|c| c.is_ascii_digit() || c == '-'), "{t}");
+    }
+
+    #[test]
+    fn write_new_never_replaces() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("x");
+        write_new(&path, b"one").unwrap();
+        assert!(write_new(&path, b"two").is_err());
+        replace_file(&path, b"three").unwrap();
+        assert_eq!(std::fs::read(&path).unwrap(), b"three");
+    }
+}

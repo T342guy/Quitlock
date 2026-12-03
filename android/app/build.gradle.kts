@@ -44,16 +44,21 @@ android {
         versionCode = (findProperty("quitlock.versionCode") as String?)?.toInt() ?: 1
         versionName = (findProperty("quitlock.versionName") as String?) ?: "0.0.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        // The package of this build, for res/xml/shortcuts.xml, where
+        // ${applicationId} is not filled in.
+        resValue("string", "package_id", "org.quitlock")
     }
 
     buildFeatures {
         buildConfig = true
+        resValues = true
     }
 
     buildTypes {
         debug {
             // Dev build: separate package ID, instant removal available.
             applicationIdSuffix = ".dev"
+            resValue("string", "package_id", "org.quitlock.dev")
         }
         release {
             // Signed only in CI. The release key never exists on a developer machine.
@@ -68,6 +73,7 @@ android {
             // it installs, and updates itself, like a release.
             initWith(getByName("release"))
             applicationIdSuffix = ".tester"
+            resValue("string", "package_id", "org.quitlock.tester")
             signingConfig = signingConfigs.getByName("debug")
             matchingFallbacks += "release"
             buildConfigField("String", "TESTER_CODE_SHA256", "\"$testerCodeSha256\"")

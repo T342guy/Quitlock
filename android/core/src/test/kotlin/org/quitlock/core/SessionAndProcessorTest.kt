@@ -165,6 +165,28 @@ class SessionAndProcessorTest {
 
     private fun processor(v: Vector, store: MemoryStore = MemoryStore(v.enrolment)) = Rig(v, store).processor
 
+    /**
+     * Every vector's bundle, cut short, flipped or padded, through the whole
+     * acceptance path: it may be refused in any way, but never makes the
+     * processor throw (docs/src/design/enforcement.md, "When the app fails").
+     */
+    @Test
+    fun damagedBundlesAreOnlyRefused() {
+        val random = kotlin.random.Random(20261203)
+        for (v in vectors) repeat(40) {
+            val bytes = v.bytes.copyOf()
+            val damaged = when (random.nextInt(3)) {
+                0 -> bytes.copyOf(random.nextInt(0, bytes.size))
+                1 -> bytes.also { b ->
+                    val at = random.nextInt(b.size)
+                    b[at] = (b[at].toInt() xor (1 shl random.nextInt(8))).toByte()
+                }
+                else -> bytes + random.nextBytes(random.nextInt(1, 40))
+            }
+            processor(v).process(damaged)
+        }
+    }
+
     /** One BUNDLE frame in, the RESULT code out, through a real SessionServer. */
     private fun overSession(processor: BundleProcessor, received: ByteArray): String? {
         // A session carries an update's envelope and APK separately; split a

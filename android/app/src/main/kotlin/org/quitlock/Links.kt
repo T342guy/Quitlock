@@ -86,7 +86,7 @@ class Links private constructor(context: Context, private val core: Core) {
                     return
                 }
                 server = listening
-                Thread({ acceptLoop(listening) }, "quitlock-link-adb").start()
+                Crashes.thread("quitlock-link-adb") { acceptLoop(listening) }.start()
             }
             scheduleIdleLocked()
         }
@@ -108,7 +108,7 @@ class Links private constructor(context: Context, private val core: Core) {
                 quietly { socket.close() }
                 continue
             }
-            Thread({
+            Crashes.thread("quitlock-link-adb-serve") {
                 try {
                     if (live.get() >= MAX_LIVE) {
                         bye(socket, "busy")
@@ -118,7 +118,7 @@ class Links private constructor(context: Context, private val core: Core) {
                 } finally {
                     quietly { socket.close() }
                 }
-            }, "quitlock-link-adb-serve").start()
+            }.start()
         }
     }
 
@@ -183,11 +183,16 @@ class Links private constructor(context: Context, private val core: Core) {
                 null
             } ?: return
             lateinit var opened: AccessoryLink
-            opened = AccessoryLink(FileInputStream(fd.fileDescriptor), FileOutputStream(fd.fileDescriptor)) {
-                quietly { fd.close() }
-                synchronized(lock) { if (link === opened) link = null }
-                LinkService.update(appContext)
-            }
+            opened = AccessoryLink(
+                FileInputStream(fd.fileDescriptor),
+                FileOutputStream(fd.fileDescriptor),
+                onEnd = {
+                    quietly { fd.close() }
+                    synchronized(lock) { if (link === opened) link = null }
+                    LinkService.update(appContext)
+                },
+                onFault = Crashes::contained,
+            )
             link = opened
             // Listening before reading starts, so the CLI's first sync is not missed.
             listenOn(opened)

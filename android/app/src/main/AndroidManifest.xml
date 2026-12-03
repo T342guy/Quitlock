@@ -54,6 +54,7 @@
     <uses-feature android:name="android.hardware.usb.accessory" android:required="false" />
 
     <application
+        android:name=".QuitLockApp"
         android:allowBackup="false"
         android:label="@string/app_name"
         android:supportsRtl="true"
@@ -71,7 +72,23 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <!-- Long-press the icon: Recovery, which works without this screen. -->
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/shortcuts" />
         </activity>
+
+        <!--
+          Recovery: the ways out, apart from the main screen, for when it
+          fails (RescueActivity). Opened by the main screen or the icon's
+          shortcut; other apps cannot open it.
+        -->
+        <activity
+            android:name=".RescueActivity"
+            android:exported="false"
+            android:label="@string/rescue_title"
+            android:taskAffinity="org.quitlock.rescue"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|keyboard|navigation|uiMode|locale|layoutDirection" />
 
         <!--
           The QuitLock CLI as a USB accessory: Android offers to open QuitLock

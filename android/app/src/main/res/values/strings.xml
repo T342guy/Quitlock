@@ -124,6 +124,30 @@
     <string name="tester_override_message">This tester build can be removed at once with the code made when it was built (in android/tester-code.txt on that computer). It removes QuitLock now, without the delay.</string>
     <string name="tester_override_hint">Tester code</string>
     <string name="tester_override_wrong">That is not this build\'s tester code.</string>
+
+    <!-- Recovery (RescueActivity): the ways out, apart from the main screen. -->
+    <string name="rescue_shortcut">Recovery</string>
+    <string name="rescue_shortcut_long">QuitLock recovery</string>
+    <string name="rescue_title">QuitLock recovery</string>
+    <string name="rescue_intro">The ways out of QuitLock, on a screen of their own. Protection stays as it is: nothing here skips the delay or removes anything without the usual proof.</string>
+    <string name="rescue_looping">QuitLock\'s main screen stopped working more than once, so this screen opened instead.</string>
+    <string name="rescue_unreadable">QuitLock\'s state could not be read here. Importing a bundle from a file may still work.</string>
+    <string name="rescue_state">State: %1$s</string>
+    <string name="rescue_armed">armed</string>
+    <string name="rescue_unarmed">not armed</string>
+    <string name="rescue_not_owner">not the device owner</string>
+    <string name="rescue_awaiting_re_pair">Waiting for a new key: enrol one from your computer, over USB or from a file.</string>
+    <string name="rescue_device_id">Device ID: %1$s\nA computer making a bundle for this phone as a file needs it: quitlock enrol --to-file FILE --device-id ID</string>
+    <string name="rescue_import">Import a bundle from a file</string>
+    <string name="rescue_leave_screen">Open Leave or recover</string>
+    <string name="rescue_try_main">Try the main screen again</string>
+    <string name="rescue_problems">Recent problems</string>
+    <string name="rescue_crash">stopped the app</string>
+    <string name="rescue_contained">ended one task</string>
+    <string name="rescue_failed">That did not work (%1$s). The other ways out are still here.</string>
+    <string name="rescue_rejected">Refused: %1$s.</string>
+    <string name="rescue_re_pair_ready">The phone now accepts one new key. Enrol it from your computer, over USB or as a file with this phone\'s device ID.</string>
+    <string name="rescue_re_pair_waiting">The phone waits before it accepts a new key, so a partner cannot be dropped at once. The countdown shows on the main screen.</string>
     <string name="leave_unarmed">Nothing is enforced, so you can remove QuitLock at once.</string>
     <string name="history_empty">Nothing yet.</string>
     <string name="ev_arm">Armed</string>

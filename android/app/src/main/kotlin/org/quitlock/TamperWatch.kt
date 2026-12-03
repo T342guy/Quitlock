@@ -124,7 +124,7 @@ class TamperWatch(
         if (!running) return
         running = false
         // Off this thread: closing the window stops this watch.
-        Thread({ onTamper(what, pkg) }, "quitlock-tamper-end").start()
+        Crashes.thread("quitlock-tamper-end") { onTamper(what, pkg) }.start()
     }
 
     private companion object {

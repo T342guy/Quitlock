@@ -129,6 +129,34 @@ class MainActivity : QuitLockActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // A main screen that keeps crashing must not stand between the
+        // user and the ways out: open recovery instead.
+        if (Crashes.mainScreenLooping(this)) {
+            toRescue()
+            return
+        }
+        try {
+            build()
+        } catch (t: Throwable) {
+            Crashes.contained("main-screen", t)
+            toRescue()
+        }
+    }
+
+    /** This screen failed: recovery takes over, with the ways out. */
+    private fun toRescue() {
+        rescued = true
+        try {
+            startActivity(Intent(this, RescueActivity::class.java))
+        } finally {
+            finish()
+        }
+    }
+
+    /** Set once recovery has taken over, so nothing else runs here. */
+    private var rescued = false
+
+    private fun build() {
         val column = screen(getString(R.string.app_name), back = false)
         when (BuildKind.current) {
             BuildKind.DEV -> header.addView(pill(getString(R.string.dev_pill), R.color.danger, R.color.danger_soft))
@@ -261,6 +289,7 @@ class MainActivity : QuitLockActivity() {
 
     override fun onResume() {
         super.onResume()
+        if (rescued) return
         // The app was started again with the CLI's accessory still plugged in.
         onWorker { Links.get(this).accessory(null) }
         refresh.run()
@@ -273,6 +302,16 @@ class MainActivity : QuitLockActivity() {
     }
 
     private fun render() {
+        if (rescued) return
+        try {
+            renderNow()
+        } catch (t: Throwable) {
+            Crashes.contained("main-screen", t)
+            toRescue()
+        }
+    }
+
+    private fun renderNow() {
         val s = snap
         val lifecycle = s.lifecycle
         val armed = lifecycle == Lifecycle.ARMED
@@ -559,11 +598,11 @@ class MainActivity : QuitLockActivity() {
         }
     }
 
-    private companion object {
-        const val REFRESH_MS = 1000L
+    companion object {
+        private const val REFRESH_MS = 1000L
 
         /** Read the phone's state every this many refreshes. */
-        const val READ_EVERY = 3
+        private const val READ_EVERY = 3
 
         /** The largest envelope, plus the APK an update carries after it. */
         const val MAX_IMPORT = (1 shl 20) + 1024 + SessionServer.MAX_APK

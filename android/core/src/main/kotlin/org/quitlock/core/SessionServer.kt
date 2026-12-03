@@ -115,6 +115,9 @@ class SessionServer(private val backend: SessionBackend) {
         } catch (e: RuntimeException) {
             // A fault on the phone's side, not the computer's: say so rather than go quiet.
             return bye(output, "error")
+        } catch (e: StackOverflowError) {
+            // Input nested too deeply for some parser: the same, and never a crash.
+            return bye(output, "error")
         }
     }
 

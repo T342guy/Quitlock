@@ -18,13 +18,13 @@ class LinkReceiver : BroadcastReceiver() {
         if (intent.action != ACTION_LISTEN) return
         val app = context.applicationContext
         val result = goAsync()
-        Thread({
+        Crashes.thread("quitlock-wake") {
             try {
                 Links.get(app).wake()
             } finally {
                 result.finish()
             }
-        }, "quitlock-wake").start()
+        }.start()
     }
 
     companion object {

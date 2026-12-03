@@ -36,7 +36,7 @@ class LinkService : Service() {
             // From the notification. Closing takes locks and waits on the
             // system, so not on the main thread; it updates this service itself.
             val app = applicationContext
-            Thread({ DebugWindow.peek()?.close() ?: update(app) }, "quitlock-turn-off").start()
+            Crashes.thread("quitlock-turn-off") { DebugWindow.peek()?.close() ?: update(app) }.start()
         } else {
             refresh()
         }

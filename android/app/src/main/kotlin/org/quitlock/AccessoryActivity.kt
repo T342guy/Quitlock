@@ -24,7 +24,7 @@ class AccessoryActivity : Activity() {
         }
         val app = applicationContext
         // Opening the accessory waits on the system: not on the main thread.
-        Thread({ Links.get(app).accessory(accessory) }, "quitlock-accessory-open").start()
+        Crashes.thread("quitlock-accessory-open") { Links.get(app).accessory(accessory) }.start()
         finish()
     }
 }

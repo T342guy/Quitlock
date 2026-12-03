@@ -19,6 +19,7 @@ class LeaveActivity : QuitLockActivity() {
     private val enforcer get() = core.enforcer
     private lateinit var people: PeopleViews
     private lateinit var hint: TextView
+    private lateinit var deviceIdText: TextView
     private lateinit var rePairButton: Button
     private lateinit var removeButton: Button
     private lateinit var testerButton: Button
@@ -31,6 +32,9 @@ class LeaveActivity : QuitLockActivity() {
         val card = card(column)
         hint = text("", 14f, R.color.text_muted)
         card.addView(hint)
+        // For a re-pair from a file: the computer needs this phone's ID.
+        deviceIdText = text("", 14f, R.color.text_muted).apply { setTextIsSelectable(true) }
+        card.addView(deviceIdText)
         people.requestExitButton = button(card, R.string.request_exit, Style.SECONDARY) { people.requestExit() }
         rePairButton = button(card, R.string.button_re_pair, Style.SECONDARY, ::confirmRePair)
         removeButton = button(card, R.string.button_remove, Style.DANGER, ::confirmRemove)
@@ -59,6 +63,9 @@ class LeaveActivity : QuitLockActivity() {
             )
             people.render(lifecycle, busy)
             rePairButton.shown(enrolment.ownerKeys.isNotEmpty() && !enrolment.awaitingReEnrolment)
+            val deviceId = enrolment.deviceId?.toHex()
+            deviceIdText.shown(enrolment.awaitingReEnrolment && deviceId != null)
+            if (deviceId != null) deviceIdText.text = getString(R.string.rescue_device_id, deviceId)
             rePairButton.usable(!busy)
             // Remove now: when UNARMED in every build; when ARMED only if this
             // build has the dev hook, which a release build does not.

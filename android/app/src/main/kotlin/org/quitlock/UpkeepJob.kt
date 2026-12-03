@@ -18,16 +18,16 @@ import android.os.Build
  */
 class UpkeepJob : JobService() {
     override fun onStartJob(params: JobParameters): Boolean {
-        Thread({
+        // Upkeep records its own failures; what reaches Crashes.thread is
+        // starting the app's pieces failing. Crashing would only make the
+        // next run fail too.
+        Crashes.thread("quitlock-job") {
             try {
                 Core.get(this).upkeep()
-            } catch (e: Exception) {
-                // Upkeep records its own failures; this is starting the app's
-                // pieces failing. Crashing would only make the next run fail too.
             } finally {
                 jobFinished(params, false)
             }
-        }, "quitlock-job").start()
+        }.start()
         return true
     }
 

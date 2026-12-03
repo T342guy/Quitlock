@@ -846,6 +846,7 @@ impl Page {
                     ui.label(RichText::new("Done").color(p.armed).strong().size(17.0));
                     ui.label(text);
                     ui.label("Next: sign back in to your accounts on the phone (Settings > Accounts), then tap Arm in QuitLock when you are ready.");
+                    ui.label("Before arming, set your phone PIN or password in QuitLock (People). It lets you request exit on the phone itself, so leaving never depends on this computer, its key or the cable.");
                 });
                 ui.add_space(8.0);
                 if theme::primary(ui, "Go to the phone", true) {

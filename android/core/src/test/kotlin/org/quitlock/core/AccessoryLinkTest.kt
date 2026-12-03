@@ -49,7 +49,7 @@ class AccessoryLinkTest {
         val toPhone = Wire()
         val toComputer = Wire()
         val ended = CountDownLatch(1)
-        val link = AccessoryLink(toPhone.input, toComputer.output) { ended.countDown() }.also { it.start() }
+        val link = AccessoryLink(toPhone.input, toComputer.output, onEnd = { ended.countDown() }).also { it.start() }
 
         fun send(bytes: ByteArray) = toPhone.output.write(bytes)
     }

@@ -70,6 +70,16 @@ Checked on every package install (while QuitLock's process runs), at boot and on
 
 Runs at boot, when the app opens, on the periodic job and at the end of every debugging window. It checks every policy above, re-applies any that drifted, clears a global HTTP proxy, and, when armed with no debugging window open, makes sure adb is off and the debugging restriction applied (this covers the app being killed with a window open). Problems are shown on the status screen and written to the event log.
 
+## When the app fails
+
+The policies above stay in force whatever happens to the app; only the app can lift them. So a fault in the app must never take away the ways out. A factory reset from recovery mode always remains, but it erases the phone.
+
+- **A fault in a connection ends that connection, not the app.** Every connection, wake-up, upkeep and boot thread runs under a guard (`Crashes.thread`) that catches anything thrown, records it and lets that thread's work end. The USB accessory's reader and session catch everything too, and the session answers a fault on its side with a BYE, `error`.
+- **Garbage from a computer is only refused.** Unit tests feed every parser (canonical JSON, payloads, envelopes, frames, the sync scanner, a whole session) random and damaged input, and the bundle processor every shared vector cut short, flipped and padded. None may throw.
+- **A record of what went wrong.** Before anything else starts, the app installs a handler that records each crash: the time, the thread's name and the exception's class, never a message. The last 20 records stay on the phone.
+- **Recovery, apart from the main screen.** If the main screen fails to show, or has crashed twice in 10 minutes, it opens **Recovery** instead. Long-pressing QuitLock's icon offers it too. Recovery is a plain screen that shares as little as it can with the rest of the app. It shows the state and the phone's device ID, and offers import a bundle from a file, Pair a new key, Remove now (when not armed), the tester code (tester builds), the Leave screen, and the main screen again. It goes through the same bundle processor and teardown as everything else, so it can do nothing the other ways out cannot: it lifts no protection by itself.
+- **Ways out that do not need the computer's connection:** a bundle from a file (with `--to-file`, and for a re-pair `--device-id`), and Request exit on the phone with the owner phone secret. Setup recommends setting one.
+
 ## Teardown
 
 In order: unsuspend everything QuitLock suspended, clear Chrome's managed configuration, return Private DNS to automatic, clear every user restriction, lift the uninstall block, then clear device owner. Only then does the app offer to uninstall itself. Teardown is safe to re-run if it was interrupted.

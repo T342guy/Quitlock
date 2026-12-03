@@ -31,6 +31,11 @@ class AccessoryLink(
     private val output: OutputStream,
     /** Called once, on the reading thread, when the link has ended (cable gone, read error). */
     private val onEnd: () -> Unit = {},
+    /**
+     * A fault in this link's threads: the thread's name and what it threw.
+     * The link or session ends, and the app goes on; this only reports it.
+     */
+    private val onFault: (String, Throwable) -> Unit = { _, _ -> },
 ) {
     /** What a session hands the link when it starts listening. */
     interface Listener {
@@ -168,6 +173,9 @@ class AccessoryLink(
             }
         } catch (e: IOException) {
             // The cable went, or the accessory was closed.
+        } catch (t: Throwable) {
+            // A fault here must end the link, never the app.
+            onFault("quitlock-accessory", t)
         } finally {
             end()
         }
@@ -230,7 +238,15 @@ class AccessoryLink(
         }
         val rest = synchronized(lock) { fresh.afterDuplicate(synced.found.rest) }
         if (rest.isNotEmpty()) fresh.queue.put(rest)
-        Thread({ synced.listener.serve(fresh) }, "quitlock-session-usb").start()
+        Thread({
+            try {
+                synced.listener.serve(fresh)
+            } catch (t: Throwable) {
+                // The session ends; the link stays for the computer's next sync.
+                onFault("quitlock-session-usb", t)
+                fresh.end()
+            }
+        }, "quitlock-session-usb").start()
     }
 
     private fun send(from: Channel, b: ByteArray, off: Int, len: Int) {

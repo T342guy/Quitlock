@@ -68,6 +68,7 @@
 | `--transport auto\|usb\|adb` | How to reach the phone; `auto` uses adb when the phone has it on, otherwise the USB accessory (Linux) |
 | `--adb <path>` | The adb program, if not on your path |
 | `--to-file <path>`, `--out <path>` | Write the signed bundle to a file instead of sending it |
+| `--device-id <hex>` | With `enrol --to-file`: pair a new key on a phone that already has one, using the device ID its Leave or Recovery screen shows |
 | `--draft` | Send it unsigned, to be approved on the phone with your phone PIN or password |
 | `-y`, `--yes` | Do not ask "Send it?" before a loosening change |
 | `--key-dir <dir>` | Where key files are kept |

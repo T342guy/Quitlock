@@ -142,9 +142,13 @@ enum Command {
         /// Settings to enrol with, a config file (default: the recommended settings)
         #[arg(long, value_name = "FILE")]
         config: Option<PathBuf>,
-        /// Write the signed bundle to a file instead of sending it (new phones only)
+        /// Write the signed bundle to a file instead of sending it
         #[arg(long, value_name = "PATH", visible_alias = "out")]
         to_file: Option<PathBuf>,
+        /// With --to-file, pair a new key on a phone that already has one: the
+        /// device ID its Leave or Recovery screen shows after "Pair a new key"
+        #[arg(long, value_name = "HEX", requires = "to_file")]
+        device_id: Option<String>,
     },
     /// Change the phone's settings, or create and check config files
     #[command(subcommand)]
@@ -1114,8 +1118,10 @@ fn enrol(
     key: Option<&str>,
     partner: Option<&str>,
     to_file: Option<PathBuf>,
+    device_id: Option<&str>,
     config: Option<quitlock_core::config::Config>,
 ) -> Result<(), AnyError> {
+    let device_id = device_id.map(parse_device_id).transpose()?;
     let owner = pick_key(store, key)?;
     let partner_key = match partner {
         None => None,
@@ -1174,8 +1180,20 @@ fn enrol(
     };
 
     if let Some(path) = to_file {
-        explain(false, false);
-        let device_id = quitlock_core::phone::new_device_id()?;
+        let device_id = match device_id {
+            Some(id) => {
+                explain(true, true);
+                // Not connected, so the phone's config cannot be read here.
+                if !chosen {
+                    ui::warn("the bundle carries the recommended settings. On an armed phone, a re-pair must keep the settings in force or tighten them, so if the phone's are stricter it refuses this. Give your saved settings with --config to be sure.");
+                }
+                id
+            }
+            None => {
+                explain(false, false);
+                quitlock_core::phone::new_device_id()?
+            }
+        };
         write_new(&path, &make(device_id, &config)?)?;
         ui::ok(format!("Wrote the signed bundle to {}.", path.display()));
         println!("  Copy it to the phone and use Import bundle from file in QuitLock. It expires in 24 hours.");
@@ -1230,6 +1248,19 @@ fn enrol(
         ui::info("Next: on the phone, open QuitLock and tap Arm when you are ready.");
     }
     Ok(())
+}
+
+/// A device ID as the phone shows it: 32 hex characters.
+fn parse_device_id(text: &str) -> Result<[u8; bundle::DEVICE_ID_LEN], AnyError> {
+    let cleaned: String = text.chars().filter(|c| !c.is_whitespace()).collect();
+    let mut id = [0u8; bundle::DEVICE_ID_LEN];
+    hex::decode_to_slice(&cleaned, &mut id).map_err(|_| {
+        format!(
+            "--device-id must be {} hex characters, as the phone shows it",
+            bundle::DEVICE_ID_LEN * 2
+        )
+    })?;
+    Ok(id)
 }
 
 /// Check from this computer that the DNS filter host answers DNS over TLS,
@@ -1929,6 +1960,7 @@ fn run(cli: Cli) -> Result<(), AnyError> {
             partner,
             config,
             to_file,
+            device_id,
         } => {
             let config = config.as_deref().map(read_config).transpose()?;
             if let Some(config) = &config {
@@ -1940,6 +1972,7 @@ fn run(cli: Cli) -> Result<(), AnyError> {
                 key.as_deref(),
                 partner.as_deref(),
                 to_file,
+                device_id.as_deref(),
                 config,
             )?
         }

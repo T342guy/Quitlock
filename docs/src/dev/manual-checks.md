@@ -82,3 +82,10 @@ None of these could be run on 2026-11-17: neither emulator image would boot on t
 - [ ] **Save the history.** Settings, Save the history, to Downloads. Copy it to the computer and run `quitlock log verify <file>`. Expected: the chain is unbroken.
 - [ ] **The notification.** While a computer is connected or USB debugging is allowed, tap the notification: QuitLock opens.
 - [ ] **Developer tools** (dev build). Settings, Developer tools. With an exit counting down, "Finish the countdown now". Expected: teardown runs. In a release build there is no Developer tools row.
+
+## When the app fails (added 2026-12-03; any build unless noted)
+
+- [ ] **Recovery from the icon.** Long-press QuitLock's icon and tap Recovery. Expected: the Recovery screen, with the state and, after Pair a new key, the device ID; Try the main screen again opens the main screen.
+- [ ] **Recovery when the main screen keeps crashing** (dev build). With Developer tools, or `adb shell am crash org.quitlock.dev` twice while the main screen is open, then open QuitLock. Expected: Recovery opens instead, and lists the two crashes under Recent problems.
+- [ ] **A broken connection is only that.** Pull the cable mid-command (adb, then the USB accessory). Expected: the CLI reports the lost connection; QuitLock keeps running, and the next command works.
+- [ ] **Re-pair from a file** (armed). Pair a new key on the phone, then on the computer `quitlock key new spare` and `quitlock enrol --key spare --to-file pair.qlb --device-id <ID shown> --config <the phone's settings>`. Import it in Recovery. Expected: accepted, and `quitlock status` with the new key shows it as the owner key.

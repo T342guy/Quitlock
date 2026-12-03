@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Long-pressing QuitLock's icon offers Recovery (RescueActivity), which
+  works even when the main screen does not. The package is a string the
+  build sets (package_id in build.gradle.kts), since dev, tester and release
+  builds differ.
+-->
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="recovery"
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutShortLabel="@string/rescue_shortcut"
+        android:shortcutLongLabel="@string/rescue_shortcut_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="@string/package_id"
+            android:targetClass="org.quitlock.RescueActivity" />
+    </shortcut>
+</shortcuts>

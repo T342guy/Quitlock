@@ -14,15 +14,14 @@ class BootReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action !in ACTIONS) return
         val result = goAsync()
-        Thread({
+        // As in UpkeepJob: never crash at boot, so the periodic job still runs.
+        Crashes.thread("quitlock-boot") {
             try {
                 Core.get(context).upkeep()
-            } catch (e: Exception) {
-                // As in UpkeepJob: never crash at boot, so the periodic job still runs.
             } finally {
                 result.finish()
             }
-        }, "quitlock-boot").start()
+        }.start()
     }
 
     private companion object {

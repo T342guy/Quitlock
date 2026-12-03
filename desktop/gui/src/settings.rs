@@ -169,10 +169,10 @@ impl Editor {
                 } else {
                     match self.dns.answer(&self.draft.dns_host) {
                         Some(Ok(())) => {
-                            ui.label(RichText::new("✓ answers").color(p.armed));
+                            ui.label(RichText::new("✔ answers").color(p.armed));
                         }
                         Some(Err(why)) => {
-                            ui.label(RichText::new(format!("✗ {why}")).color(p.danger))
+                            ui.label(RichText::new(format!("✖ {why}")).color(p.danger))
                                 .on_hover_text("The phone would refuse to arm with it, and an armed phone would have no working internet. (If this computer blocks port 853, the phone may still reach it.)");
                         }
                         None => {
@@ -216,7 +216,7 @@ impl Editor {
                             .show(ui, |ui| {
                                 ui.horizontal(|ui| {
                                     ui.label(entry);
-                                    if ui.small_button("✕").on_hover_text("Remove").clicked() {
+                                    if ui.small_button("×").on_hover_text("Remove").clicked() {
                                         remove = Some(entry.clone());
                                     }
                                 });

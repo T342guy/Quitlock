@@ -10,6 +10,7 @@ QuitLock was built in milestones. Each entry says what it added; the reasons for
 - **Smaller programs:** release builds use link-time optimisation and leave out symbols.
 - **The USB accessory no longer refuses a fast answer.** Found by the owner on the first armed tester build: the phone often answers the sync in the same moment the computer's write of it reports done, and the program took the not-yet-collected write for one not yet sent ("the sync was answered before it was sent"). The answer carries the sync's fresh nonce, so the phone had read it; the program now collects the write and goes on. Never seen before because the accessory had not been used on a real phone.
 - **Replugging should no longer lose the phone to adb.** Found by the owner with the desktop app: after a replug, adb did not show the phone again until `adb kill-server`. Just after a replug the adb server lists the phone a moment late, and the program then switched the phone to the USB accessory under it. A phone with USB debugging on is now never switched while adb runs; the program waits up to 10 seconds for adb instead, and for a phone adb reports offline for a moment ([Connecting](../design/connecting.md)).
+- **Desktop app: no more empty boxes.** Some marks were missing from the app's fonts; they are replaced, and a test checks every character the window can show.
 
 ## 16. Own domain, tester builds (2026-12-02)
 

@@ -236,7 +236,7 @@ impl FilePicker {
                         self.go(parent.to_path_buf());
                     }
                 }
-                if ui.button("⌂ Home").clicked() {
+                if ui.button("🏠 Home").clicked() {
                     self.go(home());
                 }
                 if let Ok(here) = std::env::current_dir() {

@@ -325,7 +325,7 @@ impl Page {
                     (p.muted, p.outline)
                 };
                 let mark = if done {
-                    "✓".to_string()
+                    "✔".to_string()
                 } else {
                     (i + 1).to_string()
                 };
@@ -635,16 +635,16 @@ impl Page {
                     );
                     ui.add_space(6.0);
                     if phone.findings.is_empty() {
-                        ui.label(RichText::new("✓ Nothing stops setup.").color(p.armed));
+                        ui.label(RichText::new("✔ Nothing stops setup.").color(p.armed));
                     }
                     for (what, advice, blocks, action) in &phone.findings {
                         if !what.is_empty() {
                             let (mark, color) = if what.contains("already the device owner")
                                 && phone.owner.is_some()
                             {
-                                ("✓", p.armed)
+                                ("✔", p.armed)
                             } else if *blocks {
-                                ("✗", p.danger)
+                                ("✖", p.danger)
                             } else {
                                 ("!", p.unarmed)
                             };
@@ -804,13 +804,13 @@ impl Page {
                 Some(Ok(())) => theme::field(
                     ui,
                     "DNS filter",
-                    RichText::new(format!("{host}  ✓ answers")).color(p.armed),
+                    RichText::new(format!("{host}  ✔ answers")).color(p.armed),
                 ),
                 Some(Err(why)) => {
                     theme::field(
                         ui,
                         "DNS filter",
-                        RichText::new(format!("{host}  ✗ {why}")).color(p.danger),
+                        RichText::new(format!("{host}  ✖ {why}")).color(p.danger),
                     );
                     ui.label(RichText::new("It did not answer from this computer. The phone would refuse to arm with it, and an armed phone would have no working internet. Go back and choose another, unless this computer blocks port 853.").color(p.unarmed));
                 }
@@ -827,7 +827,7 @@ impl Page {
                     match line {
                         Line::Doing(t) => theme::muted(ui, format!("…  {t}")),
                         Line::Done(t) => {
-                            ui.label(RichText::new(format!("✓  {t}")).color(p.armed));
+                            ui.label(RichText::new(format!("✔  {t}")).color(p.armed));
                         }
                         Line::Warn(t) => {
                             ui.label(RichText::new(format!("!  {t}")).color(p.unarmed));

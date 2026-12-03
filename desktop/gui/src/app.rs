@@ -468,9 +468,9 @@ impl App {
         let mut intent = None;
         ui.horizontal(|ui| {
             let (dot, text, color) = match &self.conn {
-                Conn::Connected(via) => ("●", format!("Connected over {via}"), p.armed),
-                Conn::Connecting(Some(w)) => ("◌", w.clone(), p.unarmed),
-                Conn::Connecting(None) => ("◌", "Looking for the phone…".into(), p.unarmed),
+                Conn::Connected(via) => ("⚫", format!("Connected over {via}"), p.armed),
+                Conn::Connecting(Some(w)) => ("○", w.clone(), p.unarmed),
+                Conn::Connecting(None) => ("○", "Looking for the phone…".into(), p.unarmed),
                 Conn::Lost(why) => ("○", format!("Not connected: {why}"), p.unarmed),
                 Conn::Idle if self.held => ("○", "Setup is using the phone".into(), p.idle),
                 Conn::Idle => ("○", "Not connected".into(), p.idle),
@@ -606,7 +606,7 @@ impl eframe::App for App {
                         ui.horizontal(|ui| {
                             ui.add(egui::Label::new(RichText::new(&banner.text).color(fg)).wrap());
                             ui.with_layout(egui::Layout::right_to_left(egui::Align::Min), |ui| {
-                                close = ui.small_button("✕").clicked();
+                                close = ui.small_button("×").clicked();
                             });
                         });
                     });

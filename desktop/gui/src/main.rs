@@ -31,6 +31,7 @@ fn icon() -> Option<Arc<egui::IconData>> {
 }
 
 fn main() -> eframe::Result {
+    quitlock_core::style::set_painter(theme::plain);
     // `quitlock-gui --page settings` opens on that page.
     let args: Vec<String> = std::env::args().collect();
     let start = args

@@ -193,7 +193,7 @@ pub fn muted(ui: &mut Ui, text: impl Into<String>) {
     ui.label(RichText::new(text.into()).color(p.muted));
 }
 
-/// A rounded label: ● ARMED and the like.
+/// A rounded label: ⚫ ARMED and the like.
 pub fn pill(ui: &mut Ui, text: &str, fg: Color32, bg: Color32) {
     Frame::new()
         .fill(bg)
@@ -245,5 +245,71 @@ pub fn change_tag(ui: &mut Ui, tightening: bool) {
         pill(ui, "tightens", p.armed, p.armed_soft);
     } else {
         pill(ui, "loosens", p.unarmed, p.unarmed_soft);
+    }
+}
+
+/// How the library's emphasised text shows here: plain, with the marks
+/// its fonts lack swapped for ones they have (the CLI's terminal has both).
+pub fn plain(_: quitlock_core::style::Paint, text: &str) -> String {
+    text.replace('✓', "✔").replace('✗', "✖")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::collections::BTreeSet;
+    use std::path::Path;
+
+    /// Every character outside ASCII in the code (not comments) of the Rust
+    /// files under `dir`, with where it is first seen.
+    fn characters(dir: &Path, found: &mut Vec<(char, String)>, seen: &mut BTreeSet<char>) {
+        for entry in std::fs::read_dir(dir).expect("source folder") {
+            let path = entry.expect("entry").path();
+            if path.is_dir() {
+                characters(&path, found, seen);
+            } else if path.extension().is_some_and(|e| e == "rs") {
+                let text = std::fs::read_to_string(&path).expect("source file");
+                for (n, line) in text.lines().enumerate() {
+                    // Comments are never shown.
+                    let code = line.split("//").next().unwrap_or("");
+                    for c in code.chars().filter(|c| !c.is_ascii()) {
+                        if seen.insert(c) {
+                            found.push((c, format!("{}:{}", path.display(), n + 1)));
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    /// Text the window shows, from this program and from the library, must
+    /// be in the fonts: a missing character is drawn as an empty box.
+    #[test]
+    fn every_character_shown_is_in_the_fonts() {
+        let ctx = egui::Context::default();
+        install(&ctx);
+        let mut output = ctx.run_ui(Default::default(), |_| {});
+        output.textures_delta.clear();
+        let root = Path::new(env!("CARGO_MANIFEST_DIR"));
+        let mut found = Vec::new();
+        let mut seen = BTreeSet::new();
+        characters(&root.join("src"), &mut found, &mut seen);
+        characters(&root.join("../core/src"), &mut found, &mut seen);
+        let missing: Vec<String> = ctx.fonts_mut(|fonts| {
+            found
+                .iter()
+                .filter(|(c, _)| {
+                    // As the painter shows the library's marks.
+                    let shown = plain(quitlock_core::style::Paint::Bold, &c.to_string());
+                    !fonts.has_glyphs(&FontId::proportional(14.0), &shown)
+                })
+                .map(|(c, at)| format!("{c:?} (U+{:04X}) at {at}", *c as u32))
+                .collect()
+        });
+        assert!(
+            missing.is_empty(),
+            "not in the fonts:\n{}",
+            missing.join("\n")
+        );
     }
 }

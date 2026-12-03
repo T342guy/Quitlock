@@ -124,7 +124,7 @@ fn overview(
 
     theme::card(ui, |ui| {
         ui.horizontal(|ui| {
-            theme::pill(ui, &format!("● {}", stage.title().to_uppercase()), fg, bg);
+            theme::pill(ui, &format!("⚫ {}", stage.title().to_uppercase()), fg, bg);
             if snap.hello.build != "release" {
                 theme::pill(
                     ui,
@@ -252,7 +252,7 @@ fn overview(
             theme::title(ui, "Self-check");
             match &s.self_check {
                 Some(problems) if problems.is_empty() => {
-                    ui.label(RichText::new("✓ All policies in place.").color(p.armed));
+                    ui.label(RichText::new("✔ All policies in place.").color(p.armed));
                 }
                 Some(problems) => {
                     ui.label(RichText::new("⚠ Problems found").color(p.danger).strong());

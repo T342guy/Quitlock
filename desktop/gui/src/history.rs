@@ -50,7 +50,7 @@ impl Page {
             Chain::Intact { from_start } => {
                 ui.label(
                     RichText::new(format!(
-                        "✓ {} entries; the hash chain is intact{}.",
+                        "✔ {} entries; the hash chain is intact{}.",
                         snap.lines.len(),
                         if *from_start {
                             ""

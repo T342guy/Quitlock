@@ -464,6 +464,61 @@ pub fn approval_refusal(summary: &Summary, partner: &Entry) -> Option<String> {
     None
 }
 
+/// How an enrolment went.
+pub enum Enrolled {
+    /// The key and settings are on the phone, read back to check.
+    Fresh { armed: bool },
+    /// A new key replaced the old ones (the phone was waiting to pair); the
+    /// phone kept its settings.
+    RePaired { armed: bool },
+    /// The key was enrolled already, so the settings went as a config change.
+    Updated(crate::change::ConfigSent),
+}
+
+/// Enrol `signer` as the owner key with `config` (and a partner key), on a
+/// phone that is device owner. A phone that already has this key gets the
+/// settings as a config change; one with other keys is refused.
+pub fn enrol(
+    link: &mut Link,
+    signer: &crate::keys::Signer,
+    partner: Option<[u8; 32]>,
+    config: &Config,
+) -> Result<Enrolled, Error> {
+    let hello = link.session.hello.clone();
+    if hello.state == "not_owner" {
+        return Err("QuitLock is installed on the phone but is not the device owner yet. Finish setting it up first.".into());
+    }
+    let armed = hello.state == "armed";
+    if hello.mode != "none" && !hello.pairing {
+        let (owners, _) = enrolled_keys(link)?;
+        if !owners.contains(&signer.entry.public_key) {
+            return Err(format!("this phone already has keys enrolled, and your key '{}' is not one of them. To replace them (for example, a lost key), tap \"Pair a new key\" on the phone first.", signer.entry.name).into());
+        }
+        let sent = crate::change::send_config(link, Some(&signer.key), config)?;
+        return Ok(Enrolled::Updated(sent));
+    }
+    // A re-pair keeps the phone's config: while armed, a different one that
+    // loosens would be refused, since the new keys must not skip the delay.
+    let config = if hello.pairing {
+        pull_config(link)?
+    } else {
+        config.clone()
+    };
+    let device_id = if hello.device_id.is_empty() {
+        new_device_id()?
+    } else {
+        device_id_of(&hello)?
+    };
+    let bytes = enrol_bundle(&signer.key, partner, device_id, &config)?;
+    effect(&link.session.send_bundle(&bytes, None)?)?;
+    verify_config(link, &config)?;
+    Ok(if hello.pairing {
+        Enrolled::RePaired { armed }
+    } else {
+        Enrolled::Fresh { armed }
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

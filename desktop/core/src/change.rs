@@ -3,9 +3,15 @@
 //! classifier decides; this mirrors it so the person knows beforehand
 //! (docs/src/design/config.md, ConfigActivity on the phone).
 
+use ed25519_dalek::SigningKey;
+
+use crate::bundle::BundleType;
 use crate::cjson::Value;
 use crate::config::{self, Change, Config};
+use crate::link::Link;
+use crate::phone::{self, Effect, Sealed};
 use crate::status::PhoneStatus;
+use crate::Error;
 
 /// A config change, worked out against the phone's current settings.
 #[derive(Debug, Clone)]
@@ -86,6 +92,71 @@ pub fn refusal(status: &PhoneStatus, plan: &ConfigPlan) -> Option<&'static str> 
     } else {
         None
     }
+}
+
+/// What became of a config sent to the phone.
+pub struct ConfigSent {
+    pub plan: ConfigPlan,
+    /// None when nothing differed, so nothing was sent.
+    pub effect: Option<Effect>,
+    /// The phone was asked for its settings afterwards and reported exactly these.
+    pub verified: bool,
+    /// The bundle, for a partner who approves from a file.
+    pub sealed: Option<Sealed>,
+}
+
+/// Plan `proposed` against the phone's settings, sign it with `key` (none:
+/// a draft, approved on the phone), send it, and read it back when it
+/// applied at once. Refuses what the phone would refuse, before sending.
+pub fn send_config(
+    link: &mut Link,
+    key: Option<&SigningKey>,
+    proposed: &Config,
+) -> Result<ConfigSent, Error> {
+    let (current_raw, current) = phone::pull_config_raw(link)?;
+    let raw_status = link.session.request("status")?;
+    let status = PhoneStatus::parse(&raw_status);
+    let plan = plan_config(
+        status.armed(),
+        status.partnered(),
+        current_raw,
+        &current,
+        proposed,
+    );
+    if plan.is_empty() {
+        return Ok(ConfigSent {
+            plan,
+            effect: None,
+            verified: true,
+            sealed: None,
+        });
+    }
+    if let Some(why) = refusal(&status, &plan) {
+        return Err(why.into());
+    }
+    if key.is_none() {
+        phone::check_draft_allowed(&raw_status)?;
+    }
+    let sealed = phone::seal(
+        phone::device_id_of(&link.session.hello)?,
+        key,
+        BundleType::Config,
+        plan.body.clone(),
+        plan.needs_partner,
+    )?;
+    let effect = phone::effect(&phone::send(link, &sealed, None)?)?;
+    let verified = if effect == Effect::Applied {
+        phone::verify_config(link, proposed)?;
+        true
+    } else {
+        false
+    };
+    Ok(ConfigSent {
+        plan,
+        effect: Some(effect),
+        verified,
+        sealed: Some(sealed),
+    })
 }
 
 #[cfg(test)]

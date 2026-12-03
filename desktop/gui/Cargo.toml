@@ -1,0 +1,22 @@
+[package]
+name = "quitlock-gui"
+description = "QuitLock desktop app: see the phone, change its settings, approve changes and set it up"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+quitlock-core.workspace = true
+eframe.workspace = true
+# The symbol fonts: ✓ ✗ ⚠ ● and the icons of the side rail.
+egui.workspace = true
+image.workspace = true
+zeroize.workspace = true
+ed25519-dalek.workspace = true
+hex.workspace = true
+
+# The exe's icon and details on Windows.
+[target.'cfg(windows)'.build-dependencies]
+winresource.workspace = true

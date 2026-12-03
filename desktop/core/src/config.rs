@@ -88,7 +88,8 @@ pub fn host_is_valid(host: &str) -> bool {
         && !labels[labels.len() - 1].bytes().all(|b| b.is_ascii_digit())
 }
 
-fn package_ok(name: &str) -> bool {
+/// Whether `name` is a well-formed Android package name (`com.example.app`).
+pub fn package_ok(name: &str) -> bool {
     let part_ok = |part: &str| {
         let mut chars = part.chars();
         chars.next().is_some_and(|c| c.is_ascii_alphabetic())
@@ -97,7 +98,8 @@ fn package_ok(name: &str) -> bool {
     name.len() <= 255 && name.split('.').count() >= 2 && name.split('.').all(part_ok)
 }
 
-fn url_ok(pattern: &str) -> bool {
+/// Whether `pattern` can be a Chrome URL blocklist or allowlist entry.
+pub fn url_ok(pattern: &str) -> bool {
     !pattern.chars().any(char::is_whitespace)
 }
 

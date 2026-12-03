@@ -34,6 +34,12 @@ confidence-threshold = 0.9
 # The list is kept whole for crates the desktop app may bring in.
 unused-allowed-license = "allow"
 
+# egui's built-in fonts (Ubuntu, Hack, Noto Emoji, emoji-icon-font) are
+# data, not code, under their own free font licences.
+exceptions = [
+    { crate = "epaint_default_fonts", allow = ["OFL-1.1", "Ubuntu-font-1.0"] },
+]
+
 # Our own crates (publish = false) carry the project's licence.
 [licenses.private]
 ignore = true

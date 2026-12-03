@@ -1,0 +1,532 @@
+//! The Settings page: the phone's settings to edit, laid out as the phone's
+//! own Propose a change, with a review of what tightens and what loosens.
+
+use std::collections::BTreeSet;
+use std::path::Path;
+
+use eframe::egui::{self, RichText, ScrollArea, TextEdit};
+use quitlock_core::change::{self, ConfigPlan};
+use quitlock_core::config::{self, Config, POLICIES, TIERS};
+use quitlock_core::status::PhoneStatus;
+use quitlock_core::watch::Snapshot;
+use quitlock_core::{dnscheck, files};
+
+use crate::app::{Banner, Intent, Opening, Shared};
+use crate::task::Task;
+use crate::theme;
+
+/// One of the config's lists, as the editor shows it.
+struct List {
+    title: &'static str,
+    explain: &'static str,
+    hint: &'static str,
+    packages: bool,
+    field: fn(&mut Config) -> &mut BTreeSet<String>,
+}
+
+const LISTS: [List; 6] = [
+    List {
+        title: "Blocked apps",
+        explain: "Suspended on the phone: they cannot be opened.",
+        hint: "com.example.app",
+        packages: true,
+        field: |c| &mut c.app_blocklist,
+    },
+    List {
+        title: "Allowed apps",
+        explain: "With installs limited to the allowlist, only these can be installed.",
+        hint: "com.example.app",
+        packages: true,
+        field: |c| &mut c.app_allowlist,
+    },
+    List {
+        title: "Allowed browsers",
+        explain: "Browsers other than Chrome are suspended unless they are listed here.",
+        hint: "com.example.browser",
+        packages: true,
+        field: |c| &mut c.browser_allowlist,
+    },
+    List {
+        title: "Trusted app stores",
+        explain: "With installs limited to trusted stores, apps can come only from these.",
+        hint: "com.android.vending",
+        packages: true,
+        field: |c| &mut c.trusted_installers,
+    },
+    List {
+        title: "Blocked sites",
+        explain: "Blocked in Chrome. The DNS filter blocks for every app.",
+        hint: "example.com",
+        packages: false,
+        field: |c| &mut c.url_blocklist,
+    },
+    List {
+        title: "Allowed sites",
+        explain: "Allowed in Chrome even when a blocked entry covers them. They cannot undo the DNS filter.",
+        hint: "example.com",
+        packages: false,
+        field: |c| &mut c.url_allowlist,
+    },
+];
+
+const POLICY_WORDS: [&str; 3] = [
+    "Any app",
+    "Only apps from trusted app stores",
+    "Only apps on the allowlist",
+];
+
+/// Whether the DNS filter host answers, checked from this computer.
+#[derive(Default)]
+pub struct DnsCheck {
+    host: String,
+    running: Option<Task<Result<(), String>>>,
+    result: Option<Result<(), String>>,
+}
+
+impl DnsCheck {
+    pub fn start(&mut self, ctx: &egui::Context, host: &str) {
+        self.host = host.to_string();
+        self.result = None;
+        let host = host.to_string();
+        self.running = Some(Task::spawn(ctx, move || dnscheck::check(&host)));
+    }
+
+    pub fn poll(&mut self) {
+        if let Some(task) = &self.running {
+            if let Some(result) = task.poll() {
+                self.result = Some(result);
+                self.running = None;
+            }
+        }
+    }
+
+    /// The answer for `host`, if it has been checked.
+    pub fn answer(&self, host: &str) -> Option<&Result<(), String>> {
+        if self.host == host {
+            self.result.as_ref()
+        } else {
+            None
+        }
+    }
+
+    pub fn running(&self) -> bool {
+        self.running.is_some()
+    }
+}
+
+/// The editor itself, used by this page and by setup.
+pub struct Editor {
+    pub draft: Config,
+    inputs: [String; 6],
+    pub dns: DnsCheck,
+}
+
+impl Editor {
+    pub fn new(config: Config) -> Editor {
+        Editor {
+            draft: config,
+            inputs: Default::default(),
+            dns: DnsCheck::default(),
+        }
+    }
+
+    /// Everything to edit. Returns true when something changed.
+    pub fn ui(&mut self, ui: &mut egui::Ui) -> bool {
+        self.dns.poll();
+        let p = theme::palette(ui.ctx());
+        let before = self.draft.clone();
+        theme::card(ui, |ui| {
+            theme::title(ui, "Main settings");
+            ui.add_space(4.0);
+            ui.label(RichText::new("Delay").strong());
+            theme::muted(
+                ui,
+                "How long anything that loosens protection waits once it is approved.",
+            );
+            ui.horizontal_wrapped(|ui| {
+                for (i, (_, length)) in TIERS.iter().enumerate() {
+                    ui.selectable_value(&mut self.draft.delay_tier, i, *length);
+                }
+            });
+            ui.add_space(8.0);
+            ui.label(RichText::new("DNS filter").strong());
+            theme::muted(
+                ui,
+                "The phone's Private DNS host: it filters sites for every app (DNS over TLS).",
+            );
+            ui.horizontal(|ui| {
+                let valid = config::host_is_valid(&self.draft.dns_host);
+                ui.add(
+                    TextEdit::singleline(&mut self.draft.dns_host)
+                        .hint_text("family.example.com")
+                        .desired_width(280.0),
+                );
+                if !valid {
+                    ui.label(RichText::new("not a host name").color(p.danger));
+                } else if self.dns.running() {
+                    ui.spinner();
+                    theme::muted(ui, "checking…");
+                } else {
+                    match self.dns.answer(&self.draft.dns_host) {
+                        Some(Ok(())) => {
+                            ui.label(RichText::new("✓ answers").color(p.armed));
+                        }
+                        Some(Err(why)) => {
+                            ui.label(RichText::new(format!("✗ {why}")).color(p.danger))
+                                .on_hover_text("The phone would refuse to arm with it, and an armed phone would have no working internet. (If this computer blocks port 853, the phone may still reach it.)");
+                        }
+                        None => {
+                            if ui.button("Check").clicked() {
+                                self.dns.start(ui.ctx(), &self.draft.dns_host.clone());
+                            }
+                        }
+                    }
+                }
+            });
+            ui.add_space(8.0);
+            ui.label(RichText::new("Installing apps").strong());
+            for (i, words) in POLICY_WORDS.iter().enumerate() {
+                ui.radio_value(&mut self.draft.install_policy, i, *words)
+                    .on_hover_text(POLICIES[i]);
+            }
+            ui.add_space(8.0);
+            ui.label(RichText::new("Chrome").strong());
+            ui.checkbox(&mut self.draft.force_safesearch, "SafeSearch always on");
+            ui.checkbox(&mut self.draft.disable_incognito, "No incognito tabs");
+        });
+        for (i, list) in LISTS.iter().enumerate() {
+            ui.add_space(12.0);
+            let input = &mut self.inputs[i];
+            let draft = &mut self.draft;
+            theme::card(ui, |ui| {
+                let entries = (list.field)(draft);
+                ui.horizontal(|ui| {
+                    theme::title(ui, list.title);
+                    theme::muted(ui, format!("{}", entries.len()));
+                });
+                theme::muted(ui, list.explain);
+                let mut remove = None;
+                ui.horizontal_wrapped(|ui| {
+                    for entry in entries.iter() {
+                        egui::Frame::new()
+                            .fill(p.bg)
+                            .stroke(egui::Stroke::new(1.0, p.outline))
+                            .corner_radius(255)
+                            .inner_margin(egui::Margin::symmetric(10, 3))
+                            .show(ui, |ui| {
+                                ui.horizontal(|ui| {
+                                    ui.label(entry);
+                                    if ui.small_button("✕").on_hover_text("Remove").clicked() {
+                                        remove = Some(entry.clone());
+                                    }
+                                });
+                            });
+                    }
+                });
+                if let Some(entry) = remove {
+                    entries.remove(&entry);
+                }
+                ui.horizontal(|ui| {
+                    let field = ui.add(
+                        TextEdit::singleline(input)
+                            .hint_text(list.hint)
+                            .desired_width(280.0),
+                    );
+                    let text = input.trim().to_string();
+                    let valid = if list.packages {
+                        config::package_ok(&text)
+                    } else {
+                        config::url_ok(&text)
+                    };
+                    let enter = field.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
+                    let add = ui
+                        .add_enabled(!text.is_empty() && valid, egui::Button::new("Add"))
+                        .clicked();
+                    if (add || (enter && valid)) && !text.is_empty() {
+                        entries.insert(text);
+                        input.clear();
+                        field.request_focus();
+                    } else if !text.is_empty() && !valid {
+                        ui.label(
+                            RichText::new(if list.packages {
+                                "not a package name"
+                            } else {
+                                "no spaces"
+                            })
+                            .color(p.danger),
+                        );
+                    }
+                });
+            });
+        }
+        self.draft != before
+    }
+
+    /// Whether the DNS filter host must answer before sending, and has not.
+    pub fn dns_blocks(&self, plan_checks: bool) -> bool {
+        plan_checks && !matches!(self.dns.answer(&self.draft.dns_host), Some(Ok(())))
+    }
+}
+
+/// The page around the editor.
+#[derive(Default)]
+pub struct Page {
+    editor: Option<Editor>,
+    /// The settings in force on the phone, as last read.
+    base: Option<Config>,
+    /// Edited since the phone's settings were last taken in.
+    dirty: bool,
+    /// Sending goes on once the DNS check passes (true: as a draft).
+    send_after_check: Option<bool>,
+    send_anyway: bool,
+}
+
+impl Page {
+    /// The phone was read: take its settings in, unless they are being edited.
+    pub fn phone_read(&mut self, snap: &Snapshot) {
+        self.base = snap.config.clone();
+        if !self.dirty {
+            self.editor = snap.config.clone().map(Editor::new);
+        }
+    }
+
+    /// A change went out: take the phone's settings in at the next read.
+    pub fn sent(&mut self) {
+        self.dirty = false;
+        self.send_after_check = None;
+        self.send_anyway = false;
+    }
+
+    pub fn load_file(&mut self, path: &Path) -> Option<Banner> {
+        match files::read_config(path) {
+            Ok(config) => {
+                self.editor = Some(Editor::new(config));
+                self.dirty = true;
+                Some(Banner {
+                    good: true,
+                    text: format!(
+                        "Opened {}. Review the changes, then send them.",
+                        path.display()
+                    ),
+                })
+            }
+            Err(e) => Some(Banner {
+                good: false,
+                text: format!("Could not open it: {e}"),
+            }),
+        }
+    }
+
+    pub fn ui(&mut self, ui: &mut egui::Ui, shared: &Shared) -> Vec<Intent> {
+        let mut intents = Vec::new();
+        ui.horizontal(|ui| {
+            ui.heading("Settings");
+            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                if let Some(editor) = &self.editor {
+                    if theme::secondary(ui, "Save as file…", true) {
+                        intents.push(Intent::Save {
+                            purpose: "Save these settings".into(),
+                            name: "quitlock.toml".into(),
+                            bytes: editor.draft.to_toml().into_bytes(),
+                        });
+                    }
+                }
+                if theme::secondary(ui, "Open file…", true) {
+                    intents.push(Intent::Open(Opening::Config));
+                }
+            });
+        });
+        ui.add_space(6.0);
+        if self.editor.is_none() {
+            let mut start_fresh = false;
+            theme::card(ui, |ui| {
+                theme::title(ui, "Nothing to edit yet");
+                if shared.snap.is_some() {
+                    ui.label(
+                        "The phone has no settings yet. Set it up first, from the Set up page.",
+                    );
+                } else {
+                    ui.label("Connect to the phone to see and change its settings, or work on a settings file to send later.");
+                    ui.horizontal(|ui| {
+                        if theme::primary(ui, "Connect to phone", !shared.connected()) {
+                            intents.push(Intent::Connect);
+                        }
+                        if theme::secondary(ui, "Start from the recommended settings", true) {
+                            start_fresh = true;
+                        }
+                    });
+                }
+            });
+            if start_fresh {
+                self.editor = Some(Editor::new(Config::default_config()));
+                self.dirty = true;
+            }
+            return intents;
+        }
+
+        let status = shared.snap.map(|s| s.status.clone()).unwrap_or_default();
+        egui::Panel::right("review")
+            .exact_size(330.0)
+            .resizable(false)
+            .frame(egui::Frame::new().inner_margin(egui::Margin {
+                left: 16,
+                ..Default::default()
+            }))
+            .show(ui, |ui| {
+                ScrollArea::vertical()
+                    .id_salt("review-scroll")
+                    .show(ui, |ui| {
+                        self.review(ui, shared, &status, &mut intents);
+                    });
+            });
+        egui::CentralPanel::default()
+            .frame(egui::Frame::new())
+            .show(ui, |ui| {
+                ScrollArea::vertical()
+                    .id_salt("editor-scroll")
+                    .show(ui, |ui| {
+                        if let Some(editor) = &mut self.editor {
+                            if editor.ui(ui) {
+                                self.dirty = true;
+                            }
+                        }
+                        ui.add_space(12.0);
+                    });
+            });
+        intents
+    }
+
+    fn review(
+        &mut self,
+        ui: &mut egui::Ui,
+        shared: &Shared,
+        status: &PhoneStatus,
+        intents: &mut Vec<Intent>,
+    ) {
+        let p = theme::palette(ui.ctx());
+        let Some(editor) = &mut self.editor else {
+            return;
+        };
+        theme::card(ui, |ui| {
+            theme::title(ui, "Review");
+            let Some(base) = &self.base else {
+                ui.label("Connect to the phone to compare these with its settings and send them.");
+                return;
+            };
+            let plan: ConfigPlan = change::plan_config(
+                status.armed(),
+                status.partnered(),
+                base.to_value(),
+                base,
+                &editor.draft,
+            );
+            if plan.is_empty() {
+                theme::muted(ui, "No changes yet. Edit a setting on the left.");
+                return;
+            }
+            for c in &plan.changes {
+                ui.horizontal_wrapped(|ui| {
+                    theme::change_tag(ui, c.tightening);
+                    ui.add(egui::Label::new(&c.text).wrap());
+                });
+            }
+            ui.add_space(6.0);
+            ui.label(RichText::new(plan.outcome_text()).strong());
+            if let Some(warning) = config::needed_warning(&editor.draft) {
+                theme::notice(ui, p.unarmed, p.unarmed_soft, |ui| {
+                    ui.label(RichText::new(warning).color(p.unarmed));
+                });
+            }
+            let refusal = change::refusal(status, &plan);
+            if let Some(why) = refusal {
+                theme::notice(ui, p.danger, p.danger_soft, |ui| {
+                    ui.label(RichText::new(why).color(p.danger));
+                });
+            }
+            if !base.unknown_keys.is_empty() {
+                theme::notice(ui, p.danger, p.danger_soft, |ui| {
+                    ui.label(RichText::new(format!(
+                        "The phone has settings this app does not know ({}); sending from here would drop them. Update the app.",
+                        base.unknown_keys.join(", ")
+                    )).color(p.danger));
+                });
+            }
+            let valid = config::host_is_valid(&editor.draft.dns_host);
+            let dns_failed = matches!(editor.dns.answer(&editor.draft.dns_host), Some(Err(_)));
+            if plan.check_dns && dns_failed {
+                ui.checkbox(
+                    &mut self.send_anyway,
+                    "The DNS filter did not answer here; send it anyway",
+                );
+            }
+            let dns_blocks = editor.dns_blocks(plan.check_dns) && !self.send_anyway;
+            let ready = shared.connected()
+                && !shared.busy
+                && valid
+                && refusal.is_none()
+                && base.unknown_keys.is_empty();
+
+            // Sending waits for the DNS check, then goes on by itself.
+            if let Some(draft) = self.send_after_check {
+                if !editor.dns.running() {
+                    self.send_after_check = None;
+                    if !editor.dns_blocks(plan.check_dns) && ready {
+                        intents.push(Intent::SendConfig {
+                            config: editor.draft.clone(),
+                            draft,
+                        });
+                    }
+                }
+            }
+            ui.add_space(8.0);
+            let mut go = None;
+            if theme::primary(ui, "Sign and send", ready && !(dns_failed && dns_blocks)) {
+                go = Some(false);
+            }
+            if status.owner_lock.is_some()
+                && theme::secondary(
+                    ui,
+                    "Send to approve on the phone",
+                    ready && !(dns_failed && dns_blocks),
+                )
+            {
+                go = Some(true);
+            }
+            if let Some(draft) = go {
+                if dns_blocks {
+                    editor.dns.start(ui.ctx(), &editor.draft.dns_host.clone());
+                    self.send_after_check = Some(draft);
+                } else {
+                    intents.push(Intent::SendConfig {
+                        config: editor.draft.clone(),
+                        draft,
+                    });
+                }
+            }
+            if editor.dns.running() && self.send_after_check.is_some() {
+                ui.horizontal(|ui| {
+                    ui.spinner();
+                    theme::muted(ui, "Checking the DNS filter first…");
+                });
+            }
+            if shared.busy {
+                ui.horizontal(|ui| {
+                    ui.spinner();
+                    theme::muted(ui, "Sending…");
+                });
+            }
+            if theme::secondary(ui, "Start again", true) {
+                *editor = Editor::new(base.clone());
+                self.dirty = false;
+            }
+            if !shared.connected() {
+                theme::muted(ui, "Connect to the phone to send.");
+            }
+        });
+        ui.add_space(8.0);
+        theme::muted(
+            ui,
+            "The phone decides for itself what tightens and what loosens, and enforces the delay. This is only a preview.",
+        );
+    }
+}

@@ -10,7 +10,7 @@
 
 [workspace]
 resolver = "2"
-members = ["core", "cli"]
+members = ["core", "cli", "gui"]
 
 [workspace.package]
 version = "0.1.0"
@@ -47,3 +47,9 @@ miniz_oxide = "0.9.1"
 bip39 = { version = "2.2.2", default-features = false, features = ["std"] }
 nusb = "0.2.9"
 tempfile = "3.27.0"
+# The desktop app (gui/). glow (OpenGL) is the smallest renderer that
+# runs on Windows and Linux; accesskit gives screen readers the window.
+eframe = { version = "0.38.0", default-features = false, features = ["accesskit", "default_fonts", "glow", "wayland", "x11"] }
+egui = { version = "0.38.0", default-features = false, features = ["monochrome_emoji_fonts"] }
+image = { version = "0.25.10", default-features = false, features = ["png"] }
+winresource = "0.1.34"

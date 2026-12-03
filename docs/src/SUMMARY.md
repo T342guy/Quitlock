@@ -14,6 +14,7 @@
 - [Known limits](guide/limits.md)
 - [Tested devices](guide/tested-devices.md)
 - [Troubleshooting](guide/troubleshooting.md)
+- [The desktop app](guide/desktop-app.md)
 - [CLI reference](guide/cli-reference.md)
 
 # How it works

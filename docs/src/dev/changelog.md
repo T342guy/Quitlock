@@ -2,6 +2,13 @@
 
 QuitLock was built in milestones. Each entry says what it added; the reasons for choices along the way are in [Decisions](decisions.md), and what is still unchecked in [Open items](open-items.md). The full record is in the git history.
 
+## 17. The desktop app (2026-12-02)
+
+- **`quitlock-gui`, a desktop app for Windows and Linux** ([The desktop app](../guide/desktop-app.md)): connect in one click (it reconnects by itself), the phone's state with any countdown or waiting change, a settings editor with a live review of what tightens and what loosens, approvals on the phone and from a file, the history, and the five setup steps. Releases carry it for both systems.
+- **One library for both programs.** The CLI's code moved into `desktop/`: `core` (`quitlock-core`) does every operation, `cli` (`quitlock`) and `gui` (`quitlock-gui`) only ask and show. The CLI's commands and output are unchanged ([Repository](repository.md)).
+- **cargo-deny** checks the dependencies on every push: advisories, licences, banned crates and sources ([Building](building.md#dependencies)). Its first run moved curve25519-dalek to 5.1.0 (RUSTSEC-2026-0620, in a part QuitLock never built).
+- **Smaller programs:** release builds use link-time optimisation and leave out symbols.
+
 ## 16. Own domain, tester builds (2026-12-02)
 
 - **Tester builds** (`scripts/build.sh apk --tester`, package `org.quitlock.tester`): a release build in every way, signed with the local debug key, plus an override code made on the computer that built it, which removes QuitLock at once. For testing what a release does without dev-build shortcuts in the way ([Building](building.md#tester-builds)).

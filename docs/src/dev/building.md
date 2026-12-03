@@ -1,17 +1,18 @@
 # Building
 
-`scripts/build.sh` builds the CLI and the app into `dist/`, with a `SHA256SUMS` file:
+`scripts/build.sh` builds the CLI, the desktop app and the phone app into `dist/`, with a `SHA256SUMS` file:
 
 ```
-scripts/build.sh                  # CLI and dev APK
+scripts/build.sh                  # CLI, desktop app and dev APK
 scripts/build.sh cli              # CLI only
+scripts/build.sh gui              # desktop app only
 scripts/build.sh apk              # dev APK only
 scripts/build.sh apk --release    # release APK, unsigned (signed releases come from CI)
 scripts/build.sh apk --tester     # tester APK: a release with an override code
 scripts/build.sh --help           # all options: --version-code, --version-name, --target
 ```
 
-It needs Rust for the CLI, and a JDK (17 or newer) and the Android SDK for the app. The SDK is found through `ANDROID_HOME`, `ANDROID_SDK_ROOT`, `android/local.properties` or `~/Android/Sdk`. The book needs [mdbook](https://rust-lang.github.io/mdBook/) 0.5: `mdbook serve docs` shows it while you edit.
+It needs Rust for the CLI and the desktop app, and a JDK (17 or newer) and the Android SDK for the app. The SDK is found through `ANDROID_HOME`, `ANDROID_SDK_ROOT`, `android/local.properties` or `~/Android/Sdk`. The book needs [mdbook](https://rust-lang.github.io/mdBook/) 0.5: `mdbook serve docs` shows it while you edit.
 
 ## Dev, tester and release builds
 
@@ -27,7 +28,7 @@ It needs Rust for the CLI, and a JDK (17 or newer) and the Android SDK for the a
 | Arming without Chrome or an enrolled key | Allowed | Refused | Refused |
 | Marked on its screen | DEV | TESTER | Nothing |
 
-The release certificate's SHA-256 is compiled into the release CLI (`QUITLOCK_RELEASE_CERT_SHA256` at build time). A CLI built without it provisions dev and tester builds only, and says so.
+The release certificate's SHA-256 is compiled into the release CLI and desktop app (`QUITLOCK_RELEASE_CERT_SHA256` at build time). A program built without it provisions dev and tester builds only, and says so.
 
 ## Tester builds
 
@@ -59,3 +60,9 @@ The desktop programs live in one Rust workspace, `desktop/`, with one `Cargo.loc
 - **Sources:** crates.io only.
 
 CI runs it on every push, and `scripts/check-invariants.sh` runs it when cargo-deny is installed.
+
+## The desktop app
+
+The desktop app (`desktop/gui`) uses [egui](https://github.com/emilk/egui) with its OpenGL renderer. It builds with nothing but Rust on Windows and Linux: on Linux, X11, Wayland, OpenGL and the keyboard library are loaded when it starts, so no `-dev` packages are needed, and the program links only to the C library. `cargo run -p quitlock-gui` (in `desktop/`) starts it; `-- --page settings` opens on a page.
+
+Releases build it for Linux on the oldest Ubuntu runner, for an older glibc than the newest, so it runs on more systems; the CLI stays a static musl program. `scripts/verify-release.sh` checks the CLI only: the desktop app is built the same way, but no one has yet confirmed that its builds match byte for byte.

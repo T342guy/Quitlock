@@ -16,7 +16,7 @@
 <a href="dev/manual-checks.html"><img alt="Status: preview" src="https://img.shields.io/badge/status-preview-a86200"></a>
 </div>
 
-QuitLock is an open-source commitment tool for people quitting porn. An Android app, set up as **device owner**, blocks most adult content and makes its own removal slow. A desktop command-line tool for Linux and Windows sets it up and authorises changes over a USB cable.
+QuitLock is an open-source commitment tool for people quitting porn. An Android app, set up as **device owner**, blocks most adult content and makes its own removal slow. A desktop app and a command-line tool for Linux and Windows set it up and authorise changes over a USB cable.
 
 > [!WARNING]
 > **Preview.** QuitLock has been tested on Android emulators and on one real phone, with a dev build ([Tested devices](guide/tested-devices.md)), and no signed release has been published yet. Until the [manual checks](dev/manual-checks.md) are done, use it on a phone you could wipe.

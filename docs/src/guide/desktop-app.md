@@ -1,0 +1,67 @@
+# The desktop app
+
+`quitlock-gui` does in a window what most people need the CLI for: connect to the phone, see its state, change its settings, approve changes and set a phone up. It is built on the same library as the CLI, so it signs and sends exactly what the CLI would, and the phone checks it the same way.
+
+![The Settings page of the desktop app](../images/desktop-settings.png)
+
+## Starting it
+
+- **Windows:** download `quitlock-gui-<version>-windows-x86_64.exe` and run it.
+- **Linux:** download `quitlock-gui-<version>-linux-x86_64`, `chmod +x` it and run it from your desktop. It needs a desktop session (X11 or Wayland) with OpenGL, which every desktop has. The USB accessory needs the udev rule from [Installing](install.md); the app does not install it, since that needs `sudo`: run `quitlock setup --udev` once.
+
+Both use the same keys as the CLI (`%APPDATA%\quitlock\keys` on Windows, `~/.config/quitlock/keys` on Linux, or `QUITLOCK_KEY_DIR`). Setting a phone up needs adb, found on your path, as for the CLI. `quitlock-gui --page settings` opens on a given page: `phone`, `settings`, `approvals`, `history` or `setup`.
+
+## Connecting
+
+Plug the phone in, unlock it and press **Connect to phone**. While it connects, the top of the window says what it is waiting for, such as unlocking the phone or choosing QuitLock in Android's accessory prompt. If the phone cannot be reached, it says why (adb not allowed yet, no phone found) and tries again every few seconds by itself; **Try again now** tries at once.
+
+Once connected it reads the phone every 5 seconds, and reconnects by itself if the cable comes out. **Disconnect** stops it. An armed phone on a computer without the USB accessory (Windows) needs **Allow USB debugging (5 min)**, tapped in QuitLock on the phone, as for the CLI.
+
+## Phone
+
+The phone's state (not set up, almost set up, not armed, armed) and what it means, its mode, delay and DNS filter, and the app's version. Dev and tester builds are marked as not for real use. Below that:
+
+- **A countdown,** when a change waits out the delay: what it is, a progress bar and the time left. To stop it, tap **Cancel this change** on the phone. The desktop app cannot cancel, by design: cancelling needs nothing but the phone.
+- **A change waiting for approval:** who has approved it and who still must. **Review it** opens Approvals.
+- **The self-check**, on an armed phone.
+- **People:** the owner and partner keys, marked when one of them is on this computer, and which kind of phone lock each person has.
+
+## Settings
+
+The phone's settings, laid out as the phone's own Propose a change: the delay, the DNS filter (with **Check**, which tries it from this computer), which apps may be installed, SafeSearch and incognito, and the six lists. Entries are checked as you type them.
+
+The **Review** panel compares your edits with the phone's settings as you go: each change marked as tightening or loosening, and what will happen when you send it (applies at once, waits out the delay, needs the partner). It also warns about a blocklisted app the phone needs, and says when the phone would refuse the change, for example while another change waits for approval, or a loosening change while a countdown runs.
+
+- **Sign and send** asks for your key's PIN or password, then signs and sends the new settings. When they apply at once, the app reads them back from the phone and says so. A change to the DNS filter is checked first, since a filter that does not answer leaves an armed phone without internet; you can send it anyway.
+- **Send to approve on the phone** sends it unsigned, when you have a phone lock set: approve it on the phone with your phone PIN or password.
+- When the change needs a partner who is far away, the app offers to save a copy for them to approve ([Partners](partner.md)).
+- **Open file…** and **Save as file…** read and write the same `quitlock.toml` files as the CLI. With no phone connected, **Start from the recommended settings** makes one to edit and save.
+- **Start again** drops your edits.
+
+## Approvals
+
+**Waiting on the phone** shows the change waiting for approval, described in full. If the partner key is on this computer, **Approve as the partner** asks for its PIN or password and approves it. Otherwise the page says how the partner can approve; the owner approves on the phone with their phone PIN or password. Nothing changes until it is approved, and it can be dropped on the phone.
+
+**Approve a change sent as a file** is for a partner far away: open the `.qlb` file the owner sent, check what it does, approve it with your key and save the approved file to send back. The CLI's `quitlock partner sign` does the same.
+
+## History
+
+The phone's history of changes, newest first, and whether its hash chain is intact. Choose an entry to see its details. **Save a copy…** writes the file `quitlock log verify` checks.
+
+## Set up
+
+![The first step of setting up a phone](../images/desktop-setup.png)
+
+The same five steps as `quitlock setup` ([Setting up a phone](setup.md)):
+
+1. **Your key:** one on this computer, a new one, or one restored from its recovery phrase. A new key shows its 24-word recovery phrase; write it down, then type three of the words to check your copy.
+2. **The phone:** how to turn on USB debugging, then **Look for the phone**. It lists what stops setup. Other users and profiles can be removed from here, after a confirmation; for accounts, it opens the accounts screen on the phone for you to remove them. **Look again** when you have.
+3. **The app:** the latest release from GitHub, checked against its `SHA256SUMS`, or an APK file. A phone where QuitLock is already the device owner keeps its app.
+4. **Settings:** the recommended ones, to change as you like. The DNS filter is checked from this computer before the last step.
+5. **Set up:** installs QuitLock, makes it the device owner and sends your key and settings, then reads them back. Each step is listed as it happens.
+
+While setup uses the phone, the rest of the window leaves it alone. When it is done, sign back in to your accounts and tap **Arm** on the phone when you are ready.
+
+## What needs the CLI
+
+The desktop app covers everyday use. These stay in the CLI ([CLI reference](cli-reference.md)): joining as a partner and invites (`quitlock partner`), adding and removing owner keys, exporting and importing key files, updates (`quitlock update`), the exit (`quitlock exit request`) and the udev rule (`quitlock setup --udev`).

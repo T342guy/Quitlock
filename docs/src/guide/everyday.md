@@ -2,7 +2,7 @@
 
 ## Reaching the phone
 
-Plug the phone in, unlock it, and run the command. There is nothing to tap: QuitLock answers any command while the phone is unlocked, and the command answers at once or says what to do. A locked phone is refused; the command asks you to unlock it and waits a minute.
+Plug the phone in, unlock it, and run the command, or press **Connect to phone** in the [desktop app](desktop-app.md), which shows the phone, changes its settings and approves changes in a window. How the phone is reached applies to both. There is nothing to tap: QuitLock answers any command while the phone is unlocked, and the command answers at once or says what to do. A locked phone is refused; the command asks you to unlock it and waits a minute.
 
 - **Not armed (or a dev build):** USB debugging is on, and the CLI uses adb.
 - **Armed, on Linux:** QuitLock keeps USB debugging off, so the CLI uses the USB accessory. The first time, Android asks which app to open for the QuitLock CLI: choose QuitLock and tick Always. While the cable stays in, file transfer is off; unplug to get it back.

@@ -15,7 +15,7 @@
   <a href="LICENSE"><img alt="Licence: GPLv3" src="https://img.shields.io/badge/licence-GPLv3-2f5bea"></a>
   <br>
   <a href="https://quitlock.t342.dev/guide/tested-devices.html"><img alt="Android 10 and later" src="https://img.shields.io/badge/Android-10%2B-3DDC84?logo=android&logoColor=white"></a>
-  <a href="https://quitlock.t342.dev/guide/install.html"><img alt="CLI for Linux and Windows" src="https://img.shields.io/badge/CLI-Linux%20%7C%20Windows-14171C?logo=rust&logoColor=white"></a>
+  <a href="https://quitlock.t342.dev/guide/install.html"><img alt="Desktop app and CLI for Linux and Windows" src="https://img.shields.io/badge/desktop-Linux%20%7C%20Windows-14171C?logo=rust&logoColor=white"></a>
   <a href="https://quitlock.t342.dev/guide/tested-devices.html"><img alt="Tested on a Galaxy S20 FE" src="https://img.shields.io/badge/tested%20on-Galaxy%20S20%20FE-1a8754"></a>
   <a href="https://quitlock.t342.dev/dev/manual-checks.html"><img alt="Status: preview" src="https://img.shields.io/badge/status-preview-a86200"></a>
 </p>
@@ -30,7 +30,7 @@
 
 ---
 
-QuitLock is an open-source commitment tool for people quitting porn. An Android app, set up as **device owner**, blocks most adult content and makes its own removal slow. A command-line tool for Linux and Windows sets it up and authorises changes over a USB cable.
+QuitLock is an open-source commitment tool for people quitting porn. An Android app, set up as **device owner**, blocks most adult content and makes its own removal slow. A desktop app and a command-line tool for Linux and Windows set it up and authorise changes over a USB cable.
 
 > [!WARNING]
 > **Preview.** Tested on Android emulators and on one real phone, a Samsung Galaxy S20 FE on Android 13, with a dev build ([Tested devices](docs/src/guide/tested-devices.md)). No signed release has been published yet. Use it on a phone you could wipe.
@@ -50,7 +50,7 @@ QuitLock guards you against yourself, during an urge, holding both the phone and
 
 ## Install
 
-1. Download the APK, the CLI for your system and `SHA256SUMS` from the [releases page](https://github.com/T342guy/Quitlock/releases), and check them: `sha256sum -c SHA256SUMS --ignore-missing`.
+1. Download the desktop app or the CLI for your system (or both), and `SHA256SUMS`, from the [releases page](https://github.com/T342guy/Quitlock/releases), and check them: `sha256sum -c SHA256SUMS --ignore-missing`. Setup installs the phone app itself.
 2. Put the CLI on your path as `quitlock` (`quitlock.exe` on Windows).
 3. Install adb (Android platform tools), which setup needs.
 
@@ -58,19 +58,25 @@ Details: [Installing](docs/src/guide/install.md).
 
 ## Quick start
 
+In the [desktop app](docs/src/guide/desktop-app.md), choose **Set up**. Or, in a terminal:
+
 ```sh
 quitlock setup
 ```
 
 It walks you through it: a key for signing changes (write down its recovery phrase), USB debugging on the phone, the app, your first settings, and making QuitLock the device owner. The phone must have no accounts while this happens; you sign back in afterwards. Then open QuitLock on the phone and tap **Arm**.
 
-Afterwards, plug the phone in and unlock it whenever a command needs it; there is nothing to tap:
+Afterwards, plug the phone in and unlock it: in the desktop app press **Connect to phone**, or run a command. There is nothing to tap on the phone.
 
 ```sh
 quitlock status
 quitlock dash
 quitlock config edit                 # change settings in your editor
 ```
+
+<p align="center">
+  <img src="docs/src/images/desktop-settings.png" alt="The desktop app's Settings page" width="720">
+</p>
 
 More in [Setting up a phone](docs/src/guide/setup.md) and [Everyday use](docs/src/guide/everyday.md).
 
@@ -85,7 +91,7 @@ How QuitLock works, its protocol, building, testing and releasing are all in the
 | Part | Language | Where |
 |---|---|---|
 | Phone app | Kotlin, Android 10 and later | [`android/`](android) |
-| CLI and its library | Rust, for Linux and Windows | [`desktop/`](desktop) |
+| Desktop app, CLI and their library | Rust, for Linux and Windows | [`desktop/`](desktop) |
 | Protocol and test vectors | Specification, JSON | [`protocol/`](protocol) |
 | This book | mdBook | [`docs/src/`](docs/src/index.md) |
 

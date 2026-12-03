@@ -14,6 +14,7 @@
 | `desktop/` | The Rust workspace for computers, with one `Cargo.lock` and the dependency policy `deny.toml` |
 | `desktop/core/` | `quitlock-core`, the library: bundles, keys, config, reaching the phone (adb, the USB accessory, the connection protocol), the setup checks. No terminal or window code |
 | `desktop/cli/` | `quitlock`, the command line: `main.rs` and `setup.rs`, `provision.rs`, `partner.rs` the commands, `ui.rs` and `prompt.rs` the terminal, `tui.rs` the dashboard |
+| `desktop/gui/` | `quitlock-gui`, the desktop app (egui): `app.rs` the window and its connection, one file per page (`phone.rs`, `settings.rs`, `approvals.rs`, `history.rs`, `setup.rs`), `jobs.rs` the work done over the connection, `dialogs.rs` the key and file dialogs, `theme.rs` the colours, `assets/` the icons |
 | `protocol/vectors/` | Test vectors shared by both test suites ([Test vectors](../protocol/vectors.md)) |
 | `docs/` | This book: `docs/src/` is its source, `docs/book.toml` its settings, `docs/theme/` its stylesheet and icon |
 | `SECURITY.md` | How to report a vulnerability |

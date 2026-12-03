@@ -5,6 +5,10 @@ Android lets an app become **device owner**, which QuitLock needs, only on a pho
 > [!IMPORTANT]
 > **Before you start,** make sure you can sign back in to every account on the phone: its password, and a backup code or a second device for two-step verification. The contents of extra users and profiles are lost.
 
+## In the desktop app
+
+Open the [desktop app](desktop-app.md#set-up) and choose **Set up**: the same steps as below, one page each. The rest of this page describes `quitlock setup`; what it says about the phone applies to both.
+
 ## With `quitlock setup`
 
 ```

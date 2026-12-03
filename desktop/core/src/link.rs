@@ -68,6 +68,8 @@ pub enum Waiting {
     /// The phone was switched to the USB accessory and has not answered:
     /// the first time, Android asks which app should open it.
     ChooseApp,
+    /// The phone was just plugged in and the adb server has not taken it up yet.
+    Adb,
 }
 
 impl Waiting {
@@ -76,6 +78,7 @@ impl Waiting {
         match self {
             Waiting::Unlock => "The phone is locked. Unlock it to go on. Waiting...".into(),
             Waiting::ChooseApp => "Connecting over USB. If the phone asks which app to open for the QuitLock CLI, choose QuitLock and Always. Waiting...".into(),
+            Waiting::Adb => "Waiting for adb to see the phone...".into(),
         }
     }
 
@@ -84,6 +87,7 @@ impl Waiting {
         match self {
             Waiting::Unlock => "unlock the phone",
             Waiting::ChooseApp => "if the phone asks which app to open, choose QuitLock and Always",
+            Waiting::Adb => "waiting for adb to see the phone",
         }
     }
 }
@@ -182,6 +186,9 @@ const WAKE_WAIT: Duration = Duration::from_secs(6);
 /// How long the phone has to answer over the USB accessory, the app chooser included.
 #[cfg(target_os = "linux")]
 const USB_WAIT: Duration = Duration::from_secs(60);
+/// How long the adb server has to take up a phone just plugged in, or one it
+/// reports offline for a moment.
+const ADB_SETTLE: Duration = Duration::from_secs(10);
 /// Per read once connected. Applying a config can take a few seconds (DNS).
 pub const IO_TIMEOUT: Duration = Duration::from_secs(30);
 
@@ -225,19 +232,42 @@ fn connect_inner(
     let mut adb_problem: Option<PhoneProblem> = None;
     if reach.transport.adb() {
         let mut adb = Adb::new(reach.adb.as_deref());
-        match adb.find_phone() {
-            Ok(()) => return over_adb(adb, &mut tell, stop),
-            // adb is on but cannot be used: that is the problem to fix, whatever else might work.
-            Err(
+        let started = Instant::now();
+        loop {
+            let problem = match adb.find_phone() {
+                Ok(()) => return over_adb(adb, &mut tell, stop),
+                Err(p) => p,
+            };
+            // Just plugged in, the adb server lists the phone a moment late,
+            // or offline at first: wait for it rather than fail, or go round
+            // it to the USB accessory.
+            if adb_settling(&problem) && started.elapsed() < ADB_SETTLE {
+                if started.elapsed() > Duration::from_secs(1) {
+                    tell(Waiting::Adb);
+                }
+                if stop() {
+                    return Err("stopped".into());
+                }
+                std::thread::sleep(POLL);
+                continue;
+            }
+            match problem {
+                // adb is on but cannot be used: that is the problem to fix, whatever else might work.
                 p @ (PhoneProblem::Unauthorized
                 | PhoneProblem::Offline
                 | PhoneProblem::NoPermissions
                 | PhoneProblem::Several
-                | PhoneProblem::Other),
-            ) => return Err(p.to_string()),
-            Err(p) if !reach.transport.usb() => return Err(no_adb(p)),
-            // No phone over adb (an armed phone keeps it off) or no adb at all: try USB.
-            Err(p) => adb_problem = Some(p),
+                | PhoneProblem::Other) => return Err(p.to_string()),
+                PhoneProblem::None if phone_has_adb() => {
+                    return Err("the phone has USB debugging on, but adb does not list it. Unplug it and plug it in again. If it still does not show, restart adb (`adb kill-server`), then try again.".into());
+                }
+                p if !reach.transport.usb() => return Err(no_adb(p)),
+                // No phone over adb (an armed phone keeps it off) or no adb at all: try USB.
+                p => {
+                    adb_problem = Some(p);
+                    break;
+                }
+            }
         }
     }
 
@@ -248,6 +278,28 @@ fn connect_inner(
     #[cfg(not(target_os = "linux"))]
     {
         Err(no_adb(adb_problem.unwrap_or(PhoneProblem::None)))
+    }
+}
+
+/// Whether adb may yet list the phone without anyone doing anything.
+fn adb_settling(problem: &PhoneProblem) -> bool {
+    match problem {
+        PhoneProblem::Offline | PhoneProblem::Other => true,
+        PhoneProblem::None => phone_has_adb(),
+        _ => false,
+    }
+}
+
+/// Whether a phone with USB debugging on is plugged in, as USB itself sees
+/// it. Known on Linux only; elsewhere adb is the only way to the phone anyway.
+fn phone_has_adb() -> bool {
+    #[cfg(target_os = "linux")]
+    {
+        aoa::phone_has_adb()
+    }
+    #[cfg(not(target_os = "linux"))]
+    {
+        false
     }
 }
 
@@ -349,7 +401,13 @@ fn over_usb(
     tell: &mut dyn FnMut(Waiting),
     stop: &dyn Fn() -> bool,
 ) -> Result<Link, String> {
-    let mut usb = aoa::Usb::new();
+    // When adb runs here, a phone with USB debugging on is adb's: see above.
+    let adb_runs = !matches!(adb_problem, Some(PhoneProblem::Adb(_)));
+    let mut usb = if reach.transport.adb() && adb_runs {
+        aoa::Usb::new().leaving_adb_phones()
+    } else {
+        aoa::Usb::new()
+    };
     let started = Instant::now();
     let mut locked_since: Option<Instant> = None;
     let mut seen = false;

@@ -43,6 +43,9 @@ const TRANSFER: usize = 16384;
 /// How long a delivered sync may go unanswered before it is sent again: the
 /// phone answers at once if a session is waiting, so after this it was thrown away.
 const ANSWER_WAIT: Duration = Duration::from_millis(1500);
+/// Once the phone has answered, how long the write of the sync may take to
+/// report done: it has already arrived, so this is only for the report.
+const SYNC_DRAIN: Duration = Duration::from_secs(2);
 /// Stale bytes accepted before the answer: more than any one frame the phone could still be sending.
 const MAX_STALE: usize = 4 << 20;
 /// Per read or write once connected, as for the adb transport.
@@ -78,11 +81,21 @@ pub struct Usb {
     switched_at: Option<Instant>,
     /// The last thing that went wrong, for the message if the wait times out.
     pub last_problem: Option<String>,
+    /// See [`Usb::leaving_adb_phones`].
+    leave_adb_phones: bool,
 }
 
 impl Usb {
     pub fn new() -> Usb {
         Usb::default()
+    }
+
+    /// Never switch a phone that has USB debugging on: adb reaches it, and
+    /// switching it changes its USB setup under the adb server, which can
+    /// then lose the phone until it is restarted. For when adb runs here.
+    pub fn leaving_adb_phones(mut self) -> Usb {
+        self.leave_adb_phones = true;
+        self
     }
 
     /// One step, spending at most about `budget` waiting for the phone.
@@ -128,7 +141,9 @@ impl Usb {
             }));
         }
 
-        for info in devices.iter().filter(|d| looks_like_android(d)) {
+        let switchable =
+            |d: &&DeviceInfo| looks_like_android(d) && !(self.leave_adb_phones && has_adb(d));
+        for info in devices.iter().filter(switchable) {
             if !self.tried.insert(info.id()) {
                 continue;
             }
@@ -201,6 +216,20 @@ pub fn access() -> Result<Access, String> {
     } else {
         Access::Denied(denied)
     })
+}
+
+/// USB debugging's own interface: the phone has adb on.
+fn has_adb(info: &DeviceInfo) -> bool {
+    info.interfaces()
+        .any(|i| (i.class(), i.subclass(), i.protocol()) == (0xff, 0x42, 0x01))
+}
+
+/// Whether a phone plugged in has USB debugging on, whether or not the adb
+/// server lists it yet: just after it is plugged in, it does not.
+pub fn phone_has_adb() -> bool {
+    nusb::list_devices()
+        .wait()
+        .is_ok_and(|mut devices| devices.any(|d| has_adb(&d)))
 }
 
 fn looks_like_android(info: &DeviceInfo) -> bool {
@@ -419,9 +448,19 @@ impl Opening {
         }
     }
 
-    fn into_stream(self) -> Result<UsbStream, String> {
+    fn into_stream(mut self) -> Result<UsbStream, String> {
+        // The answer carries this sync's fresh nonce, so the phone has read
+        // it: the write is done even when its completion was not collected
+        // yet (the answer often comes in the same moment). A resent copy may
+        // still be on its way; the phone drops a duplicate at the start of a
+        // session. Either way, collect the write before writing anything else.
         if self.sending {
-            return Err("the sync was answered before it was sent".into());
+            let done = self
+                .out
+                .wait_next_complete(SYNC_DRAIN)
+                .ok_or("the phone answered, but the USB write of the sync never finished")?;
+            done.status.map_err(|e| format!("USB write failed: {e}"))?;
+            self.sending = false;
         }
         let mut reader = self.reader;
         reader.set_read_timeout(IO_TIMEOUT);

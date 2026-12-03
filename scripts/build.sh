@@ -1,12 +1,14 @@
 #!/usr/bin/env bash
-# Build the CLI, the Android app, or both, and collect the results in dist/.
+# Build the CLI, the desktop app, the Android app, or all of them, and
+# collect the results in dist/.
 #
-#   scripts/build.sh                  CLI and dev APK
+#   scripts/build.sh                  CLI, desktop app and dev APK
 #   scripts/build.sh cli              CLI only
+#   scripts/build.sh gui              desktop app only
 #   scripts/build.sh apk              dev APK only
 #   scripts/build.sh apk --release    release APK, unsigned
 #   scripts/build.sh apk --tester     tester APK: a release with an override code
-#   scripts/build.sh all --release    CLI and unsigned release APK
+#   scripts/build.sh all --release    CLI, desktop app and unsigned release APK
 #
 # Options:
 #   --release            build the release APK instead of the dev APK. It is
@@ -19,10 +21,11 @@
 #                        (made on the first tester build; keep it).
 #   --version-code N     override the APK versionCode (default from build.gradle.kts)
 #   --version-name X     override the APK versionName
-#   --target TRIPLE      build the CLI for another Rust target, for example
-#                        x86_64-pc-windows-gnu (the toolchain must be installed)
+#   --target TRIPLE      build the CLI and desktop app for another Rust target,
+#                        for example x86_64-pc-windows-gnu (the toolchain must
+#                        be installed)
 #
-# Needs: cargo for the CLI; a JDK and the Android SDK for the APK. The SDK is
+# Needs: cargo for the CLI and the desktop app; a JDK and the Android SDK for the APK. The SDK is
 # found through ANDROID_HOME, ANDROID_SDK_ROOT, android/local.properties or
 # ~/Android/Sdk, in that order.
 set -euo pipefail
@@ -42,7 +45,7 @@ die() { echo "build: $*" >&2; exit 1; }
 
 while [ $# -gt 0 ]; do
     case "$1" in
-        cli|apk|all) what="$1" ;;
+        cli|gui|apk|all) what="$1" ;;
         --release) release=true ;;
         --tester) tester=true ;;
         --version-code) shift; version_code="${1:?--version-code needs a number}" ;;
@@ -63,12 +66,14 @@ fi
 mkdir -p "$DIST"
 built=()
 
-build_cli() {
+# build_rust PACKAGE LABEL: build one of the desktop programs into dist/.
+build_rust() {
+    local package="$1" label="$2"
     command -v cargo >/dev/null || die "cargo not found; install Rust from https://rustup.rs"
-    echo "==> CLI"
+    echo "==> $label"
     # --locked, as CI and scripts/verify-release.sh build: the lockfile is
     # what makes a local build match a release.
-    local args=(build --release --locked --manifest-path "$ROOT/desktop/Cargo.toml" -p quitlock)
+    local args=(build --release --locked --manifest-path "$ROOT/desktop/Cargo.toml" -p "$package")
     local out="$ROOT/desktop/target/release"
     if [ -n "$target" ]; then
         args+=(--target "$target")
@@ -82,15 +87,18 @@ build_cli() {
        cargo update --workspace --manifest-path desktop/Cargo.toml
      then commit desktop/Cargo.lock with the change to Cargo.toml (CI builds with --locked too)."
         fi
-        die "the CLI did not build"
+        die "the $label did not build"
     fi
-    local exe=quitlock
-    [ -f "$out/quitlock.exe" ] && exe=quitlock.exe
+    local exe="$package"
+    [ -f "$out/$package.exe" ] && exe="$package.exe"
     local name="$exe"
-    [ -n "$target" ] && name="quitlock-$target${exe#quitlock}"
+    [ -n "$target" ] && name="$package-$target${exe#"$package"}"
     cp "$out/$exe" "$DIST/$name"
     built+=("$name")
 }
+
+build_cli() { build_rust quitlock CLI; }
+build_gui() { build_rust quitlock-gui "desktop app"; }
 
 find_sdk() {
     if [ -n "${ANDROID_HOME:-}" ]; then return; fi
@@ -126,8 +134,9 @@ build_apk() {
 
 case "$what" in
     cli) build_cli ;;
+    gui) build_gui ;;
     apk) build_apk ;;
-    all) build_cli; build_apk ;;
+    all) build_cli; build_gui; build_apk ;;
 esac
 
 # Checksums for everything in dist/, not only this run, so the file always
@@ -144,11 +153,11 @@ echo
 echo "Built into dist/:"
 for f in "${built[@]}"; do echo "  $f"; done
 echo "  SHA256SUMS"
-if $release && [ "$what" != cli ]; then
+if $release && { [ "$what" = apk ] || [ "$what" = all ]; }; then
     echo
     echo "The release APK is unsigned and cannot be installed. Signed releases come from CI."
 fi
-if $tester && [ "$what" != cli ]; then
+if $tester && { [ "$what" = apk ] || [ "$what" = all ]; }; then
     echo
     echo "The tester APK's override code is in android/tester-code.txt. Keep it: without it,"
     echo "an armed tester build can only be removed by an exit or a factory reset."

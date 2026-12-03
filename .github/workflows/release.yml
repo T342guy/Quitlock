@@ -1,9 +1,9 @@
 name: Release
 
 # Builds a release from a version tag (vMAJOR.MINOR.PATCH): the signed APK,
-# the CLI for Linux and Windows, and SHA256SUMS for all of them, attached to
-# a draft GitHub release. A maintainer reads the draft and publishes it;
-# `quitlock update --github` sees only published releases.
+# the CLI and the desktop app for Linux and Windows, and SHA256SUMS for all
+# of them, attached to a draft GitHub release. A maintainer reads the draft
+# and publishes it; `quitlock update --github` sees only published releases.
 #
 # The release signing key exists only as secrets of the "release"
 # environment of this repository (docs/src/dev/releasing.md says how it is made and kept). It is written to the
@@ -16,8 +16,9 @@ name: Release
 #   secrets.QUITLOCK_KEYSTORE_PASSWORD
 #   secrets.QUITLOCK_KEY_PASSWORD       (the same password, for PKCS12)
 #   vars.QUITLOCK_RELEASE_CERT_SHA256   the signing certificate's SHA-256, hex.
-#                                       Public. Compiled into the CLI, and the
-#                                       signed APK must match it.
+#                                       Public. Compiled into the CLI and the
+#                                       desktop app, and the signed APK must
+#                                       match it.
 
 on:
   push:
@@ -201,9 +202,58 @@ jobs:
           path: quitlock-${{ needs.version.outputs.name }}-${{ matrix.name }}*
           if-no-files-found: error
 
+  gui:
+    name: Desktop app (${{ matrix.name }})
+    needs: version
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: true
+      matrix:
+        include:
+          # glibc, not musl: the window needs the system's OpenGL, X11 and
+          # Wayland libraries, which it loads when it starts. The oldest
+          # runner gives the oldest glibc, so the program runs on more systems.
+          - os: ubuntu-22.04
+            name: linux-x86_64
+            target: x86_64-unknown-linux-gnu
+            exe: quitlock-gui
+          - os: windows-latest
+            name: windows-x86_64
+            target: x86_64-pc-windows-msvc
+            exe: quitlock-gui.exe
+    env:
+      VERSION: ${{ needs.version.outputs.name }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install Rust ${{ env.RUST_VERSION }}
+        run: |
+          rustup toolchain install "$RUST_VERSION" --profile minimal --target ${{ matrix.target }}
+          rustup default "$RUST_VERSION"
+      - name: Build
+        working-directory: desktop
+        run: |
+          export RUSTFLAGS="--remap-path-prefix=$GITHUB_WORKSPACE=/quitlock --remap-path-prefix=$(rustc --print sysroot)=/rust --remap-path-prefix=${CARGO_HOME:-$HOME/.cargo}=/cargo"
+          export SOURCE_DATE_EPOCH="$(git log -1 --format=%ct)"
+          cargo build --release --locked -p quitlock-gui --target ${{ matrix.target }}
+          suffix="${{ matrix.exe }}"; suffix="${suffix#quitlock-gui}"
+          cp "target/${{ matrix.target }}/release/${{ matrix.exe }}" "$GITHUB_WORKSPACE/quitlock-gui-$VERSION-${{ matrix.name }}$suffix"
+      - name: Check the certificate hash is compiled in
+        if: runner.os == 'Linux'
+        run: |
+          grep -q "$QUITLOCK_RELEASE_CERT_SHA256" quitlock-gui-$VERSION-${{ matrix.name }}* \
+              || { echo "::error::The desktop app does not carry the release certificate hash"; exit 1; }
+      - uses: actions/upload-artifact@v7
+        with:
+          name: gui-${{ matrix.name }}
+          path: quitlock-gui-${{ needs.version.outputs.name }}-${{ matrix.name }}*
+          if-no-files-found: error
+
   publish:
     name: Draft release
-    needs: [version, apk, cli]
+    needs: [version, apk, cli, gui]
     runs-on: ubuntu-latest
     permissions:
       contents: write

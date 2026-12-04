@@ -504,7 +504,7 @@ enum PhoneSecretCommand {
 enum LogCommand {
     /// Fetch the phone's event log, check its hash chain and show it
     ///
-    /// The log records changes to QuitLock (sessions, bundles, countdowns,
+    /// The log records changes to QuitLock (bundles, countdowns,
     /// configs, keys, self-check problems, suspended apps), never browsing
     /// or app use.
     Pull {
@@ -672,9 +672,9 @@ fn unlock(store: &KeyStore, name: &str) -> Result<ed25519_dalek::SigningKey, Any
     }
 }
 
-/// Pick the key to sign with and unlock it, before any session is opened:
-/// the phone ends a session after a few minutes, and a mistyped PIN or
-/// password should not cost one.
+/// Pick the key to sign with and unlock it, before connecting: over adb an
+/// armed phone allows USB debugging for 5 minutes, and a mistyped PIN or
+/// password should not cost that time.
 fn unlocked(store: &KeyStore, name: Option<&str>) -> Result<Signer, AnyError> {
     let entry = pick_key(store, name)?;
     println!(
@@ -1547,7 +1547,7 @@ fn config_push(
         return deliver_offline(&offline, owner.as_ref(), BundleType::Config, body, None);
     }
 
-    // The diff needs the phone's current config, so a session comes first.
+    // The diff needs the phone's current config, so the connection comes first.
     with_link(connect(reach)?, |link| {
         push_config(link, owner.as_ref(), &proposed, to_file.as_deref())?;
         Ok(())
@@ -2089,7 +2089,7 @@ fn show_log(lines: &[String], last: Option<usize>) -> Result<(), AnyError> {
             }
             println!(
                 "  {}",
-                paint(Paint::Dim, "The chain shows entries were not edited or removed afterwards. It is read over an unsigned session, so it is a record, not proof.")
+                paint(Paint::Dim, "The chain shows entries were not edited or removed afterwards. It is read over an unsigned connection, so it is a record, not proof.")
             );
         }
         Chain::Broken { position, why } => {

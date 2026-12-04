@@ -80,14 +80,14 @@ class Core internal constructor(
 
     /**
      * Routine upkeep: apply a pending action whose delay has passed, then
-     * verify policy, then start an update install that waited for a session
-     * to end. Called on app open, on a timer while the screen shows, at boot,
-     * after an update and when a session ends. Returns the action applied, if any.
+     * verify policy, then install an update that waited for a debugging window
+     * to close. Called on app open, on a timer while the screen shows, at boot,
+     * after an update and when a debugging window closes. Returns the action applied, if any.
      */
     @Synchronized
     fun upkeep(): Pending? {
         // Each step on its own: one that throws must not stop the others,
-        // above all the self-check, which turns adb off after a session and
+        // above all the self-check, which turns adb off after a debugging window and
         // re-suspends apps. A due action that fails stays pending and is
         // tried again next time; it can still be cancelled on the phone.
         val errors = mutableListOf<String>()
@@ -148,8 +148,8 @@ class Core internal constructor(
     private val queued = java.util.concurrent.atomic.AtomicBoolean(false)
 
     /**
-     * Things only the one long-lived instance does: close a session window
-     * left open by a process that died mid-session, listen for installs
+     * Things only the one long-lived instance does: close a debugging window
+     * left open by a process that died while it was open, listen for installs
      * while the process lives, and make sure the periodic job is scheduled.
      */
     private fun startWatching(context: Context) {

@@ -934,7 +934,7 @@ class BundleProcessor(
         /** How long "ready for a partner" and a `phone_secret_allow` last. */
         const val WINDOW_MS = 10L * 60 * 1000
 
-        /** How long a draft made on the phone (Request exit) may wait. */
+        /** How long a draft made on the phone (Request exit, Propose a change) may wait. */
         const val DRAFT_LIFETIME_MS = 7L * 24 * 60 * 60 * 1000
     }
 }

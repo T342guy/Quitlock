@@ -130,7 +130,8 @@ pub fn join(
 }
 
 fn join_in_person(reach: &Reach, store: &KeyStore, key: &str) -> Result<(), AnyError> {
-    // The key comes first: making it takes a while, and a session has a time limit.
+    // The key comes first: making it takes a while, and over adb an armed
+    // phone allows USB debugging for 5 minutes only.
     let entry = partner_key(store, key)?;
     with_link(connect(reach)?, |link| {
         let hello = link.session.hello.clone();

@@ -39,7 +39,7 @@ class AccessoryLink(
 ) {
     /** What a session hands the link when it starts listening. */
     interface Listener {
-        /** The computer's sync arrived. Return false to ignore it (the session is already served another way). */
+        /** The computer's sync arrived. Return false to ignore it (this link was replaced by a newer one). */
         fun claim(): Boolean
 
         /** Serve the session on [channel]. Called on a new thread, after the sync has been answered. */
@@ -149,7 +149,7 @@ class AccessoryLink(
         scanner = Sync.Scanner()
     }
 
-    /** The session closed: stop listening and end its channel. Bytes are discarded until the next [listen]. */
+    /** Stop listening and end the channel. Bytes are discarded until the next [listen]. Used by tests. */
     fun stopListening() = synchronized(lock) {
         epoch++
         listener = null
@@ -220,7 +220,7 @@ class AccessoryLink(
      * check afterwards catches a session that closed in between.
      */
     private fun start(synced: Synced) {
-        // Not claimed: the session is served over adb instead. No answer, so the computer gives up on USB.
+        // Not claimed: this link was replaced. No answer, so the computer gives up on it.
         if (!synced.listener.claim()) return
         val fresh = synchronized(lock) {
             if (epoch != synced.epoch || channel != null) null else Channel(synced.found.record).also { channel = it }

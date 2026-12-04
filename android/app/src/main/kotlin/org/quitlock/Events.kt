@@ -9,7 +9,7 @@ import java.io.IOException
 
 /**
  * The phone's one event log (docs/src/protocol/event-log.md), shared by every part of the
- * app. Read it over a session with `quitlock log pull`.
+ * app. The computer reads it with `quitlock log pull`.
  */
 object Events {
     @Volatile

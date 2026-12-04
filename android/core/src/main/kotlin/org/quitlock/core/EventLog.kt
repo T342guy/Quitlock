@@ -31,7 +31,7 @@ interface LogStore {
  * is the SHA-256 of the previous line's bytes (64 zeros for entry 0).
  *
  * It records changes to QuitLock and nothing about browsing or app use
- * (invariant 4): sessions, bundles and their results, countdowns, re-pairs,
+ * (invariant 4): debugging windows, bundles and their results, countdowns, re-pairs,
  * configs applied, arm and teardown, self-check problems and the apps the
  * app rules suspended.
  *

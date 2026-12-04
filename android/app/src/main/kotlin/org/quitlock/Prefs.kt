@@ -40,7 +40,7 @@ class Prefs(context: Context) {
         get() = prefs.getBoolean(KEY_CLOCK_24, false)
         set(value) = prefs.edit().putBoolean(KEY_CLOCK_24, value).apply()
 
-    /** Keep the screen on while a session is open and QuitLock is showing. */
+    /** Keep the screen on while a computer is connected and QuitLock is showing. */
     var keepScreenOn: Boolean
         get() = prefs.getBoolean(KEY_SCREEN_ON, true)
         set(value) = prefs.edit().putBoolean(KEY_SCREEN_ON, value).apply()

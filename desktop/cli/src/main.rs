@@ -1025,7 +1025,7 @@ fn status(link: &mut Link, store: &KeyStore) -> Result<(), AnyError> {
         match status.mode.as_str() {
             "partner" => format!(
                 "partner {}",
-                paint(Paint::Dim, "(loosening needs both of you)")
+                paint(Paint::Dim, "(loosening needs a partner too)")
             ),
             "none" => "no keys yet".to_string(),
             "" => not_reported.to_string(),

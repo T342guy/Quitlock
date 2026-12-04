@@ -114,7 +114,10 @@ class EventWords(private val host: QuitLockActivity) {
                     "completed" -> getString(R.string.ev_waiting_completed)
                     "cancelled" -> getString(R.string.ev_waiting_cancelled)
                     "expired" -> getString(R.string.ev_waiting_expired)
-                    else -> getString(R.string.ev_waiting_dropped, why(str("code")))
+                    else -> getString(
+                        R.string.ev_waiting_dropped,
+                        if (str("code") == "re_pair") getString(R.string.ev_dropped_re_pair) else why(str("code")),
+                    )
                 }
             }
             "phone_secret" -> {

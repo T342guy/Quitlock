@@ -11,6 +11,12 @@ A review of the whole repository, asked for by the owner.
 - **The self-check runs each check on its own,** so one that throws can no longer skip turning USB debugging off or rescheduling the periodic check. "Automatic time was off (re-applied)" is no longer said while it is still off.
 - **Arming holds the bundle processor's lock,** so a change judged while the phone was not armed cannot be applied at once to a phone that has just armed.
 - **Reading damaged settings no longer fails on a full disk;** the reading stands and is made again next time.
+- **The Leave or recover screen no longer reads the phone's state over and over** while it is open (or left in the background).
+- **The tamper watch is taken down after it reports,** instead of leaving its observer, receivers and thread running.
+- **An update is no longer lost** when the app's process dies between writing it and installing it: the installer session is kept on disk, and the next start installs it (or says why it could not).
+- **A torn last line in the event log** (a power cut during a write) no longer starts the numbering again at 0.
+- **History names a waiting change dropped by a re-pair** ("a new key was paired") instead of showing `re_pair`.
+- **Builds other than the tester build** no longer make or read `tester-code.txt`.
 
 ## 19. Several partners and their rule (2026-12-03)
 

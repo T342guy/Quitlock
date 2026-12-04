@@ -30,9 +30,7 @@ class Updater(context: Context) {
     private val staged = File(dir, "staged.apk")
     private val main = Handler(Looper.getMainLooper())
 
-    /** An installer session that is written and waits to be committed. */
-    @Volatile
-    private var ready: Int? = null
+    private val store get() = StateStore(context)
 
     /**
      * The APK's version name if it may replace this app: same package, the
@@ -73,8 +71,10 @@ class Updater(context: Context) {
     /**
      * Copy the staged APK into an installer session, checking its hash on
      * the way, so the bytes installed are exactly the bytes hashed. The
-     * commit waits until no session with the computer is open, so the CLI
-     * gets its result before the app restarts.
+     * commit comes a moment later, so the computer gets its result before
+     * the app restarts, and never while USB debugging is allowed. The
+     * session's ID is stored, so a process that dies meanwhile does not
+     * lose the update: upkeep commits it on the next start.
      */
     fun install(sha256: Bytes): Boolean {
         if (!staged.exists()) return false
@@ -116,8 +116,10 @@ class Updater(context: Context) {
         } finally {
             staged.delete()
         }
-        ready = id
-        StateStore(context).lastUpdateError = null
+        val store = store
+        store.updateSession?.takeIf { it != id }?.let { abandonQuietly(installer, it) }
+        store.updateSession = id
+        store.lastUpdateError = null
         // Give a result dialog or the RESULT frame a moment before the restart.
         main.postDelayed(::commitIfFree, COMMIT_DELAY_MS)
         return true
@@ -130,8 +132,17 @@ class Updater(context: Context) {
      */
     fun commitIfFree() {
         if (DebugWindow.isOpen) return
-        val id = synchronized(this) { ready.also { ready = null } } ?: return
+        val store = store
+        val id = synchronized(this) {
+            // Forgotten before the commit: a commit that works restarts the
+            // app before any line after it runs.
+            store.updateSession.also { if (it != null) store.updateSession = null }
+        } ?: return
         val installer = context.packageManager.packageInstaller
+        if (installer.getSessionInfo(id) == null) {
+            store.lastUpdateError = "the written update was gone before it could be installed; send it again"
+            return
+        }
         val intent = Intent(context, UpdateResultReceiver::class.java)
         // Mutable: the installer adds the status extras to it.
         val callback = PendingIntent.getBroadcast(
@@ -140,9 +151,9 @@ class Updater(context: Context) {
         try {
             installer.openSession(id).use { it.commit(callback.intentSender) }
         } catch (e: IOException) {
-            StateStore(context).lastUpdateError = e.toString()
+            store.lastUpdateError = e.toString()
         } catch (e: SecurityException) {
-            StateStore(context).lastUpdateError = e.toString()
+            store.lastUpdateError = e.toString()
         }
     }
 

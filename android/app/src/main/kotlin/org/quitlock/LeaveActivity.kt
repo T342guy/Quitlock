@@ -6,6 +6,7 @@ import android.text.InputType
 import android.widget.Button
 import android.widget.EditText
 import android.widget.TextView
+import org.quitlock.core.Enrolment
 import org.quitlock.core.Lifecycle
 import org.quitlock.core.RePair
 
@@ -46,39 +47,55 @@ class LeaveActivity : QuitLockActivity() {
         load()
     }
 
-    override fun afterWork() = load()
+    /**
+     * Read again when work that may have changed something ends. Not from
+     * [afterWork]: that runs after [load] itself, which would then read
+     * again without end.
+     */
+    override fun busyChanged() {
+        shown?.let { (lifecycle, enrolment) -> render(lifecycle, enrolment) }
+        if (!busy) load()
+    }
+
+    private var shown: Pair<Lifecycle, Enrolment>? = null
 
     private fun load() {
         background({
             people.load()
             enforcer.lifecycle to enforcer.store.load()
-        }) { (lifecycle, enrolment) ->
-            val armed = lifecycle == Lifecycle.ARMED
-            hint.setText(
-                when {
-                    !armed -> R.string.leave_unarmed
-                    enrolment.hasPartner -> R.string.leaving_hint_partner
-                    else -> R.string.leaving_hint
-                }
-            )
-            people.render(lifecycle, busy)
-            // Damaged storage can lose every owner key; pairing a new one is then the way back.
-            rePairButton.shown(
-                lifecycle != Lifecycle.NOT_OWNER && !enrolment.awaitingReEnrolment &&
-                    (enrolment.ownerKeys.isNotEmpty() || enrolment.damaged)
-            )
-            val deviceId = enrolment.deviceId?.toHex()
-            deviceIdText.shown(enrolment.awaitingReEnrolment && deviceId != null)
-            if (deviceId != null) deviceIdText.text = getString(R.string.rescue_device_id, deviceId)
-            rePairButton.usable(!busy)
-            // Remove now: when UNARMED in every build; when ARMED only if this
-            // build has the dev hook, which a release build does not.
-            removeButton.shown(lifecycle == Lifecycle.UNARMED || (armed && DevRemoval.hook != null))
-            removeButton.usable(!busy)
-            // Not armed, Remove now does the same without a code.
-            testerButton.shown(armed && TesterOverride.hook != null)
-            testerButton.usable(!busy)
+        }) { state ->
+            shown = state
+            render(state.first, state.second)
         }
+    }
+
+    private fun render(lifecycle: Lifecycle, enrolment: Enrolment) {
+        val armed = lifecycle == Lifecycle.ARMED
+        hint.setText(
+            when {
+                !armed -> R.string.leave_unarmed
+                enrolment.damaged -> R.string.state_damaged
+                enrolment.hasPartner -> R.string.leaving_hint_partner
+                else -> R.string.leaving_hint
+            }
+        )
+        people.render(lifecycle, busy)
+        // Damaged storage can lose every owner key; pairing a new one is then the way back.
+        rePairButton.shown(
+            lifecycle != Lifecycle.NOT_OWNER && !enrolment.awaitingReEnrolment &&
+                (enrolment.ownerKeys.isNotEmpty() || enrolment.damaged)
+        )
+        val deviceId = enrolment.deviceId?.toHex()
+        deviceIdText.shown(enrolment.awaitingReEnrolment && deviceId != null)
+        if (deviceId != null) deviceIdText.text = getString(R.string.rescue_device_id, deviceId)
+        rePairButton.usable(!busy)
+        // Remove now: when UNARMED in every build; when ARMED only if this
+        // build has the dev hook, which a release build does not.
+        removeButton.shown(lifecycle == Lifecycle.UNARMED || (armed && DevRemoval.hook != null))
+        removeButton.usable(!busy)
+        // Not armed, Remove now does the same without a code.
+        testerButton.shown(armed && TesterOverride.hook != null)
+        testerButton.usable(!busy)
     }
 
     /**

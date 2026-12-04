@@ -48,6 +48,19 @@ class EventLogTest {
     }
 
     @Test
+    fun aTornLastLineDoesNotRestartTheNumbering() {
+        val store = MemoryLog()
+        EventLog(store) { now++ }.record("arm", emptyMap())
+        EventLog(store) { now++ }.record("teardown", emptyMap())
+        store.lines += store.lines[1].take(20) // A power cut part-way through a write.
+        EventLog(store) { now++ }.record("arm", emptyMap())
+        val last = entry(store.lines.last())
+        assertEquals(2L, (last["i"] as Json.Num).value)
+        assertEquals(sha256(store.lines[1].toByteArray()).toHex(), (last["prev"] as Json.Str).value)
+        assertEquals(2, EventLog.verify(store.lines))
+    }
+
+    @Test
     fun editsRemovalsAndReorderingAreFound() {
         val store = MemoryLog()
         val log = EventLog(store) { now++ }

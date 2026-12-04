@@ -23,7 +23,7 @@
     <string name="label_dns">DNS filter</string>
     <string name="label_version">Version</string>
     <string name="mode_solo">solo</string>
-    <string name="mode_partner">partner · loosening needs both of you</string>
+    <string name="mode_partner">partner · loosening needs a partner too</string>
 
     <string name="check_ok">All protections in place</string>
     <string name="apps_suspended_title">Suspended apps</string>
@@ -82,7 +82,7 @@
     <string name="why_expired">it has expired. Create it again.</string>
     <string name="why_sequence">it is older than the last change this phone accepted, or its date is in the future. Check the clock on your computer and create it again.</string>
     <string name="why_state">it cannot be used in the current state of the phone.</string>
-    <string name="why_signers">it needs another signature. In partner mode, loosening changes need both the owner and the partner.</string>
+    <string name="why_signers">it needs another signature. In partner mode, loosening changes need the owner and the partners the rule asks for.</string>
     <string name="why_config">the config in it is not valid.</string>
     <string name="why_config_changed">it was made for a different config from the one this phone has now, which has changed since. Create it again (and, in partner mode, have it approved again).</string>
     <string name="why_approval_pending">another change is already waiting for approval on this phone. Approve or cancel that one first.</string>
@@ -331,6 +331,7 @@
     <string name="ev_waiting_cancelled">Waiting change cancelled</string>
     <string name="ev_waiting_expired">Waiting change expired</string>
     <string name="ev_waiting_dropped">Waiting change dropped: %1$s</string>
+    <string name="ev_dropped_re_pair">a new key was paired</string>
     <string name="ev_secret_set">Phone PIN or password set for %1$s</string>
     <string name="ev_secret_changed">Phone PIN or password changed for %1$s</string>
     <string name="ev_secret_removed">Phone PIN or password removed for %1$s</string>
@@ -430,7 +431,7 @@
     <string name="step_interrupted">Android closed QuitLock while another screen was open over it, so the step waiting for it did not go ahead. Please try it again.</string>
     <string name="propose_blocked_waiting">A change is already waiting for approval on the main screen. Approve or cancel it there first: until then, nothing else can be proposed.</string>
     <string name="propose_blocked_counting">A change is counting down on the main screen. Until it finishes or is cancelled, a change that loosens is refused; one that only tightens still applies at once.</string>
-    <string name="propose_refused_counting">This loosens protection, so the phone would refuse it while the other change counts down. Cancel that one on the main screen first, or keep only changes that tighten.</string>
+    <string name="propose_refused_counting">This loosens protection, so the phone cannot start it while the other change counts down. Cancel that one on the main screen first, or keep only changes that tighten.</string>
     <string name="propose_applies_now">Every change tightens protection, so it applies as soon as you approve it.</string>
     <string name="propose_waits">This loosens protection. Once you approve it, it waits %1$s and can be cancelled until then.</string>
     <string name="propose_waits_partner">This loosens protection. Your partner must approve it too; then it waits %1$s and can be cancelled until then.</string>

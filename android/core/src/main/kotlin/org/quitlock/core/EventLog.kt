@@ -94,10 +94,17 @@ class EventLog(private val store: LogStore, private val nowMs: () -> Long) : Eve
     fun latest(count: Int): List<Json.Obj> =
         store.lines().takeLast(count).mapNotNull { CanonicalJson.parse(it.toByteArray(Charsets.UTF_8)) as? Json.Obj }
 
+    /**
+     * The last whole entry. A line torn by a power cut part-way through a
+     * write is passed over, so numbering goes on from the entry before it
+     * and never starts again at 0; [verify] still shows where the torn line is.
+     */
     private fun currentHead(): Head? {
-        val last = store.lines().lastOrNull() ?: return null
-        val index = indexOf(last) ?: return null
-        return Head(index, sha256(last.toByteArray(Charsets.UTF_8)))
+        for (line in store.lines().asReversed()) {
+            val index = indexOf(line) ?: continue
+            return Head(index, sha256(line.toByteArray(Charsets.UTF_8)))
+        }
+        return null
     }
 
     private fun indexOf(line: String): Long? =

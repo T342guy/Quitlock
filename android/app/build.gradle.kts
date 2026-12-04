@@ -10,7 +10,11 @@ plugins {
 // in android/tester-code.txt, which git ignores; only its hash goes into the
 // APK. The phone hashes what is typed the same way (TesterOverride.kt).
 val testerCodeFile: File = rootProject.file("tester-code.txt")
-val testerCodeSha256: String = run {
+// Only a build that asks for a tester task reads or makes the code. Any
+// other build gives the tester build type an empty hash, which no code
+// matches (TesterOverride.kt), so a stray or damaged file breaks nothing else.
+val buildsTester: Boolean = gradle.startParameter.taskNames.any { it.contains("qa", ignoreCase = true) }
+val testerCodeSha256: String = if (!buildsTester) "" else run {
     // Crockford's base32: no I, L, O or U, so nothing is misread.
     val alphabet = "0123456789ABCDEFGHJKMNPQRSTVWXYZ"
     if (!testerCodeFile.exists()) {
@@ -25,7 +29,7 @@ val testerCodeSha256: String = run {
     MessageDigest.getInstance("SHA-256").digest("quitlock tester override\n$typed".toByteArray())
         .joinToString("") { "%02x".format(it) }
 }
-if (gradle.startParameter.taskNames.any { it.contains("qa", ignoreCase = true) }) {
+if (buildsTester) {
     logger.lifecycle("Tester build: its override code is in ${testerCodeFile.path}")
 }
 

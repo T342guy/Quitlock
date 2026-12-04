@@ -71,6 +71,17 @@ class StateStore(context: Context) : EnrolmentStore, PendingStore {
             prefs.edit().apply { if (value == null) remove(KEY_UPDATE_ERROR) else putString(KEY_UPDATE_ERROR, value) }.commit()
         }
 
+    /**
+     * An installer session holding a written update, waiting to be
+     * committed, or null. Kept on disk so an update is not lost when the
+     * process dies before the commit.
+     */
+    var updateSession: Int?
+        get() = if (prefs.contains(KEY_UPDATE_SESSION)) prefs.getInt(KEY_UPDATE_SESSION, 0) else null
+        set(value) {
+            prefs.edit().apply { if (value == null) remove(KEY_UPDATE_SESSION) else putInt(KEY_UPDATE_SESSION, value) }.commit()
+        }
+
     /** The version code the app last started as, to notice an installed update. */
     var lastVersionCode: Long?
         get() = if (prefs.contains(KEY_VERSION)) prefs.getLong(KEY_VERSION, 0) else null
@@ -250,6 +261,7 @@ class StateStore(context: Context) : EnrolmentStore, PendingStore {
         const val KEY_REMOVED = "removed"
         const val KEY_REMOVED_DNS = "removed_dns_host"
         const val KEY_UPDATE_ERROR = "last_update_error"
+        const val KEY_UPDATE_SESSION = "update_session"
         const val KEY_VERSION = "last_version_code"
         const val KEY_LOGGED_PROBLEMS = "logged_problems"
         const val KEY_LOGGED_TEARDOWN = "logged_teardown_failure"

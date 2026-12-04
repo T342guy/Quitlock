@@ -515,6 +515,9 @@ fn describe(
                     format!("{what} expired before it was approved"),
                     Tone::Plain,
                 ),
+                _ if s("code") == "re_pair" => {
+                    (format!("{what} dropped: a new key was paired"), Tone::Plain)
+                }
                 _ => (format!("{what} dropped: {}", s("code")), Tone::Plain),
             }
         }

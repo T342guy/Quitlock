@@ -36,8 +36,13 @@ class TamperWatch(
     private val thread = HandlerThread("quitlock-tamper").apply { start() }
     private val handler = Handler(thread.looper)
 
+    /** Until [stop]: the observer and receivers are registered. */
     @Volatile
     private var running = true
+
+    /** Once something was reported: nothing more is checked or reported. */
+    @Volatile
+    private var tripped = false
 
     /**
      * QuitLock cannot undo these two by itself. A background restriction is
@@ -55,6 +60,7 @@ class TamperWatch(
 
     private val receiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
+            if (!running || tripped) return
             if (intent.action == Intent.ACTION_PACKAGE_ADDED) {
                 val name = intent.data?.schemeSpecificPart
                 if (name != null && enforcer.apps.cameThroughAdb(name)) {
@@ -69,7 +75,7 @@ class TamperWatch(
     private val poll = object : Runnable {
         override fun run() {
             check()
-            if (running) handler.postDelayed(this, POLL_MS)
+            if (running && !tripped) handler.postDelayed(this, POLL_MS)
         }
     }
 
@@ -101,6 +107,7 @@ class TamperWatch(
     }
 
     /** Stop watching. Safe to call more than once and from any thread. */
+    @Synchronized
     fun stop() {
         if (!running) return
         running = false
@@ -115,14 +122,16 @@ class TamperWatch(
     }
 
     private fun check() {
-        if (!running) return
+        if (!running || tripped) return
         val found = enforcer.drift() - accepted
         if (found.isNotEmpty()) report(found, null)
     }
 
     private fun report(what: List<String>, pkg: String?) {
-        if (!running) return
-        running = false
+        synchronized(this) {
+            if (!running || tripped) return
+            tripped = true
+        }
         // Off this thread: closing the window stops this watch.
         Crashes.thread("quitlock-tamper-end") { onTamper(what, pkg) }.start()
     }

@@ -234,7 +234,7 @@ class BundleProcessor(
                 // first time and kept after that. A re-pair while armed carries
                 // the config in force or a tighter one (the verifier checks).
                 // Everything else starts clean: both phone secrets, any waiting change.
-                if (base.waiting != null) emit("waiting", mapOf("step" to Json.Str("dropped"), "code" to Json.Str("re_pair")))
+                base.waiting?.let { emit("waiting", mapOf("step" to Json.Str("dropped"), "type" to Json.Str(typeOfWaiting(it)), "code" to Json.Str("re_pair"))) }
                 store.save(
                     Enrolment(
                         deviceId = accepted.payload.deviceId,

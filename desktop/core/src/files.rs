@@ -7,13 +7,20 @@ use crate::config::Config;
 use crate::{inspect, Error};
 
 /// Write `bytes` to a new file at `path`; an existing file is an error, never replaced.
+/// A write that fails part-way removes what it wrote.
 pub fn write_new(path: &Path, bytes: &[u8]) -> Result<(), Error> {
-    std::fs::OpenOptions::new()
+    let mut file = std::fs::OpenOptions::new()
         .write(true)
         .create_new(true)
         .open(path)
-        .and_then(|mut f| std::io::Write::write_all(&mut f, bytes))
-        .map_err(|e| format!("{}: {e}", path.display()).into())
+        .map_err(|e| format!("{}: {e}", path.display()))?;
+    std::io::Write::write_all(&mut file, bytes)
+        .and_then(|()| file.sync_all())
+        .map_err(|e| {
+            drop(file);
+            let _ = std::fs::remove_file(path);
+            format!("{}: {e}", path.display()).into()
+        })
 }
 
 /// Replace `path` with `bytes` all at once: a crash leaves the old file or the new one.
@@ -21,10 +28,29 @@ pub fn replace_file(path: &Path, bytes: &[u8]) -> Result<(), Error> {
     let mut temp = path.as_os_str().to_owned();
     temp.push(".partial");
     let temp = PathBuf::from(temp);
-    write_new(&temp, bytes)?;
+    // A .partial left by an earlier run that was cut short is only ever ours.
+    std::fs::OpenOptions::new()
+        .write(true)
+        .create(true)
+        .truncate(true)
+        .open(&temp)
+        .and_then(|mut file| {
+            std::io::Write::write_all(&mut file, bytes)?;
+            // Windows can flush only a handle open for writing.
+            file.sync_all()
+        })
+        .map_err(|e| {
+            let _ = std::fs::remove_file(&temp);
+            format!("{}: {e}", temp.display())
+        })?;
     std::fs::rename(&temp, path).map_err(|e| {
         let _ = std::fs::remove_file(&temp);
-        format!("{}: {e}", path.display()).into()
+        let hint = if cfg!(windows) && e.kind() == std::io::ErrorKind::PermissionDenied {
+            " (is it open in another program? Close it and try again)"
+        } else {
+            ""
+        };
+        format!("{}: {e}{hint}", path.display()).into()
     })
 }
 

@@ -267,8 +267,18 @@ fn key_name_from(path: &Path) -> String {
 
 impl App {
     pub fn new(ctx: &egui::Context, start: Option<Page>) -> App {
-        let store = KeyStore::at(KeyStore::default_dir().unwrap_or_else(|_| PathBuf::from(".")));
-        App::with_store(ctx, start, store)
+        let (dir, no_home) = match KeyStore::default_dir() {
+            Ok(dir) => (dir, None),
+            Err(e) => (PathBuf::from("."), Some(e)),
+        };
+        let mut app = App::with_store(ctx, start, KeyStore::at(dir));
+        if let Some(e) = no_home {
+            app.banner = Some(Banner {
+                good: false,
+                text: format!("{e}. Keys are kept in the folder this app was started from for now."),
+            });
+        }
+        app
     }
 
     /// The window, with keys kept in `store`.
@@ -276,6 +286,7 @@ impl App {
         theme::install(ctx);
         let wake = ctx.clone();
         let keys = store.list().unwrap_or_default();
+        let banner = unreadable_keys(&store);
         App {
             watch: Watch::start(reach(), false, move || wake.request_repaint()),
             conn: Conn::Idle,
@@ -285,7 +296,7 @@ impl App {
             } else {
                 Page::Phone
             }),
-            banner: None,
+            banner,
             phone: phone::Page::default(),
             settings: settings::Page::default(),
             approvals: approvals::Page::default(),
@@ -940,6 +951,23 @@ impl egui::load::ImageLoader for PngLoader {
     fn byte_size(&self) -> usize {
         0
     }
+}
+
+/// A warning naming key files that could not be read, if there are any.
+fn unreadable_keys(store: &KeyStore) -> Option<Banner> {
+    let bad = store.unreadable().ok()?;
+    if bad.is_empty() {
+        return None;
+    }
+    let files = bad
+        .iter()
+        .map(|(path, why)| format!("{} ({why})", path.display()))
+        .collect::<Vec<_>>()
+        .join("; ");
+    Some(Banner {
+        good: false,
+        text: format!("These key files could not be read and are left out: {files}. Move them away, or restore the key from its recovery phrase under another name."),
+    })
 }
 
 #[cfg(test)]

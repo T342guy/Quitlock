@@ -104,6 +104,7 @@ impl KeyDialog {
                         .desired_width(f32::INFINITY),
                 )
                 .labelled_by(label.id);
+            theme::forget_undo(ui, field.id);
             if !busy && self.working.is_none() && self.error.is_none() && self.tries == 0 {
                 field.request_focus();
             }

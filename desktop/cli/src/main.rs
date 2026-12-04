@@ -2011,6 +2011,12 @@ fn run(cli: Cli) -> Result<(), AnyError> {
                 ui::field("Public key", hex::encode(entry.public_key));
                 ui::field("Fingerprint", fingerprint(&entry.public_key));
             }
+            for (path, why) in store.unreadable()? {
+                ui::warn(format!(
+                    "{} could not be read ({why}) and is left out. Move it away, or restore the key from its recovery phrase under another name.",
+                    path.display()
+                ));
+            }
         }
         Command::Key(KeyCommand::Export { name, file }) => {
             store.export(&name, &file)?;

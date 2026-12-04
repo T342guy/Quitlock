@@ -516,7 +516,7 @@ fn save_config(config: &Config) -> Result<Option<PathBuf>, AnyError> {
             ui::info("quitlock.toml is left as it is; it does not match what goes to the phone.");
             return Ok(None);
         }
-        std::fs::write(&path, config.to_toml()).map_err(|e| format!("{}: {e}", path.display()))?;
+        quitlock_core::files::replace_file(&path, config.to_toml().as_bytes())?;
         ui::ok(format!("Saved these settings to {}.", path.display()));
         return Ok(Some(path));
     }

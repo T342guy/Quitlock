@@ -36,7 +36,7 @@ pub fn is_wrong_secret(error: &keystore::Error) -> bool {
 /// Refuse a key name that is taken or unusable, before asking for anything.
 pub fn name_is_free(store: &KeyStore, name: &str) -> Result<(), Error> {
     KeyStore::check_name(name)?;
-    if store.list()?.iter().any(|e| e.name == name) {
+    if store.exists(name)? {
         return Err(
             format!("there is already a key named '{name}' (see `quitlock key list`)").into(),
         );

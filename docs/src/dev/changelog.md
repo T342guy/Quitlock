@@ -17,6 +17,9 @@ A review of the whole repository, asked for by the owner.
 - **A torn last line in the event log** (a power cut during a write) no longer starts the numbering again at 0.
 - **History names a waiting change dropped by a re-pair** ("a new key was paired") instead of showing `re_pair`.
 - **Builds other than the tester build** no longer make or read `tester-code.txt`.
+- **One damaged key file no longer hides every key on the computer.** A key write cut short (a crash, a full disk) left a half file that made `key list`, key picking and the desktop app fail, or show no keys at all and refuse every name. A failed write now removes what it wrote; unreadable key files are left out, and both programs name them.
+- **Files replaced in place** (`config pull`, `partner sign`, quitlock.toml) are flushed before the swap, a `.partial` left by an interrupted run no longer blocks the next, and Windows says when the file is open in another program.
+- **The desktop app keeps no copies of PINs, passwords or recovery phrases in its fields' undo history,** and the three typed check words are wiped like the rest. It warns when it cannot find the folder for keys.
 
 ## 19. Several partners and their rule (2026-12-03)
 

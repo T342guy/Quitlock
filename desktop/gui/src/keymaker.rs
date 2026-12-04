@@ -29,7 +29,7 @@ pub struct KeyMaker {
     /// A new key's recovery phrase, until its copy is checked.
     phrase: Option<Zeroizing<String>>,
     positions: Vec<usize>,
-    answers: [String; 3],
+    answers: [Zeroizing<String>; 3],
     wrong: bool,
 }
 
@@ -105,34 +105,38 @@ impl KeyMaker {
             }
             if self.restore {
                 let label = ui.label("Recovery phrase (24 words)");
-                ui.add(
-                    TextEdit::multiline(&mut *self.words)
-                        .password(true)
-                        .desired_rows(2)
-                        .desired_width(f32::INFINITY)
-                        .id_salt("key-words"),
-                )
-                .labelled_by(label.id);
+                let field = ui
+                    .add(
+                        TextEdit::multiline(&mut *self.words)
+                            .password(true)
+                            .desired_rows(2)
+                            .desired_width(f32::INFINITY)
+                            .id_salt("key-words"),
+                    )
+                    .labelled_by(label.id);
+                theme::forget_undo(ui, field.id);
             }
             ui.label("PIN or password for it on this computer");
             theme::muted(
                 ui,
                 "A password of at least 10 characters is best; a PIN needs at least 8 digits. Each key has its own.",
             );
-            ui.add(
+            let field = ui.add(
                 TextEdit::singleline(&mut *self.secret)
                     .password(true)
                     .hint_text("PIN or password")
                     .desired_width(280.0)
                     .id_salt("key-secret"),
             );
-            ui.add(
+            theme::forget_undo(ui, field.id);
+            let field = ui.add(
                 TextEdit::singleline(&mut *self.again)
                     .password(true)
                     .hint_text("Again")
                     .desired_width(280.0)
                     .id_salt("key-again"),
             );
+            theme::forget_undo(ui, field.id);
             match phrase::check_new(&self.secret) {
                 _ if self.secret.is_empty() => {}
                 Err(why) => {
@@ -236,11 +240,12 @@ impl KeyMaker {
                 );
                 let field = ui
                     .add(
-                        TextEdit::singleline(&mut self.answers[n])
+                        TextEdit::singleline(&mut *self.answers[n])
                             .desired_width(160.0)
                             .id_salt(("check-word", n)),
                     )
                     .labelled_by(label.id);
+                theme::forget_undo(ui, field.id);
                 enter |= field.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
             });
         }

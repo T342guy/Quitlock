@@ -65,6 +65,12 @@ fn name_ok(name: &str) -> bool {
 }
 
 /// Write a file that must not already exist, readable only by its owner.
+/// A write that fails part-way removes what it wrote, so no half key file
+/// is left under the key's name.
+///
+/// On Windows the file keeps the folder's permissions: the default key
+/// folder is in the user's own profile (%APPDATA%), which other users
+/// cannot read.
 fn write_new(path: &Path, contents: &[u8]) -> Result<(), Error> {
     let mut options = fs::OpenOptions::new();
     options.write(true).create_new(true);
@@ -79,7 +85,11 @@ fn write_new(path: &Path, contents: &[u8]) -> Result<(), Error> {
     })?;
     file.write_all(contents)
         .and_then(|()| file.sync_all())
-        .map_err(|e| Error::Io(path.to_path_buf(), e))
+        .map_err(|e| {
+            drop(file);
+            let _ = fs::remove_file(path);
+            Error::Io(path.to_path_buf(), e)
+        })
 }
 
 fn read_key_file(path: &Path) -> Result<(Vec<u8>, Header), Error> {
@@ -142,14 +152,31 @@ impl KeyStore {
         Ok(())
     }
 
-    /// Every readable key file, sorted by name. Needs no passphrase.
+    /// Every readable key file, sorted by name. Needs no passphrase. A
+    /// file that cannot be read as a key is passed over, so one damaged file
+    /// does not hide the others; [`KeyStore::unreadable`] names them.
     pub fn list(&self) -> Result<Vec<Entry>, Error> {
+        self.scan().map(|(entries, _)| entries)
+    }
+
+    /// Key files that could not be read, with why, sorted by path.
+    pub fn unreadable(&self) -> Result<Vec<(PathBuf, Error)>, Error> {
+        self.scan().map(|(_, bad)| bad)
+    }
+
+    /// Whether a key file of this name is there, readable or not.
+    pub fn exists(&self, name: &str) -> Result<bool, Error> {
+        Ok(self.path(name)?.exists())
+    }
+
+    fn scan(&self) -> Result<(Vec<Entry>, Vec<(PathBuf, Error)>), Error> {
         let reader = match fs::read_dir(&self.dir) {
             Ok(reader) => reader,
-            Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(Vec::new()),
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok((Vec::new(), Vec::new())),
             Err(e) => return Err(Error::Io(self.dir.clone(), e)),
         };
         let mut entries = Vec::new();
+        let mut bad = Vec::new();
         for item in reader {
             let path = item.map_err(|e| Error::Io(self.dir.clone(), e))?.path();
             let name = path
@@ -159,15 +186,18 @@ impl KeyStore {
             if path.extension().and_then(|e| e.to_str()) != Some(EXTENSION) || !name_ok(name) {
                 continue;
             }
-            let (_, header) = read_key_file(&path)?;
-            entries.push(Entry {
-                name: name.to_string(),
-                public_key: header.public_key,
-                key_id: key_id(&header.public_key),
-            });
+            match read_key_file(&path) {
+                Ok((_, header)) => entries.push(Entry {
+                    name: name.to_string(),
+                    public_key: header.public_key,
+                    key_id: key_id(&header.public_key),
+                }),
+                Err(e) => bad.push((path, e)),
+            }
         }
         entries.sort_by(|a, b| a.name.cmp(&b.name));
-        Ok(entries)
+        bad.sort_by(|a, b| a.0.cmp(&b.0));
+        Ok((entries, bad))
     }
 
     /// Generate a key and store it encrypted. The plaintext key is never written.
@@ -324,6 +354,24 @@ mod tests {
         ));
         // Files that are not key files are ignored by list.
         assert!(store.list().unwrap().is_empty());
+    }
+
+    #[test]
+    fn a_damaged_key_file_does_not_hide_the_others() {
+        let dir = tempfile::tempdir().unwrap();
+        let store = KeyStore::at(dir.path());
+        store.create("owner", b"pw", FAST).unwrap();
+        // As a write cut short, or a file from a newer version, would leave it.
+        fs::write(dir.path().join("broken.qlkey"), b"QLK").unwrap();
+        let listed = store.list().unwrap();
+        assert_eq!(listed.len(), 1);
+        assert_eq!(listed[0].name, "owner");
+        let bad = store.unreadable().unwrap();
+        assert_eq!(bad.len(), 1);
+        assert!(bad[0].0.ends_with("broken.qlkey"));
+        // Its name stays taken: create never overwrites.
+        assert!(store.exists("broken").unwrap());
+        assert!(matches!(store.create("broken", b"pw", FAST), Err(Error::Exists(_))));
     }
 
     #[cfg(unix)]

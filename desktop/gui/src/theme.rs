@@ -313,3 +313,13 @@ mod tests {
         );
     }
 }
+
+/// Drop a text field's undo history. egui keeps copies of a field's text
+/// there, a password field's too, and they would outlive the zeroized
+/// string; for a secret, call this after drawing the field, every frame.
+pub fn forget_undo(ui: &Ui, id: egui::Id) {
+    if let Some(mut state) = egui::text_edit::TextEditState::load(ui.ctx(), id) {
+        state.clear_undoer();
+        state.store(ui.ctx(), id);
+    }
+}

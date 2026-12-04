@@ -182,9 +182,9 @@ pub fn notice<R>(ui: &mut Ui, fg: Color32, bg: Color32, add: impl FnOnce(&mut Ui
         .inner
 }
 
-/// A card's title.
-pub fn title(ui: &mut Ui, text: &str) {
-    ui.label(RichText::new(text).size(17.0).strong());
+/// A card's title. Its response names a field, for screen readers.
+pub fn title(ui: &mut Ui, text: &str) -> egui::Response {
+    ui.label(RichText::new(text).size(17.0).strong())
 }
 
 /// Small grey text.

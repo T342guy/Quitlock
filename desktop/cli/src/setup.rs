@@ -82,7 +82,8 @@ fn owner(reach: &Reach, store: &KeyStore) -> Result<(), AnyError> {
         store,
         crate::provision::Options {
             key: key.name.clone(),
-            partner: None,
+            partners: Vec::new(),
+            rule: None,
             config: Some(config.clone()),
         },
         &mut || source.take(),

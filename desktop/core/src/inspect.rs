@@ -184,7 +184,7 @@ fn key_line(out: &mut String, label: &str, key: &[u8; 32], known: &[KnownKey]) {
 }
 
 const PARTNER_NOTE: &str =
-    "In partner mode it needs the partner's signature as well as the owner's.";
+    "In partner mode it needs as many partners' approvals as the phone's rule says, as well as the owner's; with enough of them, the rule may let it apply at once.";
 const DELAY_NOTE: &str = "On an armed phone it waits out the phone's delay, and it can be cancelled on the phone until then.";
 
 /// What the body asks for. Returns whether partner mode needs the partner's signature.
@@ -201,7 +201,8 @@ fn describe_body(
     match body {
         Body::Enrol {
             owner_keys,
-            partner_key,
+            partner_keys,
+            rule,
             config,
         } => {
             headline(out, "Enrol keys on a phone");
@@ -209,16 +210,16 @@ fn describe_body(
             for key in owner_keys {
                 key_line(out, "Owner key", key, known);
             }
-            match partner_key {
-                Some(key) => {
-                    key_line(out, "Partner key", key, known);
-                    wrap(
-                        out,
-                        "  ",
-                        "Partner mode: changes that loosen protection will need both signatures.",
-                    );
+            for key in partner_keys {
+                key_line(out, "Partner key", key, known);
+            }
+            if partner_keys.is_empty() {
+                wrap(out, "  ", "No partner key: solo mode.");
+            } else {
+                let rule = rule.unwrap_or_default();
+                for line in rule.describe(Some(partner_keys.len() as u64), "out the delay") {
+                    wrap(out, "  ", &line);
                 }
-                None => wrap(out, "  ", "No partner key: solo mode."),
             }
             if let Some(config) = read_config(out, config, "The config in it") {
                 let _ = writeln!(out, "  The config it sets:");
@@ -348,7 +349,7 @@ fn describe_body(
             role: Role::Partner,
         } => {
             headline(out, "Enrol a partner key");
-            wrap(out, "  ", "Turns on partner mode, or gives a partner who has only a phone PIN or password a key as well. From then on, every change that loosens protection, every app update, key change and exit needs the partner's approval as well as the owner's. It takes effect at once. Removing the partner later needs both people and waits out the delay. The new key must sign this bundle itself.");
+            wrap(out, "  ", "Turns on partner mode, or gives a partner who has only a phone PIN or password a key as well; then it takes effect at once. From then on, every change that loosens protection, every app update, key change and exit needs the partner's approval as well as the owner's. On a phone that has partners already, it adds another, which needs the approvals the phone's rule asks for and waits out the delay. The new key must sign this bundle itself.");
             key_line(out, "Partner key", public_key, known);
             false
         }
@@ -370,9 +371,25 @@ fn describe_body(
             key_line(out, "Partner key", public_key, known);
             true
         }
-        Body::PartnerRemove => {
+        Body::PartnerRemove { public_key: None } => {
             headline(out, "Remove the partner");
-            wrap(out, "  ", &format!("Returns the phone to solo mode, where the owner alone can approve every change. It removes the partner's key and their phone PIN or password. {DELAY_NOTE} It needs the partner's approval as well as the owner's."));
+            wrap(out, "  ", &format!("Returns the phone to solo mode, where the owner alone can approve every change. It removes the partner's key and their phone PIN or password. {DELAY_NOTE} {PARTNER_NOTE}"));
+            true
+        }
+        Body::PartnerRemove {
+            public_key: Some(key),
+        } => {
+            headline(out, "Remove a partner");
+            wrap(out, "  ", &format!("That partner can no longer approve anything for this phone. If it is the last partner, the phone returns to solo mode; otherwise the phone's rule is lowered as far as it must be for the partners left. {DELAY_NOTE} {PARTNER_NOTE}"));
+            key_line(out, "Partner key", key, known);
+            true
+        }
+        Body::SetRule { rule } => {
+            headline(out, "Change how many partners changes need");
+            for line in rule.describe(None, "out the delay") {
+                wrap(out, "  ", &line);
+            }
+            wrap(out, "  ", &format!("If it asks no less of the partners than the phone's rule now, it takes effect at once with the owner's approval. Otherwise it is loosening: it needs the owner and the partners the current rule asks for, and always waits out the delay, however many approve. {DELAY_NOTE}"));
             true
         }
         Body::PhoneSecretAllow { role } => {
@@ -455,7 +472,7 @@ pub fn summarise(bytes: &[u8], known: &[KnownKey], now_ms: u64) -> Result<Summar
     let mut keys: Vec<KnownKey> = Vec::new();
     if let Body::Enrol {
         owner_keys,
-        partner_key,
+        partner_keys,
         ..
     } = &parsed.body
     {
@@ -463,7 +480,7 @@ pub fn summarise(bytes: &[u8], known: &[KnownKey], now_ms: u64) -> Result<Summar
             label: "owner key in this bundle".into(),
             public_key: *k,
         }));
-        keys.extend(partner_key.iter().map(|k| KnownKey {
+        keys.extend(partner_keys.iter().map(|k| KnownKey {
             label: "partner key in this bundle".into(),
             public_key: *k,
         }));
@@ -769,7 +786,12 @@ mod tests {
                     "config_truncated"
                         | "config_bad_magic"
                         | "config_non_canonical_payload"
-                        | "config_replaces_not_an_object",
+                        | "config_replaces_not_an_object"
+                        | "enrol_rule_without_partners"
+                        | "enrol_rule_does_not_fit"
+                        | "enrol_duplicate_partner_key"
+                        | "rule_malformed"
+                        | "group_seventeen_signatures",
                     _
                 ) | (_, Some("unsupported_version" | "unsupported_type"))
             );

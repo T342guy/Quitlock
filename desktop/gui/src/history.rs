@@ -35,6 +35,9 @@ impl Page {
                     intents.push(Intent::Save {
                         purpose: "Save the history (quitlock log verify checks it)".into(),
                         name,
+                        note: Some(
+                            "`quitlock log verify` on that file checks its hash chain.".into(),
+                        ),
                         bytes: snap
                             .lines
                             .iter()

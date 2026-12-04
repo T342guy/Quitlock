@@ -23,6 +23,8 @@ pub struct KeyDialog {
     pub title: String,
     /// What signing does, in a sentence or two; shown above the field.
     pub explain: String,
+    /// The button's words.
+    verb: String,
     keys: Vec<Entry>,
     chosen: usize,
     secret: Zeroizing<String>,
@@ -38,6 +40,7 @@ impl KeyDialog {
         KeyDialog {
             title: title.into(),
             explain,
+            verb: "Unlock and sign".into(),
             keys,
             chosen: 0,
             secret: Zeroizing::new(String::new()),
@@ -46,6 +49,12 @@ impl KeyDialog {
             error: None,
             tries: 0,
         }
+    }
+
+    /// The button says this instead of "Unlock and sign".
+    pub fn verb(mut self, verb: &str) -> KeyDialog {
+        self.verb = verb.into();
+        self
     }
 
     pub fn show(&mut self, ctx: &egui::Context) -> Option<KeyAnswer> {
@@ -86,13 +95,15 @@ impl KeyDialog {
                 theme::field(ui, "Key", keys::label(entry));
             }
             ui.add_space(4.0);
-            let field = ui.add_enabled(
-                !busy,
-                TextEdit::singleline(&mut *self.secret)
-                    .password(true)
-                    .hint_text("PIN or password of this key")
-                    .desired_width(f32::INFINITY),
-            );
+            let label = ui.label("PIN or password of this key");
+            let field = ui
+                .add_enabled(
+                    !busy,
+                    TextEdit::singleline(&mut *self.secret)
+                        .password(true)
+                        .desired_width(f32::INFINITY),
+                )
+                .labelled_by(label.id);
             if !busy && self.working.is_none() && self.error.is_none() && self.tries == 0 {
                 field.request_focus();
             }
@@ -104,15 +115,8 @@ impl KeyDialog {
             ui.add_space(8.0);
             ui.horizontal(|ui| {
                 let ready = !busy && !self.secret.is_empty() && self.tries < keys::TRIES;
-                if theme::primary(
-                    ui,
-                    if busy {
-                        "Unlocking…"
-                    } else {
-                        "Unlock and sign"
-                    },
-                    ready,
-                ) || (enter && ready)
+                if theme::primary(ui, if busy { "Unlocking…" } else { &self.verb }, ready)
+                    || (enter && ready)
                 {
                     self.start(ui.ctx());
                 }
@@ -153,6 +157,8 @@ pub struct FilePicker {
     pub purpose: String,
     save: bool,
     dir: PathBuf,
+    /// The folder as typed, to go to on Enter.
+    typed: String,
     name: String,
     /// Extensions shown (without the dot); empty: all files.
     extensions: Vec<&'static str>,
@@ -179,6 +185,7 @@ impl FilePicker {
         let mut picker = FilePicker {
             purpose: purpose.into(),
             save,
+            typed: dir.display().to_string(),
             dir,
             name,
             extensions: extensions.to_vec(),
@@ -221,6 +228,7 @@ impl FilePicker {
     }
 
     fn go(&mut self, dir: PathBuf) {
+        self.typed = dir.display().to_string();
         self.dir = dir;
         self.read();
     }
@@ -244,8 +252,28 @@ impl FilePicker {
                         self.go(here);
                     }
                 }
+                for drive in drives() {
+                    if ui.button(drive.display().to_string()).clicked() {
+                        self.go(drive);
+                    }
+                }
             });
-            theme::muted(ui, self.dir.display().to_string());
+            let folder = ui.label("Folder");
+            let typed = ui
+                .add(
+                    TextEdit::singleline(&mut self.typed)
+                        .desired_width(f32::INFINITY)
+                        .id_salt("picker-folder"),
+                )
+                .labelled_by(folder.id);
+            if typed.lost_focus() && ui.input(|i| i.key_pressed(Key::Enter)) {
+                let dir = PathBuf::from(self.typed.trim());
+                if dir.is_dir() {
+                    self.go(dir);
+                } else {
+                    self.error = Some(format!("{} is not a folder.", dir.display()));
+                }
+            }
             let mut open = None;
             let mut pick = None;
             egui::Frame::new()
@@ -285,8 +313,9 @@ impl FilePicker {
                 self.go(dir);
             }
             ui.horizontal(|ui| {
-                ui.label("File name");
-                ui.add(TextEdit::singleline(&mut self.name).desired_width(f32::INFINITY));
+                let label = ui.label("File name");
+                ui.add(TextEdit::singleline(&mut self.name).desired_width(f32::INFINITY))
+                    .labelled_by(label.id);
             });
             if let Some(error) = &self.error {
                 ui.label(RichText::new(error).color(theme::palette(ui.ctx()).danger));
@@ -321,6 +350,18 @@ impl FilePicker {
     }
 }
 
+/// The drives there are, on Windows; elsewhere, none (the root is "Up").
+fn drives() -> Vec<PathBuf> {
+    if cfg!(windows) {
+        (b'A'..=b'Z')
+            .map(|d| PathBuf::from(format!("{}:\\", d as char)))
+            .filter(|p| p.is_dir())
+            .collect()
+    } else {
+        Vec::new()
+    }
+}
+
 fn home() -> PathBuf {
     std::env::var_os("USERPROFILE")
         .or_else(|| std::env::var_os("HOME"))
@@ -331,23 +372,68 @@ fn home() -> PathBuf {
 
 /// A confirmation with a sentence and two buttons. Some(true): go ahead.
 pub fn confirm(ctx: &egui::Context, id: &str, title: &str, text: &str, yes: &str) -> Option<bool> {
+    confirm_or(ctx, id, title, text, yes, None).map(|c| c == Choice::Yes)
+}
+
+/// The answer to [`confirm_or`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Choice {
+    Yes,
+    /// The second way to go on.
+    Other,
+    No,
+}
+
+/// Like [`confirm`], with a second way to go on when `other` names one.
+pub fn confirm_or(
+    ctx: &egui::Context,
+    id: &str,
+    title: &str,
+    text: &str,
+    yes: &str,
+    other: Option<&str>,
+) -> Option<Choice> {
     let mut answer = None;
     let modal = Modal::new(Id::unique(id)).show(ctx, |ui| {
-        ui.set_width(420.0);
+        ui.set_width(460.0);
         theme::title(ui, title);
         ui.label(text);
         ui.add_space(8.0);
-        ui.horizontal(|ui| {
+        ui.horizontal_wrapped(|ui| {
             if theme::primary(ui, yes, true) {
-                answer = Some(true);
+                answer = Some(Choice::Yes);
+            }
+            if let Some(other) = other {
+                if theme::secondary(ui, other, true) {
+                    answer = Some(Choice::Other);
+                }
             }
             if theme::secondary(ui, "Cancel", true) {
-                answer = Some(false);
+                answer = Some(Choice::No);
             }
         });
     });
     if modal.should_close() && answer.is_none() {
-        answer = Some(false);
+        answer = Some(Choice::No);
     }
     answer
+}
+
+/// The second button when a change could apply at once with enough partners.
+pub const SAVE_FOR_PARTNERS: &str = "Save it for my partners to sign";
+
+/// A key's recovery phrase, shown again. Returns true once closed.
+pub fn show_phrase(ctx: &egui::Context, name: &str, words: &str) -> bool {
+    let mut close = false;
+    let modal = Modal::new(Id::unique("show-phrase")).show(ctx, |ui| {
+        ui.set_width(620.0);
+        theme::title(ui, &format!("Recovery phrase of '{name}'"));
+        ui.label("Anyone who has these words can sign as you. Write them on paper or keep them in a password manager; close this when you are done.");
+        ui.add_space(8.0);
+        let list: Vec<&str> = words.split(' ').collect();
+        crate::keymaker::phrase_grid(ui, &list);
+        ui.add_space(10.0);
+        close = theme::primary(ui, "Close", true);
+    });
+    close || modal.should_close()
 }

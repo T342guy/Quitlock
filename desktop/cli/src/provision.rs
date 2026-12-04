@@ -96,7 +96,9 @@ pub fn check(adb_path: Option<&Path>) -> Result<(), AnyError> {
 
 pub struct Options {
     pub key: String,
-    pub partner: Option<String>,
+    pub partners: Vec<String>,
+    /// `--rule`, as typed.
+    pub rule: Option<String>,
     /// The config to enrol with; the recommended config if None. When given,
     /// a phone the key is already enrolled on gets it as a config change.
     pub config: Option<quitlock_core::config::Config>,
@@ -231,7 +233,8 @@ pub fn run(
         &over_adb,
         store,
         Some(&options.key),
-        options.partner.as_deref(),
+        &options.partners,
+        options.rule.as_deref(),
         None,
         None,
         options.config,

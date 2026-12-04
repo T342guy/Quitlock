@@ -17,6 +17,11 @@ zeroize.workspace = true
 ed25519-dalek.workspace = true
 hex.workspace = true
 
+[dev-dependencies]
+# Drives the window in tests: clicks, typing, and what is shown.
+egui_kittest = { version = "0.38", features = ["eframe"] }
+tempfile.workspace = true
+
 # The exe's icon and details on Windows.
 [target.'cfg(windows)'.build-dependencies]
 winresource.workspace = true

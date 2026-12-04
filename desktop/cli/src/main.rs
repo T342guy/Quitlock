@@ -103,16 +103,22 @@ enum Command {
     /// Nothing is enforced until you arm QuitLock on the phone.
     Provision {
         /// Only check the phone; change nothing
-        #[arg(long, conflicts_with_all = ["apk", "github", "tag", "repo", "key", "partner", "config"])]
+        #[arg(long, conflicts_with_all = ["apk", "github", "tag", "repo", "key", "partners", "rule", "config"])]
         check: bool,
         #[command(flatten)]
         source: ApkSourceArgs,
         /// Name of your owner key (default: your only key)
         #[arg(long, value_name = "NAME")]
         key: Option<String>,
-        /// Partner's public key, 64 hex characters. Turns on partner mode.
-        #[arg(long, value_name = "HEX")]
-        partner: Option<String>,
+        /// A partner's public key, 64 hex characters; repeat for up to 10.
+        /// Turns on partner mode.
+        #[arg(long = "partner", value_name = "HEX")]
+        partners: Vec<String>,
+        /// With partners: how many a loosening change needs, then how many
+        /// apply it at once (0: never), then how many may tighten without you
+        /// (0: none). [default: 1,0,0]
+        #[arg(long, value_name = "DELAYED,AT_ONCE,TIGHTEN", requires = "partners")]
+        rule: Option<String>,
         /// Settings to enrol with, a config file (default: the recommended settings).
         /// On a phone your key is already enrolled on, they are sent as a config change.
         #[arg(long, value_name = "FILE")]
@@ -136,9 +142,15 @@ enum Command {
         /// Name of your owner key (default: your only key)
         #[arg(long, value_name = "NAME")]
         key: Option<String>,
-        /// Partner's public key, 64 hex characters. Turns on partner mode.
-        #[arg(long, value_name = "HEX")]
-        partner: Option<String>,
+        /// A partner's public key, 64 hex characters; repeat for up to 10.
+        /// Turns on partner mode.
+        #[arg(long = "partner", value_name = "HEX")]
+        partners: Vec<String>,
+        /// With partners: how many a loosening change needs, then how many
+        /// apply it at once (0: never), then how many may tighten without you
+        /// (0: none). [default: 1,0,0]
+        #[arg(long, value_name = "DELAYED,AT_ONCE,TIGHTEN", requires = "partners")]
+        rule: Option<String>,
         /// Settings to enrol with, a config file (default: the recommended settings)
         #[arg(long, value_name = "FILE")]
         config: Option<PathBuf>,
@@ -341,6 +353,33 @@ enum ExitCommand {
 
 #[derive(Subcommand)]
 enum PartnerCommand {
+    /// Show the phone's partners and its rule
+    List,
+    /// Owner: change how many partners changes need
+    ///
+    /// A rule that asks no less of the partners takes effect at once with
+    /// your approval. A weaker one needs the partners the current rule asks
+    /// for, and always waits out the phone's delay, however many approve.
+    Rule {
+        /// Partners who, with you, let a loosening change apply after the delay
+        #[arg(long, value_name = "N")]
+        delayed: Option<u64>,
+        /// Partners who, with you, let it apply at once; 0 for never
+        #[arg(long, value_name = "N")]
+        at_once: Option<u64>,
+        /// Partners who may add protection without you; 0 for none
+        #[arg(long, value_name = "N")]
+        tighten: Option<u64>,
+        /// Name of your owner key (default: your only key)
+        #[arg(long, value_name = "NAME")]
+        key: Option<String>,
+        /// Also write the signed bundle to this file
+        #[arg(long, value_name = "PATH", visible_alias = "out")]
+        to_file: Option<PathBuf>,
+        /// Send it unsigned, to approve on the phone with your phone PIN or password
+        #[arg(long, conflicts_with = "key")]
+        draft: bool,
+    },
     /// Owner: write an invite file for a partner who is not with the phone
     ///
     /// The partner runs `quitlock partner join <invite>` on it and sends you
@@ -394,8 +433,10 @@ enum PartnerCommand {
     ///
     /// The owner sends you a bundle file; this shows exactly what it changes,
     /// asks you to confirm, and adds your signature to the file. Send the
-    /// file back; the owner runs `quitlock send`. The phone still waits out
-    /// its delay, and the change can be cancelled on the phone until then.
+    /// file back (or on to the next partner); the owner runs `quitlock send`.
+    /// The phone waits out its delay, and the change can be cancelled on the
+    /// phone until then, unless the phone's rule lets this many approvals
+    /// apply it at once.
     Sign {
         /// Bundle file from the owner
         bundle: PathBuf,
@@ -406,11 +447,16 @@ enum PartnerCommand {
         #[arg(long, value_name = "PATH")]
         out: Option<PathBuf>,
     },
-    /// Owner: remove the partner, back to solo mode
+    /// Owner: remove a partner; the last one returns the phone to solo mode
     ///
-    /// Needs the partner's approval as well as yours, and waits out the
-    /// phone's delay. It can be cancelled on the phone until then.
+    /// Needs the partners' approval the phone's rule asks for, as well as
+    /// yours, and waits out the phone's delay. It can be cancelled on the
+    /// phone until then.
     Remove {
+        /// The partner to remove: a public key in hex, or the name of a key on
+        /// this computer. Needed when the phone has more than one.
+        #[arg(long, value_name = "HEX|NAME")]
+        partner: Option<String>,
         /// Name of your owner key (default: your only key)
         #[arg(long, value_name = "NAME")]
         key: Option<String>,
@@ -996,8 +1042,22 @@ fn status(link: &mut Link, store: &KeyStore) -> Result<(), AnyError> {
             for (i, key) in status.owner_keys.iter().enumerate() {
                 ui::field(if i == 0 { "Owner keys" } else { "" }, whose(key));
             }
-            if let Some(key) = &status.partner_key {
-                ui::field("Partner key", whose(key));
+            for (i, key) in status.partner_keys.iter().enumerate() {
+                ui::field(if i == 0 { "Partner keys" } else { "" }, whose(key));
+            }
+            if let Some(rule) = status.rule_in_force() {
+                let delay = status
+                    .delay_tier
+                    .as_deref()
+                    .and_then(quitlock_core::config::tier_duration_of)
+                    .unwrap_or("out the delay");
+                for (i, line) in rule
+                    .describe(Some((status.partner_keys.len() as u64).max(1)), delay)
+                    .into_iter()
+                    .enumerate()
+                {
+                    ui::field(if i == 0 { "Rule" } else { "" }, line);
+                }
             }
         }
         let lock_name =
@@ -1112,30 +1172,59 @@ fn status(link: &mut Link, store: &KeyStore) -> Result<(), AnyError> {
     Ok(())
 }
 
-fn enrol(
+/// `--rule DELAYED,AT_ONCE,TIGHTEN`.
+pub(crate) fn parse_rule(text: &str) -> Result<quitlock_core::rule::Rule, AnyError> {
+    let bad = "--rule takes three numbers, DELAYED,AT_ONCE,TIGHTEN: for example 1,2,0";
+    let n: Vec<u64> = text
+        .split(',')
+        .map(|p| p.trim().parse::<u64>().map_err(|_| bad))
+        .collect::<Result<_, _>>()?;
+    let [delayed, at_once, tighten] = n[..] else {
+        return Err(bad.into());
+    };
+    Ok(quitlock_core::rule::Rule {
+        delayed,
+        at_once,
+        tighten,
+    })
+}
+
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn enrol(
     reach: &Reach,
     store: &KeyStore,
     key: Option<&str>,
-    partner: Option<&str>,
+    partners: &[String],
+    rule: Option<&str>,
     to_file: Option<PathBuf>,
     device_id: Option<&str>,
     config: Option<quitlock_core::config::Config>,
 ) -> Result<(), AnyError> {
     let device_id = device_id.map(parse_device_id).transpose()?;
     let owner = pick_key(store, key)?;
-    let partner_key = match partner {
-        None => None,
-        Some(hex_text) => {
-            let bytes: [u8; 32] = hex::decode(hex_text)
-                .ok()
-                .and_then(|b| b.try_into().ok())
-                .ok_or("--partner must be a public key of 64 hex characters")?;
-            if bytes == owner.public_key {
-                return Err("the partner key must be a different key from the owner key".into());
-            }
-            Some(bytes)
+    let mut partner_keys: Vec<[u8; 32]> = Vec::new();
+    for hex_text in partners {
+        let bytes: [u8; 32] = hex::decode(hex_text)
+            .ok()
+            .and_then(|b| b.try_into().ok())
+            .ok_or("--partner must be a public key of 64 hex characters")?;
+        if bytes == owner.public_key {
+            return Err("a partner key must be a different key from the owner key".into());
         }
-    };
+        if partner_keys.contains(&bytes) {
+            return Err("the same partner key is given twice".into());
+        }
+        partner_keys.push(bytes);
+    }
+    if partner_keys.len() as u64 > quitlock_core::rule::MAX_PARTNERS {
+        return Err("a phone has at most 10 partners".into());
+    }
+    let rule = rule.map(parse_rule).transpose()?;
+    if let Some(rule) = rule {
+        if !rule.fits(partner_keys.len() as u64) {
+            return Err(format!("--rule does not fit {} partner(s)", partner_keys.len()).into());
+        }
+    }
     // Settings given on purpose may also go to a phone that is already
     // enrolled, as a config change; the recommended ones never replace those.
     let chosen = config.is_some();
@@ -1149,7 +1238,7 @@ fn enrol(
     let make = |device_id: [u8; bundle::DEVICE_ID_LEN],
                 config: &quitlock_core::config::Config|
      -> Result<Vec<u8>, AnyError> {
-        quitlock_core::phone::enrol_bundle(&signing_key, partner_key, device_id, config)
+        quitlock_core::phone::enrol_bundle(&signing_key, &partner_keys, rule, device_id, config)
     };
     let explain = |re_pair: bool, armed: bool| {
         if re_pair {
@@ -1166,11 +1255,17 @@ fn enrol(
             );
             show_config(&config);
         }
-        match partner_key {
-            Some(_) => println!(
-                "It also enrols a partner key: loosening changes will then need both signatures."
-            ),
-            None => println!("Solo mode: no partner key."),
+        match partner_keys.len() {
+            0 => println!("Solo mode: no partner key."),
+            n => {
+                println!("It also enrols {n} partner key(s).");
+                for line in rule
+                    .unwrap_or_default()
+                    .describe(Some(n as u64), "out the delay")
+                {
+                    println!("  {line}");
+                }
+            }
         }
         if armed {
             println!("The phone stays armed; protection does not change.");
@@ -1605,7 +1700,13 @@ fn exit_request(
 enum KeyChange {
     AddOwner(String),
     RemoveOwner(String),
-    RemovePartner,
+    RemovePartner(Option<String>),
+    /// New values for the rule; each None keeps the phone's.
+    SetRule {
+        delayed: Option<u64>,
+        at_once: Option<u64>,
+        tighten: Option<u64>,
+    },
 }
 
 fn key_change(
@@ -1618,10 +1719,10 @@ fn key_change(
 ) -> Result<(), AnyError> {
     let owner = signer(store, key, draft)?;
     let given = match &change {
-        KeyChange::AddOwner(text) | KeyChange::RemoveOwner(text) => {
-            Some(keys::public_key_of(store, text)?)
-        }
-        KeyChange::RemovePartner => None,
+        KeyChange::AddOwner(text)
+        | KeyChange::RemoveOwner(text)
+        | KeyChange::RemovePartner(Some(text)) => Some(keys::public_key_of(store, text)?),
+        KeyChange::RemovePartner(None) | KeyChange::SetRule { .. } => None,
     };
     let local = keys::local_keys(store)?;
     let whose = |k: &[u8; 32]| {
@@ -1642,7 +1743,7 @@ fn key_change(
         let (owners, partner) = enrolled_keys(link)?;
         let armed = hello.state == "armed";
         let partnered = hello.mode == "partner";
-        let enrolled = |k: &[u8; 32]| owners.contains(k) || partner.as_ref() == Some(k);
+        let enrolled = |k: &[u8; 32]| owners.contains(k) || partner.contains(k);
         let mut delay = || -> Result<String, AnyError> { Ok(pull_config(link)?.delay_text()) };
 
         let (bundle_type, body) = match change {
@@ -1688,19 +1789,43 @@ fn key_change(
                     quitlock_core::phone::key_body(&key, "owner"),
                 )
             }
-            KeyChange::RemovePartner => {
+            KeyChange::RemovePartner(_) => {
                 if !partnered {
                     return Err("this phone has no partner".into());
                 }
-                ui::heading("Remove the partner");
-                if let Some(key) = partner {
+                let named = match given {
+                    Some(key) if !partner.contains(&key) => {
+                        return Err("that key is not a partner key on this phone".into())
+                    }
+                    Some(key) => Some(key),
+                    None if partner.len() > 1 => {
+                        return Err(format!(
+                            "this phone has {} partners: say which with --partner (`quitlock partner list` shows them)",
+                            partner.len()
+                        )
+                        .into())
+                    }
+                    None => None,
+                };
+                let last = partner.len() <= 1;
+                ui::heading(if last {
+                    "Remove the partner"
+                } else {
+                    "Remove a partner"
+                });
+                if let Some(key) = named.or(partner.first().copied()) {
                     ui::field("Partner key", whose(&key));
                 }
-                println!("This removes the partner's key and phone PIN or password, and returns the phone");
+                if last {
+                    println!("This removes the partner's key and phone PIN or password, and returns the phone");
+                    println!("to solo mode, where you alone approve every change.");
+                } else {
+                    println!("That partner will no longer be able to approve anything for this phone. The");
+                    println!("phone's rule is lowered as far as it must be for the partners left.");
+                }
                 println!(
-                    "to solo mode, where you alone approve every change. It needs your partner's"
+                    "It needs the partners' approval the phone's rule asks for, as well as yours."
                 );
-                println!("approval too.");
                 if armed {
                     ui::info(format!(
                         "It waits out the phone's delay: {}.",
@@ -1708,7 +1833,58 @@ fn key_change(
                     ));
                     println!("  It can be cancelled on the phone until then.");
                 }
-                (BundleType::PartnerRemove, Value::object::<String>([]))
+                let body = match named {
+                    Some(key) if !last => {
+                        Value::object([("public_key", Value::string(hex::encode(key)))])
+                    }
+                    _ => Value::object::<String>([]),
+                };
+                (BundleType::PartnerRemove, body)
+            }
+            KeyChange::SetRule {
+                delayed,
+                at_once,
+                tighten,
+            } => {
+                if !partnered {
+                    return Err("this phone has no partner, so it has no rule".into());
+                }
+                let status =
+                    quitlock_core::status::PhoneStatus::parse(&link.session.request("status")?);
+                let current = status.rule_in_force().unwrap_or_default();
+                let proposed = quitlock_core::rule::Rule {
+                    delayed: delayed.unwrap_or(current.delayed),
+                    at_once: at_once.unwrap_or(current.at_once),
+                    tighten: tighten.unwrap_or(current.tighten),
+                };
+                let count = (partner.len() as u64).max(1);
+                if !proposed.fits(count) {
+                    return Err(format!("that rule does not fit the phone's {count} partner(s): loosening needs 1 to {count}; at once is 0 or from that number to {count}; tightening 0 to {count}").into());
+                }
+                if proposed == current {
+                    ui::ok("That is the phone's rule already.");
+                    return Ok(());
+                }
+                ui::heading("Change the partners' rule");
+                let delay_text = pull_config(link)?.tier_duration();
+                println!("Now:");
+                for line in current.describe(Some(count), delay_text) {
+                    println!("  {line}");
+                }
+                println!("After:");
+                for line in proposed.describe(Some(count), delay_text) {
+                    println!("  {}", paint(Paint::Bold, line));
+                }
+                if current.is_tightening_to(&proposed) {
+                    println!("It asks no less of the partners, so it takes effect at once with your approval.");
+                } else {
+                    println!("It asks less of the partners, so it needs their approval as the current rule says,");
+                    println!("and waits out the phone's delay however many approve.");
+                }
+                (
+                    BundleType::Rule,
+                    Value::object([("rule", proposed.to_value())]),
+                )
             }
         };
         sign_and_deliver(
@@ -1719,7 +1895,9 @@ fn key_change(
                 body,
                 apk: None,
                 needs_partner: partnered,
-                ask_first: armed || bundle_type == BundleType::PartnerRemove,
+                ask_first: armed
+                    || bundle_type == BundleType::PartnerRemove
+                    || bundle_type == BundleType::Rule,
             },
             to_file.as_deref(),
         )?;
@@ -1909,17 +2087,40 @@ fn run(cli: Cli) -> Result<(), AnyError> {
             partner::sign(&store, &bundle, key.as_deref(), out)?
         }
         Command::Partner(PartnerCommand::Remove {
+            partner,
             key,
             to_file,
             draft,
         }) => key_change(
             reach,
             &store,
-            KeyChange::RemovePartner,
+            KeyChange::RemovePartner(partner),
             key.as_deref(),
             to_file,
             draft,
         )?,
+        Command::Partner(PartnerCommand::Rule {
+            delayed,
+            at_once,
+            tighten,
+            key,
+            to_file,
+            draft,
+        }) => key_change(
+            reach,
+            &store,
+            KeyChange::SetRule {
+                delayed,
+                at_once,
+                tighten,
+            },
+            key.as_deref(),
+            to_file,
+            draft,
+        )?,
+        Command::Partner(PartnerCommand::List) => {
+            with_link(connect(reach)?, |link| partner::list(link, &store))?
+        }
         Command::PhoneSecret(PhoneSecretCommand::Allow {
             partner,
             key,
@@ -1932,7 +2133,8 @@ fn run(cli: Cli) -> Result<(), AnyError> {
             check: false,
             source,
             key,
-            partner,
+            partners,
+            rule,
             config,
         } => {
             source.check()?;
@@ -1947,7 +2149,8 @@ fn run(cli: Cli) -> Result<(), AnyError> {
                 &store,
                 provision::Options {
                     key: owner.name,
-                    partner,
+                    partners,
+                    rule,
                     config,
                 },
                 &mut || source.resolve(),
@@ -1957,7 +2160,8 @@ fn run(cli: Cli) -> Result<(), AnyError> {
         Command::Dash => crate::tui::run(reach.clone())?,
         Command::Enrol {
             key,
-            partner,
+            partners,
+            rule,
             config,
             to_file,
             device_id,
@@ -1970,7 +2174,8 @@ fn run(cli: Cli) -> Result<(), AnyError> {
                 reach,
                 &store,
                 key.as_deref(),
-                partner.as_deref(),
+                &partners,
+                rule.as_deref(),
                 to_file,
                 device_id.as_deref(),
                 config,

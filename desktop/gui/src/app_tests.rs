@@ -1,0 +1,507 @@
+//! The whole window, driven as a person would: clicks and typing, with a
+//! phone made up for each test (no phone or adb needed). Also checks every
+//! page shows only characters its fonts have and names every field for
+//! screen readers (egui_kittest does both on every frame).
+
+use std::path::Path;
+use std::time::Instant;
+
+use egui_kittest::kittest::Queryable;
+use egui_kittest::Harness;
+use quitlock_core::cjson::Value;
+use quitlock_core::config::Config;
+use quitlock_core::eventlog::Chain;
+use quitlock_core::invite::Invite;
+use quitlock_core::keys;
+use quitlock_core::keystore::KeyStore;
+use quitlock_core::link::Via;
+use quitlock_core::phone;
+use quitlock_core::session::Hello;
+use quitlock_core::status::{Pending, PhoneStatus, Waiting};
+use quitlock_core::watch::Snapshot;
+
+use super::*;
+use crate::keymaker::tests::{type_into, wait_until};
+
+const PASSWORD: &str = "correct horse battery";
+
+fn window(store: &KeyStore, page: Page, theme: egui::Theme) -> Harness<'static, App> {
+    let store = KeyStore::at(store.dir());
+    Harness::builder()
+        .with_size([1080.0, 820.0])
+        .with_theme(theme)
+        .build_eframe(move |cc| App::with_store(&cc.egui_ctx, Some(page), store))
+}
+
+/// A phone as the watch would report it.
+fn phone_state(edit: impl FnOnce(&mut Hello, &mut PhoneStatus)) -> Box<Snapshot> {
+    let mut hello = Hello {
+        app_version: "0.0.1".into(),
+        build: "release".into(),
+        device_id: "00112233445566778899aabbccddeeff".into(),
+        state: "unarmed".into(),
+        mode: "solo".into(),
+        last_seq: 1,
+        pairing: false,
+        partner_ready: false,
+    };
+    let mut status = PhoneStatus {
+        state: "unarmed".into(),
+        mode: "solo".into(),
+        dns_host: Some(Config::default_config().dns_host),
+        delay_tier: Some("medium".into()),
+        self_check: Some(Vec::new()),
+        ..PhoneStatus::default()
+    };
+    edit(&mut hello, &mut status);
+    hello.state = status.state.clone();
+    hello.mode = status.mode.clone();
+    Box::new(Snapshot {
+        hello,
+        status,
+        raw_status: Value::object::<String>([]),
+        config: Some(Config::default_config()),
+        lines: Vec::new(),
+        history: Vec::new(),
+        chain: Chain::Empty,
+        at: Instant::now(),
+    })
+}
+
+/// Show `snap` as if it had just been read over a connection.
+fn connect_to(h: &mut Harness<'_, App>, snap: Box<Snapshot>) {
+    let app = h.state_mut();
+    app.conn = Conn::Connected(Via::Usb);
+    app.settings.phone_read(&snap);
+    app.approvals.phone_read(&snap);
+    app.snap = Some(snap);
+    h.run_steps(4);
+}
+
+fn click(h: &mut Harness<'_, App>, label: &str) {
+    // Bring it into view first: a click lands where it is drawn.
+    h.get_by_label(label).scroll_to_me();
+    h.run_steps(4);
+    h.get_by_label(label).click();
+    h.run_steps(4);
+}
+
+/// Type the PIN or password into the open key dialog and press its button.
+fn unlock_with(h: &mut Harness<'_, App>, secret: &str, verb: &str) {
+    let field = h.get_by_role(egui::accesskit::Role::PasswordInput);
+    field.focus();
+    field.type_text(secret);
+    h.run_steps(4);
+    click(h, verb);
+}
+
+fn wait_for_label(h: &mut Harness<'_, App>, label: &str) {
+    wait_until(h, label, |h| h.query_by_label_contains(label).is_some());
+}
+
+/// Make a new key in the key form on screen, and check its phrase.
+fn make_key_in_form(h: &mut Harness<'_, App>, first_field: usize, action: &str) {
+    type_into(h, first_field + 1, PASSWORD);
+    type_into(h, first_field + 2, PASSWORD);
+    click(h, action);
+    wait_for_label(h, "Write down your recovery phrase");
+    // The words are on screen: read them back from the grid.
+    let words: Vec<String> = h
+        .query_all_by_role(egui::accesskit::Role::Label)
+        .filter_map(|n| n.value())
+        .filter_map(|v| {
+            let (n, word) = v.trim().split_once("  ")?;
+            Some((n.trim().parse::<usize>().ok()?, word.trim().to_string()))
+        })
+        .collect::<std::collections::BTreeMap<_, _>>()
+        .into_values()
+        .collect();
+    assert_eq!(words.len(), 24, "the 24 words are shown");
+    let asked: Vec<usize> = h
+        .query_all_by_role(egui::accesskit::Role::Label)
+        .filter_map(|n| n.value()?.strip_prefix("Word ")?.parse().ok())
+        .collect();
+    for (n, position) in asked.iter().enumerate() {
+        type_into(h, n, &words[position - 1]);
+    }
+    click(h, "My copy is right");
+}
+
+#[test]
+fn every_page_draws_in_both_themes() {
+    let dir = tempfile::tempdir().unwrap();
+    let store = KeyStore::at(dir.path());
+    let (owner, _) = keys::create(&store, "mine", PASSWORD.as_bytes()).unwrap();
+    for theme in [egui::Theme::Light, egui::Theme::Dark] {
+        for (page, _, _) in PAGES {
+            // Not connected.
+            let mut h = window(&store, page, theme);
+            h.run_steps(4);
+            // Connected to a busy phone: armed, partnered, a countdown and
+            // a change waiting, a self-check problem.
+            connect_to(
+                &mut h,
+                phone_state(|hello, s| {
+                    hello.build = "tester".into();
+                    s.state = "armed".into();
+                    s.mode = "partner".into();
+                    s.owner_keys = vec![owner.public_key];
+                    s.partner_keys = vec![[7; 32], [8; 32]];
+                    s.rule = Some(quitlock_core::rule::Rule {
+                        delayed: 1,
+                        at_once: 2,
+                        tighten: 0,
+                    });
+                    s.owner_lock = Some("pin".into());
+                    s.partner_lock = Some("password".into());
+                    s.self_check = Some(vec!["Private DNS is off".into()]);
+                    s.pending = Some(Pending {
+                        kind: "config".into(),
+                        remaining_ms: Some(3_600_000),
+                        deadline: Some(1_900_000_000_000),
+                    });
+                    s.waiting = Some(Waiting {
+                        kind: "exit".into(),
+                        approved: vec!["owner".into()],
+                        needs: vec!["partner".into()],
+                        expires: Some(1_900_000_000_000),
+                        approved_partners: vec![[7; 32]],
+                        partners_needed: 1,
+                    });
+                }),
+            );
+            // And one waiting for a partner key.
+            connect_to(
+                &mut h,
+                phone_state(|hello, s| {
+                    hello.partner_ready = true;
+                    s.owner_keys = vec![[9; 32]];
+                }),
+            );
+        }
+    }
+}
+
+#[test]
+fn setup_makes_a_key_and_checks_its_phrase() {
+    let dir = tempfile::tempdir().unwrap();
+    let store = KeyStore::at(dir.path());
+    let mut h = window(&store, Page::Setup, egui::Theme::Light);
+    h.run_steps(4);
+    // No keys yet: making one is the choice.
+    make_key_in_form(&mut h, 0, "Next");
+    wait_for_label(&mut h, "Get the phone ready");
+    let listed = store.list().unwrap();
+    assert_eq!(listed.len(), 1);
+    assert_eq!(listed[0].name, "my-key");
+    // The window lists it, and setup holds it unlocked for the enrolment.
+    assert_eq!(h.state().keys, listed);
+    // Back to the first step: the new key is the one chosen.
+    click(&mut h, "Back");
+    h.get_by_label("Use a key on this computer");
+}
+
+#[test]
+fn the_recovery_phrase_shows_only_with_the_right_password() {
+    let dir = tempfile::tempdir().unwrap();
+    let store = KeyStore::at(dir.path());
+    let (_, key) = keys::create(&store, "mine", PASSWORD.as_bytes()).unwrap();
+    let mut h = window(&store, Page::People, egui::Theme::Dark);
+    h.run_steps(4);
+    click(&mut h, "Recovery phrase…");
+    unlock_with(&mut h, "not the password", "Unlock and show");
+    wait_for_label(&mut h, "Wrong PIN or password");
+    assert!(h.state().phrase.is_none());
+    unlock_with(&mut h, PASSWORD, "Unlock and show");
+    wait_until(&mut h, "the phrase", |h| h.state().phrase.is_some());
+    let (name, words) = h.state().phrase.clone().unwrap();
+    assert_eq!(name, "mine");
+    assert_eq!(*words, *quitlock_core::phrase::of(&key));
+    h.run_steps(4);
+    h.get_by_label("Recovery phrase of 'mine'");
+    click(&mut h, "Close");
+    assert!(h.state().phrase.is_none());
+}
+
+#[test]
+fn a_partner_far_away_joins_from_an_invite() {
+    let dir = tempfile::tempdir().unwrap();
+    let store = KeyStore::at(dir.path().join("keys"));
+    let owner = quitlock_core::keyfile::generate().unwrap();
+    let now = quitlock_core::files::now_ms().unwrap();
+    let invite = Invite {
+        device_id: [5; 16],
+        owner_keys: vec![owner.verifying_key().to_bytes()],
+        created: now,
+        expires: now + quitlock_core::invite::LIFETIME_MS,
+    };
+    let invite_file = dir.path().join("invite.json");
+    std::fs::write(&invite_file, invite.encode()).unwrap();
+
+    let mut h = window(&store, Page::People, egui::Theme::Light);
+    h.run_steps(4);
+    h.state_mut()
+        .chosen(&invite_file, FileUse::Open(Opening::Invite));
+    h.run_steps(4);
+    h.get_by_label("Join from an invite");
+    // No key on this computer: a new one is made for it.
+    make_key_in_form(&mut h, 0, "Write my reply");
+    wait_until(&mut h, "the reply to save", |h| {
+        h.state().file_picker.is_some()
+    });
+
+    // Save it where the picker would.
+    let reply_file = dir.path().join("reply.qlb");
+    let (_, use_) = h.state_mut().file_picker.take().unwrap();
+    h.state_mut().chosen(&reply_file, use_);
+    h.run_steps(4);
+    let banner = h.state().banner.as_ref().unwrap();
+    assert!(
+        banner.good && banner.text.contains("Send it back to the owner"),
+        "{}",
+        banner.text
+    );
+
+    // The owner's side accepts it: it is for that phone and signed by the
+    // partner's new key, which is now on this computer.
+    let reply = std::fs::read(&reply_file).unwrap();
+    let (partner, payload) = phone::check_reply(&reply).unwrap();
+    assert_eq!(payload.device_id, [5; 16]);
+    let keys = store.list().unwrap();
+    assert_eq!(keys.len(), 1);
+    assert_eq!(keys[0].public_key, partner);
+    assert!(payload.expires <= invite.expires);
+}
+
+#[test]
+fn joining_in_person_signs_with_the_chosen_key() {
+    let dir = tempfile::tempdir().unwrap();
+    let store = KeyStore::at(dir.path());
+    keys::create(&store, "partner", PASSWORD.as_bytes()).unwrap();
+    let mut h = window(&store, Page::People, egui::Theme::Light);
+    h.run_steps(4);
+    connect_to(
+        &mut h,
+        phone_state(|hello, s| {
+            hello.partner_ready = true;
+            s.owner_keys = vec![[9; 32]];
+        }),
+    );
+    h.get_by_label("Join as the partner, in person");
+    click(&mut h, "Join as the partner");
+    unlock_with(&mut h, PASSWORD, "Unlock and join");
+    // The made-up connection is not real, so the job finds no phone: what
+    // matters is that it was asked for, with the key unlocked.
+    wait_until(&mut h, "the job's answer", |h| h.state().banner.is_some());
+    let banner = h.state().banner.as_ref().unwrap();
+    assert!(banner.text.contains("not connected"), "{}", banner.text);
+}
+
+#[test]
+fn request_exit_asks_first_then_for_the_key() {
+    let dir = tempfile::tempdir().unwrap();
+    let store = KeyStore::at(dir.path());
+    let (owner, _) = keys::create(&store, "mine", PASSWORD.as_bytes()).unwrap();
+    let mut h = window(&store, Page::Phone, egui::Theme::Light);
+    h.run_steps(4);
+    connect_to(
+        &mut h,
+        phone_state(|_, s| {
+            s.state = "armed".into();
+            s.owner_keys = vec![owner.public_key];
+        }),
+    );
+    click(&mut h, "Request exit…");
+    h.get_by_label("Request exit?");
+    click(&mut h, "Cancel");
+    assert!(h.state().key_dialog.is_none());
+    click(&mut h, "Request exit…");
+    click(&mut h, "Request exit");
+    h.get_by_label("Sign the exit");
+    assert!(matches!(
+        h.state().key_dialog,
+        Some((
+            _,
+            Then::Deliver(Deliver {
+                bundle_type: quitlock_core::bundle::BundleType::Exit,
+                needs_partner: false,
+                save: false,
+                ..
+            })
+        ))
+    ));
+}
+
+#[test]
+fn a_refresh_keeps_what_is_being_typed_in_settings() {
+    let dir = tempfile::tempdir().unwrap();
+    let store = KeyStore::at(dir.path());
+    let mut h = window(&store, Page::Settings, egui::Theme::Light);
+    h.run_steps(4);
+    connect_to(&mut h, phone_state(|_, _| {}));
+    // Type into the first list's field (blocked apps), without adding it.
+    let rect = h
+        .get_by_role_and_label(egui::accesskit::Role::TextInput, "Blocked apps")
+        .rect();
+    let mut fields: Vec<_> = h
+        .query_all_by_role(egui::accesskit::Role::TextInput)
+        .collect();
+    fields.sort_by(|a, b| a.rect().top().total_cmp(&b.rect().top()));
+    let target = fields
+        .iter()
+        .position(|f| f.rect() == rect)
+        .expect("the blocked apps field");
+    drop(fields);
+    type_into(&mut h, target, "com.example.game");
+    // The phone is read again, unchanged.
+    connect_to(&mut h, phone_state(|_, _| {}));
+    assert!(
+        h.query_all_by_role(egui::accesskit::Role::TextInput)
+            .any(|f| f.value().as_deref() == Some("com.example.game")),
+        "the half-typed entry is still there"
+    );
+}
+
+#[test]
+fn a_key_file_is_copied_out_and_in_once() {
+    let dir = tempfile::tempdir().unwrap();
+    let store = KeyStore::at(dir.path().join("a"));
+    let (entry, _) = keys::create(&store, "mine", PASSWORD.as_bytes()).unwrap();
+    let mut h = window(&store, Page::People, egui::Theme::Light);
+    h.run_steps(4);
+    let copy = dir.path().join("My Key (backup).qlkey");
+    h.state_mut().chosen(&copy, FileUse::Export(entry.clone()));
+    assert!(h.state().banner.as_ref().unwrap().good);
+
+    // On another computer: imported under a name made from the file's.
+    let other = KeyStore::at(dir.path().join("b"));
+    let mut h2 = window(&other, Page::People, egui::Theme::Light);
+    h2.run_steps(4);
+    h2.state_mut()
+        .chosen(&copy, FileUse::Open(Opening::KeyFile));
+    let banner = h2.state().banner.as_ref().unwrap();
+    assert!(banner.good, "{}", banner.text);
+    let listed = other.list().unwrap();
+    assert_eq!(listed[0].name, "my-key-backup");
+    assert_eq!(listed[0].public_key, entry.public_key);
+    // It keeps its PIN or password.
+    keys::unlock(&other, "my-key-backup", PASSWORD.as_bytes()).unwrap();
+    // A second time, it is refused: the key is there already.
+    h2.state_mut()
+        .chosen(&copy, FileUse::Open(Opening::KeyFile));
+    let banner = h2.state().banner.as_ref().unwrap();
+    assert!(
+        !banner.good && banner.text.contains("already"),
+        "{}",
+        banner.text
+    );
+    // Not a key file at all.
+    let junk = dir.path().join("junk.qlkey");
+    std::fs::write(&junk, b"not a key").unwrap();
+    h2.state_mut()
+        .chosen(&junk, FileUse::Open(Opening::KeyFile));
+    assert!(!h2.state().banner.as_ref().unwrap().good);
+    assert_eq!(other.list().unwrap().len(), 1);
+}
+
+#[test]
+fn key_names_from_file_names() {
+    assert_eq!(key_name_from(Path::new("My Key (2).qlkey")), "my-key-2");
+    assert_eq!(key_name_from(Path::new("ÄÖ.qlkey")), "imported");
+    assert_eq!(key_name_from(Path::new("ok_name.qlkey")), "ok_name");
+}
+
+/// A phone with three partners, none of them on this computer, and a rule
+/// that lets all three make a loosening change apply at once.
+fn three_partners(owner: [u8; 32]) -> Box<Snapshot> {
+    phone_state(|_, s| {
+        s.state = "armed".into();
+        s.mode = "partner".into();
+        s.owner_keys = vec![owner];
+        s.partner_keys = vec![[7; 32], [8; 32], [9; 32]];
+        s.rule = Some(quitlock_core::rule::Rule {
+            delayed: 1,
+            at_once: 3,
+            tighten: 0,
+        });
+    })
+}
+
+#[test]
+fn several_partners_are_listed_and_one_can_be_removed() {
+    let dir = tempfile::tempdir().unwrap();
+    let store = KeyStore::at(dir.path());
+    let (owner, _) = keys::create(&store, "mine", PASSWORD.as_bytes()).unwrap();
+    let mut h = window(&store, Page::People, egui::Theme::Dark);
+    h.run_steps(4);
+    connect_to(&mut h, three_partners(owner.public_key));
+    for key in [[7u8; 32], [8; 32], [9; 32]] {
+        h.get_by_label_contains(&quitlock_core::inspect::fingerprint(&key));
+    }
+    h.get_by_label("What your partners decide");
+    h.get_by_label_contains("needs you and any 1 partner");
+    h.get_by_label_contains("With you and all 3 partners, it applies at once.");
+    h.get_by_label("Add another partner");
+
+    let remove = h.get_all_by_label("Remove…").count();
+    assert_eq!(remove, 3, "a Remove button for each partner");
+    h.get_all_by_label("Remove…").nth(1).unwrap().scroll_to_me();
+    h.run_steps(4);
+    h.get_all_by_label("Remove…").nth(1).unwrap().click();
+    h.run_steps(4);
+    h.get_by_label("Remove this partner?");
+    // All three partners could make it apply at once: they sign a file first.
+    click(&mut h, crate::dialogs::SAVE_FOR_PARTNERS);
+    let Some((_, Then::Deliver(deliver))) = &h.state().key_dialog else {
+        panic!("the key is asked for");
+    };
+    assert_eq!(
+        deliver.bundle_type,
+        quitlock_core::bundle::BundleType::PartnerRemove
+    );
+    assert!(deliver.save && deliver.needs_partner);
+    assert_eq!(
+        deliver.body.get("public_key"),
+        Some(&Value::string("08".repeat(32)))
+    );
+}
+
+#[test]
+fn a_stricter_rule_needs_only_the_owner() {
+    let dir = tempfile::tempdir().unwrap();
+    let store = KeyStore::at(dir.path());
+    let (owner, _) = keys::create(&store, "mine", PASSWORD.as_bytes()).unwrap();
+    let mut h = window(&store, Page::People, egui::Theme::Light);
+    h.run_steps(4);
+    connect_to(&mut h, three_partners(owner.public_key));
+    click(&mut h, "Change this…");
+    // As if the steppers were turned: two partners to loosen.
+    h.state_mut().people.rule_edit = Some(quitlock_core::rule::Rule {
+        delayed: 2,
+        at_once: 3,
+        tighten: 0,
+    });
+    h.run_steps(4);
+    h.get_by_label_contains("needs you and any 2 of the 3 partners");
+    h.get_by_label_contains("applies at once with your key alone");
+    click(&mut h, "Send the new rule…");
+    h.get_by_label("Change what your partners decide?");
+    click(&mut h, "Send the new rule");
+    let Some((_, Then::Deliver(deliver))) = &h.state().key_dialog else {
+        panic!("the key is asked for");
+    };
+    assert_eq!(deliver.bundle_type, quitlock_core::bundle::BundleType::Rule);
+    assert!(!deliver.needs_partner && !deliver.save);
+    assert!(h.state().people.rule_edit.is_none(), "the editor closes");
+
+    // Fewer partners to make it apply at once asks less of them: they approve.
+    click(&mut h, "Cancel");
+    click(&mut h, "Change this…");
+    h.state_mut().people.rule_edit = Some(quitlock_core::rule::Rule {
+        delayed: 1,
+        at_once: 2,
+        tighten: 0,
+    });
+    h.run_steps(4);
+    h.get_by_label_contains("always waits out the delay, however many approve");
+}

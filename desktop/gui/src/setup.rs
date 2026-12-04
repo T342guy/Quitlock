@@ -4,8 +4,9 @@
 
 use std::path::PathBuf;
 
-use eframe::egui::{self, RichText, ScrollArea, TextEdit};
+use eframe::egui::{self, RichText, ScrollArea};
 use quitlock_core::config::{self, Config};
+use quitlock_core::github;
 use quitlock_core::keys::{self, Signer};
 use quitlock_core::keystore::{Entry, KeyStore};
 use quitlock_core::link::{self, Reach, Transport};
@@ -13,16 +14,12 @@ use quitlock_core::phone::{self, Enrolled};
 use quitlock_core::preflight::{self, Finding};
 use quitlock_core::provision::{self, Preflight};
 use quitlock_core::release::{self, Build};
-use quitlock_core::{github, phrase};
-use zeroize::Zeroizing;
 
-use crate::app::{Intent, Opening, Page as Nav, Shared};
+use crate::app::{Intent, Opening, Page as Nav, Shared, Then};
+use crate::keymaker::KeyMaker;
 use crate::settings::Editor;
 use crate::task::{Progress, Reporter, Task};
 use crate::theme;
-
-/// A key made or restored, and a new key's recovery phrase.
-type MadeKey = Result<(Signer, Option<Zeroizing<String>>), String>;
 
 /// Step 5 running: its progress lines and its outcome.
 type Running = (Progress<Line>, Task<Result<String, String>>);
@@ -149,17 +146,9 @@ pub struct Page {
     // Step 1
     mode: KeyMode,
     existing: usize,
-    name: String,
-    secret: Zeroizing<String>,
-    again: Zeroizing<String>,
-    words: Zeroizing<String>,
-    key_task: Option<Task<MadeKey>>,
-    key_error: Option<String>,
-    /// A new key's recovery phrase, until its copy is checked.
-    phrase: Option<Zeroizing<String>>,
-    check_positions: Vec<usize>,
-    check_answers: [String; 3],
-    check_wrong: bool,
+    maker: KeyMaker,
+    /// A key was just made: choose it when the list shows it.
+    choose_made: bool,
     /// The key chosen; unlocked when made here.
     key: Option<Entry>,
     signer: Option<Signer>,
@@ -193,16 +182,8 @@ impl Page {
                 KeyMode::New
             },
             existing: 0,
-            name: "my-key".into(),
-            secret: Zeroizing::new(String::new()),
-            again: Zeroizing::new(String::new()),
-            words: Zeroizing::new(String::new()),
-            key_task: None,
-            key_error: None,
-            phrase: None,
-            check_positions: Vec::new(),
-            check_answers: Default::default(),
-            check_wrong: false,
+            maker: KeyMaker::new(store, false, "my-key"),
+            choose_made: false,
             key: None,
             signer: None,
             holding: false,
@@ -269,24 +250,6 @@ impl Page {
     }
 
     fn poll(&mut self) {
-        if let Some(task) = &self.key_task {
-            if let Some(result) = task.poll() {
-                self.key_task = None;
-                match result {
-                    Ok((signer, phrase)) => {
-                        self.keys_changed = true;
-                        self.key = Some(signer.entry.clone());
-                        self.signer = Some(signer);
-                        if let Some(words) = phrase {
-                            let count = words.split(' ').count();
-                            self.check_positions = keys::check_positions(count).unwrap_or_default();
-                            self.phrase = Some(words);
-                        }
-                    }
-                    Err(e) => self.key_error = Some(e),
-                }
-            }
-        }
         if let Some(task) = &self.look {
             if let Some(result) = task.poll() {
                 self.look = None;
@@ -359,112 +322,59 @@ impl Page {
     }
 
     fn key_step(&mut self, ui: &mut egui::Ui, shared: &Shared) {
-        let p = theme::palette(ui.ctx());
-        if let Some(words) = &self.phrase {
-            self.phrase_card(ui, &words.clone());
-            return;
-        }
+        let has = !shared.keys.is_empty();
         theme::card(ui, |ui| {
+            if self.maker.started() {
+                // Making the key, or checking its recovery phrase.
+                let made = self.maker.ui(ui, "Next");
+                if let Some(signer) = made {
+                    self.keys_changed = true;
+                    self.key = Some(signer.entry.clone());
+                    self.signer = Some(signer);
+                    self.maker = KeyMaker::new(&self.store, false, "my-key");
+                    self.mode = KeyMode::Existing;
+                    self.choose_made = true;
+                    self.step = Step::Phone;
+                }
+                return;
+            }
             theme::title(ui, "Your key");
             ui.label("Your key signs every change to the phone. It stays on this computer, locked by a PIN or password; its recovery phrase rebuilds it anywhere.");
             ui.add_space(6.0);
-            let has = !shared.keys.is_empty();
-            ui.add_enabled_ui(self.key_task.is_none(), |ui| {
-                if has {
-                    ui.radio_value(
-                        &mut self.mode,
-                        KeyMode::Existing,
-                        "Use a key on this computer",
-                    );
-                }
-                ui.radio_value(&mut self.mode, KeyMode::New, "Make a new key");
+            if has {
                 ui.radio_value(
                     &mut self.mode,
-                    KeyMode::Restore,
-                    "Restore a key from its recovery phrase",
+                    KeyMode::Existing,
+                    "Use a key on this computer",
                 );
-            });
+            }
+            ui.radio_value(&mut self.mode, KeyMode::New, "Make a new key");
+            ui.radio_value(
+                &mut self.mode,
+                KeyMode::Restore,
+                "Restore a key from its recovery phrase",
+            );
             ui.add_space(8.0);
             match self.mode {
-                KeyMode::Existing => {
+                KeyMode::Existing if has => {
+                    if self.choose_made {
+                        if let Some(i) = shared
+                            .keys
+                            .iter()
+                            .position(|e| Some(e) == self.key.as_ref())
+                        {
+                            self.existing = i;
+                            self.choose_made = false;
+                        }
+                    }
                     if self.existing >= shared.keys.len() {
                         self.existing = 0;
                     }
                     for (i, entry) in shared.keys.iter().enumerate() {
                         ui.radio_value(&mut self.existing, i, keys::label(entry));
                     }
-                }
-                KeyMode::New | KeyMode::Restore => {
-                    ui.horizontal(|ui| {
-                        ui.label("Name");
-                        ui.add(TextEdit::singleline(&mut self.name).desired_width(200.0));
-                    });
-                    if self.mode == KeyMode::Restore {
-                        ui.label("Recovery phrase (24 words)");
-                        ui.add(
-                            TextEdit::multiline(&mut *self.words)
-                                .password(true)
-                                .desired_rows(2)
-                                .desired_width(f32::INFINITY),
-                        );
-                    }
-                    ui.label("PIN or password for it on this computer");
-                    theme::muted(ui, "A password of at least 10 characters is best; a PIN needs at least 8 digits.");
-                    ui.add(
-                        TextEdit::singleline(&mut *self.secret)
-                            .password(true)
-                            .hint_text("PIN or password")
-                            .desired_width(280.0),
-                    );
-                    ui.add(
-                        TextEdit::singleline(&mut *self.again)
-                            .password(true)
-                            .hint_text("Again")
-                            .desired_width(280.0),
-                    );
-                    match phrase::check_new(&self.secret) {
-                        _ if self.secret.is_empty() => {}
-                        Err(why) => {
-                            ui.label(RichText::new(why).color(p.danger));
-                        }
-                        Ok(phrase::Unlock::Pin) => {
-                            ui.label(
-                                RichText::new(phrase::PIN_WARNING.replace("\n  ", " "))
-                                    .color(p.unarmed),
-                            );
-                        }
-                        Ok(phrase::Unlock::Password) => {}
-                    }
-                    if !self.again.is_empty() && *self.again != *self.secret {
-                        ui.label(RichText::new("The two differ.").color(p.danger));
-                    }
-                }
-            }
-            if let Some(error) = &self.key_error {
-                ui.label(RichText::new(error).color(p.danger));
-            }
-            if self.key_task.is_some() {
-                ui.horizontal(|ui| {
-                    ui.spinner();
-                    theme::muted(ui, "Locking the key under your PIN or password…");
-                });
-            }
-        });
-        ui.add_space(10.0);
-        let ready = match self.mode {
-            KeyMode::Existing => !shared.keys.is_empty(),
-            _ => {
-                phrase::check_new(&self.secret).is_ok()
-                    && *self.secret == *self.again
-                    && !self.name.trim().is_empty()
-                    && (self.mode == KeyMode::New || !self.words.trim().is_empty())
-            }
-        } && self.key_task.is_none();
-        ui.horizontal(|ui| {
-            if theme::primary(ui, "Next", ready) {
-                self.key_error = None;
-                match self.mode {
-                    KeyMode::Existing => {
+                    ui.add_space(8.0);
+                    if theme::primary(ui, "Next", true) {
                         let entry = shared.keys[self.existing].clone();
                         if self.key.as_ref() != Some(&entry) {
                             self.signer = None;
@@ -472,92 +382,24 @@ impl Page {
                         self.key = Some(entry);
                         self.step = Step::Phone;
                     }
-                    KeyMode::New | KeyMode::Restore => self.make_key(ui.ctx()),
                 }
-            }
-        });
-    }
-
-    fn make_key(&mut self, ctx: &egui::Context) {
-        let store = KeyStore::at(self.store.dir());
-        let name = self.name.trim().to_string();
-        let secret = std::mem::replace(&mut self.secret, Zeroizing::new(String::new()));
-        self.again = Zeroizing::new(String::new());
-        let words = std::mem::replace(&mut self.words, Zeroizing::new(String::new()));
-        let restore = self.mode == KeyMode::Restore;
-        self.key_task = Some(Task::spawn(ctx, move || {
-            (|| -> Result<(Signer, Option<Zeroizing<String>>), quitlock_core::Error> {
-                if restore {
-                    let key = keys::from_phrase(&words)?;
-                    let entry = keys::restore(&store, &name, &key, secret.as_bytes())?;
-                    Ok((Signer { entry, key }, None))
-                } else {
-                    let (entry, key) = keys::create(&store, &name, secret.as_bytes())?;
-                    let words = phrase::of(&key);
-                    Ok((Signer { entry, key }, Some(words)))
-                }
-            })()
-            .map_err(|e| e.to_string())
-        }));
-    }
-
-    fn phrase_card(&mut self, ui: &mut egui::Ui, words: &str) {
-        let p = theme::palette(ui.ctx());
-        let list: Vec<&str> = words.split(' ').collect();
-        theme::card(ui, |ui| {
-            theme::title(ui, "Write down your recovery phrase");
-            ui.label("These words are the key itself. With them, the key can be rebuilt on any computer, even if this one or its PIN or password is lost. Anyone who has them can sign as you: write them on paper or keep them in a password manager, never in a photo or a chat.");
-            ui.add_space(8.0);
-            egui::Grid::new("phrase")
-                .num_columns(6)
-                .spacing([18.0, 8.0])
-                .show(ui, |ui| {
-                    for (i, word) in list.iter().enumerate() {
-                        ui.label(
-                            RichText::new(format!("{:>2}  {word}", i + 1))
-                                .monospace()
-                                .strong(),
-                        );
-                        if i % 6 == 5 {
-                            ui.end_row();
-                        }
+                KeyMode::Existing => self.mode = KeyMode::New,
+                KeyMode::New | KeyMode::Restore => {
+                    let restore = self.mode == KeyMode::Restore;
+                    if self.maker.restoring() != restore {
+                        let name = self.maker.name.clone();
+                        self.maker = KeyMaker::new(&self.store, restore, &name);
                     }
-                });
-            ui.add_space(10.0);
-            ui.label(
-                RichText::new("Check your copy: type these words from what you wrote down.")
-                    .strong(),
-            );
-            for (n, position) in self.check_positions.iter().enumerate() {
-                ui.horizontal(|ui| {
-                    ui.add_sized(
-                        [70.0, 20.0],
-                        egui::Label::new(format!("Word {}", position + 1)),
-                    );
-                    ui.add(TextEdit::singleline(&mut self.check_answers[n]).desired_width(160.0));
-                });
-            }
-            if self.check_wrong {
-                ui.label(
-                    RichText::new("That does not match. Check your copy against the words above.")
-                        .color(p.danger),
-                );
-            }
-        });
-        ui.add_space(10.0);
-        ui.horizontal(|ui| {
-            if theme::primary(ui, "My copy is right", true) {
-                let right = self
-                    .check_positions
-                    .iter()
-                    .enumerate()
-                    .all(|(n, pos)| keys::word_matches(&list, *pos, &self.check_answers[n]));
-                if right {
-                    self.phrase = None;
-                    self.check_answers = Default::default();
-                    self.step = Step::Phone;
-                } else {
-                    self.check_wrong = true;
+                    if let Some(signer) = self.maker.ui(ui, "Next") {
+                        // Restored: no phrase to check.
+                        self.keys_changed = true;
+                        self.key = Some(signer.entry.clone());
+                        self.signer = Some(signer);
+                        self.maker = KeyMaker::new(&self.store, false, "my-key");
+                        self.mode = KeyMode::Existing;
+                        self.choose_made = true;
+                        self.step = Step::Phone;
+                    }
                 }
             }
         });
@@ -884,7 +726,14 @@ impl Page {
                 if self.signer.is_some() {
                     self.start(ui.ctx());
                 } else if let Some(key) = self.key.clone() {
-                    intents.push(Intent::UnlockForSetup { key });
+                    intents.push(Intent::Unlock {
+                        keys: vec![key],
+                        title: "Unlock your key".into(),
+                        explain:
+                            "Your key signs the enrolment that makes it the phone's owner key."
+                                .into(),
+                        then: Then::Setup,
+                    });
                 }
             }
         });
@@ -972,7 +821,7 @@ fn set_up(
             &|| false,
         )?;
         doing("Sending your key and settings");
-        let enrolled = phone::enrol(&mut link, &signer, None, &config);
+        let enrolled = phone::enrol(&mut link, &signer, &[], None, &config);
         link.finish();
         Ok(match enrolled? {
             Enrolled::Fresh { .. } => {

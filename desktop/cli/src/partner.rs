@@ -10,6 +10,7 @@ use quitlock_core::inspect::{self, fingerprint};
 use quitlock_core::invite::{self, Invite};
 use quitlock_core::keystore::{Entry, KeyStore};
 use quitlock_core::link::Reach;
+use quitlock_core::status::PhoneStatus;
 
 use quitlock_core::files::{compact_time, now_ms, replace_file, write_new};
 use quitlock_core::keys;
@@ -37,9 +38,8 @@ pub fn invite(
                 "this phone has no keys enrolled yet; enrol it first with `quitlock enrol`".into(),
             );
         }
-        if hello.mode == "partner" {
-            return Err("this phone already has a partner. To change partner, remove this one first with `quitlock partner remove`.".into());
-        }
+        let status = PhoneStatus::parse(&link.session.request("status")?);
+        another_partner_possible(&status)?;
         let (owners, _) = enrolled_keys(link)?;
         if !owners.contains(&owner.public_key) {
             return Err(format!(
@@ -137,11 +137,19 @@ fn join_in_person(reach: &Reach, store: &KeyStore, key: &str) -> Result<(), AnyE
         if hello.state == "not_owner" || hello.mode == "none" {
             return Err("this phone has no owner enrolled yet, so it cannot take a partner".into());
         }
-        let status = link.session.request("status")?;
-        if status.get("partner_key").is_some() {
-            return Err("this phone already has a partner key".into());
+        let raw = link.session.request("status")?;
+        let status = PhoneStatus::parse(&raw);
+        if status.partner_keys.contains(&entry.public_key) {
+            return Err("your key is already a partner key on this phone".into());
         }
-        let partner_lock = phone_lock_kind(&status, "partner").is_some();
+        if status.owner_keys.contains(&entry.public_key) {
+            return Err(
+                "that key is an owner key on this phone; a partner uses a key of their own".into(),
+            );
+        }
+        // A partner with a phone PIN or password and no key may add their key without the window.
+        let partner_lock =
+            status.partner_keys.is_empty() && phone_lock_kind(&raw, "partner").is_some();
         if !hello.partner_ready && !partner_lock {
             return Err("the phone is not waiting for a partner key. On the phone, the owner taps Add a partner, then \"With your partner's computer, in person\"; then run this again within 10 minutes.".into());
         }
@@ -157,8 +165,8 @@ fn join_in_person(reach: &Reach, store: &KeyStore, key: &str) -> Result<(), AnyE
         report(&result)?;
         show_fingerprint(&entry.public_key);
         if result.effect.as_deref() != Some("waiting") {
-            ui::ok("You are now the partner on this phone.");
-        } else if result.needs.iter().any(|r| r == "partner") {
+            ui::ok("You are now a partner on this phone.");
+        } else if partner_lock && result.needs.iter().any(|r| r == "partner") {
             println!(
                 "  On the phone, tap Approve as the partner and type your phone PIN or password."
             );
@@ -168,6 +176,10 @@ fn join_in_person(reach: &Reach, store: &KeyStore, key: &str) -> Result<(), AnyE
                 "  The phone now shows a fingerprint. Check together that it is the same as the"
             );
             println!("  one above; then the owner confirms it on the phone. If they differ, cancel it there.");
+            if !status.partner_keys.is_empty() {
+                println!("  The phone has partners already: as its rule says, they approve you too, with");
+                println!("  `quitlock partner review` on their computer, and then it waits out the delay.");
+            }
         }
         Ok(())
     })
@@ -238,8 +250,10 @@ pub fn accept(
         if device_id_of(&link.session.hello)? != parsed.device_id {
             return Err("this reply was made for a different phone".into());
         }
-        if link.session.hello.mode == "partner" {
-            return Err("this phone already has a partner".into());
+        let status = PhoneStatus::parse(&link.session.request("status")?);
+        another_partner_possible(&status)?;
+        if status.partner_keys.contains(&partner) {
+            return Err("that key is already a partner key on this phone".into());
         }
         ui::heading("Enrol a partner");
         ui::field("Partner key", paint(Paint::Bold, fingerprint(&partner)));
@@ -253,11 +267,71 @@ pub fn accept(
         if !confirm("Is it exactly the fingerprint above? Type yes to enrol them:")? {
             return Err("not enrolled; nothing was signed".into());
         }
+        if !status.partner_keys.is_empty() {
+            println!(
+                "  The phone has partners already: as its rule says, they approve this too, and it"
+            );
+            println!("  waits out the phone's delay.");
+        }
         let signing_key = unlock(store, &owner.name)?;
         let signed = bundle::add_signature(&bytes, &signing_key)?;
         report(&link.session.send_bundle(&signed, None)?)?;
         Ok(())
     })
+}
+
+/// Whether the phone can take another partner key; why not, when it cannot.
+fn another_partner_possible(status: &PhoneStatus) -> Result<(), AnyError> {
+    if status.partner_keys.len() as u64 >= quitlock_core::rule::MAX_PARTNERS {
+        return Err("this phone has 10 partners, the most it can have. Remove one first with `quitlock partner remove`.".into());
+    }
+    if !status.partner_keys.is_empty() && status.partner_lock.is_some() {
+        return Err("the phone's partner has a phone PIN or password. A phone PIN or password belongs to one partner, so it must be cleared before another partner joins: `quitlock phone-secret allow --partner` clears it; then leave it unset.".into());
+    }
+    Ok(())
+}
+
+/// `quitlock partner list`: the phone's partners and its rule.
+pub fn list(link: &mut quitlock_core::link::Link, store: &KeyStore) -> Result<(), AnyError> {
+    let status = PhoneStatus::parse(&link.session.request("status")?);
+    if !status.has_keys() {
+        return Err("this phone has no keys enrolled yet".into());
+    }
+    let local = keys::local_keys(store)?;
+    ui::heading("Partners");
+    if !status.partnered() {
+        println!("  None: solo mode. To add one, see `quitlock partner invite` and `quitlock partner join`.");
+        return Ok(());
+    }
+    for key in &status.partner_keys {
+        let name = local
+            .iter()
+            .find(|l| &l.public_key == key)
+            .map(|l| format!("  {}", paint(Paint::Green, &l.label)))
+            .unwrap_or_default();
+        println!("  {}{name}", fingerprint(key));
+    }
+    if status.partner_keys.is_empty() {
+        println!("  One partner, with a phone PIN or password and no key.");
+    } else if status.partner_lock.is_some() {
+        println!("  The partner also has a phone PIN or password.");
+    }
+    if let Some(rule) = status.rule_in_force() {
+        let delay = status
+            .delay_tier
+            .as_deref()
+            .and_then(quitlock_core::config::tier_duration_of)
+            .unwrap_or("out the delay");
+        println!();
+        for line in rule.describe(Some((status.partner_keys.len() as u64).max(1)), delay) {
+            println!("  {line}");
+        }
+        println!(
+            "  {}",
+            paint(Paint::Dim, "Change it with `quitlock partner rule`.")
+        );
+    }
+    Ok(())
 }
 
 /// Show the bundle `bytes`, ask the partner to approve it, and return it
@@ -284,7 +358,10 @@ fn approve(
         paint(Paint::Bold, &partner.name),
         fingerprint(&partner.public_key)
     );
-    println!("Approving does not skip the phone's delay: the change can still be cancelled on the phone.");
+    println!(
+        "Approving does not skip the phone's delay unless the phone's rule lets enough approvals"
+    );
+    println!("apply it at once; until then, the change can be cancelled on the phone.");
     if !confirm("Approve this change? Type yes to sign:")? {
         return Err("not approved; nothing was signed".into());
     }
@@ -297,16 +374,15 @@ pub fn review(reach: &Reach, store: &KeyStore, key: Option<&str>) -> Result<(), 
     let partner = pick_key(store, key)?;
     with_link(connect(reach)?, |link| {
         let (owners, enrolled) = enrolled_keys(link)?;
-        match enrolled {
-            None => return Err("this phone has no partner key. If you have a phone PIN or password, approve on the phone; or add a key with `quitlock partner join`.".into()),
-            Some(k) if k != partner.public_key => {
-                return Err(format!(
-                    "your key '{}' is not the partner key on this phone",
-                    partner.name
-                )
-                .into())
-            }
-            Some(_) => {}
+        if enrolled.is_empty() {
+            return Err("this phone has no partner key. If you have a phone PIN or password, approve on the phone; or add a key with `quitlock partner join`.".into());
+        }
+        if !enrolled.contains(&partner.public_key) {
+            return Err(format!(
+                "your key '{}' is not a partner key on this phone",
+                partner.name
+            )
+            .into());
         }
         let Some(waiting) = phone::fetch_waiting(link)? else {
             ui::ok("Nothing is waiting for approval on the phone.");
@@ -387,7 +463,7 @@ pub fn allow_phone_secret(
         }
         let (owners, partner_key) = enrolled_keys(link)?;
         let holds = if partner {
-            partner_key == Some(signer.entry.public_key)
+            partner_key.contains(&signer.entry.public_key)
         } else {
             owners.contains(&signer.entry.public_key)
         };

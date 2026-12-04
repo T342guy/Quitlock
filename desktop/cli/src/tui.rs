@@ -87,7 +87,7 @@ pub fn run(reach: link::Reach) -> Result<(), String> {
                         app.linked = false;
                         app.link = "Disconnected; press r to connect again".into();
                     }
-                    Update::Done { .. } | Update::NotRun { .. } => {}
+                    Update::Done { .. } | Update::NotRun { .. } | Update::Failed { .. } => {}
                 }
             }
             terminal

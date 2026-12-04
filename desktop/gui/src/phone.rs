@@ -2,16 +2,23 @@
 //! countdown or change waiting for approval, its self-check and its people.
 
 use eframe::egui::{self, ProgressBar, RichText, ScrollArea};
+use quitlock_core::bundle::BundleType;
+use quitlock_core::cjson::Value;
 use quitlock_core::eventlog;
 use quitlock_core::inspect::{self, fingerprint};
 use quitlock_core::phone::roles;
 use quitlock_core::status::{self, lock_text, waiting_kind_text, Stage};
 
-use crate::app::{Conn, Intent, Page as Nav, Shared};
+use crate::app::{Conn, Intent, Page as Nav, Shared, Then};
+use crate::dialogs::Choice;
+use crate::jobs::Deliver;
 use crate::theme;
 
 #[derive(Default)]
-pub struct Page;
+pub struct Page {
+    /// Asking "request exit?": Some(true) as a draft to approve on the phone.
+    confirm_exit: Option<bool>,
+}
 
 impl Page {
     pub fn ui(&mut self, ui: &mut egui::Ui, shared: &Shared) -> Vec<Intent> {
@@ -29,10 +36,114 @@ impl Page {
                             theme::muted(ui, "Last read from the phone:");
                         }
                         overview(ui, shared, snap, &mut intents);
+                        if snap.status.has_keys() {
+                            ui.add_space(12.0);
+                            self.leave_card(ui, shared, snap, &mut intents);
+                        }
                     }
                 }
             });
         intents
+    }
+
+    fn leave_card(
+        &mut self,
+        ui: &mut egui::Ui,
+        shared: &Shared,
+        snap: &quitlock_core::watch::Snapshot,
+        intents: &mut Vec<Intent>,
+    ) {
+        let p = theme::palette(ui.ctx());
+        let s = &snap.status;
+        let mine = shared.owner_keys_here();
+        let delay = snap
+            .config
+            .as_ref()
+            .map(|c| c.delay_text())
+            .unwrap_or_else(|| "its delay".into());
+        theme::card(ui, |ui| {
+            theme::title(ui, "Leave QuitLock");
+            let what = if s.armed() {
+                format!("QuitLock undoes all of its settings and stops being the device owner. The phone is armed, so this waits out its delay ({delay}); it can be cancelled on the phone until then, and protection stays on meanwhile.")
+            } else {
+                "QuitLock undoes all of its settings and stops being the device owner. The phone is not armed, so this happens at once (Remove now, on the phone, does the same).".to_string()
+            };
+            ui.label(what);
+            if s.partnered() {
+                theme::muted(ui, "In partner mode your partner must approve it too.");
+            }
+            let refusal = if s.waiting.is_some() {
+                Some("A change is waiting for approval on the phone: approve or cancel it there first.")
+            } else if s.pending.is_some() {
+                Some("Another change is counting down: cancel it on the phone or let it finish first.")
+            } else {
+                None
+            };
+            if let Some(why) = refusal {
+                ui.label(RichText::new(why).color(p.unarmed));
+            }
+            let ready = shared.connected() && !shared.busy && refusal.is_none();
+            ui.horizontal(|ui| {
+                if !mine.is_empty() && theme::secondary(ui, "Request exit…", ready) {
+                    self.confirm_exit = Some(false);
+                }
+                if s.owner_lock.is_some()
+                    && theme::secondary(ui, "Request exit, to approve on the phone…", ready)
+                {
+                    self.confirm_exit = Some(true);
+                }
+            });
+            if mine.is_empty() && s.owner_lock.is_none() {
+                theme::muted(ui, "None of the phone's owner keys is on this computer, and the phone has no owner PIN or password. Import your key (People), or restore it from its recovery phrase. Lost it? On the phone: Leave or recover, Pair a new key.");
+            } else if mine.is_empty() {
+                theme::muted(ui, "None of the phone's owner keys is on this computer: send it to approve on the phone with your phone PIN or password, or tap Request exit on the phone itself.");
+            }
+        });
+        if let Some(draft) = self.confirm_exit {
+            let mut text = if s.armed() {
+                format!("After the phone's delay ({delay}), QuitLock removes every restriction and stops being the device owner. You can cancel it on the phone until then.")
+            } else {
+                "QuitLock removes every restriction and stops being the device owner, at once."
+                    .to_string()
+            };
+            // Enough partners could let it apply at once, if they sign before it is sent.
+            let at_once =
+                s.armed() && !draft && matches!(s.rule_in_force(), Some(r) if r.at_once > 0);
+            if at_once {
+                text.push_str(" With enough of your partners' signatures it applies at once instead: save it for them to sign first.");
+            }
+            let other = at_once.then_some(crate::dialogs::SAVE_FOR_PARTNERS);
+            match crate::dialogs::confirm_or(
+                ui.ctx(),
+                "confirm-exit",
+                "Request exit?",
+                &text,
+                "Request exit",
+                other,
+            ) {
+                Some(choice @ (Choice::Yes | Choice::Other)) => {
+                    self.confirm_exit = None;
+                    let deliver = Deliver {
+                        bundle_type: BundleType::Exit,
+                        body: Value::object::<String>([]),
+                        needs_partner: s.partnered(),
+                        save: choice == Choice::Other,
+                    };
+                    intents.push(if draft {
+                        Intent::Draft(deliver)
+                    } else {
+                        Intent::Unlock {
+                            keys: mine,
+                            title: "Sign the exit".into(),
+                            explain: "Your key signs the exit; the phone checks it, then waits out its delay.".into(),
+                            then: Then::Deliver(deliver),
+                        }
+                    });
+                }
+                Some(Choice::No) => self.confirm_exit = None,
+                None => {}
+            }
+        }
     }
 }
 
@@ -173,16 +284,19 @@ fn overview(
         if snap.hello.pairing {
             ui.label(
                 RichText::new(
-                    "The phone is waiting to pair a new key: run Set up with your new key.",
+                    "The phone is waiting to pair a new key: run Set up with your new key (the phone keeps its settings).",
                 )
                 .color(p.accent),
             );
         }
         if snap.hello.partner_ready {
             ui.label(
-                RichText::new("The phone is waiting for a partner key: your partner runs `quitlock partner join` with the phone plugged into their computer.")
+                RichText::new("The phone is waiting for a partner key. Your partner plugs it into their computer and joins there, in QuitLock's People page (or with `quitlock partner join`).")
                     .color(p.accent),
             );
+            if theme::secondary(ui, "Join as the partner, on this computer…", true) {
+                intents.push(Intent::Go(Nav::People));
+            }
         }
         if matches!(stage, Stage::NotSetUp | Stage::AlmostSetUp) {
             ui.add_space(6.0);
@@ -287,8 +401,8 @@ fn overview(
             for (i, key) in s.owner_keys.iter().enumerate() {
                 theme::field(ui, if i == 0 { "Owner keys" } else { "" }, whose(key));
             }
-            if let Some(key) = &s.partner_key {
-                theme::field(ui, "Partner key", whose(key));
+            for (i, key) in s.partner_keys.iter().enumerate() {
+                theme::field(ui, if i == 0 { "Partner keys" } else { "" }, whose(key));
             }
             let lock = |kind: &Option<String>| lock_text(kind.as_deref()).unwrap_or("none".into());
             theme::field(ui, "Owner's phone lock", lock(&s.owner_lock));

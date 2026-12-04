@@ -14,6 +14,7 @@ use sha2::{Digest, Sha256};
 
 use crate::cjson::Value;
 use crate::config::{self, Config};
+use crate::rule::Rule;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Entry {
@@ -167,6 +168,23 @@ pub fn duration(ms: u64) -> String {
     }
 }
 
+/// The partner key IDs in a `keys` entry (16 hex digits each), in the
+/// present form or the one-partner form before it.
+fn partner_key_ids(data: &Value) -> Vec<String> {
+    let short = |id: &str| id.chars().take(16).collect::<String>();
+    match (data.get("partner_key_ids"), data.get("partner_key_id")) {
+        (Some(Value::Array(ids)), _) => ids
+            .iter()
+            .filter_map(|id| match id {
+                Value::String(id) => Some(short(id)),
+                _ => None,
+            })
+            .collect(),
+        (None, Some(Value::String(id))) if !id.is_empty() => vec![short(id)],
+        _ => Vec::new(),
+    }
+}
+
 /// What a pending action is, in words.
 pub fn pending_kind(kind: &str) -> &str {
     match kind {
@@ -176,7 +194,8 @@ pub fn pending_kind(kind: &str) -> &str {
         "exit" => "removing QuitLock",
         "key_replacement" => "allowing a new key to be paired",
         "update" => "installing an app update",
-        "partner_remove" => "removing the partner",
+        "partner_remove" => "removing a partner",
+        "rule" => "a partners' rule that asks less of them",
         other => other,
     }
 }
@@ -191,6 +210,7 @@ fn bundle_type(kind: &str) -> &str {
         "exit" => "Exit request",
         "partner_remove" => "Partner removal",
         "phone_secret_allow" => "Phone PIN or password reset",
+        "rule" => "Partners' rule change",
         "unreadable" => "Unreadable bundle",
         _ => "Bundle",
     }
@@ -218,14 +238,14 @@ fn tamper_words(code: &str) -> &str {
 /// before it, so its details say exactly what changed.
 pub fn describe_all(entries: &[Entry]) -> Vec<Described> {
     let mut last_config: Option<Config> = None;
-    // Whether the last `keys` entry had a partner; None before the first one.
-    let mut had_partner: Option<bool> = None;
+    // How many partner keys the last `keys` entry had; None before the first one.
+    let mut had_partner: Option<usize> = None;
     entries
         .iter()
         .map(|entry| {
             let described = describe(entry, last_config.as_ref(), had_partner);
             if entry.kind == "keys" {
-                had_partner = Some(!str_of(&entry.data, "partner_key_id").is_empty());
+                had_partner = Some(partner_key_ids(&entry.data).len());
             }
             if entry.kind == "config" {
                 if let Some(config) = entry
@@ -244,7 +264,7 @@ pub fn describe_all(entries: &[Entry]) -> Vec<Described> {
 fn describe(
     entry: &Entry,
     previous_config: Option<&Config>,
-    had_partner: Option<bool>,
+    had_partner: Option<usize>,
 ) -> Described {
     let data = &entry.data;
     let s = |key: &str| str_of(data, key);
@@ -345,6 +365,10 @@ fn describe(
                     format!("{what} received{via}; waiting on the phone for approval"),
                     Tone::Notice,
                 ),
+                ("ok", _) if data.get("at_once") == Some(&Value::Bool(true)) => (
+                    format!("{what} applied at once{via}, approved by enough partners"),
+                    Tone::Notice,
+                ),
                 ("ok", _) => (format!("{what} accepted and applied{via}"), Tone::Plain),
                 (code, _) => (format!("{what} refused{via}: {code}"), Tone::Alert),
             }
@@ -415,28 +439,40 @@ fn describe(
                 _ => Vec::new(),
             };
             details.push(format!("owner key IDs: {}", owners.join(", ")));
-            let partner = s("partner_key_id");
-            if !partner.is_empty() {
-                details.push(format!(
-                    "partner key ID: {}",
-                    &partner[..partner.len().min(16)]
-                ));
+            let partners = partner_key_ids(data);
+            if !partners.is_empty() {
+                details.push(format!("partner key IDs: {}", partners.join(", ")));
             }
-            let has_partner = !partner.is_empty();
+            let now = partners.len();
             // A key change says which role changed only by comparison with the keys before it.
-            let text = match (s("reason"), had_partner, has_partner) {
-                ("enrolment", _, true) => "Keys enrolled, with a partner: partner mode",
-                ("enrolment", _, false) => "Keys enrolled: solo mode",
+            let text = match (s("reason"), had_partner, now) {
+                ("enrolment", _, 1) => "Keys enrolled, with a partner: partner mode",
+                ("enrolment", _, 0) => "Keys enrolled: solo mode",
+                ("enrolment", _, _) => "Keys enrolled, with partners: partner mode",
                 ("re_pair", _, _) => "New key paired; the old keys were replaced",
-                ("key_add", Some(false), true) => "Partner key enrolled",
+                ("key_add", Some(0), 1) => "Partner key enrolled",
+                ("key_add", Some(before), now) if now > before => "Another partner key enrolled",
                 ("key_add", Some(_), _) => "Owner key added",
                 ("key_add", None, _) => "Key added",
-                ("partner_remove", _, _) => "Partner removed: back to solo mode",
-                ("key_remove", Some(true), false) => "Partner removed: back to solo mode",
+                ("partner_remove", _, 0) => "Partner removed: back to solo mode",
+                ("partner_remove", _, _) => "A partner removed",
+                ("key_remove", Some(before), 0) if before > 0 => "Partner removed: back to solo mode",
                 ("key_remove", Some(_), _) => "Owner key removed",
                 _ => "Key removed",
             };
             (text.to_string(), Tone::Notice)
+        }
+        "rule" => {
+            match data.get("rule").and_then(Rule::parse) {
+                Some(rule) => {
+                    details.extend(rule.describe(None, "out the delay"));
+                    ("Partners' rule changed".to_string(), Tone::Notice)
+                }
+                None => (
+                    "Partners' rule changed (not readable by this tool)".to_string(),
+                    Tone::Notice,
+                ),
+            }
         }
         "re_pair" => match s("step") {
             "cancelled" => ("Stopped waiting for a new key".to_string(), Tone::Plain),

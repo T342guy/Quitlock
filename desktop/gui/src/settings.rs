@@ -149,7 +149,7 @@ impl Editor {
                 }
             });
             ui.add_space(8.0);
-            ui.label(RichText::new("DNS filter").strong());
+            let dns_label = ui.label(RichText::new("DNS filter").strong());
             theme::muted(
                 ui,
                 "The phone's Private DNS host: it filters sites for every app (DNS over TLS).",
@@ -160,7 +160,8 @@ impl Editor {
                     TextEdit::singleline(&mut self.draft.dns_host)
                         .hint_text("family.example.com")
                         .desired_width(280.0),
-                );
+                )
+                .labelled_by(dns_label.id);
                 if !valid {
                     ui.label(RichText::new("not a host name").color(p.danger));
                 } else if self.dns.running() {
@@ -200,10 +201,13 @@ impl Editor {
             let draft = &mut self.draft;
             theme::card(ui, |ui| {
                 let entries = (list.field)(draft);
-                ui.horizontal(|ui| {
-                    theme::title(ui, list.title);
-                    theme::muted(ui, format!("{}", entries.len()));
-                });
+                let title = ui
+                    .horizontal(|ui| {
+                        let title = theme::title(ui, list.title);
+                        theme::muted(ui, format!("{}", entries.len()));
+                        title
+                    })
+                    .inner;
                 theme::muted(ui, list.explain);
                 let mut remove = None;
                 ui.horizontal_wrapped(|ui| {
@@ -227,11 +231,13 @@ impl Editor {
                     entries.remove(&entry);
                 }
                 ui.horizontal(|ui| {
-                    let field = ui.add(
-                        TextEdit::singleline(input)
-                            .hint_text(list.hint)
-                            .desired_width(280.0),
-                    );
+                    let field = ui
+                        .add(
+                            TextEdit::singleline(input)
+                                .hint_text(list.hint)
+                                .desired_width(280.0),
+                        )
+                        .labelled_by(title.id);
                     let text = input.trim().to_string();
                     let valid = if list.packages {
                         config::package_ok(&text)
@@ -285,7 +291,13 @@ impl Page {
     /// The phone was read: take its settings in, unless they are being edited.
     pub fn phone_read(&mut self, snap: &Snapshot) {
         self.base = snap.config.clone();
-        if !self.dirty {
+        if self.dirty {
+            return;
+        }
+        // Only when the phone's settings differ: rebuilding the editor on
+        // every read would lose what is being typed into a list's field.
+        let same = matches!((&self.editor, &snap.config), (Some(e), Some(c)) if e.draft == *c);
+        if !same {
             self.editor = snap.config.clone().map(Editor::new);
         }
     }
@@ -328,6 +340,10 @@ impl Page {
                             purpose: "Save these settings".into(),
                             name: "quitlock.toml".into(),
                             bytes: editor.draft.to_toml().into_bytes(),
+                            note: Some(
+                                "Open it here later, or send it with `quitlock config push`."
+                                    .into(),
+                            ),
                         });
                     }
                 }
@@ -419,7 +435,8 @@ impl Page {
                 base.to_value(),
                 base,
                 &editor.draft,
-            );
+            )
+            .under(status);
             if plan.is_empty() {
                 theme::muted(ui, "No changes yet. Edit a setting on the left.");
                 return;
@@ -474,6 +491,7 @@ impl Page {
                         intents.push(Intent::SendConfig {
                             config: editor.draft.clone(),
                             draft,
+                            save: false,
                         });
                     }
                 }
@@ -492,6 +510,20 @@ impl Page {
             {
                 go = Some(true);
             }
+            // Enough partners could make it apply at once, if they sign before it is sent.
+            if plan.at_once_possible()
+                && theme::secondary(
+                    ui,
+                    &format!("{}…", crate::dialogs::SAVE_FOR_PARTNERS),
+                    ready && !(dns_failed && dns_blocks),
+                )
+            {
+                intents.push(Intent::SendConfig {
+                    config: editor.draft.clone(),
+                    draft: false,
+                    save: true,
+                });
+            }
             if let Some(draft) = go {
                 if dns_blocks {
                     editor.dns.start(ui.ctx(), &editor.draft.dns_host.clone());
@@ -500,6 +532,7 @@ impl Page {
                     intents.push(Intent::SendConfig {
                         config: editor.draft.clone(),
                         draft,
+                        save: false,
                     });
                 }
             }

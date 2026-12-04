@@ -13,6 +13,7 @@ use crate::config::Config;
 use crate::inspect::{self, KnownKey, Summary};
 use crate::keystore::Entry;
 use crate::link::Link;
+use crate::rule::Rule;
 use crate::session::{self, BundleResult, Hello};
 use crate::{files, Error};
 
@@ -57,8 +58,8 @@ pub fn verify_config(link: &mut Link, expected: &Config) -> Result<(), Error> {
     Ok(())
 }
 
-/// Enrolled owner keys and, in partner mode, the partner key.
-pub type EnrolledKeys = (Vec<[u8; 32]>, Option<[u8; 32]>);
+/// Enrolled owner keys, and the partner keys (none in solo mode).
+pub type EnrolledKeys = (Vec<[u8; 32]>, Vec<[u8; 32]>);
 
 /// The keys the phone has enrolled, from its status.
 pub fn enrolled_keys(link: &mut Link) -> Result<EnrolledKeys, Error> {
@@ -82,11 +83,17 @@ pub fn enrolled_keys_in(status: &Value) -> Result<EnrolledKeys, Error> {
         .iter()
         .map(|v| key(v).ok_or("the phone reported a malformed key"))
         .collect::<Result<Vec<_>, _>>()?;
-    let partner = match status.get("partner_key") {
-        None => None,
-        Some(v) => Some(key(v).ok_or("the phone reported a malformed partner key")?),
+    let partners = match (status.get("partner_keys"), status.get("partner_key")) {
+        (Some(Value::Array(keys)), _) => keys
+            .iter()
+            .map(|v| key(v).ok_or("the phone reported a malformed partner key"))
+            .collect::<Result<Vec<_>, _>>()?,
+        (Some(_), _) => return Err("the phone reported malformed partner keys".into()),
+        // An app from before several partners.
+        (None, Some(v)) => vec![key(v).ok_or("the phone reported a malformed partner key")?],
+        (None, None) => Vec::new(),
     };
-    Ok((owners, partner))
+    Ok((owners, partners))
 }
 
 /// The phone's device ID, from its hello.
@@ -324,14 +331,24 @@ pub fn key_body(public_key: &[u8; 32], role: &str) -> Value {
     ])
 }
 
-/// An `enrol` bundle: `owner` becomes the owner key (and `partner` the
-/// partner's), with `config`, signed by the owner key.
+/// An `enrol` bundle: `owner` becomes the owner key (and `partners` the
+/// partners', with `rule` when it is not the default), with `config`,
+/// signed by the owner key.
 pub fn enrol_bundle(
     owner: &SigningKey,
-    partner: Option<[u8; 32]>,
+    partners: &[[u8; 32]],
+    rule: Option<Rule>,
     device_id: [u8; bundle::DEVICE_ID_LEN],
     config: &Config,
 ) -> Result<Vec<u8>, Error> {
+    if partners.len() as u64 > crate::rule::MAX_PARTNERS {
+        return Err("a phone has at most 10 partners".into());
+    }
+    if let Some(rule) = rule {
+        if !rule.fits(partners.len() as u64) {
+            return Err("the rule asks for more partners than there are".into());
+        }
+    }
     let mut body = vec![
         ("device_id", Value::string(hex::encode(device_id))),
         (
@@ -340,8 +357,14 @@ pub fn enrol_bundle(
         ),
         ("config", config.to_value()),
     ];
-    if let Some(partner_key) = partner {
-        body.push(("partner_key", Value::string(hex::encode(partner_key))));
+    if !partners.is_empty() {
+        body.push((
+            "partner_keys",
+            Value::strings(partners.iter().map(hex::encode)),
+        ));
+        if let Some(rule) = rule.filter(|r| *r != Rule::default()) {
+            body.push(("rule", rule.to_value()));
+        }
     }
     let created = files::now_ms()?;
     let payload = Payload {
@@ -437,6 +460,19 @@ pub fn summarise_for_approval(
 }
 
 /// Why `partner` must not sign `summary`, if they must not.
+/// Why the phone cannot take another partner key now, if it cannot: it has
+/// the most it may, or its one partner has a phone PIN or password, which
+/// would not say whose it is.
+pub fn another_partner_refusal(status: &crate::status::PhoneStatus) -> Option<&'static str> {
+    if status.partner_keys.len() as u64 >= crate::rule::MAX_PARTNERS {
+        Some("this phone has 10 partners, the most it can have. Remove one first.")
+    } else if !status.partner_keys.is_empty() && status.partner_lock.is_some() {
+        Some("the phone's partner has a phone PIN or password, which belongs to one partner. Clear it first (People, Forgotten phone PIN or password, as the partner, then set none), and another partner can join.")
+    } else {
+        None
+    }
+}
+
 pub fn approval_refusal(summary: &Summary, partner: &Entry) -> Option<String> {
     if summary.expired {
         return Some(
@@ -481,7 +517,8 @@ pub enum Enrolled {
 pub fn enrol(
     link: &mut Link,
     signer: &crate::keys::Signer,
-    partner: Option<[u8; 32]>,
+    partners: &[[u8; 32]],
+    rule: Option<Rule>,
     config: &Config,
 ) -> Result<Enrolled, Error> {
     let hello = link.session.hello.clone();
@@ -509,7 +546,7 @@ pub fn enrol(
     } else {
         device_id_of(&hello)?
     };
-    let bytes = enrol_bundle(&signer.key, partner, device_id, &config)?;
+    let bytes = enrol_bundle(&signer.key, partners, rule, device_id, &config)?;
     effect(&link.session.send_bundle(&bytes, None)?)?;
     verify_config(link, &config)?;
     Ok(if hello.pairing {

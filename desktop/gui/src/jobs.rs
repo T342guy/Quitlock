@@ -3,14 +3,17 @@
 
 use std::path::PathBuf;
 
-use quitlock_core::bundle;
+use quitlock_core::bundle::{self, Body, BundleType, Envelope};
 use quitlock_core::change;
+use quitlock_core::cjson::Value;
 use quitlock_core::config::Config;
 use quitlock_core::files;
-use quitlock_core::inspect::KnownKey;
+use quitlock_core::inspect::{fingerprint, KnownKey};
+use quitlock_core::invite::{self, Invite};
 use quitlock_core::keys::Signer;
 use quitlock_core::link::Link;
-use quitlock_core::phone::{self, Effect};
+use quitlock_core::phone::{self, device_id_of, Effect, DAY_MS, PARTNER_DAYS};
+use quitlock_core::status::PhoneStatus;
 
 /// What a job found.
 pub enum Answer {
@@ -18,6 +21,54 @@ pub enum Answer {
     Sent(Result<Sent, String>),
     /// The change waiting on the phone, read for the Approvals page.
     Waiting(Result<Option<WaitingView>, String>),
+    /// A file to save, made from what the phone said.
+    File(Result<FileOut, String>),
+}
+
+/// A file for the person to save, and what to tell them once it is saved.
+pub struct FileOut {
+    pub purpose: String,
+    pub name: String,
+    pub bytes: Vec<u8>,
+    pub note: String,
+}
+
+/// A change to sign (or not: a draft) and send, as the CLI's commands do.
+#[derive(Clone)]
+pub struct Deliver {
+    pub bundle_type: BundleType,
+    pub body: Value,
+    /// The phone is in partner mode and this needs the partner too: it
+    /// lasts a week, and a copy is offered for a partner far away.
+    pub needs_partner: bool,
+    /// Save it for the partners to sign, instead of sending it: enough of
+    /// them may make it apply at once, and sending starts the delay.
+    pub save: bool,
+}
+
+/// The note for a change saved for partners to sign.
+const SAVED_FOR_PARTNERS: &str = "Send it to your partners. Each opens it under Approvals, Approve a change sent as a file, and sends it back (or passes it on to the next). With enough signatures, send it to the phone under Approvals, Send a change from a file. It lasts 7 days.";
+
+/// Sign the settings `proposed` with `signer` and save them for the partners
+/// to sign, instead of sending them.
+pub fn save_config(link: &mut Link, signer: Signer, proposed: Config) -> Answer {
+    Answer::File(
+        (|| {
+            let (_, sealed) = change::prepare_config(link, Some(&signer.key), &proposed)?;
+            let Some(sealed) = sealed else {
+                return Err("the phone already has exactly these settings".into());
+            };
+            Ok::<_, quitlock_core::Error>(FileOut {
+                purpose: "Save the change for your partners".into(),
+                name: phone::bundle_file_name(BundleType::Config, sealed.created)
+                    .display()
+                    .to_string(),
+                bytes: sealed.bytes,
+                note: SAVED_FOR_PARTNERS.into(),
+            })
+        })()
+        .map_err(|e| e.to_string()),
+    )
 }
 
 pub struct Sent {
@@ -102,9 +153,9 @@ pub fn approve(link: &mut Link, signer: Signer, bytes: Vec<u8>, local: Vec<Known
                 );
             }
             let (owners, partner) = phone::enrolled_keys(link)?;
-            if partner != Some(signer.entry.public_key) {
+            if !partner.contains(&signer.entry.public_key) {
                 return Err(format!(
-                    "your key '{}' is not the partner key on this phone",
+                    "your key '{}' is not a partner key on this phone",
                     signer.entry.name
                 )
                 .into());
@@ -117,6 +168,243 @@ pub fn approve(link: &mut Link, signer: Signer, bytes: Vec<u8>, local: Vec<Known
             let effect = phone::effect(&link.session.send_bundle(&signed, None)?)?;
             Ok::<_, quitlock_core::Error>(Sent {
                 text: format!("Approved. {}", phone::effect_text(&effect)),
+                partner_copy: None,
+            })
+        })()
+        .map_err(|e| e.to_string()),
+    )
+}
+
+/// Sign `deliver` with `signer` (none: a draft, approved on the phone with
+/// the owner's phone PIN or password) and send it.
+pub fn deliver(link: &mut Link, signer: Option<Signer>, deliver: Deliver) -> Answer {
+    if deliver.save {
+        return Answer::File(
+            (|| {
+                let Some(signer) = &signer else {
+                    return Err("a change for partners to sign needs your key".into());
+                };
+                let sealed = phone::seal(
+                    device_id_of(&link.session.hello)?,
+                    Some(&signer.key),
+                    deliver.bundle_type,
+                    deliver.body,
+                    true,
+                )?;
+                Ok::<_, quitlock_core::Error>(FileOut {
+                    purpose: "Save the change for your partners".into(),
+                    name: phone::bundle_file_name(deliver.bundle_type, sealed.created)
+                        .display()
+                        .to_string(),
+                    bytes: sealed.bytes,
+                    note: SAVED_FOR_PARTNERS.into(),
+                })
+            })()
+            .map_err(|e| e.to_string()),
+        );
+    }
+    Answer::Sent(
+        (|| {
+            let status = link.session.request("status")?;
+            if signer.is_none() {
+                phone::check_draft_allowed(&status)?;
+            }
+            let sealed = phone::seal(
+                device_id_of(&link.session.hello)?,
+                signer.as_ref().map(|s| &s.key),
+                deliver.bundle_type,
+                deliver.body,
+                deliver.needs_partner,
+            )?;
+            let effect = phone::effect(&phone::send(link, &sealed, None)?)?;
+            let mut text = phone::effect_text(&effect);
+            if signer.is_none() {
+                text.push_str(" Approve it on the phone with your phone PIN or password.");
+            }
+            let partner_copy = match &effect {
+                Effect::Waiting { needs } if signer.is_some() && needs.iter().any(|r| r == "partner") => {
+                    text.push_str(" A partner far away can approve it from a file: save it next and send it to them.");
+                    Some((
+                        phone::bundle_file_name(deliver.bundle_type, sealed.created),
+                        sealed.bytes.clone(),
+                    ))
+                }
+                _ => None,
+            };
+            Ok::<_, quitlock_core::Error>(Sent { text, partner_copy })
+        })()
+        .map_err(|e| e.to_string()),
+    )
+}
+
+/// In person, as the partner: give the phone `signer`'s key, signed by
+/// that key to prove it is held. The phone must be waiting for one.
+pub fn join_in_person(link: &mut Link, signer: Signer) -> Answer {
+    Answer::Sent(
+        (|| {
+            let hello = link.session.hello.clone();
+            if hello.state == "not_owner" || hello.mode == "none" {
+                return Err("this phone has no owner enrolled yet, so it cannot take a partner".into());
+            }
+            let raw = link.session.request("status")?;
+            let status = PhoneStatus::parse(&raw);
+            if status.partner_keys.contains(&signer.entry.public_key) {
+                return Err(format!("your key '{}' is already a partner key on this phone", signer.entry.name).into());
+            }
+            if let Some(why) = phone::another_partner_refusal(&status) {
+                return Err(why.into());
+            }
+            // A partner with only a phone PIN or password may add a key of their own.
+            let partner_lock = status.partner_keys.is_empty() && status.partner_lock.is_some();
+            if !hello.partner_ready && !partner_lock {
+                return Err("the phone is not waiting for a partner key. On the phone, the owner taps Add a partner, then \"With your partner's computer, in person\"; then join again within 10 minutes.".into());
+            }
+            let (owners, _) = phone::enrolled_keys(link)?;
+            if owners.contains(&signer.entry.public_key) {
+                return Err(format!("your key '{}' is an owner key on this phone; the partner needs a key of their own", signer.entry.name).into());
+            }
+            let created = files::now_ms()?;
+            let bytes = phone::partner_key_add(
+                &signer.key,
+                device_id_of(&hello)?,
+                created,
+                created + DAY_MS,
+            )?;
+            let result = link.session.send_bundle(&bytes, None)?;
+            let effect = phone::effect(&result)?;
+            let print = fingerprint(&signer.entry.public_key);
+            let text = match &effect {
+                Effect::Waiting { needs } if needs.iter().any(|r| r == "partner") => format!(
+                    "Sent your key, fingerprint {print}. On the phone, check it shows the same fingerprint, then tap Approve as the partner and type your phone PIN or password."
+                ),
+                Effect::Waiting { .. } if !status.partner_keys.is_empty() => format!(
+                    "Sent your key, fingerprint {print}. The phone now shows a fingerprint: check together that it is the same, then the owner confirms it on the phone. The phone's partners approve you too, under Approvals on their computers, and then it waits out the delay."
+                ),
+                Effect::Waiting { .. } => format!(
+                    "Sent your key, fingerprint {print}. The phone now shows a fingerprint: check together that it is the same, then the owner confirms it on the phone. If they differ, cancel it there."
+                ),
+                Effect::Delayed { .. } => format!("Your key, fingerprint {print}, is accepted and joins after the phone's delay."),
+                _ => format!("You are now a partner on this phone. Your key's fingerprint: {print}."),
+            };
+            Ok::<_, quitlock_core::Error>(Sent {
+                text,
+                partner_copy: None,
+            })
+        })()
+        .map_err(|e| e.to_string()),
+    )
+}
+
+/// As the owner: enrol the partner whose reply is `reply`, by adding the
+/// owner's signature to it. The person has compared fingerprints already.
+pub fn accept_partner(link: &mut Link, signer: Signer, reply: Vec<u8>) -> Answer {
+    Answer::Sent(
+        (|| {
+            let (_, parsed) = phone::check_reply(&reply)?;
+            if files::now_ms()? >= parsed.expires {
+                return Err("this reply has expired; ask your partner to join again".into());
+            }
+            if device_id_of(&link.session.hello)? != parsed.device_id {
+                return Err("this reply was made for a different phone".into());
+            }
+            let status = PhoneStatus::parse(&link.session.request("status")?);
+            if let Some(why) = phone::another_partner_refusal(&status) {
+                return Err(why.into());
+            }
+            let signed = bundle::add_signature(&reply, &signer.key)?;
+            let effect = phone::effect(&link.session.send_bundle(&signed, None)?)?;
+            Ok::<_, quitlock_core::Error>(Sent {
+                text: format!("Partner enrolled. {}", phone::effect_text(&effect)),
+                partner_copy: None,
+            })
+        })()
+        .map_err(|e| e.to_string()),
+    )
+}
+
+/// As the owner: an invite for a partner far away. It holds no secrets:
+/// which phone it is for and the owner keys.
+pub fn invite(link: &mut Link, owner: [u8; 32]) -> Answer {
+    Answer::File(
+        (|| {
+            let hello = link.session.hello.clone();
+            if hello.state == "not_owner" || hello.mode == "none" {
+                return Err("this phone has no keys enrolled yet".into());
+            }
+            let status = PhoneStatus::parse(&link.session.request("status")?);
+            if let Some(why) = phone::another_partner_refusal(&status) {
+                return Err(why.into());
+            }
+            let (owners, _) = phone::enrolled_keys(link)?;
+            if !owners.contains(&owner) {
+                return Err("your key is not an owner key on this phone".into());
+            }
+            let created = files::now_ms()?;
+            let invite = Invite {
+                device_id: device_id_of(&hello)?,
+                owner_keys: owners,
+                created,
+                expires: created + invite::LIFETIME_MS,
+            };
+            Ok::<_, quitlock_core::Error>(FileOut {
+                purpose: "Save the invite for your partner".into(),
+                name: format!("quitlock-invite-{}.json", files::compact_time(created)),
+                bytes: invite.encode(),
+                note: format!(
+                    "Send it to your partner; it holds no secrets. In QuitLock on their computer, they open People, then Join from an invite, and send you back their reply. It expires in 7 days. Your key's fingerprint, to compare over a call: {}.",
+                    fingerprint(&owner)
+                ),
+            })
+        })()
+        .map_err(|e| e.to_string()),
+    )
+}
+
+/// As the partner, far away: the reply to `invite`, a key_add signed by
+/// the partner's own key.
+pub fn reply_to_invite(signer: &Signer, invite: &Invite) -> Result<FileOut, String> {
+    (|| {
+        let now = files::now_ms()?;
+        if now >= invite.expires {
+            return Err("this invite has expired; ask the owner for a new one".into());
+        }
+        let expires = invite.expires.min(now + PARTNER_DAYS * DAY_MS);
+        let bytes = phone::partner_key_add(&signer.key, invite.device_id, now, expires)?;
+        Ok::<_, quitlock_core::Error>(FileOut {
+            purpose: "Save your reply for the owner".into(),
+            name: format!("quitlock-partner-reply-{}.qlb", files::compact_time(now)),
+            bytes,
+            note: format!(
+                "Send it back to the owner; it holds no secrets. They open People in QuitLock and accept it. Over a call, read out your fingerprint: {}.",
+                fingerprint(&signer.entry.public_key)
+            ),
+        })
+    })()
+    .map_err(|e| e.to_string())
+}
+
+/// Split a bundle file into the envelope and an update's APK, checking it
+/// is one the phone could take. An error for anything else.
+pub fn split_file(bytes: &[u8]) -> Result<(usize, bool), String> {
+    let (envelope, rest) = Envelope::decode(bytes).map_err(|e| e.to_string())?;
+    let parsed = bundle::parse_payload(&envelope.payload).map_err(|e| e.to_string())?;
+    let is_update = matches!(parsed.body, Body::Update { .. });
+    if !rest.is_empty() && !is_update {
+        return Err("the file has extra data after the bundle".into());
+    }
+    Ok((bytes.len() - rest.len(), is_update))
+}
+
+/// Send a bundle from a file as it is: one a partner approved and sent
+/// back, or one made for this phone elsewhere.
+pub fn send_file(link: &mut Link, bytes: Vec<u8>) -> Answer {
+    Answer::Sent(
+        (|| {
+            let (end, is_update) = split_file(&bytes)?;
+            let apk = is_update.then(|| &bytes[end..]);
+            let effect = phone::effect(&link.session.send_bundle(&bytes[..end], apk)?)?;
+            Ok::<_, quitlock_core::Error>(Sent {
+                text: phone::effect_text(&effect),
                 partner_copy: None,
             })
         })()

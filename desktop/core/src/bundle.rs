@@ -9,13 +9,17 @@ use ed25519_dalek::{Signer, SigningKey};
 use sha2::{Digest, Sha256};
 
 use crate::cjson::{self, Value};
+use crate::rule::{Rule, MAX_PARTNERS};
 
 pub const MAGIC: [u8; 4] = *b"QLB1";
 /// Domain-separation prefix. The signed message is this followed by the payload bytes.
 pub const SIGN_PREFIX: &[u8] = b"QuitLock bundle v1\0";
 pub const FORMAT_VERSION: u64 = 1;
 pub const MAX_PAYLOAD_LEN: usize = 1 << 20;
-pub const MAX_SIGNATURES: usize = 8;
+/// Enough for an owner, ten partners and a partner key being added.
+pub const MAX_SIGNATURES: usize = 16;
+/// Owner keys an enrolment may list.
+pub const MAX_OWNER_KEYS: usize = 8;
 
 pub const KEY_ID_LEN: usize = 32;
 pub const SIGNATURE_LEN: usize = 64;
@@ -57,7 +61,7 @@ impl fmt::Display for DecodeError {
             DecodeError::Truncated => "bundle is truncated",
             DecodeError::BadMagic => "not a QuitLock bundle",
             DecodeError::PayloadTooLarge => "payload is larger than 1 MiB",
-            DecodeError::TooManySignatures => "more than 8 signatures",
+            DecodeError::TooManySignatures => "more than 16 signatures",
         })
     }
 }
@@ -157,6 +161,7 @@ pub enum BundleType {
     PartnerRemove,
     PhoneSecretAllow,
     Exit,
+    Rule,
 }
 
 impl BundleType {
@@ -170,6 +175,7 @@ impl BundleType {
             BundleType::PartnerRemove => "partner_remove",
             BundleType::PhoneSecretAllow => "phone_secret_allow",
             BundleType::Exit => "exit",
+            BundleType::Rule => "rule",
         }
     }
 }
@@ -239,7 +245,10 @@ impl Role {
 pub enum Body {
     Enrol {
         owner_keys: Vec<[u8; 32]>,
-        partner_key: Option<[u8; 32]>,
+        /// None to ten.
+        partner_keys: Vec<[u8; 32]>,
+        /// Only with partners, and one they can meet.
+        rule: Option<Rule>,
         config: Value,
     },
     Config {
@@ -260,8 +269,15 @@ pub enum Body {
         public_key: [u8; 32],
         role: Role,
     },
-    /// Removes the partner: key and phone secret (protocol 4.6).
-    PartnerRemove,
+    /// Removes the partner key named, or with none, the one partner: key and
+    /// phone secret (protocol 4.6).
+    PartnerRemove {
+        public_key: Option<[u8; 32]>,
+    },
+    /// A new rule for how many partners changes need.
+    SetRule {
+        rule: Rule,
+    },
     /// Clears that role's phone secret and lets a new one be set on the phone (4.7).
     PhoneSecretAllow {
         role: Role,
@@ -277,7 +293,8 @@ impl Body {
             Body::Update { .. } => BundleType::Update,
             Body::KeyAdd { .. } => BundleType::KeyAdd,
             Body::KeyRemove { .. } => BundleType::KeyRemove,
-            Body::PartnerRemove => BundleType::PartnerRemove,
+            Body::PartnerRemove { .. } => BundleType::PartnerRemove,
+            Body::SetRule { .. } => BundleType::Rule,
             Body::PhoneSecretAllow { .. } => BundleType::PhoneSecretAllow,
             Body::Exit => BundleType::Exit,
         }
@@ -375,7 +392,7 @@ pub fn parse_payload(bytes: &[u8]) -> Result<ParsedPayload, PayloadError> {
             if !exact_keys(
                 body,
                 &["device_id", "owner_keys", "config"],
-                &["partner_key"],
+                &["partner_keys", "rule"],
             ) {
                 return Err(Malformed("wrong keys in enrol body"));
             }
@@ -385,7 +402,7 @@ pub fn parse_payload(bytes: &[u8]) -> Result<ParsedPayload, PayloadError> {
             let Some(Value::Array(listed)) = body.get("owner_keys") else {
                 return Err(Malformed("owner_keys is not an array"));
             };
-            if listed.is_empty() || listed.len() > MAX_SIGNATURES {
+            if listed.is_empty() || listed.len() > MAX_OWNER_KEYS {
                 return Err(Malformed("owner_keys must list one to eight keys"));
             }
             let mut owner_keys = Vec::new();
@@ -396,14 +413,34 @@ pub fn parse_payload(bytes: &[u8]) -> Result<ParsedPayload, PayloadError> {
                 }
                 owner_keys.push(key);
             }
-            let partner_key = match body.get("partner_key") {
-                None => None,
-                some => {
-                    let key: [u8; 32] = fixed_hex(some).ok_or(Malformed("bad partner_key"))?;
+            let mut partner_keys = Vec::new();
+            if let Some(listed) = body.get("partner_keys") {
+                let Value::Array(listed) = listed else {
+                    return Err(Malformed("partner_keys is not an array"));
+                };
+                if listed.is_empty() || listed.len() as u64 > MAX_PARTNERS {
+                    return Err(Malformed("partner_keys must list one to ten keys"));
+                }
+                for item in listed {
+                    let key: [u8; 32] =
+                        fixed_hex(Some(item)).ok_or(Malformed("bad partner key"))?;
                     if owner_keys.contains(&key) {
                         return Err(Malformed("partner key is also an owner key"));
                     }
-                    Some(key)
+                    if partner_keys.contains(&key) {
+                        return Err(Malformed("duplicate partner key"));
+                    }
+                    partner_keys.push(key);
+                }
+            }
+            let rule = match body.get("rule") {
+                None => None,
+                Some(value) => {
+                    let rule = Rule::parse(value).ok_or(Malformed("bad rule"))?;
+                    if !rule.fits(partner_keys.len() as u64) {
+                        return Err(Malformed("the rule does not fit the partners"));
+                    }
+                    Some(rule)
                 }
             };
             let Some(config @ Value::Object(_)) = body.get("config") else {
@@ -411,7 +448,8 @@ pub fn parse_payload(bytes: &[u8]) -> Result<ParsedPayload, PayloadError> {
             };
             Body::Enrol {
                 owner_keys,
-                partner_key,
+                partner_keys,
+                rule,
                 config: config.clone(),
             }
         }
@@ -453,10 +491,24 @@ pub fn parse_payload(bytes: &[u8]) -> Result<ParsedPayload, PayloadError> {
             Body::KeyRemove { public_key, role }
         }
         "partner_remove" => {
-            if !exact_keys(body, &[], &[]) {
-                return Err(Malformed("partner_remove body must be empty"));
+            if !exact_keys(body, &[], &["public_key"]) {
+                return Err(Malformed("wrong keys in partner_remove body"));
             }
-            Body::PartnerRemove
+            let public_key = match body.get("public_key") {
+                None => None,
+                some => Some(fixed_hex(some).ok_or(Malformed("bad public_key"))?),
+            };
+            Body::PartnerRemove { public_key }
+        }
+        "rule" => {
+            if !exact_keys(body, &["rule"], &[]) {
+                return Err(Malformed("wrong keys in rule body"));
+            }
+            let rule = body
+                .get("rule")
+                .and_then(Rule::parse)
+                .ok_or(Malformed("bad rule"))?;
+            Body::SetRule { rule }
         }
         "phone_secret_allow" => {
             if !exact_keys(body, &["role"], &[]) {

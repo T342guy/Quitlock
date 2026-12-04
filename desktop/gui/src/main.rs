@@ -10,6 +10,8 @@ mod approvals;
 mod dialogs;
 mod history;
 mod jobs;
+mod keymaker;
+mod people;
 mod phone;
 mod settings;
 mod setup;

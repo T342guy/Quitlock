@@ -10,6 +10,7 @@ use crate::cjson::Value;
 use crate::config::{self, Change, Config};
 use crate::link::Link;
 use crate::phone::{self, Effect, Sealed};
+use crate::rule::Rule;
 use crate::status::PhoneStatus;
 use crate::Error;
 
@@ -31,6 +32,8 @@ pub struct ConfigPlan {
     pub delay_text: String,
     /// The bundle body: the new config and the one it replaces.
     pub body: Value,
+    /// The phone's partners' rule and how many partners there are; none in solo mode.
+    pub rule: Option<(Rule, u64)>,
 }
 
 /// Plan the change from `current` (and `current_raw`, exactly as the phone
@@ -52,6 +55,7 @@ pub fn plan_config(
         check_dns: !armed || proposed.dns_host != current.dns_host,
         delay_text: current.delay_text(),
         body: Value::object([("config", proposed.to_value()), ("replaces", current_raw)]),
+        rule: partnered.then(|| (Rule::default(), 1)),
         changes,
     }
 }
@@ -62,17 +66,41 @@ impl ConfigPlan {
         self.changes.is_empty()
     }
 
+    /// The same plan under the phone's own rule (from its status), so the
+    /// outcome names the partners it needs.
+    pub fn under(mut self, status: &PhoneStatus) -> ConfigPlan {
+        if let Some(rule) = status.rule_in_force() {
+            self.rule = Some((rule, (status.partner_keys.len() as u64).max(1)));
+        }
+        self
+    }
+
+    /// Enough partners could make it apply at once: worth collecting their
+    /// signatures in a file before sending, since sending starts the delay.
+    pub fn at_once_possible(&self) -> bool {
+        self.armed && self.needs_partner && matches!(self.rule, Some((r, _)) if r.at_once > 0)
+    }
+
     /// What will happen once it is sent, in a sentence.
     pub fn outcome_text(&self) -> String {
         if !self.armed {
             "The phone is not armed, so nothing is enforced yet and this applies as soon as the phone accepts it.".into()
         } else if self.tightening {
             "Every change tightens, so this applies at once.".into()
-        } else if self.needs_partner {
-            format!(
-                "At least one change loosens, so your partner must approve it too; then it waits out the phone's delay ({}), and can be cancelled on the phone until then.",
-                self.delay_text
-            )
+        } else if let (true, Some((rule, partners))) = (self.needs_partner, self.rule) {
+            let mut lines = rule.describe(
+                Some(partners),
+                &format!("out the phone's delay ({})", self.delay_text),
+            );
+            lines.truncate(if rule.at_once > 0 { 2 } else { 1 });
+            let mut text = format!(
+                "At least one change loosens. {} Until it applies, it can be cancelled on the phone.",
+                lines.join(" ")
+            );
+            if rule.at_once > 0 {
+                text.push_str(" Sending starts the delay; to have it apply at once, save it for your partners to sign first.");
+            }
+            text
         } else {
             format!(
                 "At least one change loosens, so the whole change waits out the phone's delay ({}), and can be cancelled on the phone until then.",
@@ -94,6 +122,44 @@ pub fn refusal(status: &PhoneStatus, plan: &ConfigPlan) -> Option<&'static str> 
     }
 }
 
+/// Plan `proposed` against the phone's settings and seal it, signed by `key`
+/// (none: a draft), without sending it. No bundle when nothing differs.
+/// Refuses what the phone would refuse now.
+pub fn prepare_config(
+    link: &mut Link,
+    key: Option<&SigningKey>,
+    proposed: &Config,
+) -> Result<(ConfigPlan, Option<Sealed>), Error> {
+    let (current_raw, current) = phone::pull_config_raw(link)?;
+    let raw_status = link.session.request("status")?;
+    let status = PhoneStatus::parse(&raw_status);
+    let plan = plan_config(
+        status.armed(),
+        status.partnered(),
+        current_raw,
+        &current,
+        proposed,
+    )
+    .under(&status);
+    if plan.is_empty() {
+        return Ok((plan, None));
+    }
+    if let Some(why) = refusal(&status, &plan) {
+        return Err(why.into());
+    }
+    if key.is_none() {
+        phone::check_draft_allowed(&raw_status)?;
+    }
+    let sealed = phone::seal(
+        phone::device_id_of(&link.session.hello)?,
+        key,
+        BundleType::Config,
+        plan.body.clone(),
+        plan.needs_partner,
+    )?;
+    Ok((plan, Some(sealed)))
+}
+
 /// What became of a config sent to the phone.
 pub struct ConfigSent {
     pub plan: ConfigPlan,
@@ -113,37 +179,15 @@ pub fn send_config(
     key: Option<&SigningKey>,
     proposed: &Config,
 ) -> Result<ConfigSent, Error> {
-    let (current_raw, current) = phone::pull_config_raw(link)?;
-    let raw_status = link.session.request("status")?;
-    let status = PhoneStatus::parse(&raw_status);
-    let plan = plan_config(
-        status.armed(),
-        status.partnered(),
-        current_raw,
-        &current,
-        proposed,
-    );
-    if plan.is_empty() {
+    let (plan, sealed) = prepare_config(link, key, proposed)?;
+    let Some(sealed) = sealed else {
         return Ok(ConfigSent {
             plan,
             effect: None,
             verified: true,
             sealed: None,
         });
-    }
-    if let Some(why) = refusal(&status, &plan) {
-        return Err(why.into());
-    }
-    if key.is_none() {
-        phone::check_draft_allowed(&raw_status)?;
-    }
-    let sealed = phone::seal(
-        phone::device_id_of(&link.session.hello)?,
-        key,
-        BundleType::Config,
-        plan.body.clone(),
-        plan.needs_partner,
-    )?;
+    };
     let effect = phone::effect(&phone::send(link, &sealed, None)?)?;
     let verified = if effect == Effect::Applied {
         phone::verify_config(link, proposed)?;
@@ -177,6 +221,44 @@ mod tests {
     }
 
     #[test]
+    fn the_rule_says_who_must_approve() {
+        let loosen = |c: &mut Config| c.dns_host = "other.example.org".into();
+        let one = plan(true, true, loosen);
+        assert!(one.outcome_text().contains("you and your partner"));
+        assert!(!one.at_once_possible());
+
+        let status = PhoneStatus {
+            mode: "partner".into(),
+            partner_keys: vec![[1; 32], [2; 32]],
+            rule: Some(Rule {
+                delayed: 1,
+                at_once: 2,
+                tighten: 0,
+            }),
+            ..PhoneStatus::default()
+        };
+        let two = plan(true, true, loosen).under(&status);
+        let text = two.outcome_text();
+        assert!(text.contains("any 1 partner"), "{text}");
+        assert!(
+            text.contains("With you and both partners, it applies at once."),
+            "{text}"
+        );
+        assert!(
+            text.contains("save it for your partners to sign first"),
+            "{text}"
+        );
+        assert!(two.at_once_possible());
+        // Tightening needs no partner, and an unarmed phone applies at once anyway.
+        assert!(!plan(true, true, |c| {
+            c.app_blocklist.insert("com.example.x".into());
+        })
+        .under(&status)
+        .at_once_possible());
+        assert!(!plan(false, true, loosen).under(&status).at_once_possible());
+    }
+
+    #[test]
     fn tightening_applies_at_once() {
         let p = plan(true, true, |c| {
             c.app_blocklist.insert("com.example.game".into());
@@ -191,7 +273,7 @@ mod tests {
         // Whichever way SafeSearch went, compare with the classifier.
         if !p.tightening {
             assert!(p.needs_partner && p.ask_first);
-            assert!(p.outcome_text().contains("partner must approve"));
+            assert!(p.outcome_text().contains("needs you and your partner"));
         }
         let p = plan(true, false, |c| c.dns_host = "other.example".into());
         assert!(!p.tightening && !p.needs_partner && p.ask_first && p.check_dns);
@@ -229,6 +311,8 @@ mod tests {
             approved: vec![],
             needs: vec!["partner".into()],
             expires: None,
+            approved_partners: vec![],
+            partners_needed: 1,
         });
         assert!(refusal(&status, &tighten).is_some());
     }

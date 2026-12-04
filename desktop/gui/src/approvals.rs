@@ -11,9 +11,17 @@ use quitlock_core::status::waiting_kind_text;
 use quitlock_core::watch::Snapshot;
 use quitlock_core::{files, inspect, keys};
 
-use crate::app::{Banner, Intent, Opening, Shared};
-use crate::jobs::WaitingView;
+use crate::app::{Banner, Intent, Opening, Shared, Then};
+use crate::jobs::{self, WaitingView};
 use crate::theme;
+
+/// A change opened from a file, to send to the phone as it is.
+struct ToSend {
+    path: String,
+    bytes: Vec<u8>,
+    summary: String,
+    expired: bool,
+}
 
 /// A change opened from a file, to approve.
 struct FileChange {
@@ -32,6 +40,7 @@ pub struct Page {
     asked: bool,
     waiting: Option<Result<Option<WaitingView>, String>>,
     file: Option<FileChange>,
+    to_send: Option<ToSend>,
 }
 
 impl Page {
@@ -56,6 +65,36 @@ impl Page {
         self.asked = false;
         self.waiting = None;
         self.file = None;
+        self.to_send = None;
+    }
+
+    /// A change to send as it is: one a partner approved and sent back.
+    pub fn load_send_file(&mut self, store: &KeyStore, path: &Path) -> Option<Banner> {
+        let fail = |text: String| Some(Banner { good: false, text });
+        let bytes = match files::read(path) {
+            Ok(b) => b,
+            Err(e) => return fail(e.to_string()),
+        };
+        if let Err(e) = jobs::split_file(&bytes) {
+            return fail(format!(
+                "{} is not a QuitLock change the phone could take: {e}",
+                path.display()
+            ));
+        }
+        let local = keys::local_keys(store).unwrap_or_default();
+        let now = files::now_ms().unwrap_or(0);
+        match inspect::summarise(&bytes, &local, now) {
+            Ok(summary) => {
+                self.to_send = Some(ToSend {
+                    path: path.display().to_string(),
+                    expired: summary.expired,
+                    summary: summary.text,
+                    bytes,
+                });
+                None
+            }
+            Err(e) => fail(e),
+        }
     }
 
     pub fn load_file(&mut self, store: &KeyStore, path: &Path) -> Option<Banner> {
@@ -107,6 +146,8 @@ impl Page {
                 ui.set_max_width(860.0);
                 self.on_phone(ui, shared, &mut intents);
                 ui.add_space(14.0);
+                self.send_card(ui, shared, &mut intents);
+                ui.add_space(14.0);
                 self.file_card(ui, shared, &mut intents);
             });
         intents
@@ -153,34 +194,44 @@ impl Page {
                     ui.add_space(6.0);
                     summary(ui, &view.summary);
                     ui.add_space(6.0);
-                    let partner_key = snap.status.partner_key;
-                    let mine =
-                        partner_key.and_then(|k| shared.keys.iter().find(|e| e.public_key == k));
+                    let partner_keys = &snap.status.partner_keys;
+                    // Partner keys on this computer that have not signed it yet.
+                    let signed: Vec<[u8; 32]> = Envelope::decode(&view.bytes)
+                        .map(|(e, _)| e.signatures.iter().map(|s| s.key_id).collect())
+                        .unwrap_or_default();
+                    let mine: Vec<&Entry> = shared
+                        .keys
+                        .iter()
+                        .filter(|e| {
+                            partner_keys.contains(&e.public_key)
+                                && !signed.contains(&quitlock_core::bundle::key_id(&e.public_key))
+                        })
+                        .collect();
                     let needs_partner = view.needs.iter().any(|r| r == "partner");
                     let needs_owner = view.needs.iter().any(|r| r == "owner");
                     if needs_partner {
-                        match mine {
-                            Some(entry) => {
-                                if theme::primary(
-                                    ui,
-                                    &format!("Approve as the partner, with '{}'", entry.name),
-                                    !shared.busy,
-                                ) {
-                                    intents.push(Intent::Approve {
-                                        bytes: view.bytes.clone(),
-                                        key: entry.clone(),
-                                    });
-                                }
+                        if mine.is_empty() {
+                            ui.label("The partners approve it in one of these ways:");
+                            if snap.status.partner_lock.is_some() {
+                                ui.label("•  On the phone: tap Approve as the partner and type their phone PIN or password.");
                             }
-                            None => {
-                                ui.label("The partner approves it in one of these ways:");
-                                if snap.status.partner_lock.is_some() {
-                                    ui.label("•  On the phone: tap Approve as the partner and type their phone PIN or password.");
-                                }
-                                if partner_key.is_some() {
-                                    ui.label("•  In person: plug the phone into their computer and approve it there.");
-                                    ui.label("•  Remotely: send them the change as a file (Settings saves one when you send).");
-                                }
+                            if !partner_keys.is_empty() {
+                                ui.label("•  In person: plug the phone into their computer and approve it there.");
+                                ui.label("•  Remotely: send them the change as a file (offered when you send it). They approve it in Approvals on their computer and send it back; you send it from here.");
+                            }
+                        }
+                        for entry in mine {
+                            if theme::primary(
+                                ui,
+                                &format!("Approve as a partner, with '{}'", entry.name),
+                                !shared.busy,
+                            ) {
+                                intents.push(Intent::Unlock {
+                                    keys: vec![entry.clone()],
+                                    title: "Approve as a partner".into(),
+                                    explain: "Approving adds your signature. Unless the phone's rule lets enough approvals apply it at once, it still waits out the phone's delay and can be cancelled on the phone.".into(),
+                                    then: Then::Approve(view.bytes.clone()),
+                                });
                             }
                         }
                     }
@@ -194,6 +245,49 @@ impl Page {
                 ui,
                 "Until it is approved nothing changes. To drop it, tap Cancel on the phone.",
             );
+        });
+    }
+
+    fn send_card(&mut self, ui: &mut egui::Ui, shared: &Shared, intents: &mut Vec<Intent>) {
+        let p = theme::palette(ui.ctx());
+        theme::card(ui, |ui| {
+            theme::title(ui, "Send a change from a file");
+            theme::muted(ui, "For the owner: a change your partner approved and sent back, or one made for this phone on another computer.");
+            if theme::secondary(ui, "Open a change to send…", true) {
+                intents.push(Intent::Open(Opening::BundleToSend));
+            }
+            let Some(file) = &self.to_send else {
+                return;
+            };
+            ui.add_space(6.0);
+            theme::muted(ui, &file.path);
+            summary(ui, &file.summary);
+            if file.expired {
+                ui.label(
+                    RichText::new(
+                        "This has expired, and the phone would refuse it. Make it again.",
+                    )
+                    .color(p.danger),
+                );
+            }
+            let mut close = false;
+            ui.horizontal(|ui| {
+                if theme::primary(
+                    ui,
+                    "Send it to the phone",
+                    shared.connected() && !shared.busy && !file.expired,
+                ) {
+                    intents.push(Intent::SendFile(file.bytes.clone()));
+                }
+                close = theme::secondary(ui, "Close", true);
+            });
+            if close {
+                self.to_send = None;
+                return;
+            }
+            if !shared.connected() {
+                theme::muted(ui, "Connect to the phone to send it.");
+            }
         });
     }
 
@@ -252,10 +346,11 @@ impl Page {
                 &format!("Approve with '{}'", key.name),
                 refusal.is_none(),
             ) {
-                intents.push(Intent::SignFile {
-                    bytes: file.bytes.clone(),
-                    key: key.clone(),
-                    name: file.name.clone(),
+                intents.push(Intent::Unlock {
+                    keys: vec![key.clone()],
+                    title: "Approve this file".into(),
+                    explain: "Your signature is added to the file; send it back to the owner, who sends it to the phone.".into(),
+                    then: Then::SignFile(file.bytes.clone(), file.name.clone()),
                 });
             }
         });

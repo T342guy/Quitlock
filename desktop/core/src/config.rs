@@ -103,6 +103,11 @@ pub fn url_ok(pattern: &str) -> bool {
     !pattern.chars().any(char::is_whitespace)
 }
 
+/// How long a delay tier named as on the wire (`long`) lasts, in words (`24 hours`).
+pub fn tier_duration_of(name: &str) -> Option<&'static str> {
+    TIERS.iter().find(|(n, _)| *n == name).map(|(_, d)| *d)
+}
+
 impl Config {
     pub fn tier_name(&self) -> &'static str {
         TIERS[self.delay_tier].0

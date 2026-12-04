@@ -25,6 +25,7 @@ pub mod phrase;
 pub mod preflight;
 pub mod provision;
 pub mod release;
+pub mod rule;
 pub mod session;
 pub mod status;
 pub mod style;

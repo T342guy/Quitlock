@@ -100,6 +100,7 @@ struct Keys {
     owner: SigningKey,
     owner2: SigningKey,
     partner: SigningKey,
+    partner2: SigningKey,
     stranger: SigningKey,
 }
 
@@ -109,7 +110,7 @@ fn device(keys: &Keys, state: &str, partner: bool) -> Json {
         "state": state,
         "device_id": hex::encode(DEVICE_ID),
         "owner_keys": [public_hex(&keys.owner)],
-        "partner_key": if partner { json!(public_hex(&keys.partner)) } else { Json::Null },
+        "partner_keys": if partner { json!([public_hex(&keys.partner)]) } else { json!([]) },
         "last_seq": NOW_MS - DAY_MS,
         "pending_action": false,
         "config": to_json(&config(&[])),
@@ -122,7 +123,7 @@ fn fresh_device() -> Json {
         "state": "unarmed",
         "device_id": Json::Null,
         "owner_keys": [],
-        "partner_key": Json::Null,
+        "partner_keys": [],
         "last_seq": 0,
         "pending_action": false,
         "config": Json::Null,
@@ -153,6 +154,7 @@ fn build() -> (Json, Json) {
         owner: test_key("owner"),
         owner2: test_key("owner2"),
         partner: test_key("partner"),
+        partner2: test_key("partner2"),
         stranger: test_key("stranger"),
     };
 
@@ -160,6 +162,7 @@ fn build() -> (Json, Json) {
         ("owner", &keys.owner),
         ("owner2", &keys.owner2),
         ("partner", &keys.partner),
+        ("partner2", &keys.partner2),
         ("stranger", &keys.stranger),
     ]
     .iter()
@@ -688,8 +691,8 @@ fn build() -> (Json, Json) {
     let mut partner_enrol_body = enrol_body(&[&keys.owner]);
     if let Value::Object(map) = &mut partner_enrol_body {
         map.insert(
-            "partner_key".into(),
-            Value::string(public_hex(&keys.partner)),
+            "partner_keys".into(),
+            Value::strings([public_hex(&keys.partner)]),
         );
     }
     vectors.push(vector(
@@ -831,14 +834,14 @@ fn build() -> (Json, Json) {
     ));
     vectors.push(vector(
         "key_add_second_partner",
-        "Partner mode. Tries to enrol another partner while one is enrolled.",
+        "Partner mode. Another partner, approved by the owner and the partner, but not signed by the key it adds.",
         partnered(),
         signed(
             &payload(BundleType::KeyAdd, key_body(&keys.stranger, "partner")),
             &[&keys.owner, &keys.partner],
         )
         .encode(),
-        "not_permitted",
+        "insufficient_signatures",
     ));
     vectors.push(vector(
         "key_add_owner_partner_mode_owner_only",
@@ -1038,6 +1041,295 @@ fn build() -> (Json, Json) {
         "not_permitted",
     ));
 
+    // --- several partners and their rule ----------------------------------
+    let rule = |delayed: u64, at_once: u64, tighten: u64| {
+        Value::object([
+            ("at_once", Value::Int(at_once)),
+            ("delayed", Value::Int(delayed)),
+            ("tighten", Value::Int(tighten)),
+        ])
+    };
+    // Two partners. Loosening: the owner and 1, then the delay; with both, at
+    // once. Both may tighten without the owner.
+    let group = |r: Value| {
+        let mut d = partnered();
+        d["partner_keys"] = json!([public_hex(&keys.partner), public_hex(&keys.partner2)]);
+        d["rule"] = to_json(&r);
+        d
+    };
+    let two = || group(rule(1, 2, 2));
+
+    vectors.push(vector(
+        "key_add_second_partner_valid",
+        "Partner mode, default rule. Another partner, signed by the key it adds, the owner and the partner: a loosening action, so delayed.",
+        partnered(),
+        signed(
+            &payload(BundleType::KeyAdd, key_body(&keys.partner2, "partner")),
+            &[&keys.partner2, &keys.owner, &keys.partner],
+        )
+        .encode(),
+        "accept:delayed",
+    ));
+    vectors.push(vector(
+        "key_add_second_partner_owner_only",
+        "Partner mode. Another partner, signed by the key it adds and the owner: waits for the partner.",
+        partnered(),
+        signed(
+            &payload(BundleType::KeyAdd, key_body(&keys.partner2, "partner")),
+            &[&keys.partner2, &keys.owner],
+        )
+        .encode(),
+        "accept:waiting",
+    ));
+    let mut keyed_phone_partner = partnered();
+    keyed_phone_partner["partner_phone_secret"] = json!(true);
+    vectors.push(vector(
+        "key_add_second_partner_beside_phone_secret",
+        "The partner has a key and a phone PIN. A phone PIN belongs to one partner, so a second partner key is refused.",
+        keyed_phone_partner,
+        signed(
+            &payload(BundleType::KeyAdd, key_body(&keys.partner2, "partner")),
+            &[&keys.partner2, &keys.owner, &keys.partner],
+        )
+        .encode(),
+        "not_permitted",
+    ));
+
+    let enrol_group = |partners: Value, r: Option<Value>| {
+        let mut body = enrol_body(&[&keys.owner]);
+        if let Value::Object(map) = &mut body {
+            map.insert("partner_keys".into(), partners);
+            if let Some(r) = r {
+                map.insert("rule".into(), r);
+            }
+        }
+        signed(&payload(BundleType::Enrol, body), &[&keys.owner]).encode()
+    };
+    let both = || Value::strings([public_hex(&keys.partner), public_hex(&keys.partner2)]);
+    vectors.push(vector(
+        "enrol_two_partners_and_rule_valid",
+        "Enrolment with two partner keys and a rule: either partner then the delay, both at once, both may tighten.",
+        fresh_device(),
+        enrol_group(both(), Some(rule(1, 2, 2))),
+        "accept:immediate",
+    ));
+    let mut no_partners = enrol_body(&[&keys.owner]);
+    if let Value::Object(map) = &mut no_partners {
+        map.insert("rule".into(), rule(1, 0, 0));
+    }
+    vectors.push(vector(
+        "enrol_rule_without_partners",
+        "Enrolment with a rule and no partner keys.",
+        fresh_device(),
+        signed(&payload(BundleType::Enrol, no_partners), &[&keys.owner]).encode(),
+        "malformed",
+    ));
+    vectors.push(vector(
+        "enrol_rule_does_not_fit",
+        "Enrolment with two partners and a rule that needs three.",
+        fresh_device(),
+        enrol_group(both(), Some(rule(3, 0, 0))),
+        "malformed",
+    ));
+    vectors.push(vector(
+        "enrol_duplicate_partner_key",
+        "Enrolment that lists the same partner key twice.",
+        fresh_device(),
+        enrol_group(
+            Value::strings([public_hex(&keys.partner), public_hex(&keys.partner)]),
+            None,
+        ),
+        "malformed",
+    ));
+
+    vectors.push(vector(
+        "group_loosening_one_partner",
+        "Two partners, rule 1/2/2. A loosening change signed by the owner and one partner: delayed.",
+        two(),
+        signed(&loosen, &[&keys.owner, &keys.partner2]).encode(),
+        "accept:delayed",
+    ));
+    vectors.push(vector(
+        "group_loosening_at_once",
+        "Two partners, rule 1/2/2. A loosening change signed by the owner and both partners: at once.",
+        two(),
+        signed(&loosen, &[&keys.owner, &keys.partner, &keys.partner2]).encode(),
+        "accept:immediate",
+    ));
+    vectors.push(vector(
+        "group_loosening_partners_only",
+        "Two partners, rule 1/2/2. A loosening change signed by both partners but not the owner: waits for the owner.",
+        two(),
+        signed(&loosen, &[&keys.partner, &keys.partner2]).encode(),
+        "accept:waiting",
+    ));
+    vectors.push(vector(
+        "group_loosening_never_at_once",
+        "Two partners, rule 1/0/0. Signed by the owner and both partners: still delayed, at once is off.",
+        group(rule(1, 0, 0)),
+        signed(&loosen, &[&keys.owner, &keys.partner, &keys.partner2]).encode(),
+        "accept:delayed",
+    ));
+    vectors.push(vector(
+        "group_loosening_needs_two",
+        "Two partners, rule 2/0/0. Signed by the owner and one partner: waits for the other.",
+        group(rule(2, 0, 0)),
+        signed(&loosen, &[&keys.owner, &keys.partner]).encode(),
+        "accept:waiting",
+    ));
+    vectors.push(vector(
+        "group_tightening_by_partners",
+        "Two partners, rule 1/2/2. A tightening change signed by both partners alone: the rule lets them, at once.",
+        two(),
+        signed(&tighten, &[&keys.partner, &keys.partner2]).encode(),
+        "accept:immediate",
+    ));
+    vectors.push(vector(
+        "group_tightening_by_one_partner",
+        "Two partners, rule 1/2/2. A tightening change signed by one partner: too few to tighten alone, so it waits for the owner.",
+        two(),
+        signed(&tighten, &[&keys.partner]).encode(),
+        "accept:waiting",
+    ));
+    vectors.push(vector(
+        "group_tightening_partners_not_allowed",
+        "Two partners, rule 1/2/0. A tightening change signed by both partners: they may not tighten without the owner, so it waits.",
+        group(rule(1, 2, 0)),
+        signed(&tighten, &[&keys.partner, &keys.partner2]).encode(),
+        "accept:waiting",
+    ));
+    vectors.push(vector(
+        "group_exit_at_once",
+        "Two partners, rule 1/2/2. Exit signed by the owner and both partners: at once.",
+        two(),
+        signed(&exit, &[&keys.owner, &keys.partner, &keys.partner2]).encode(),
+        "accept:immediate",
+    ));
+
+    let rule_change = |r: Value| payload(BundleType::Rule, Value::object([("rule", r)]));
+    vectors.push(vector(
+        "rule_stricter_owner_only",
+        "Two partners, rule 1/2/2. A stricter rule (2/2/2), signed by the owner alone: tightening, at once.",
+        two(),
+        signed(&rule_change(rule(2, 2, 2)), &[&keys.owner]).encode(),
+        "accept:immediate",
+    ));
+    vectors.push(vector(
+        "rule_weaker_all_approve",
+        "Two partners, rule 1/2/2. A weaker rule (1/1/2), signed by the owner and both partners: loosening, and a weaker rule never applies at once.",
+        two(),
+        signed(
+            &rule_change(rule(1, 1, 2)),
+            &[&keys.owner, &keys.partner, &keys.partner2],
+        )
+        .encode(),
+        "accept:delayed",
+    ));
+    vectors.push(vector(
+        "rule_weaker_owner_only",
+        "Two partners, rule 1/2/2. Partners may no longer tighten alone (1/2/0), signed by the owner: weaker, so it waits for a partner.",
+        two(),
+        signed(&rule_change(rule(1, 2, 0)), &[&keys.owner]).encode(),
+        "accept:waiting",
+    ));
+    vectors.push(vector(
+        "rule_does_not_fit",
+        "Two partners. A rule that needs three.",
+        two(),
+        signed(&rule_change(rule(3, 3, 0)), &[&keys.owner]).encode(),
+        "not_permitted",
+    ));
+    vectors.push(vector(
+        "rule_solo",
+        "Solo mode has no partners, so no rule.",
+        solo(),
+        signed(&rule_change(rule(1, 0, 0)), &[&keys.owner]).encode(),
+        "not_permitted",
+    ));
+    vectors.push(vector(
+        "rule_malformed",
+        "A rule that needs no partners to loosen.",
+        two(),
+        signed(&rule_change(rule(0, 0, 0)), &[&keys.owner]).encode(),
+        "malformed",
+    ));
+
+    let remove_named = |key: &SigningKey| {
+        payload(
+            BundleType::PartnerRemove,
+            Value::object([("public_key", Value::string(public_hex(key)))]),
+        )
+    };
+    vectors.push(vector(
+        "partner_remove_group_named",
+        "Two partners. Removes one by key, signed by the owner and the other: delayed.",
+        two(),
+        signed(&remove_named(&keys.partner2), &[&keys.owner, &keys.partner]).encode(),
+        "accept:delayed",
+    ));
+    vectors.push(vector(
+        "partner_remove_group_unnamed",
+        "Two partners. A removal that does not say which: refused.",
+        two(),
+        signed(
+            &payload(BundleType::PartnerRemove, Value::object::<String>([])),
+            &[&keys.owner, &keys.partner],
+        )
+        .encode(),
+        "not_permitted",
+    ));
+    vectors.push(vector(
+        "partner_remove_named_not_a_partner",
+        "Two partners. Removes a key that is not a partner key.",
+        two(),
+        signed(&remove_named(&keys.stranger), &[&keys.owner, &keys.partner]).encode(),
+        "not_permitted",
+    ));
+    vectors.push(vector(
+        "phone_secret_allow_partner_group",
+        "Two partner keys. A partner phone PIN belongs to one partner, so it cannot be allowed.",
+        two(),
+        signed(
+            &payload(
+                BundleType::PhoneSecretAllow,
+                Value::object([("role", Value::string("partner"))]),
+            ),
+            &[&keys.partner],
+        )
+        .encode(),
+        "not_permitted",
+    ));
+
+    // The most signatures an envelope may carry: 6 owners and 10 partners.
+    let owners16: Vec<SigningKey> = (0..6).map(|i| test_key(&format!("owner-{i}"))).collect();
+    let partners16: Vec<SigningKey> = (0..10).map(|i| test_key(&format!("partner-{i}"))).collect();
+    let mut sixteen_device = solo();
+    sixteen_device["owner_keys"] = json!(owners16.iter().map(public_hex).collect::<Vec<_>>());
+    sixteen_device["partner_keys"] = json!(partners16.iter().map(public_hex).collect::<Vec<_>>());
+    sixteen_device["rule"] = to_json(&rule(1, 10, 0));
+    let all16: Vec<&SigningKey> = owners16.iter().chain(partners16.iter()).collect();
+    vectors.push(vector(
+        "group_sixteen_signatures",
+        "Six owner keys and ten partners, rule 1/10/0. A loosening change signed by all sixteen: the most an envelope carries, and at once.",
+        sixteen_device.clone(),
+        signed(&loosen, &all16).encode(),
+        "accept:immediate",
+    ));
+    // Envelope::encode refuses more than 16, so frame the seventeenth by hand.
+    let sixteen = signed(&loosen, &all16);
+    let mut too_many = sixteen.encode();
+    too_many[8 + sixteen.payload.len()] = 17;
+    let extra = signed(&loosen, &[&keys.owner]);
+    too_many.extend_from_slice(&extra.signatures[0].key_id);
+    too_many.extend_from_slice(&extra.signatures[0].signature);
+    vectors.push(vector(
+        "group_seventeen_signatures",
+        "Seventeen signatures: more than an envelope may carry.",
+        sixteen_device,
+        too_many,
+        "malformed",
+    ));
+
     let bundles_json = json!({
         "vector_format": 1,
         "about": "Shared QuitLock bundle test vectors. Generated by desktop/core/tests/vectors.rs; do not edit by hand. See README.md in this directory.",
@@ -1090,7 +1382,9 @@ fn vector_names_are_unique_and_envelopes_decode_as_expected() {
         let bytes = hex::decode(v["bundle_hex"].as_str().unwrap()).unwrap();
         let decoded = Envelope::decode(&bytes);
         match name {
-            "config_truncated" | "config_bad_magic" => assert!(decoded.is_err(), "{name}"),
+            "config_truncated" | "config_bad_magic" | "group_seventeen_signatures" => {
+                assert!(decoded.is_err(), "{name}")
+            }
             "config_trailing_bytes" => assert_eq!(decoded.unwrap().1, [0x00], "{name}"),
             "update_valid" | "update_partner_mode_owner_only" => {
                 assert_eq!(decoded.unwrap().1, b"not really an APK", "{name}")

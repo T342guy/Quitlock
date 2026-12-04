@@ -4,6 +4,7 @@
 //! `quitlock dash` and the desktop app both use it; the thread that draws
 //! only reads [`Update`]s.
 
+use std::panic::{catch_unwind, AssertUnwindSafe};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{self, Receiver, RecvTimeoutError, Sender};
 use std::sync::Arc;
@@ -67,6 +68,11 @@ pub enum Update<T> {
         id: u64,
         why: String,
     },
+    /// A job stopped on an internal error (a bug): nothing more is known of
+    /// what it did. The connection is made again.
+    Failed {
+        id: u64,
+    },
 }
 
 enum Ask<T> {
@@ -75,6 +81,9 @@ enum Ask<T> {
     Disconnect,
     Run { id: u64, job: Job<T> },
 }
+
+/// Why, when the connection's own code failed (a bug, not the phone).
+const INTERNAL: &str = "an internal error in this program stopped the connection";
 
 /// How often the phone is read while connected.
 pub const REFRESH: Duration = Duration::from_secs(5);
@@ -282,7 +291,12 @@ impl<T: Send + 'static> Worker<T> {
             let link = {
                 let mut told = |w: Waiting| self.send(Update::Waiting(w));
                 let stop = || self.quitting() || self.cancel.load(Ordering::Relaxed);
-                link::connect(&self.reach, &mut told, &stop)
+                // A bug while connecting must not end this thread: the
+                // window would wait for it for ever.
+                catch_unwind(AssertUnwindSafe(|| {
+                    link::connect(&self.reach, &mut told, &stop)
+                }))
+                .unwrap_or_else(|_| Err(INTERNAL.into()))
             };
             let mut link = match link {
                 Ok(link) => link,
@@ -334,7 +348,9 @@ impl<T: Send + 'static> Worker<T> {
     fn serve(&self, link: &mut Link) -> Next {
         let mut log = LogCache::default();
         loop {
-            match fetch(link, &mut log) {
+            let read = catch_unwind(AssertUnwindSafe(|| fetch(link, &mut log)))
+                .unwrap_or_else(|_| Err(INTERNAL.into()));
+            match read {
                 Ok(snapshot) => self.send(Update::Data(Box::new(snapshot))),
                 Err(why) => {
                     self.send(Update::Lost {
@@ -346,10 +362,18 @@ impl<T: Send + 'static> Worker<T> {
             }
             match self.asks.recv_timeout(REFRESH) {
                 Ok(Ask::Refresh | Ask::Connect) | Err(RecvTimeoutError::Timeout) => {}
-                Ok(Ask::Run { id, job }) => {
-                    let answer = job(link);
-                    self.send(Update::Done { id, answer });
-                }
+                Ok(Ask::Run { id, job }) => match catch_unwind(AssertUnwindSafe(|| job(link))) {
+                    Ok(answer) => self.send(Update::Done { id, answer }),
+                    Err(_) => {
+                        // The session is in an unknown state: start again.
+                        self.send(Update::Failed { id });
+                        self.send(Update::Lost {
+                            why: INTERNAL.into(),
+                            retrying: true,
+                        });
+                        return Next::Go;
+                    }
+                },
                 Ok(Ask::Disconnect) | Err(RecvTimeoutError::Disconnected) => {
                     if !self.quitting() {
                         self.send(Update::Lost {

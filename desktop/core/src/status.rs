@@ -4,6 +4,7 @@
 
 use crate::cjson::Value;
 use crate::eventlog::Described;
+use crate::rule::Rule;
 use crate::session;
 
 /// A change counting down on the phone.
@@ -24,6 +25,10 @@ pub struct Waiting {
     pub approved: Vec<String>,
     pub needs: Vec<String>,
     pub expires: Option<u64>,
+    /// The partner keys that have signed it.
+    pub approved_partners: Vec<[u8; 32]>,
+    /// How many more partners must approve.
+    pub partners_needed: u64,
 }
 
 /// What the phone says about itself.
@@ -34,7 +39,10 @@ pub struct PhoneStatus {
     /// `none` (no keys yet), `solo` or `partner`.
     pub mode: String,
     pub owner_keys: Vec<[u8; 32]>,
-    pub partner_key: Option<[u8; 32]>,
+    /// Up to ten; none in solo mode.
+    pub partner_keys: Vec<[u8; 32]>,
+    /// The partners' rule in force; None in solo mode, or from an app that has none.
+    pub rule: Option<Rule>,
     /// None until settings have reached the phone.
     pub dns_host: Option<String>,
     pub delay_tier: Option<String>,
@@ -84,7 +92,13 @@ impl PhoneStatus {
                 Some(Value::Array(keys)) => keys.iter().filter_map(key).collect(),
                 _ => Vec::new(),
             },
-            partner_key: status.get("partner_key").and_then(key),
+            partner_keys: match (status.get("partner_keys"), status.get("partner_key")) {
+                (Some(Value::Array(keys)), _) => keys.iter().filter_map(key).collect(),
+                // An app from before several partners.
+                (None, Some(one)) => key(one).into_iter().collect(),
+                _ => Vec::new(),
+            },
+            rule: status.get("rule").and_then(Rule::parse),
             dns_host: text(status, "dns_host"),
             delay_tier: text(status, "delay_tier"),
             self_check: match status.get("self_check") {
@@ -111,6 +125,14 @@ impl PhoneStatus {
                 approved: session::strings(w, "approved"),
                 needs: session::strings(w, "needs"),
                 expires: int(w, "expires"),
+                approved_partners: match w.get("approved_partners") {
+                    Some(Value::Array(keys)) => keys.iter().filter_map(key).collect(),
+                    _ => Vec::new(),
+                },
+                // An older app needs one partner at most.
+                partners_needed: int(w, "partners_needed").unwrap_or_else(|| {
+                    u64::from(session::strings(w, "needs").iter().any(|r| r == "partner"))
+                }),
             }),
         }
     }
@@ -135,6 +157,16 @@ impl PhoneStatus {
 
     pub fn partnered(&self) -> bool {
         self.mode == "partner"
+    }
+
+    /// The rule in force: as reported, or the default for a partnered phone
+    /// whose app does not say.
+    pub fn rule_in_force(&self) -> Option<Rule> {
+        if !self.partnered() {
+            return None;
+        }
+        let partners = (self.partner_keys.len() as u64).max(1);
+        Some(self.rule.unwrap_or_default().clamped_to(partners))
     }
 
     /// The stage the phone is at, in the words its main screen uses.
@@ -287,7 +319,9 @@ mod tests {
         assert_eq!(s.stage(), Stage::Armed);
         assert!(s.partnered() && s.has_settings());
         assert_eq!(s.owner_keys, vec![[0x11; 32]]);
-        assert_eq!(s.partner_key, Some([0x22; 32]));
+        // An app from before several partners reports one key.
+        assert_eq!(s.partner_keys, vec![[0x22; 32]]);
+        assert_eq!(s.rule_in_force(), Some(Rule::default()));
         assert_eq!(s.self_check.as_deref(), Some(&["proxy".to_string()][..]));
         let pending = s.pending.unwrap();
         assert_eq!(
@@ -304,5 +338,40 @@ mod tests {
         assert_eq!(waiting_kind_text(&waiting.kind), "removing QuitLock");
         assert_eq!(waiting.needs, ["partner"]);
         assert_eq!(waiting.expires, Some(7));
+        assert_eq!(waiting.partners_needed, 1);
+    }
+
+    #[test]
+    fn several_partners_and_a_rule() {
+        let rule = Rule {
+            delayed: 1,
+            at_once: 2,
+            tighten: 2,
+        };
+        let s = PhoneStatus::parse(&obj(vec![
+            ("state", s("armed")),
+            ("mode", s("partner")),
+            ("owner_keys", Value::strings(["11".repeat(32)])),
+            (
+                "partner_keys",
+                Value::strings(["22".repeat(32), "33".repeat(32)]),
+            ),
+            ("rule", rule.to_value()),
+            (
+                "waiting",
+                obj(vec![
+                    ("type", s("config")),
+                    ("approved", Value::strings(["owner", "partner"])),
+                    ("approved_partners", Value::strings(["33".repeat(32)])),
+                    ("needs", Value::strings(["partner"])),
+                    ("partners_needed", Value::Int(1)),
+                ]),
+            ),
+        ]));
+        assert_eq!(s.partner_keys, vec![[0x22; 32], [0x33; 32]]);
+        assert_eq!(s.rule_in_force(), Some(rule));
+        let waiting = s.waiting.unwrap();
+        assert_eq!(waiting.approved_partners, vec![[0x33; 32]]);
+        assert_eq!(waiting.partners_needed, 1);
     }
 }

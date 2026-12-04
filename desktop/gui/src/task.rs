@@ -2,22 +2,47 @@
 //! download, setting a phone up over adb) runs on its own thread, so the
 //! window keeps drawing.
 
+use std::panic::{catch_unwind, AssertUnwindSafe};
 use std::sync::mpsc::{self, Receiver, TryRecvError};
 
 use eframe::egui;
+
+/// What a task's thread stopping on a bug becomes: an answer like any
+/// failure, so the window never waits for it for ever.
+pub const CRASHED: &str =
+    "it stopped on an internal error in this program. Nothing more is known of what it did";
+
+/// A result that can say the work stopped on a bug.
+pub trait Fallible {
+    fn crashed() -> Self;
+}
+
+impl<U> Fallible for Result<U, String> {
+    fn crashed() -> Self {
+        Err(CRASHED.into())
+    }
+}
+
+/// A key's unlocking: (only the PIN or password was wrong, why).
+impl<U> Fallible for Result<U, (bool, String)> {
+    fn crashed() -> Self {
+        Err((false, CRASHED.into()))
+    }
+}
 
 /// A result on its way from another thread.
 pub struct Task<T> {
     rx: Receiver<T>,
 }
 
-impl<T: Send + 'static> Task<T> {
+impl<T: Fallible + Send + 'static> Task<T> {
     /// Run `work` on a new thread; the window is woken when it is done.
     pub fn spawn(ctx: &egui::Context, work: impl FnOnce() -> T + Send + 'static) -> Task<T> {
         let (tx, rx) = mpsc::channel();
         let ctx = ctx.clone();
         std::thread::spawn(move || {
-            let _ = tx.send(work());
+            let answer = catch_unwind(AssertUnwindSafe(work)).unwrap_or_else(|_| T::crashed());
+            let _ = tx.send(answer);
             ctx.request_repaint();
         });
         Task { rx }
@@ -28,8 +53,8 @@ impl<T: Send + 'static> Task<T> {
         match self.rx.try_recv() {
             Ok(value) => Some(value),
             Err(TryRecvError::Empty) => None,
-            // The thread ended without an answer: it panicked.
-            Err(TryRecvError::Disconnected) => None,
+            // Cannot happen: the thread always answers, even on a bug.
+            Err(TryRecvError::Disconnected) => Some(T::crashed()),
         }
     }
 }

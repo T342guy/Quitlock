@@ -254,7 +254,11 @@ class Verifier(private val rules: ConfigRules = ConfigRulesV1) {
                     }
                     is Body.PhoneSecretAllow -> {
                         if (body.role == Role.PARTNER) {
-                            if (!device.partnerMode || device.partnerKeys.size > 1) return reject(ResultCode.NOT_PERMITTED)
+                            // Only for one partner who has a key: a partner known
+                            // by a phone PIN alone would be removed by clearing it,
+                            // which needs the owner, the partner and the delay
+                            // (partner_remove). Several partners: whose PIN?
+                            if (device.partnerKeys.size != 1) return reject(ResultCode.NOT_PERMITTED)
                             needOwner = false
                             needPartners = 1
                         }

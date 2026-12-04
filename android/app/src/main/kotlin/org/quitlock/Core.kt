@@ -65,6 +65,13 @@ class Core internal constructor(
      */
     fun teardown(): Enforcer.Result = synchronized(processor) { enforcer.teardown() }
 
+    /**
+     * Arm, holding the bundle processor's lock first, as every change of
+     * state does: a change the verifier judged while the phone was not armed
+     * (so at once) cannot then be applied to a phone that has just armed.
+     */
+    fun arm(): Enforcer.Result = synchronized(processor) { enforcer.arm() }
+
     /** How long a re-pair waits in partner mode. In solo mode it is immediate. */
     val partnerRePairDelayMs: Long
         get() = DelayEngine.partnerRePairDelayMs(enforcer.config.delayTier)

@@ -219,9 +219,17 @@ class RescueActivity : Activity() {
     }
 
     private fun confirmRePair() {
+        work({ Core.get(this).processor.rePairWaitMs() }) { wait -> showRePair(wait) }
+    }
+
+    private fun showRePair(wait: Long?) {
         AlertDialog.Builder(this)
             .setTitle(R.string.re_pair_title)
-            .setMessage(R.string.re_pair_message)
+            .setMessage(
+                // Whole hours, rounded up: this screen keeps to the plainest code.
+                if (wait != null) getString(R.string.re_pair_message_partner, getString(R.string.duration_h, (wait + 3_599_999) / 3_600_000))
+                else getString(R.string.re_pair_message)
+            )
             .setPositiveButton(R.string.button_re_pair) { _, _ ->
                 work({ Core.get(this).processor.requestRePair() }) { result ->
                     message(

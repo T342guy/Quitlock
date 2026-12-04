@@ -500,8 +500,7 @@ class BundleProcessor(
     fun requestRePair(): RePair {
         val enrolment = store.load()
         if (enrolment.awaitingReEnrolment) return RePair.Ready
-        // Damaged state cannot say whether there is a partner: assume one.
-        if ((!enrolment.hasPartner && !enrolment.damaged) || lifecycle() != Lifecycle.ARMED) {
+        if (rePairAtOnce(enrolment)) {
             store.save(enrolment.copy(awaitingReEnrolment = true))
             emit("re_pair", mapOf("step" to Json.Str("ready")))
             return RePair.Ready
@@ -511,6 +510,21 @@ class BundleProcessor(
         logStarted(pending)
         return RePair.Waiting(pending)
     }
+
+    /**
+     * How long [requestRePair] would wait before the phone accepts a new
+     * key, or null when it would be at once. For the screens' wording.
+     */
+    @Synchronized
+    fun rePairWaitMs(): Long? {
+        val enrolment = store.load()
+        if (enrolment.awaitingReEnrolment || rePairAtOnce(enrolment)) return null
+        return DelayEngine.partnerRePairDelayMs(tier(enrolment))
+    }
+
+    /** Damaged state cannot say whether there is a partner: assume one. */
+    private fun rePairAtOnce(enrolment: Enrolment) =
+        (!enrolment.hasPartner && !enrolment.damaged) || lifecycle() != Lifecycle.ARMED
 
     /** Stop waiting for a new key. The current keys stay as they are. */
     @Synchronized

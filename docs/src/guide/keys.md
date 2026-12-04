@@ -44,6 +44,8 @@ With one, the owner can:
 
 `quitlock phone-secret allow` (or `--partner`), signed by that person's key, clears it: for the next 10 minutes a new one can be set on the phone. Sign it only while you are with the phone, since whoever holds it in those 10 minutes could set one.
 
+A partner needs a key of their own for this. A partner who has only a phone PIN or password and forgot it is removed as a partner (`quitlock partner remove`: the owner, the partner's approval and the delay) and added again.
+
 ## Lost key
 
 If you have its recovery phrase, `quitlock key restore` brings it back. Otherwise:

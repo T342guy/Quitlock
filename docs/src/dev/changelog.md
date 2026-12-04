@@ -2,6 +2,16 @@
 
 QuitLock was built in milestones. Each entry says what it added; the reasons for choices along the way are in [Decisions](decisions.md), and what is still unchecked in [Open items](open-items.md). The full record is in the git history.
 
+## 20. Review fixes (2026-12-04)
+
+A review of the whole repository, asked for by the owner.
+
+- **A partner's phone PIN can no longer be cleared without a partner key.** With a partner known only by a phone PIN, `phone_secret_allow` for the partner (approved with that PIN on the phone) cleared it, which ended partner mode at once, with no owner signature and no delay. The phone now refuses it unless there is exactly one partner key; one shared vector added.
+- **Damaged storage that lost every owner key** no longer hides **Pair a new key**: Leave or recover shows it while QuitLock is device owner. The re-pair dialogs say the real wait (72 hours or more when armed with a partner or damaged settings; at once otherwise), on Recovery too.
+- **The self-check runs each check on its own,** so one that throws can no longer skip turning USB debugging off or rescheduling the periodic check. "Automatic time was off (re-applied)" is no longer said while it is still off.
+- **Arming holds the bundle processor's lock,** so a change judged while the phone was not armed cannot be applied at once to a phone that has just armed.
+- **Reading damaged settings no longer fails on a full disk;** the reading stands and is made again next time.
+
 ## 19. Several partners and their rule (2026-12-03)
 
 Asked for by the owner, for a church youth group with two leaders as partners for each member ([Decisions](decisions.md#made-for-groups-2026-12-03)).

@@ -107,7 +107,7 @@
     <string name="button_re_pair">Pair a new key</string>
     <string name="re_pair_title">Pair a new key?</string>
     <string name="re_pair_message">For a lost key, or to move to a new one. The phone will accept one new enrolment from your computer, which replaces every key. Until then your current keys keep working.\n\nProtection stays on throughout, and the new key can loosen nothing without waiting out the delay.</string>
-    <string name="re_pair_message_partner">For a lost key. In partner mode this waits %1$s first, so the partner cannot be dropped at once. After that the phone accepts one new enrolment from your computer, which replaces every key. Protection stays on throughout, and you can cancel until then.</string>
+    <string name="re_pair_message_partner">For a lost key. With a partner (or damaged stored settings) this waits %1$s first, so a partner cannot be dropped at once. After that the phone accepts one new enrolment from your computer, which replaces every key. Protection stays on throughout, and you can cancel until then.</string>
     <string name="re_pair_waiting_title">Waiting for a new key</string>
     <string name="re_pair_waiting">With the phone plugged in, run “quitlock enrol --key &lt;name&gt;” on your computer. The config on this phone is kept.</string>
     <string name="button_stop_re_pair">Stop waiting</string>
@@ -367,7 +367,7 @@
     <string name="waiting_blocked">Everyone has approved, but it cannot be used: %1$s</string>
     <string name="secret_empty_pin">Enter your PIN.</string>
     <string name="secret_empty_password">Enter your password.</string>
-    <string name="state_damaged">Part of QuitLock\'s stored settings could not be read. It keeps enforcing, and treats the phone as having a partner, so changes that loosen protection cannot complete. To start clean, tap Pair a new key; that waits at least 72 hours.</string>
+    <string name="state_damaged">Part of QuitLock\'s stored settings could not be read. It keeps enforcing, and treats the phone as having a partner, so changes that loosen protection cannot complete. To start clean, open Leave or recover and tap Pair a new key; while armed, that waits at least 72 hours.</string>
     <string name="upkeep_failed">QuitLock\'s background check could not finish: %1$s. It tries again on its own.</string>
     <string name="due_failed">A change whose delay has passed could not be applied yet: %1$s. QuitLock tries again.</string>
     <string name="allow_app">Allow %1$s…</string>

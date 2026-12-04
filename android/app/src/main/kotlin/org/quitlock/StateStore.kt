@@ -114,16 +114,22 @@ class StateStore(context: Context) : EnrolmentStore, PendingStore {
             val main = StoredEnrolment.decode(prefs.all, now)
             if (main.damaged.isEmpty()) return@synchronized main.enrolment
             val copy = StoredEnrolment.decode(backup.all, now)
-            if (copy.damaged.isEmpty() && !copy.empty) {
-                writeLocked(copy.enrolment)
+            val chosen = if (copy.damaged.isEmpty() && !copy.empty) {
                 notice = "restored" to main.damaged
                 copy.enrolment
             } else {
                 // Stored with its marker, so the strict reading lasts until the next enrolment.
-                writeLocked(main.enrolment)
                 notice = "damaged" to main.damaged
                 main.enrolment
             }
+            // Writing it back may fail (a full disk); the reading stands
+            // either way, and is made again on the next load.
+            try {
+                writeLocked(chosen)
+            } catch (e: RuntimeException) {
+                notice = notice?.let { (step, fields) -> "$step, not saved" to fields }
+            }
+            chosen
         }
         notice?.let { (step, fields) -> noteDamage(step, fields) }
         return enrolment

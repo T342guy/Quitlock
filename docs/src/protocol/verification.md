@@ -71,7 +71,7 @@ The phone keeps at most one **waiting change**: the envelope exactly as received
 | `key_remove` (owner keys) | Owner | Owner and D partners | As `config`, loosening |
 | `partner_remove` | `not_permitted` | Owner and D partners | As `config`, loosening |
 | `phone_secret_allow`, role `owner` | Owner | Owner | Immediate |
-| `phone_secret_allow`, role `partner` | `not_permitted` | The partner; `not_permitted` with two or more partner keys | Immediate |
+| `phone_secret_allow`, role `partner` | `not_permitted` | The partner's key; `not_permitted` unless the phone has exactly one partner key (with none, clearing the secret would remove the partner) | Immediate |
 | `rule`, asking no less of the partners | `not_permitted` | Owner | Immediate |
 | `rule`, asking less | `not_permitted` | Owner and D partners | Delayed, always |
 | `exit` | Owner | Owner and D partners | As `config`, loosening |

@@ -582,7 +582,7 @@ class MainActivity : QuitLockActivity() {
         checkView.setTextColor(getColor(R.color.text_muted))
         background({
             try {
-                enforcer.arm()
+                core.arm()
             } catch (e: RuntimeException) {
                 Enforcer.Result.Failed(Enforcer.Reason.UNEXPECTED, e.message ?: e.toString())
             }

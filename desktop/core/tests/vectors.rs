@@ -935,6 +935,13 @@ fn build() -> (Json, Json) {
         signed(&allow("partner"), &[&keys.owner]).encode(),
         "not_permitted",
     ));
+    vectors.push(vector(
+        "phone_secret_allow_partner_pin_only",
+        "Partner mode through a partner phone PIN alone. Clearing that PIN would remove the partner, which needs the owner, the partner and the delay, so it is not allowed this way.",
+        phone_partner.clone(),
+        Envelope::new(allow("partner").encode().unwrap()).encode(),
+        "not_permitted",
+    ));
 
     // --- waiting changes (protocol 5.1) ------------------------------------
     let owner_signed_loosen = signed(&loosen, &[&keys.owner]).encode();

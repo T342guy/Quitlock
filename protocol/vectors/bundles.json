@@ -2853,6 +2853,53 @@
       "now_ms": 1800000000000
     },
     {
+      "bundle_hex": "514c4231000000987b22626f6479223a7b22726f6c65223a22706172746e6572227d2c226465766963655f6964223a223531346330303031303230333034303530363037303830393061306230633064222c2265787069726573223a313830303038363430303030302c22736571223a313739393939393934303030302c2274797065223a2270686f6e655f7365637265745f616c6c6f77222c2276223a317d00",
+      "description": "Partner mode through a partner phone PIN alone. Clearing that PIN would remove the partner, which needs the owner, the partner and the delay, so it is not allowed this way.",
+      "device": {
+        "awaiting_re_enrolment": false,
+        "config": {
+          "apps": {
+            "allowlist": [],
+            "blocklist": [],
+            "browser_allowlist": [],
+            "install_policy": "trusted_installers",
+            "trusted_installers": [
+              "com.android.vending",
+              "org.fdroid.fdroid"
+            ]
+          },
+          "chrome": {
+            "disable_incognito": true,
+            "force_safesearch": true,
+            "url_allowlist": [],
+            "url_blocklist": []
+          },
+          "delay": {
+            "tier": "long"
+          },
+          "dns": {
+            "provider_host": "family-filter-dns.cleanbrowsing.org"
+          },
+          "schema": 1
+        },
+        "device_id": "514c000102030405060708090a0b0c0d",
+        "last_seq": 1799913600000,
+        "owner_keys": [
+          "d078b041a435857563cd3924e06bb06d23548b7e5ffbc1e09c0a3beb190f836a"
+        ],
+        "partner_keys": [],
+        "partner_phone_secret": true,
+        "pending_action": false,
+        "state": "armed"
+      },
+      "expect": {
+        "code": "not_permitted",
+        "result": "reject"
+      },
+      "name": "phone_secret_allow_partner_pin_only",
+      "now_ms": 1800000000000
+    },
+    {
       "bundle_hex": "514c4231000001da7b22626f6479223a7b22636f6e666967223a7b2261707073223a7b22616c6c6f776c697374223a5b5d2c22626c6f636b6c697374223a5b5d2c2262726f777365725f616c6c6f776c697374223a5b5d2c22696e7374616c6c5f706f6c696379223a22747275737465645f696e7374616c6c657273222c22747275737465645f696e7374616c6c657273223a5b22636f6d2e616e64726f69642e76656e64696e67222c226f72672e6664726f69642e6664726f6964225d7d2c226368726f6d65223a7b2264697361626c655f696e636f676e69746f223a747275652c22666f7263655f73616665736561726368223a747275652c2275726c5f616c6c6f776c697374223a5b5d2c2275726c5f626c6f636b6c697374223a5b5d7d2c2264656c6179223a7b2274696572223a226c6f6e67227d2c22646e73223a7b2270726f76696465725f686f7374223a22646e732e6578616d706c652e6f7267227d2c22736368656d61223a317d7d2c226465766963655f6964223a223531346330303031303230333034303530363037303830393061306230633064222c2265787069726573223a313830303038363430303030302c22736571223a313739393939393934303030302c2274797065223a22636f6e666967222c2276223a317d0197784c298b490b3a403a1b2b78462d2ff90bf11c824be6f42e707c7d1437adb07f4db46bd47ca6ed924901fc78685e1c9fa4fac1db246e3ddb74ae5cc1c716ac84c94d38a6a597d5d3ffa1e111727a23c8acb6067aca73cf76a176cc74d7cf04",
       "description": "A loosening change waits for the partner. The same payload arrives signed by the partner alone: the stored owner signature and the new one together complete it.",
       "device": {

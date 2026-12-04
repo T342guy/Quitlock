@@ -39,7 +39,7 @@ There are two roles, **owner** and **partner**. Either can approve in two ways, 
 | Exit | Owner | Owner and partner | Config tier |
 | Set the owner phone secret, when there is none | On the phone, no approval | Same | None |
 | Change or remove a phone secret | That person's current phone secret | Same | None |
-| Replace a forgotten phone secret | A key of that role (`phone_secret_allow`) | Same | None |
+| Replace a forgotten phone secret | A key of that role (`phone_secret_allow`) | Same; for the partner, only the one partner's key (a partner known only by a phone secret is removed instead) | None |
 | Pair a new key (on the phone) | Nothing | Nothing | None in solo mode; partner mode: the [re-pair delay](delays.md) |
 | Cancel a pending action or a waiting change (on the phone) | Nothing | Nothing | Instant |
 | Allow USB debugging for 5 minutes (on the phone) | Nothing | Nothing | Instant |
@@ -101,7 +101,7 @@ A partner who already exists can add a second way in person: a key, with `quitlo
 
 ## Lost keys and forgotten secrets
 
-- A forgotten phone secret, with a key of the same role: `quitlock phone-secret allow` signed by that key clears it and lets a new one be set on the phone within 10 minutes.
+- A forgotten phone secret, with a key of the same role: `quitlock phone-secret allow` signed by that key clears it and lets a new one be set on the phone within 10 minutes. A partner who has a phone secret but no key cannot clear it this way: that would remove the partner, which needs the owner, the partner and the delay (Remove a partner).
 - A forgotten owner phone secret, with no other way: the owner still has their key; nothing is lost.
 - A partner with no way left (lost key, forgotten phone secret): "Pair a new key", which in partner mode waits the re-pair delay.
 - A key whose recovery phrase is kept: `quitlock key restore` rebuilds it, and nothing on the phone changes.

@@ -203,75 +203,98 @@ class Enforcer(context: Context, private val manageAdb: Boolean = !BuildConfig.D
         fun repaired(what: String, ok: Boolean) {
             problems += if (ok) "$what (re-applied)" else "$what (could not re-apply)"
         }
-
-        val host = config.dnsHost
-        val dnsSet = dnsInPlace(host)
-        if (!dnsSet || !restricted(UserManager.DISALLOW_CONFIG_PRIVATE_DNS)) {
-            val what = if (!dnsSet) "Private DNS was not set to $host" else "Private DNS settings were not locked"
-            repaired(what, applyDns(uncheckedFallback = true) == Result.Ok)
-        }
-
-        val missing = RESTRICTIONS.filterNot(::restricted)
-        if (missing.isNotEmpty() || !dpm.isUninstallBlocked(admin, appContext.packageName) || !autoTimeOn()) {
-            applyRestrictions()
-            val what = when {
-                missing.isNotEmpty() -> "Restrictions were missing: " + missing.joinToString { it.removePrefix("no_") }
-                !autoTimeOn() -> "Automatic time was off"
-                else -> "QuitLock could be uninstalled"
+        // Each check on its own: one that throws must not skip the rest,
+        // above all turning adb off and rescheduling the periodic job.
+        fun step(what: String, block: () -> Unit) {
+            try {
+                block()
+            } catch (e: RuntimeException) {
+                problems += "Could not check $what: " + (e.message ?: e.javaClass.simpleName)
             }
-            repaired(what, RESTRICTIONS.all(::restricted) && dpm.isUninstallBlocked(admin, appContext.packageName))
         }
 
-        if (!chromeInPlace()) {
-            applyChrome()
-            repaired("Chrome's configuration had changed", chromeInPlace())
+        step("Private DNS") {
+            val host = config.dnsHost
+            val dnsSet = dnsInPlace(host)
+            if (!dnsSet || !restricted(UserManager.DISALLOW_CONFIG_PRIVATE_DNS)) {
+                val what = if (!dnsSet) "Private DNS was not set to $host" else "Private DNS settings were not locked"
+                repaired(what, applyDns(uncheckedFallback = true) == Result.Ok)
+            }
         }
-        if (chromeRequired && !chromeInstalled) problems += "Chrome is not installed"
+
+        step("restrictions") {
+            val missing = RESTRICTIONS.filterNot(::restricted)
+            if (missing.isNotEmpty() || !dpm.isUninstallBlocked(admin, appContext.packageName) || !autoTimeOn()) {
+                applyRestrictions()
+                val what = when {
+                    missing.isNotEmpty() -> "Restrictions were missing: " + missing.joinToString { it.removePrefix("no_") }
+                    !autoTimeOn() -> "Automatic time was off"
+                    else -> "QuitLock could be uninstalled"
+                }
+                repaired(what, RESTRICTIONS.all(::restricted) && dpm.isUninstallBlocked(admin, appContext.packageName) && autoTimeOn())
+            }
+        }
+
+        step("Chrome") {
+            if (!chromeInPlace()) {
+                applyChrome()
+                repaired("Chrome's configuration had changed", chromeInPlace())
+            }
+            if (chromeRequired && !chromeInstalled) problems += "Chrome is not installed"
+        }
 
         // New apps are judged here too, so this covers installs the app was not running for.
-        problems += apps.enforce()
+        step("apps") { problems += apps.enforce() }
 
-        // A global proxy would route browsing around the DNS filter.
-        if (proxySet()) {
-            dpm.setRecommendedGlobalProxy(admin, null)
-            repaired("A global HTTP proxy was set", !proxySet())
-        }
-        // The older setting an adb shell can write. Android turns it back
-        // into a global proxy at every boot, and a device owner cannot clear
-        // it; the line above clears the proxy each time (platform facts, item 16).
-        if (!Settings.Global.getString(appContext.contentResolver, LEGACY_PROXY).isNullOrEmpty()) {
-            problems += "A proxy is stored in the old http_proxy setting and comes back at every restart " +
-                "(QuitLock clears it each time). To remove it, allow USB debugging on the phone and run: " +
-                "adb shell settings delete global http_proxy"
+        step("the proxy") {
+            // A global proxy would route browsing around the DNS filter.
+            if (proxySet()) {
+                dpm.setRecommendedGlobalProxy(admin, null)
+                repaired("A global HTTP proxy was set", !proxySet())
+            }
+            // The older setting an adb shell can write. Android turns it back
+            // into a global proxy at every boot, and a device owner cannot clear
+            // it; the line above clears the proxy each time (platform facts, item 16).
+            if (!Settings.Global.getString(appContext.contentResolver, LEGACY_PROXY).isNullOrEmpty()) {
+                problems += "A proxy is stored in the old http_proxy setting and comes back at every restart " +
+                    "(QuitLock clears it each time). To remove it, allow USB debugging on the phone and run: " +
+                    "adb shell settings delete global http_proxy"
+            }
         }
 
         // Covers the app having been killed while USB debugging was allowed.
-        if (manageAdb && !DebugWindow.isOpen && !adbLocked()) {
-            val wireless = wirelessAdbOn()
-            lockAdb()
-            val what = if (wireless) "Wireless debugging" else "USB debugging"
-            problems += if (adbLocked()) "$what was on without being allowed on the phone (turned off)"
-            else "$what is on without being allowed on the phone and could not be turned off"
+        step("USB debugging") {
+            if (manageAdb && !DebugWindow.isOpen && !adbLocked()) {
+                val wireless = wirelessAdbOn()
+                lockAdb()
+                val what = if (wireless) "Wireless debugging" else "USB debugging"
+                problems += if (adbLocked()) "$what was on without being allowed on the phone (turned off)"
+                else "$what is on without being allowed on the phone and could not be turned off"
+            }
         }
 
         // An adb shell can cancel the periodic job; without it nothing checks
         // while the app is closed.
-        if (!UpkeepJob.scheduled(appContext)) {
-            UpkeepJob.schedule(appContext)
-            repaired("QuitLock's periodic check had been cancelled", UpkeepJob.scheduled(appContext))
+        step("the periodic check") {
+            if (!UpkeepJob.scheduled(appContext)) {
+                UpkeepJob.schedule(appContext)
+                repaired("QuitLock's periodic check had been cancelled", UpkeepJob.scheduled(appContext))
+            }
         }
-        // Only an adb shell can set this for a device owner, and a device
-        // owner cannot undo it (platform facts, item 16).
-        if (backgroundRestricted()) {
-            problems += "Android restricts QuitLock in the background, which can stop its periodic check. " +
-                "Settings cannot lift it; allow USB debugging on the phone and run: " +
-                "adb shell cmd appops set ${appContext.packageName} RUN_ANY_IN_BACKGROUND allow"
-        }
-        // The user agrees to this in a system dialog when arming; only an adb
-        // shell can take it back. The status screen asks again on a tap.
-        if (!Battery.exempt(appContext)) {
-            problems += "Battery optimization applies to QuitLock, so Android can hold back its checks. " +
-                "Tap here to turn it off for QuitLock."
+        step("background limits") {
+            // Only an adb shell can set this for a device owner, and a device
+            // owner cannot undo it (platform facts, item 16).
+            if (backgroundRestricted()) {
+                problems += "Android restricts QuitLock in the background, which can stop its periodic check. " +
+                    "Settings cannot lift it; allow USB debugging on the phone and run: " +
+                    "adb shell cmd appops set ${appContext.packageName} RUN_ANY_IN_BACKGROUND allow"
+            }
+            // The user agrees to this in a system dialog when arming; only an adb
+            // shell can take it back. The status screen asks again on a tap.
+            if (!Battery.exempt(appContext)) {
+                problems += "Battery optimization applies to QuitLock, so Android can hold back its checks. " +
+                    "Tap here to turn it off for QuitLock."
+            }
         }
         logProblems(problems)
         return problems

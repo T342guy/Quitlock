@@ -62,7 +62,11 @@ class LeaveActivity : QuitLockActivity() {
                 }
             )
             people.render(lifecycle, busy)
-            rePairButton.shown(enrolment.ownerKeys.isNotEmpty() && !enrolment.awaitingReEnrolment)
+            // Damaged storage can lose every owner key; pairing a new one is then the way back.
+            rePairButton.shown(
+                lifecycle != Lifecycle.NOT_OWNER && !enrolment.awaitingReEnrolment &&
+                    (enrolment.ownerKeys.isNotEmpty() || enrolment.damaged)
+            )
             val deviceId = enrolment.deviceId?.toHex()
             deviceIdText.shown(enrolment.awaitingReEnrolment && deviceId != null)
             if (deviceId != null) deviceIdText.text = getString(R.string.rescue_device_id, deviceId)
@@ -78,12 +82,12 @@ class LeaveActivity : QuitLockActivity() {
     }
 
     /**
-     * Pair a new key. In solo mode this is immediate; in partner mode it
-     * waits, so the partner cannot be dropped at once.
+     * Pair a new key. In solo mode this is immediate; armed with a partner
+     * (or damaged state) it waits, so a partner cannot be dropped at once.
      */
     private fun confirmRePair() {
-        background({ enforcer.store.load().hasPartner && enforcer.lifecycle == Lifecycle.ARMED }) { partner ->
-            val message = if (partner) getString(R.string.re_pair_message_partner, duration(core.partnerRePairDelayMs))
+        background({ core.processor.rePairWaitMs() }) { wait ->
+            val message = if (wait != null) getString(R.string.re_pair_message_partner, duration(wait))
             else getString(R.string.re_pair_message)
             AlertDialog.Builder(this)
                 .setTitle(R.string.re_pair_title)

@@ -100,7 +100,21 @@ pub fn package_ok(name: &str) -> bool {
 
 /// Whether `pattern` can be a Chrome URL blocklist or allowlist entry.
 pub fn url_ok(pattern: &str) -> bool {
-    !pattern.chars().any(char::is_whitespace)
+    !pattern.chars().any(kotlin_whitespace)
+}
+
+/// Whitespace as the phone's `Char.isWhitespace` counts it, which is not
+/// Rust's `char::is_whitespace` (U+0085 and U+001C to U+001F differ), so
+/// both sides accept exactly the same entries.
+fn kotlin_whitespace(c: char) -> bool {
+    matches!(c,
+        '\u{9}'..='\u{D}' | '\u{1C}'..='\u{20}' | '\u{A0}' | '\u{1680}'
+        | '\u{2000}'..='\u{200A}' | '\u{2028}' | '\u{2029}' | '\u{202F}' | '\u{205F}' | '\u{3000}')
+}
+
+/// An entry's length as the phone counts it: UTF-16 units.
+fn phone_len(text: &str) -> usize {
+    text.encode_utf16().count()
 }
 
 /// How long a delay tier named as on the wire (`long`) lasts, in words (`24 hours`).
@@ -234,7 +248,7 @@ impl Config {
             let mut set = BTreeSet::new();
             for item in items {
                 match item {
-                    Value::String(s) if !s.is_empty() && s.len() <= MAX_ENTRY && ok(s) => {
+                    Value::String(s) if !s.is_empty() && phone_len(s) <= MAX_ENTRY && ok(s) => {
                         set.insert(s.clone());
                     }
                     Value::String(s) => return Err(format!("{at}: '{s}' is not {what}")),
@@ -565,6 +579,18 @@ pub fn is_tightening(current: &Config, proposed: &Config) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// The same entries as the phone (Config.kt): its idea of whitespace,
+    /// and lengths in UTF-16 units.
+    #[test]
+    fn entries_are_judged_as_the_phone_judges_them() {
+        assert!(url_ok("bad.example/\u{85}"));
+        assert!(!url_ok("bad.example/\u{1F}"));
+        assert!(!url_ok("bad.example/\u{A0}"));
+        assert!(!url_ok("a b"));
+        assert_eq!(phone_len(&"é".repeat(MAX_ENTRY)), MAX_ENTRY);
+        assert_eq!(phone_len("😀"), 2);
+    }
 
     /// The default config must be byte-identical to the one in the shared
     /// vectors, which is the one the phone-side tests use.

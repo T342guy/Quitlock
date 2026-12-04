@@ -154,6 +154,9 @@ pub fn label(entry: &Entry) -> String {
 /// Three different word positions (0-based, in order) for checking a
 /// written-down recovery phrase of `count` words.
 pub fn check_positions(count: usize) -> Result<Vec<usize>, Error> {
+    if count < 3 {
+        return Err("a recovery phrase has at least three words".into());
+    }
     let mut random = [0u8; 3];
     getrandom::fill(&mut random).map_err(|_| "could not get random bytes")?;
     let mut positions: Vec<usize> = Vec::new();

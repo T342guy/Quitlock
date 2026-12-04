@@ -205,7 +205,7 @@ pub fn connect(
 ) -> Result<Link, String> {
     connect_inner(reach, told, stop).map_err(|e| {
         if reach.file_fallback {
-            format!("{e}\nIf no connection works on this computer, use --to-file and import the file on the phone.")
+            format!("{e}\nIf no connection works on this computer, add --to-file <file> --device-id <ID>, with the device ID QuitLock shows under Leave or recover, and import the file on the phone.")
         } else {
             e
         }

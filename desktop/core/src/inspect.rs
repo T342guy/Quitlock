@@ -351,7 +351,9 @@ fn describe_body(
             headline(out, "Enrol a partner key");
             wrap(out, "  ", "Turns on partner mode, or gives a partner who has only a phone PIN or password a key as well; then it takes effect at once. From then on, every change that loosens protection, every app update, key change and exit needs the partner's approval as well as the owner's. On a phone that has partners already, it adds another, which needs the approvals the phone's rule asks for and waits out the delay. The new key must sign this bundle itself.");
             key_line(out, "Partner key", public_key, known);
-            false
+            // The new partner signs it in every case; on a phone with
+            // partners, those the rule asks for approve it as well.
+            true
         }
         Body::KeyAdd {
             public_key,
@@ -678,7 +680,7 @@ mod tests {
             NOW,
         )
         .unwrap();
-        assert!(!add.needs_partner);
+        assert!(add.needs_partner);
         assert!(add.text.contains("Enrol a partner") && add.text.contains("(your key 'pat')"));
         assert!(add.text.contains(&fingerprint(&partner)));
         let remove = summarise(

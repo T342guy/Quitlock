@@ -178,10 +178,6 @@ fn is_accessory(info: &DeviceInfo) -> bool {
     info.vendor_id() == GOOGLE && ACCESSORY_PRODUCTS.contains(&info.product_id())
 }
 
-/// A phone in file transfer (MTP), photo transfer (PTP) or USB debugging
-/// mode. Matched by interface, never by vendor, and narrowly: other devices
-/// with vendor-specific interfaces (keyboards, LED controllers) must never
-/// get the switch requests.
 /// What the USB side of this computer can do with the phones plugged in.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Access {
@@ -232,6 +228,10 @@ pub fn phone_has_adb() -> bool {
         .is_ok_and(|mut devices| devices.any(|d| has_adb(&d)))
 }
 
+/// A phone in file transfer (MTP), photo transfer (PTP) or USB debugging
+/// mode. Matched by interface, never by vendor, and narrowly: other devices
+/// with vendor-specific interfaces (keyboards, LED controllers) must never
+/// get the switch requests.
 fn looks_like_android(info: &DeviceInfo) -> bool {
     info.interfaces().any(|i| {
         let mtp = (i.class(), i.subclass(), i.protocol()) == (0xff, 0xff, 0x00)

@@ -48,7 +48,8 @@ struct Cli {
     #[arg(long, global = true, value_name = "PATH")]
     adb: Option<PathBuf>,
 
-    /// How to reach the phone: auto uses the USB accessory on Linux, and adb
+    /// How to reach the phone: auto uses adb when the phone has USB debugging
+    /// on, otherwise the USB accessory (Linux only)
     #[arg(long, global = true, value_enum, default_value_t = TransportArg::Auto)]
     transport: TransportArg,
 
@@ -203,6 +204,10 @@ enum Command {
         /// Write the signed bundle, with the APK after it, to a file instead of sending it
         #[arg(long, value_name = "PATH", visible_alias = "out")]
         to_file: Option<PathBuf>,
+        /// With --to-file, write it without connecting to the phone: the
+        /// device ID QuitLock shows under Leave or recover
+        #[arg(long, value_name = "HEX", requires = "to_file")]
+        device_id: Option<String>,
         /// Send it unsigned, to approve on the phone with your phone PIN or password
         #[arg(long, conflicts_with = "key")]
         draft: bool,
@@ -210,16 +215,14 @@ enum Command {
 }
 
 impl Command {
-    /// Commands that can write a bundle to a file instead of sending it.
+    /// Commands that can write a bundle to a file when no connection works.
     fn writes_files(&self) -> bool {
         match self {
+            // Those that can do it without a connection (--device-id).
             Command::Enrol { .. }
             | Command::Update { .. }
             | Command::Exit(_)
-            | Command::PhoneSecret(_)
             | Command::Config(ConfigCommand::Push { .. }) => true,
-            Command::Key(k) => matches!(k, KeyCommand::Add { .. } | KeyCommand::Remove { .. }),
-            Command::Partner(p) => matches!(p, PartnerCommand::Remove { .. }),
             _ => false,
         }
     }
@@ -324,6 +327,10 @@ enum ConfigCommand {
         /// Write the signed bundle to a file instead of sending it
         #[arg(long, value_name = "PATH", visible_alias = "out")]
         to_file: Option<PathBuf>,
+        /// With --to-file, write it without connecting to the phone: the
+        /// device ID QuitLock shows under Leave or recover
+        #[arg(long, value_name = "HEX", requires = "to_file")]
+        device_id: Option<String>,
         /// Send it unsigned, to approve on the phone with your phone PIN or password
         #[arg(long, conflicts_with = "key")]
         draft: bool,
@@ -345,6 +352,10 @@ enum ExitCommand {
         /// Write the signed bundle to a file instead of sending it
         #[arg(long, value_name = "PATH", visible_alias = "out")]
         to_file: Option<PathBuf>,
+        /// With --to-file, write it without connecting to the phone: the
+        /// device ID QuitLock shows under Leave or recover
+        #[arg(long, value_name = "HEX", requires = "to_file")]
+        device_id: Option<String>,
         /// Send it unsigned, to approve on the phone with your phone PIN or password
         #[arg(long, conflicts_with = "key")]
         draft: bool,
@@ -950,7 +961,8 @@ fn sign_and_deliver(
     let created = sealed.created;
     let with_apk = || sealed.with_apk(apk);
 
-    if let (Some(path), false) = (to_file, needs_partner) {
+    // A draft is approved on the phone, so it needs no partner's file.
+    if let (Some(path), false) = (to_file, needs_partner && !draft) {
         write_new(path, &with_apk())?;
         ui::ok(format!(
             "Wrote the bundle to {}. It expires in {}.",
@@ -1001,7 +1013,9 @@ fn how_to_approve(status: &Value, needs: &[String], file: Option<&Path>) {
         if phone_lock_kind(status, "partner").is_some() {
             println!("  • On the phone: they tap Approve as the partner and type their phone PIN or password.");
         }
-        if status.get("partner_key").is_some() {
+        let partner_keys =
+            matches!(status.get("partner_keys"), Some(Value::Array(keys)) if !keys.is_empty());
+        if partner_keys {
             println!("  • In person: plug the phone into their computer, unlock it, and they run");
             println!("      quitlock partner review");
             if let Some(path) = file {
@@ -1373,6 +1387,56 @@ fn parse_device_id(text: &str) -> Result<[u8; bundle::DEVICE_ID_LEN], AnyError> 
     Ok(id)
 }
 
+/// A phone to write a bundle for without connecting: its device ID and the file.
+struct Offline {
+    device_id: [u8; bundle::DEVICE_ID_LEN],
+    path: PathBuf,
+}
+
+fn offline_target(
+    to_file: Option<&Path>,
+    device_id: Option<&str>,
+) -> Result<Option<Offline>, AnyError> {
+    match (to_file, device_id) {
+        (Some(path), Some(id)) => Ok(Some(Offline {
+            device_id: parse_device_id(id)?,
+            path: path.to_path_buf(),
+        })),
+        _ => Ok(None),
+    }
+}
+
+/// Sign `outgoing` for a phone this computer cannot reach and write it to a
+/// file, for importing on the phone. What the phone will make of it (at
+/// once, after the delay, or waiting for a partner) is shown there.
+fn deliver_offline(
+    offline: &Offline,
+    signer: Option<&Signer>,
+    bundle_type: BundleType,
+    body: Value,
+    apk: Option<&[u8]>,
+) -> Result<(), AnyError> {
+    // Whether a partner must approve is not known here, so the file is made
+    // to last as long as one that needs a partner.
+    let sealed = quitlock_core::phone::seal(
+        offline.device_id,
+        signer.map(|s| &s.key),
+        bundle_type,
+        body,
+        true,
+    )?;
+    write_new(&offline.path, &sealed.with_apk(apk))?;
+    ui::ok(format!(
+        "Wrote the bundle to {}, without connecting to the phone. It expires in {}.",
+        offline.path.display(),
+        sealed.lifetime_text()
+    ));
+    println!("  Copy it to the phone and use Import bundle from file in QuitLock; the phone says");
+    println!("  what it does with it. If the phone has partners, they can approve it there, or");
+    println!("  sign this file first with `quitlock partner sign`.");
+    Ok(())
+}
+
 /// Check from this computer that the DNS filter host answers DNS over TLS,
 /// and say so. The phone checks only when it switches to the host: when
 /// arming, which then fails, or on an armed phone, which then has no DNS.
@@ -1463,11 +1527,25 @@ fn config_push(
     file: &Path,
     key: Option<&str>,
     to_file: Option<PathBuf>,
+    offline: Option<Offline>,
     draft: bool,
 ) -> Result<(), AnyError> {
     let proposed = read_config(file)?;
     ui::warn_needed(&proposed);
     let owner = signer(store, key, draft)?;
+    if let Some(offline) = offline {
+        // No current config to compare with, so the bundle names none it
+        // replaces, and no diff is shown: the phone shows it on import.
+        ui::info("Not connected, so the change cannot be compared with the phone's settings here.");
+        if !check_dns_host(&proposed.dns_host) {
+            let send = ui::interactive() && ui::yes_no("Write it anyway?", false)?;
+            if !send {
+                return Err("not written: fix the DNS filter host first".into());
+            }
+        }
+        let body = Value::object([("config", proposed.to_value())]);
+        return deliver_offline(&offline, owner.as_ref(), BundleType::Config, body, None);
+    }
 
     // The diff needs the phone's current config, so a session comes first.
     with_link(connect(reach)?, |link| {
@@ -1698,9 +1776,22 @@ fn exit_request(
     store: &KeyStore,
     key: Option<&str>,
     to_file: Option<PathBuf>,
+    offline: Option<Offline>,
     draft: bool,
 ) -> Result<(), AnyError> {
     let owner = signer(store, key, draft)?;
+    if let Some(offline) = offline {
+        ui::heading("Exit");
+        println!("QuitLock will undo all of its settings and stop being the device owner. On an");
+        println!(
+            "armed phone it waits out the phone's delay first, and can be cancelled until then."
+        );
+        if !go_ahead()? {
+            return Err("stopped; nothing was written".into());
+        }
+        let body = Value::object::<String>([]);
+        return deliver_offline(&offline, owner.as_ref(), BundleType::Exit, body, None);
+    }
     with_link(connect(reach)?, |link| {
         let hello = link.session.hello.clone();
         if hello.state == "not_owner" || hello.mode == "none" {
@@ -2279,13 +2370,29 @@ fn run(cli: Cli) -> Result<(), AnyError> {
             file,
             key,
             to_file,
+            device_id,
             draft,
-        }) => config_push(reach, &store, &file, key.as_deref(), to_file, draft)?,
+        }) => {
+            let offline = offline_target(to_file.as_deref(), device_id.as_deref())?;
+            config_push(
+                reach,
+                &store,
+                &file,
+                key.as_deref(),
+                to_file,
+                offline,
+                draft,
+            )?
+        }
         Command::Exit(ExitCommand::Request {
             key,
             to_file,
+            device_id,
             draft,
-        }) => exit_request(reach, &store, key.as_deref(), to_file, draft)?,
+        }) => {
+            let offline = offline_target(to_file.as_deref(), device_id.as_deref())?;
+            exit_request(reach, &store, key.as_deref(), to_file, offline, draft)?
+        }
         Command::Log(LogCommand::Pull { out, last }) => {
             let lines = with_link(connect(reach)?, |link| Ok(link.session.fetch_log()?))?;
             if let Some(path) = &out {
@@ -2354,12 +2461,14 @@ fn run(cli: Cli) -> Result<(), AnyError> {
             source,
             key,
             to_file,
+            device_id,
             draft,
         } => {
             source.check()?;
+            let offline = offline_target(to_file.as_deref(), device_id.as_deref())?;
             let source = source.resolve()?;
             let owner = signer(&store, key.as_deref(), draft)?;
-            update(reach, owner.as_ref(), source, to_file)?;
+            update(reach, owner.as_ref(), source, to_file, offline)?;
         }
     }
     Ok(())
@@ -2370,6 +2479,7 @@ fn update(
     owner: Option<&Signer>,
     source: ApkSource,
     to_file: Option<PathBuf>,
+    offline: Option<Offline>,
 ) -> Result<(), AnyError> {
     let apk = source.apk;
     let facts = quitlock_core::release::update_facts(&apk)?;
@@ -2392,6 +2502,13 @@ fn update(
             ui::warn("this CLI was built without the release certificate, so it cannot tell who");
             eprintln!("         signed the APK. The phone still refuses an APK not signed like the app it has.");
         }
+    }
+    let body = Value::object([
+        ("apk_sha256", Value::string(hex::encode(hash))),
+        ("apk_size", Value::Int(apk.len() as u64)),
+    ]);
+    if let Some(offline) = offline {
+        return deliver_offline(&offline, owner, BundleType::Update, body, Some(&apk));
     }
 
     with_link(connect(reach)?, |link| {
@@ -2422,10 +2539,6 @@ fn update(
                 "The phone is not armed, so the update installs at once and the app restarts.",
             );
         }
-        let body = Value::object([
-            ("apk_sha256", Value::string(hex::encode(hash))),
-            ("apk_size", Value::Int(apk.len() as u64)),
-        ]);
         let result = sign_and_deliver(
             link,
             owner,

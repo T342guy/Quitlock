@@ -282,8 +282,8 @@ pub struct Page {
     base: Option<Config>,
     /// Edited since the phone's settings were last taken in.
     dirty: bool,
-    /// Sending goes on once the DNS check passes (true: as a draft).
-    send_after_check: Option<bool>,
+    /// Sending goes on once the DNS check passes.
+    send_after_check: Option<Send>,
     send_anyway: bool,
 }
 
@@ -484,14 +484,14 @@ impl Page {
                 && base.unknown_keys.is_empty();
 
             // Sending waits for the DNS check, then goes on by itself.
-            if let Some(draft) = self.send_after_check {
+            if let Some(Send { draft, save }) = self.send_after_check {
                 if !editor.dns.running() {
                     self.send_after_check = None;
                     if !editor.dns_blocks(plan.check_dns) && ready {
                         intents.push(Intent::SendConfig {
                             config: editor.draft.clone(),
                             draft,
-                            save: false,
+                            save,
                         });
                     }
                 }
@@ -499,7 +499,10 @@ impl Page {
             ui.add_space(8.0);
             let mut go = None;
             if theme::primary(ui, "Sign and send", ready && !(dns_failed && dns_blocks)) {
-                go = Some(false);
+                go = Some(Send {
+                    draft: false,
+                    save: false,
+                });
             }
             if status.owner_lock.is_some()
                 && theme::secondary(
@@ -508,7 +511,10 @@ impl Page {
                     ready && !(dns_failed && dns_blocks),
                 )
             {
-                go = Some(true);
+                go = Some(Send {
+                    draft: true,
+                    save: false,
+                });
             }
             // Enough partners could make it apply at once, if they sign before it is sent.
             if plan.at_once_possible()
@@ -518,21 +524,22 @@ impl Page {
                     ready && !(dns_failed && dns_blocks),
                 )
             {
-                intents.push(Intent::SendConfig {
-                    config: editor.draft.clone(),
+                // Checked first like the others: enough partners' signatures
+                // can make a dead host apply at once.
+                go = Some(Send {
                     draft: false,
                     save: true,
                 });
             }
-            if let Some(draft) = go {
+            if let Some(send) = go {
                 if dns_blocks {
                     editor.dns.start(ui.ctx(), &editor.draft.dns_host.clone());
-                    self.send_after_check = Some(draft);
+                    self.send_after_check = Some(send);
                 } else {
                     intents.push(Intent::SendConfig {
                         config: editor.draft.clone(),
-                        draft,
-                        save: false,
+                        draft: send.draft,
+                        save: send.save,
                     });
                 }
             }
@@ -562,4 +569,13 @@ impl Page {
             "The phone decides for itself what tightens and what loosens, and enforces the delay. This is only a preview.",
         );
     }
+}
+
+/// How a change goes once the DNS check allows it.
+#[derive(Clone, Copy)]
+struct Send {
+    /// Unsigned, to approve on the phone.
+    draft: bool,
+    /// Saved for the partners to sign, not sent.
+    save: bool,
 }

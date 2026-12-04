@@ -41,9 +41,12 @@ impl Progress<'_> {
 
 /// The token for GitHub's API, if one is set (`GH_TOKEN` or `GITHUB_TOKEN`).
 pub fn github_token() -> Option<String> {
-    std::env::var("GH_TOKEN")
-        .ok()
-        .or_else(|| std::env::var("GITHUB_TOKEN").ok())
+    let set = |name| {
+        std::env::var(name)
+            .ok()
+            .filter(|v: &String| !v.trim().is_empty())
+    };
+    set("GH_TOKEN").or_else(|| set("GITHUB_TOKEN"))
 }
 
 /// Download the APK of a release (the latest, or `tag`) and check it

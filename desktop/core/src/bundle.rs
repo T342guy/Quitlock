@@ -204,9 +204,17 @@ impl Payload {
         ])
     }
 
-    /// The canonical payload bytes, ready to be signed.
+    /// The canonical payload bytes, ready to be signed. Refuses one larger
+    /// than an envelope may carry (a config with very long lists), so
+    /// [`Envelope::encode`] never meets one.
     pub fn encode(&self) -> Result<Vec<u8>, cjson::Error> {
-        self.to_value().encode()
+        let bytes = self.to_value().encode()?;
+        if bytes.len() > MAX_PAYLOAD_LEN {
+            return Err(cjson::Error::Unencodable(
+                "the bundle is larger than 1 MiB; shorten the config's lists",
+            ));
+        }
+        Ok(bytes)
     }
 }
 

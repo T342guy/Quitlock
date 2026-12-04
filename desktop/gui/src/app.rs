@@ -420,6 +420,15 @@ impl App {
 
     fn handle(&mut self, ctx: &egui::Context, intent: Intent) {
         match intent {
+            // Setup has the phone: connecting as well would use it twice at once.
+            Intent::Connect if self.held => {
+                self.banner = Some(Banner {
+                    good: false,
+                    text:
+                        "Setup is using the phone. Finish it, or stop it on the Set up page, first."
+                            .into(),
+                });
+            }
             Intent::Connect => {
                 self.conn = Conn::Connecting(None);
                 self.watch.connect();

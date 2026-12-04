@@ -59,7 +59,12 @@ impl From<std::io::Error> for Error {
 }
 
 fn write_frame(out: &mut impl Write, frame_type: FrameType, body: &[u8]) -> Result<(), Error> {
-    assert!(body.len() <= MAX_FRAME);
+    if body.len() > MAX_FRAME {
+        return Err(Error::Protocol(format!(
+            "{frame_type:?} of {} bytes is more than a frame can carry ({MAX_FRAME} bytes)",
+            body.len()
+        )));
+    }
     let mut frame = Vec::with_capacity(5 + body.len());
     frame.push(frame_type as u8);
     frame.extend_from_slice(&(body.len() as u32).to_be_bytes());

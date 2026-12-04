@@ -204,8 +204,18 @@ impl<T: Send + 'static> Drop for Watch<T> {
         self.quit.store(true, Ordering::Relaxed);
         self.cancel.store(true, Ordering::Relaxed);
         let _ = self.asks.send(Ask::Disconnect);
+        // Wait a moment for the connection to close properly, but not for
+        // an adb call or a read that may take many seconds: this runs on
+        // the window's thread as it closes. A thread still busy after that
+        // is left to end with the program.
         if let Some(handle) = self.handle.take() {
-            let _ = handle.join();
+            let until = std::time::Instant::now() + std::time::Duration::from_secs(2);
+            while !handle.is_finished() && std::time::Instant::now() < until {
+                std::thread::sleep(std::time::Duration::from_millis(10));
+            }
+            if handle.is_finished() {
+                let _ = handle.join();
+            }
         }
     }
 }
@@ -251,7 +261,11 @@ impl<T: Send + 'static> Worker<T> {
                 return Next::Quit;
             }
             match self.asks.recv_timeout(Duration::from_millis(300)) {
-                Ok(Ask::Connect | Ask::Refresh) => return Next::Go,
+                Ok(Ask::Connect | Ask::Refresh) => {
+                    // Asked for now, so an earlier Disconnect no longer holds.
+                    self.cancel.store(false, Ordering::Relaxed);
+                    return Next::Go;
+                }
                 Ok(Ask::Run { id, .. }) => self.not_run(id),
                 Ok(Ask::Disconnect) | Err(RecvTimeoutError::Timeout) => {}
                 Err(RecvTimeoutError::Disconnected) => return Next::Quit,
@@ -287,7 +301,8 @@ impl<T: Send + 'static> Worker<T> {
                     _ => connecting = true,
                 }
             }
-            self.cancel.store(false, Ordering::Relaxed);
+            // Not reset here (idle and Watch::connect do): a retry after a
+            // pause would otherwise lose a Disconnect pressed just before.
             let link = {
                 let mut told = |w: Waiting| self.send(Update::Waiting(w));
                 let stop = || self.quitting() || self.cancel.load(Ordering::Relaxed);

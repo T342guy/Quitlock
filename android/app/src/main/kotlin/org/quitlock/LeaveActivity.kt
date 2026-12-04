@@ -33,7 +33,7 @@ class LeaveActivity : QuitLockActivity() {
         val card = card(column)
         hint = text("", 14f, R.color.text_muted)
         card.addView(hint)
-        // For a re-pair from a file: the computer needs this phone's ID.
+        // For a file made without a connection: the computer needs this phone's ID.
         deviceIdText = text("", 14f, R.color.text_muted).apply { setTextIsSelectable(true) }
         card.addView(deviceIdText)
         people.requestExitButton = button(card, R.string.request_exit, Style.SECONDARY) { people.requestExit() }
@@ -86,7 +86,8 @@ class LeaveActivity : QuitLockActivity() {
                 (enrolment.ownerKeys.isNotEmpty() || enrolment.damaged)
         )
         val deviceId = enrolment.deviceId?.toHex()
-        deviceIdText.shown(enrolment.awaitingReEnrolment && deviceId != null)
+        // For a bundle written without a connection (--to-file --device-id), or a re-pair from a file.
+        deviceIdText.shown(deviceId != null && lifecycle != Lifecycle.NOT_OWNER)
         if (deviceId != null) deviceIdText.text = getString(R.string.rescue_device_id, deviceId)
         rePairButton.usable(!busy)
         // Remove now: when UNARMED in every build; when ARMED only if this

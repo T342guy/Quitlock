@@ -234,7 +234,7 @@ impl Page {
                     self.editor.ui(ui);
                     ui.add_space(10.0);
                     let host = self.editor.draft.dns_host.clone();
-                    self.nav(ui, config::host_is_valid(&host), &mut intents);
+                    self.nav(ui, config::host_is_valid(&host));
                     // Arming is where the phone first tries the host: find out now.
                     if self.step == Step::Go
                         && self.editor.dns.answer(&host).is_none()
@@ -300,7 +300,7 @@ impl Page {
         });
     }
 
-    fn nav(&mut self, ui: &mut egui::Ui, ready: bool, _intents: &mut [Intent]) {
+    fn nav(&mut self, ui: &mut egui::Ui, ready: bool) {
         ui.horizontal(|ui| {
             if self.step != Step::Key && theme::secondary(ui, "Back", self.run.is_none()) {
                 self.step = match self.step {
@@ -559,8 +559,15 @@ impl Page {
             }
         }
         ui.add_space(10.0);
-        self.nav(ui, ready, intents);
-        if self.holding {
+        self.nav(ui, ready);
+        self.give_back(ui, intents);
+    }
+
+    /// While setup holds the phone and is not using it right now, a way to
+    /// let the Phone page have it again (after a failed setup too).
+    fn give_back(&mut self, ui: &mut egui::Ui, intents: &mut Vec<Intent>) {
+        let using = self.run.is_some() || self.look.is_some() || self.fixing.is_some();
+        if self.holding && !using {
             ui.add_space(6.0);
             if ui
                 .link("Stop setting up and give the phone back to the Phone page")
@@ -615,7 +622,7 @@ impl Page {
         });
         ui.add_space(10.0);
         let ready = owner.is_some() || !matches!(self.apk, ApkFrom::File(None));
-        self.nav(ui, ready, intents);
+        self.nav(ui, ready);
     }
 
     fn go_step(&mut self, ui: &mut egui::Ui, intents: &mut Vec<Intent>) {
@@ -737,6 +744,7 @@ impl Page {
                 }
             }
         });
+        self.give_back(ui, intents);
     }
 
     fn start(&mut self, ctx: &egui::Context) {

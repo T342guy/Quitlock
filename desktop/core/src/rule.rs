@@ -47,6 +47,8 @@ impl Rule {
 
     /// Every number brought within `partners`, as the phone does when partners leave.
     pub fn clamped_to(&self, partners: u64) -> Rule {
+        // As the phone: tightening by no more partners than there are, even none.
+        let tighten = self.tighten.min(partners);
         let partners = partners.max(1);
         let delayed = self.delayed.clamp(1, partners);
         Rule {
@@ -56,7 +58,7 @@ impl Rule {
             } else {
                 self.at_once.clamp(delayed, partners)
             },
-            tighten: self.tighten.min(partners),
+            tighten,
         }
     }
 

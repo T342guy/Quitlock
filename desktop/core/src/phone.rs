@@ -459,7 +459,6 @@ pub fn summarise_for_approval(
     Ok(inspect::summarise(bytes, &known, files::now_ms()?)?)
 }
 
-/// Why `partner` must not sign `summary`, if they must not.
 /// Why the phone cannot take another partner key now, if it cannot: it has
 /// the most it may, or its one partner has a phone PIN or password, which
 /// would not say whose it is.
@@ -473,6 +472,7 @@ pub fn another_partner_refusal(status: &crate::status::PhoneStatus) -> Option<&'
     }
 }
 
+/// Why `partner` must not sign `summary`, if they must not.
 pub fn approval_refusal(summary: &Summary, partner: &Entry) -> Option<String> {
     if summary.expired {
         return Some(
@@ -530,6 +530,11 @@ pub fn enrol(
         let (owners, _) = enrolled_keys(link)?;
         if !owners.contains(&signer.entry.public_key) {
             return Err(format!("this phone already has keys enrolled, and your key '{}' is not one of them. To replace them (for example, a lost key), tap \"Pair a new key\" on the phone first.", signer.entry.name).into());
+        }
+        // Only the settings go, as a config change: partners and a rule
+        // would be silently left out.
+        if !partners.is_empty() || rule.is_some() {
+            return Err("this phone is enrolled with your key already, so enrolling again cannot add partners or set their rule. Add a partner with `quitlock partner join` (or People in the desktop app), and change the rule with `quitlock partner rule`.".into());
         }
         let sent = crate::change::send_config(link, Some(&signer.key), config)?;
         return Ok(Enrolled::Updated(sent));

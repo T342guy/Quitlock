@@ -137,7 +137,7 @@
     <string name="rescue_unarmed">not armed</string>
     <string name="rescue_not_owner">not the device owner</string>
     <string name="rescue_awaiting_re_pair">Waiting for a new key: enrol one from your computer, over USB or from a file.</string>
-    <string name="rescue_device_id">Device ID: %1$s\nA computer making a bundle for this phone as a file needs it: quitlock enrol --to-file FILE --device-id ID</string>
+    <string name="rescue_device_id">Device ID: %1$s\nA computer making a bundle for this phone as a file, with no connection, needs it: --to-file FILE --device-id ID</string>
     <string name="rescue_import">Import a bundle from a file</string>
     <string name="rescue_leave_screen">Open Leave or recover</string>
     <string name="rescue_try_main">Try the main screen again</string>

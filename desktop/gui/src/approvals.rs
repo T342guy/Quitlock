@@ -188,6 +188,10 @@ impl Page {
                 }
                 Some(Err(why)) => {
                     ui.label(RichText::new(format!("Could not read it: {why}")).color(p.danger));
+                    if theme::secondary(ui, "Try again", shared.connected() && !shared.busy) {
+                        self.waiting = None;
+                        self.asked = false;
+                    }
                 }
                 Some(Ok(None)) => theme::muted(ui, "Nothing is waiting any more."),
                 Some(Ok(Some(view))) => {

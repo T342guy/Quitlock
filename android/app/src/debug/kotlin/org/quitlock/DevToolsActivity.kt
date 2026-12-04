@@ -157,7 +157,8 @@ class DevToolsActivity : QuitLockActivity() {
         appendLine()
         line("device id", e.deviceId?.toHex())
         e.ownerKeys.forEach { line("owner key", fingerprint(it)) }
-        line("partner key", e.partnerKey?.let { fingerprint(it) })
+        line("partner keys", e.partnerKeys.joinToString(", ") { fingerprint(it) }.ifEmpty { null })
+        line("rule", e.ruleInForce?.let { "${it.delayed}/${it.atOnce}/${it.tighten}" })
         line("mode", e.mode)
         line("last seq", e.lastSeq)
         line("awaiting re-pair", e.awaitingReEnrolment)

@@ -4,7 +4,8 @@ package org.quitlock.core
 data class Enrolment(
     val deviceId: Bytes? = null,
     val ownerKeys: List<Bytes> = emptyList(),
-    val partnerKey: Bytes? = null,
+    /** Up to [Rule.MAX_PARTNERS]. A partner phone secret belongs to the one partner, so with at most one key. */
+    val partnerKeys: List<Bytes> = emptyList(),
     val lastSeq: Long = 0,
     val config: Json.Obj? = null,
     /**
@@ -29,13 +30,21 @@ data class Enrolment(
      * re-pair waits as in partner mode.
      */
     val damaged: Boolean = false,
+    /** How many partners changes need ([Rule]); null means the default. Only with partners. */
+    val rule: Rule? = null,
 ) {
     fun secretOf(role: Role): PhoneSecret? = if (role == Role.OWNER) ownerSecret else partnerSecret
     fun withSecret(role: Role, secret: PhoneSecret?): Enrolment =
         if (role == Role.OWNER) copy(ownerSecret = secret) else copy(partnerSecret = secret)
 
     /** A partner exists while there is a partner key, a partner phone secret, or both. */
-    val hasPartner: Boolean get() = partnerKey != null || partnerSecret != null
+    val hasPartner: Boolean get() = partnerKeys.isNotEmpty() || partnerSecret != null
+
+    /** How many partners there are; a phone secret is the one partner's. */
+    val partnerCount: Int get() = if (!hasPartner) 0 else maxOf(partnerKeys.size, 1)
+
+    /** The rule in force: the stored one brought within the partners there are, or none in solo mode. */
+    val ruleInForce: Rule? get() = if (!hasPartner) null else (rule ?: Rule.DEFAULT).clampedTo(partnerCount)
 
     /** An owner key and a config are what the Arm button needs (docs/src/design/lifecycle.md). */
     val complete: Boolean get() = ownerKeys.isNotEmpty() && config != null
@@ -131,6 +140,7 @@ class BundleProcessor(
             "code" to Json.Str(result.code.wire),
         )
         if (result.code == ResultCode.OK) fields["effect"] = Json.Str(result.effect)
+        if (result.atOnce) fields["at_once"] = Json.Bool(true)
         log.record("bundle", fields)
         caused.forEach { (kind, data) -> log.record(kind, data) }
         return result
@@ -168,7 +178,7 @@ class BundleProcessor(
         lifecycle = lifecycle(),
         deviceId = enrolment.deviceId,
         ownerKeys = enrolment.ownerKeys,
-        partnerKey = enrolment.partnerKey,
+        partnerKeys = enrolment.partnerKeys,
         lastSeq = enrolment.lastSeq,
         pendingAction = engine.current() != null,
         config = enrolment.config,
@@ -178,6 +188,7 @@ class BundleProcessor(
         partnerReady = running(enrolment.partnerReady),
         waiting = enrolment.waiting,
         damaged = enrolment.damaged,
+        rule = enrolment.rule,
     )
 
     /** Results that end a waiting change for good; others leave it waiting. */
@@ -209,11 +220,9 @@ class BundleProcessor(
         val base = if (accepted.completing) {
             val type = Json.Str(typeName(accepted.payload.body))
             // A signature that arrived with this bundle approved it too.
-            val had = signatureRoles(enrolment.waiting!!.envelope.toByteArray(), enrolment)
-            val now = signatureRoles(Envelope.encode(accepted.payloadBytes, accepted.signatures), enrolment)
-            for (role in now - had) {
-                emit("waiting", mapOf("step" to Json.Str("approved"), "type" to type, "role" to Json.Str(role.wire), "via" to Json.Str("signature")))
-            }
+            val had = signers(enrolment.waiting!!.envelope.toByteArray(), enrolment)
+            val now = signers(Envelope.encode(accepted.payloadBytes, accepted.signatures), enrolment)
+            for ((key, role) in now - had.keys) emitSigned(type, key, role)
             emit("waiting", mapOf("step" to Json.Str("completed"), "type" to type))
             enrolment.copy(waiting = null)
         } else enrolment
@@ -230,12 +239,14 @@ class BundleProcessor(
                     Enrolment(
                         deviceId = accepted.payload.deviceId,
                         ownerKeys = body.ownerKeys,
-                        partnerKey = body.partnerKey,
+                        partnerKeys = body.partnerKeys,
                         lastSeq = seq,
                         config = body.config,
+                        rule = body.rule,
                     )
                 )
                 logKeys(if (enrolment.ownerKeys.isEmpty()) "enrolment" else "re_pair")
+                body.rule?.let { logRule(it) }
                 if (body.config != enrolment.config) logConfig(body.config)
                 effects.enrolled()
                 effects.enforce()
@@ -244,7 +255,13 @@ class BundleProcessor(
             is Body.Config -> PendingKind.CONFIG to Json.Obj(mapOf("config" to body.config))
             is Body.KeyAdd -> PendingKind.KEY_ADD to keyData(body.publicKey, body.role)
             is Body.KeyRemove -> PendingKind.KEY_REMOVE to keyData(body.publicKey, body.role)
-            Body.PartnerRemove -> PendingKind.PARTNER_REMOVE to Json.Obj(emptyMap())
+            is Body.PartnerRemove -> {
+                // Name the key now: with no key named there is at most one, and
+                // it is that one that was approved for removal.
+                val key = body.publicKey ?: base.partnerKeys.singleOrNull()
+                PendingKind.PARTNER_REMOVE to Json.Obj(key?.let { mapOf("public_key" to Json.Str(it.toHex())) } ?: emptyMap())
+            }
+            is Body.SetRule -> PendingKind.RULE to Json.Obj(mapOf("rule" to body.rule.toJson()))
             Body.Exit -> PendingKind.EXIT to Json.Obj(emptyMap())
             is Body.PhoneSecretAllow -> {
                 store.save(base.copy(lastSeq = seq))
@@ -264,6 +281,8 @@ class BundleProcessor(
         }
 
         store.save(base.copy(lastSeq = seq))
+        // A loosening action approved by enough partners to skip the delay.
+        val atOnce = accepted.atOnce
         if (!apply(kind, data)) {
             // An immediate config change that could not be enforced: put the
             // old config back. The sequence number stays consumed, so the
@@ -272,7 +291,7 @@ class BundleProcessor(
             effects.enforce()
             return BundleResult(ResultCode.INVALID_CONFIG)
         }
-        return BundleResult(ResultCode.OK)
+        return BundleResult(ResultCode.OK, atOnce = atOnce)
     }
 
     /**
@@ -298,20 +317,23 @@ class BundleProcessor(
         if (!accepted.completing) {
             emit("waiting", mapOf("step" to Json.Str("started"), "type" to type))
         }
-        val had = before?.let { signatureRoles(it.envelope.toByteArray(), enrolment) }.orEmpty()
-        for (role in signatureRoles(envelope.toByteArray(), enrolment) - had) {
-            emit("waiting", mapOf("step" to Json.Str("approved"), "type" to type, "role" to Json.Str(role.wire), "via" to Json.Str("signature")))
-        }
-        return BundleResult(ResultCode.OK, waiting = true, needs = accepted.missing)
+        val had = before?.let { signers(it.envelope.toByteArray(), enrolment) }.orEmpty()
+        for ((key, role) in signers(envelope.toByteArray(), enrolment) - had.keys) emitSigned(type, key, role)
+        return BundleResult(ResultCode.OK, waiting = true, needs = accepted.missing, partnersNeeded = accepted.partnersMissing)
     }
 
-    /** The roles of the enrolled keys that signed [envelope]. Its signatures were verified when stored. */
-    private fun signatureRoles(envelope: ByteArray, enrolment: Enrolment): Set<Role> {
+    /** The enrolled keys that signed [envelope], with their roles. Its signatures were verified when stored. */
+    private fun signers(envelope: ByteArray, enrolment: Enrolment): Map<Bytes, Role> {
         val ids = Envelope.decode(envelope)?.signatures?.map { it.keyId }?.toSet().orEmpty()
-        val roles = HashSet<Role>()
-        if (enrolment.ownerKeys.any { keyId(it) in ids }) roles += Role.OWNER
-        if (enrolment.partnerKey?.let { keyId(it) in ids } == true) roles += Role.PARTNER
-        return roles
+        return enrolment.ownerKeys.filter { keyId(it) in ids }.associateWith { Role.OWNER } +
+            enrolment.partnerKeys.filter { keyId(it) in ids }.associateWith { Role.PARTNER }
+    }
+
+    /** One approval by signature, in the log: owners by role, partners also by key ID, since there may be several. */
+    private fun emitSigned(type: Json.Str, key: Bytes, role: Role) {
+        val fields = linkedMapOf<String, Json>("step" to Json.Str("approved"), "type" to type, "role" to Json.Str(role.wire), "via" to Json.Str("signature"))
+        if (role == Role.PARTNER) fields["key_id"] = Json.Str(keyId(key).toHex())
+        emit("waiting", fields)
     }
 
     private fun dropWaiting(code: ResultCode) {
@@ -382,7 +404,7 @@ class BundleProcessor(
         store.save(base.copy(lastSeq = seq))
         emit("update", mapOf("version" to Json.Str(version), "step" to Json.Str("installing")))
         if (!effects.installUpdate(body.apkSha256)) return BundleResult(ResultCode.APK_REJECTED)
-        return BundleResult(ResultCode.OK)
+        return BundleResult(ResultCode.OK, atOnce = accepted.atOnce)
     }
 
     /**
@@ -562,13 +584,18 @@ class BundleProcessor(
         val bytes = waiting.envelope.toByteArray()
         val payload = Envelope.decode(bytes)
             ?.let { Payload.parse(it.payload) as? Payload.Companion.Parsed.Ok }?.payload ?: return null
-        val approved = signatureRoles(bytes, enrolment) + waiting.phoneApprovals.keys
+        val signed = signers(bytes, enrolment)
+        val approved = signed.values.toSet() + waiting.phoneApprovals.keys
         val verdict = verifier.check(bytes, stateOf(enrolment), nowMs())
         val needs = (verdict as? Verdict.Accepted)?.missing.orEmpty()
         val blocked = (verdict as? Verdict.Rejected)?.code
         val tap = payload.body is Body.KeyAdd && payload.body.role == Role.PARTNER &&
             Role.OWNER in needs && enrolment.ownerSecret == null && running(enrolment.partnerReady)
-        return WaitingInfo(payload, bytes, approved, needs, blocked, tap, enrolment.config)
+        return WaitingInfo(
+            payload, bytes, approved, needs, blocked, tap, enrolment.config,
+            partnersSigned = signed.filterValues { it == Role.PARTNER }.keys.toList(),
+            partnersNeeded = (verdict as? Verdict.Accepted)?.partnersMissing ?: 0,
+        )
     }
 
     /**
@@ -668,6 +695,8 @@ class BundleProcessor(
         val enrolment = store.load()
         if (enrolment.ownerKeys.isEmpty() || lifecycle() == Lifecycle.NOT_OWNER) return SecretChange.NotNow
         if (kind == SecretKind.SCREEN_LOCK && role != Role.OWNER) return SecretChange.Invalid
+        // A phone secret belongs to one partner: not with several.
+        if (role == Role.PARTNER && enrolment.partnerKeys.size > 1) return SecretChange.SeveralPartners
         if (!SecretRules.valid(kind, secret)) return SecretChange.Invalid
         val old = enrolment.secretOf(role)
         val allowed = running(enrolment.secretAllow[role])
@@ -704,7 +733,7 @@ class BundleProcessor(
     fun removeSecret(role: Role, current: Proof): SecretChange {
         val enrolment = store.load()
         if (enrolment.secretOf(role) == null) return SecretChange.Invalid
-        if (role == Role.PARTNER && enrolment.partnerKey == null) return SecretChange.NeedsApproval
+        if (role == Role.PARTNER && enrolment.partnerKeys.isEmpty()) return SecretChange.NeedsApproval
         prove(role, current)?.let { return SecretChange.Refused(it) }
         val after = store.load()
         store.save(after.withSecret(role, null).copy(lockouts = after.lockouts - role))
@@ -726,11 +755,14 @@ class BundleProcessor(
         emit("phone_secret", mapOf("role" to Json.Str(role.wire), "step" to Json.Str("allowed")))
     }
 
-    /** Add a partner, Use a computer: ready for a partner key for 10 minutes. */
+    /**
+     * Add a partner, Use a computer: ready for a partner key for 10 minutes.
+     * With partners already, the new one also needs the rule's partners to approve.
+     */
     @Synchronized
     fun startPartnerReady(): Boolean {
         val enrolment = store.load()
-        if (enrolment.hasPartner || enrolment.ownerKeys.isEmpty() || lifecycle() == Lifecycle.NOT_OWNER) return false
+        if (!canAddPartnerKey(enrolment) || enrolment.ownerKeys.isEmpty() || lifecycle() == Lifecycle.NOT_OWNER) return false
         store.save(enrolment.copy(partnerReady = Countdown.starting(WINDOW_MS, clock)))
         emit("partner_ready", mapOf("step" to Json.Str("ready")))
         return true
@@ -752,8 +784,10 @@ class BundleProcessor(
         return People(
             ownerKeys = e.ownerKeys,
             ownerSecret = e.ownerSecret?.kind,
-            partnerKey = e.partnerKey,
+            partnerKeys = e.partnerKeys,
             partnerSecret = e.partnerSecret?.kind,
+            rule = e.ruleInForce,
+            canAddPartnerKey = canAddPartnerKey(e),
             partnerReadyMs = remaining(e.partnerReady),
             allowMs = e.secretAllow.mapNotNull { (role, c) -> remaining(c)?.let { role to it } }.toMap(),
             lockedMs = e.lockouts.mapNotNull { (role, l) -> remaining(l.wait)?.let { role to it } }.toMap(),
@@ -772,9 +806,17 @@ class BundleProcessor(
             "reason" to Json.Str(reason),
             "owner_key_ids" to Json.Arr(enrolment.ownerKeys.map { Json.Str(keyId(it).toHex()) }),
         )
-        enrolment.partnerKey?.let { fields["partner_key_id"] = Json.Str(keyId(it).toHex()) }
+        if (enrolment.partnerKeys.isNotEmpty()) {
+            fields["partner_key_ids"] = Json.Arr(enrolment.partnerKeys.map { Json.Str(keyId(it).toHex()) })
+        }
         emit("keys", fields)
     }
+
+    private fun logRule(rule: Rule) = emit("rule", mapOf("rule" to rule.toJson()))
+
+    /** Whether a partner key can be added: fewer than ten, and no partner phone secret (it would not say whose it is). */
+    private fun canAddPartnerKey(e: Enrolment): Boolean =
+        e.partnerKeys.size < Rule.MAX_PARTNERS && e.partnerSecret == null
 
     /** The whole config now in force, so the log shows exactly what changed and when. */
     private fun logConfig(config: Json.Obj) = emit("config", mapOf("config" to config))
@@ -797,15 +839,20 @@ class BundleProcessor(
             }
             PendingKind.KEY_ADD -> store.save(
                 if (role() == Role.PARTNER.wire) {
-                    // One partner key at most, whatever happened since.
-                    if (enrolment.partnerKey != null) enrolment
-                    else enrolment.copy(partnerKey = key(), partnerReady = null)
+                    // Checked again, whatever happened since: ten at most, never
+                    // an owner key, and a phone secret stays one partner's.
+                    val k = key()
+                    val fits = k !in enrolment.partnerKeys && k !in enrolment.ownerKeys &&
+                        enrolment.partnerKeys.size < Rule.MAX_PARTNERS &&
+                        (enrolment.partnerKeys.isEmpty() || enrolment.partnerSecret == null)
+                    if (!fits) enrolment
+                    else enrolment.copy(partnerKeys = enrolment.partnerKeys + k, partnerReady = null)
                 } else enrolment.copy(ownerKeys = (enrolment.ownerKeys + key()).distinct())
             )
             PendingKind.KEY_REMOVE -> store.save(
                 if (role() == Role.PARTNER.wire) {
                     // Older pending removals named the partner key; the result is the same.
-                    if (enrolment.partnerKey == key()) enrolment.copy(partnerKey = null, partnerSecret = null) else enrolment
+                    removePartner(enrolment, key())
                 } else {
                     // Never the last owner key, whatever happened since the bundle was accepted.
                     val left = enrolment.ownerKeys - key()
@@ -813,16 +860,25 @@ class BundleProcessor(
                 }
             )
             PendingKind.PARTNER_REMOVE -> {
-                store.save(
-                    enrolment.copy(
-                        partnerKey = null,
-                        partnerSecret = null,
-                        lockouts = enrolment.lockouts - Role.PARTNER,
-                        secretAllow = enrolment.secretAllow - Role.PARTNER,
-                    )
-                )
-                if (enrolment.partnerSecret != null) emit("phone_secret", mapOf("role" to Json.Str("partner"), "step" to Json.Str("removed")))
+                // Named: that partner. Not named (older pending removals, or a
+                // partner with only a phone secret): the partner, all of them.
+                val named = (data["public_key"] as? Json.Str)?.let { Bytes.fromHex(it.value, 32) }
+                val after = removePartner(enrolment, named)
+                store.save(after)
+                if (enrolment.partnerSecret != null && after.partnerSecret == null) {
+                    emit("phone_secret", mapOf("role" to Json.Str("partner"), "step" to Json.Str("removed")))
+                }
                 logKeys("partner_remove")
+                if (after.rule != null && after.rule != enrolment.rule) logRule(after.rule)
+                return true
+            }
+            PendingKind.RULE -> {
+                val rule = Rule.parse(data["rule"]) ?: return true
+                // Partners may have changed since it was approved.
+                if (!enrolment.hasPartner) return true
+                val fitted = rule.clampedTo(enrolment.partnerCount)
+                store.save(enrolment.copy(rule = fitted))
+                logRule(fitted)
                 return true
             }
             PendingKind.EXIT -> effects.exit()
@@ -838,6 +894,26 @@ class BundleProcessor(
         }
         if (kind == PendingKind.KEY_ADD || kind == PendingKind.KEY_REMOVE) logKeys(kind.wire)
         return true
+    }
+
+    /**
+     * [e] without the partner key [key], or without every partner when [key] is
+     * null. The last partner takes the phone secret and the rule along; with
+     * partners left, the rule is brought within their number.
+     */
+    private fun removePartner(e: Enrolment, key: Bytes?): Enrolment {
+        if (key != null && key !in e.partnerKeys) return e
+        val left = if (key == null) emptyList() else e.partnerKeys - key
+        if (left.isEmpty()) {
+            return e.copy(
+                partnerKeys = emptyList(),
+                partnerSecret = null,
+                rule = null,
+                lockouts = e.lockouts - Role.PARTNER,
+                secretAllow = e.secretAllow - Role.PARTNER,
+            )
+        }
+        return e.copy(partnerKeys = left, rule = e.rule?.clampedTo(left.size))
     }
 
     companion object {
@@ -898,6 +974,9 @@ sealed interface SecretChange {
 
     /** No keys enrolled yet. */
     data object NotNow : SecretChange
+
+    /** A partner phone secret, with more than one partner key: it would not say whose it is. */
+    data object SeveralPartners : SecretChange
 }
 
 /** The waiting change as the screen shows it. */
@@ -912,6 +991,10 @@ class WaitingInfo(
     val tapAllowed: Boolean,
     /** The config in force, to show what a config change would change. */
     val currentConfig: Json.Obj?,
+    /** The partner keys that have signed it. */
+    val partnersSigned: List<Bytes> = emptyList(),
+    /** How many more partners must approve. */
+    val partnersNeeded: Int = 0,
 ) {
     /** The bundle type, as on the wire. */
     val typeName: String get() = payload.body.wireType
@@ -921,12 +1004,16 @@ class WaitingInfo(
 data class People(
     val ownerKeys: List<Bytes>,
     val ownerSecret: SecretKind?,
-    val partnerKey: Bytes?,
+    val partnerKeys: List<Bytes>,
     val partnerSecret: SecretKind?,
     /** Time left while ready for a partner key, else null. */
     val partnerReadyMs: Long?,
     val allowMs: Map<Role, Long>,
     val lockedMs: Map<Role, Long>,
+    /** The rule in force; null in solo mode. */
+    val rule: Rule? = null,
+    /** Whether another partner key may be added (fewer than ten, no partner phone secret). */
+    val canAddPartnerKey: Boolean = true,
 ) {
-    val hasPartner: Boolean get() = partnerKey != null || partnerSecret != null
+    val hasPartner: Boolean get() = partnerKeys.isNotEmpty() || partnerSecret != null
 }

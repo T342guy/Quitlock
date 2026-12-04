@@ -11,7 +11,7 @@
         "device_id": null,
         "last_seq": 0,
         "owner_keys": [],
-        "partner_key": null,
+        "partner_keys": [],
         "pending_action": false,
         "state": "unarmed"
       },
@@ -31,7 +31,7 @@
         "device_id": null,
         "last_seq": 0,
         "owner_keys": [],
-        "partner_key": null,
+        "partner_keys": [],
         "pending_action": false,
         "state": "unarmed"
       },
@@ -51,7 +51,7 @@
         "device_id": null,
         "last_seq": 0,
         "owner_keys": [],
-        "partner_key": null,
+        "partner_keys": [],
         "pending_action": false,
         "state": "unarmed"
       },
@@ -71,7 +71,7 @@
         "device_id": null,
         "last_seq": 0,
         "owner_keys": [],
-        "partner_key": null,
+        "partner_keys": [],
         "pending_action": false,
         "state": "unarmed"
       },
@@ -117,7 +117,7 @@
         "owner_keys": [
           "d078b041a435857563cd3924e06bb06d23548b7e5ffbc1e09c0a3beb190f836a"
         ],
-        "partner_key": null,
+        "partner_keys": [],
         "pending_action": false,
         "state": "armed"
       },
@@ -163,7 +163,7 @@
         "owner_keys": [
           "d078b041a435857563cd3924e06bb06d23548b7e5ffbc1e09c0a3beb190f836a"
         ],
-        "partner_key": null,
+        "partner_keys": [],
         "pending_action": false,
         "state": "armed"
       },
@@ -209,7 +209,7 @@
         "owner_keys": [
           "d078b041a435857563cd3924e06bb06d23548b7e5ffbc1e09c0a3beb190f836a"
         ],
-        "partner_key": null,
+        "partner_keys": [],
         "pending_action": false,
         "state": "armed"
       },
@@ -255,7 +255,7 @@
         "owner_keys": [
           "d078b041a435857563cd3924e06bb06d23548b7e5ffbc1e09c0a3beb190f836a"
         ],
-        "partner_key": null,
+        "partner_keys": [],
         "pending_action": false,
         "state": "armed"
       },
@@ -301,7 +301,7 @@
         "owner_keys": [
           "d078b041a435857563cd3924e06bb06d23548b7e5ffbc1e09c0a3beb190f836a"
         ],
-        "partner_key": null,
+        "partner_keys": [],
         "pending_action": false,
         "state": "armed"
       },
@@ -347,7 +347,7 @@
         "owner_keys": [
           "d078b041a435857563cd3924e06bb06d23548b7e5ffbc1e09c0a3beb190f836a"
         ],
-        "partner_key": null,
+        "partner_keys": [],
         "pending_action": false,
         "state": "armed"
       },
@@ -393,7 +393,7 @@
         "owner_keys": [
           "d078b041a435857563cd3924e06bb06d23548b7e5ffbc1e09c0a3beb190f836a"
         ],
-        "partner_key": null,
+        "partner_keys": [],
         "pending_action": false,
         "state": "armed"
       },
@@ -439,7 +439,7 @@
         "owner_keys": [
           "d078b041a435857563cd3924e06bb06d23548b7e5ffbc1e09c0a3beb190f836a"
         ],
-        "partner_key": null,
+        "partner_keys": [],
         "pending_action": false,
         "state": "armed"
       },
@@ -485,7 +485,7 @@
         "owner_keys": [
           "d078b041a435857563cd3924e06bb06d23548b7e5ffbc1e09c0a3beb190f836a"
         ],
-        "partner_key": null,
+        "partner_keys": [],
         "pending_action": false,
         "state": "armed"
       },
@@ -531,7 +531,7 @@
         "owner_keys": [
           "d078b041a435857563cd3924e06bb06d23548b7e5ffbc1e09c0a3beb190f836a"
         ],
-        "partner_key": null,
+        "partner_keys": [],
         "pending_action": false,
         "state": "armed"
       },
@@ -577,7 +577,7 @@
         "owner_keys": [
           "d078b041a435857563cd3924e06bb06d23548b7e5ffbc1e09c0a3beb190f836a"
         ],
-        "partner_key": null,
+        "partner_keys": [],
         "pending_action": false,
         "state": "armed"
       },
@@ -623,7 +623,7 @@
         "owner_keys": [
           "d078b041a435857563cd3924e06bb06d23548b7e5ffbc1e09c0a3beb190f836a"
         ],
-        "partner_key": null,
+        "partner_keys": [],
         "pending_action": false,
         "state": "armed"
       },
@@ -669,7 +669,7 @@
         "owner_keys": [
           "d078b041a435857563cd3924e06bb06d23548b7e5ffbc1e09c0a3beb190f836a"
         ],
-        "partner_key": null,
+        "partner_keys": [],
         "pending_action": false,
         "state": "armed"
       },
@@ -715,7 +715,7 @@
         "owner_keys": [
           "d078b041a435857563cd3924e06bb06d23548b7e5ffbc1e09c0a3beb190f836a"
         ],
-        "partner_key": null,
+        "partner_keys": [],
         "pending_action": false,
         "state": "armed"
       },
@@ -761,7 +761,7 @@
         "owner_keys": [
           "d078b041a435857563cd3924e06bb06d23548b7e5ffbc1e09c0a3beb190f836a"
         ],
-        "partner_key": null,
+        "partner_keys": [],
         "pending_action": false,
         "state": "armed"
       },
@@ -807,7 +807,7 @@
         "owner_keys": [
           "d078b041a435857563cd3924e06bb06d23548b7e5ffbc1e09c0a3beb190f836a"
         ],
-        "partner_key": null,
+        "partner_keys": [],
         "pending_action": false,
         "state": "armed"
       },
@@ -853,7 +853,7 @@
         "owner_keys": [
           "d078b041a435857563cd3924e06bb06d23548b7e5ffbc1e09c0a3beb190f836a"
         ],
-        "partner_key": null,
+        "partner_keys": [],
         "pending_action": false,
         "state": "armed"
       },
@@ -899,7 +899,7 @@
         "owner_keys": [
           "d078b041a435857563cd3924e06bb06d23548b7e5ffbc1e09c0a3beb190f836a"
         ],
-        "partner_key": null,
+        "partner_keys": [],
         "pending_action": false,
         "state": "armed"
       },
@@ -945,7 +945,7 @@
         "owner_keys": [
           "d078b041a435857563cd3924e06bb06d23548b7e5ffbc1e09c0a3beb190f836a"
         ],
-        "partner_key": null,
+        "partner_keys": [],
         "pending_action": false,
         "state": "armed"
       },
@@ -991,7 +991,9 @@
         "owner_keys": [
           "d078b041a435857563cd3924e06bb06d23548b7e5ffbc1e09c0a3beb190f836a"
         ],
-        "partner_key": "28a9c8601a4f0f5b1460c44972ab7f4ffe02b23b7185dd8cefaa49cb6bb5b93a",
+        "partner_keys": [
+          "28a9c8601a4f0f5b1460c44972ab7f4ffe02b23b7185dd8cefaa49cb6bb5b93a"
+        ],
         "pending_action": false,
         "state": "armed"
       },
@@ -1037,7 +1039,9 @@
         "owner_keys": [
           "d078b041a435857563cd3924e06bb06d23548b7e5ffbc1e09c0a3beb190f836a"
         ],
-        "partner_key": "28a9c8601a4f0f5b1460c44972ab7f4ffe02b23b7185dd8cefaa49cb6bb5b93a",
+        "partner_keys": [
+          "28a9c8601a4f0f5b1460c44972ab7f4ffe02b23b7185dd8cefaa49cb6bb5b93a"
+        ],
         "pending_action": false,
         "state": "armed"
       },
@@ -1083,7 +1087,7 @@
         "owner_keys": [
           "d078b041a435857563cd3924e06bb06d23548b7e5ffbc1e09c0a3beb190f836a"
         ],
-        "partner_key": null,
+        "partner_keys": [],
         "pending_action": false,
         "state": "armed"
       },
@@ -1129,7 +1133,7 @@
         "owner_keys": [
           "d078b041a435857563cd3924e06bb06d23548b7e5ffbc1e09c0a3beb190f836a"
         ],
-        "partner_key": null,
+        "partner_keys": [],
         "pending_action": false,
         "state": "armed"
       },
@@ -1175,7 +1179,7 @@
         "owner_keys": [
           "d078b041a435857563cd3924e06bb06d23548b7e5ffbc1e09c0a3beb190f836a"
         ],
-        "partner_key": null,
+        "partner_keys": [],
         "pending_action": false,
         "state": "armed"
       },
@@ -1221,7 +1225,9 @@
         "owner_keys": [
           "d078b041a435857563cd3924e06bb06d23548b7e5ffbc1e09c0a3beb190f836a"
         ],
-        "partner_key": "28a9c8601a4f0f5b1460c44972ab7f4ffe02b23b7185dd8cefaa49cb6bb5b93a",
+        "partner_keys": [
+          "28a9c8601a4f0f5b1460c44972ab7f4ffe02b23b7185dd8cefaa49cb6bb5b93a"
+        ],
         "pending_action": false,
         "state": "armed"
       },
@@ -1241,7 +1247,7 @@
         "device_id": null,
         "last_seq": 0,
         "owner_keys": [],
-        "partner_key": null,
+        "partner_keys": [],
         "pending_action": false,
         "state": "unarmed"
       },
@@ -1287,7 +1293,7 @@
         "owner_keys": [
           "d078b041a435857563cd3924e06bb06d23548b7e5ffbc1e09c0a3beb190f836a"
         ],
-        "partner_key": null,
+        "partner_keys": [],
         "pending_action": false,
         "state": "armed"
       },
@@ -1333,7 +1339,7 @@
         "owner_keys": [
           "d078b041a435857563cd3924e06bb06d23548b7e5ffbc1e09c0a3beb190f836a"
         ],
-        "partner_key": null,
+        "partner_keys": [],
         "pending_action": false,
         "state": "armed"
       },
@@ -1379,7 +1385,7 @@
         "owner_keys": [
           "d078b041a435857563cd3924e06bb06d23548b7e5ffbc1e09c0a3beb190f836a"
         ],
-        "partner_key": null,
+        "partner_keys": [],
         "pending_action": false,
         "state": "armed"
       },
@@ -1425,7 +1431,7 @@
         "owner_keys": [
           "d078b041a435857563cd3924e06bb06d23548b7e5ffbc1e09c0a3beb190f836a"
         ],
-        "partner_key": null,
+        "partner_keys": [],
         "pending_action": false,
         "state": "armed"
       },
@@ -1471,7 +1477,7 @@
         "owner_keys": [
           "d078b041a435857563cd3924e06bb06d23548b7e5ffbc1e09c0a3beb190f836a"
         ],
-        "partner_key": null,
+        "partner_keys": [],
         "pending_action": true,
         "state": "armed"
       },
@@ -1517,7 +1523,9 @@
         "owner_keys": [
           "d078b041a435857563cd3924e06bb06d23548b7e5ffbc1e09c0a3beb190f836a"
         ],
-        "partner_key": "28a9c8601a4f0f5b1460c44972ab7f4ffe02b23b7185dd8cefaa49cb6bb5b93a",
+        "partner_keys": [
+          "28a9c8601a4f0f5b1460c44972ab7f4ffe02b23b7185dd8cefaa49cb6bb5b93a"
+        ],
         "pending_action": false,
         "state": "armed"
       },
@@ -1563,7 +1571,9 @@
         "owner_keys": [
           "d078b041a435857563cd3924e06bb06d23548b7e5ffbc1e09c0a3beb190f836a"
         ],
-        "partner_key": "28a9c8601a4f0f5b1460c44972ab7f4ffe02b23b7185dd8cefaa49cb6bb5b93a",
+        "partner_keys": [
+          "28a9c8601a4f0f5b1460c44972ab7f4ffe02b23b7185dd8cefaa49cb6bb5b93a"
+        ],
         "pending_action": false,
         "state": "armed"
       },
@@ -1609,7 +1619,9 @@
         "owner_keys": [
           "d078b041a435857563cd3924e06bb06d23548b7e5ffbc1e09c0a3beb190f836a"
         ],
-        "partner_key": "28a9c8601a4f0f5b1460c44972ab7f4ffe02b23b7185dd8cefaa49cb6bb5b93a",
+        "partner_keys": [
+          "28a9c8601a4f0f5b1460c44972ab7f4ffe02b23b7185dd8cefaa49cb6bb5b93a"
+        ],
         "pending_action": false,
         "state": "armed"
       },
@@ -1655,7 +1667,9 @@
         "owner_keys": [
           "d078b041a435857563cd3924e06bb06d23548b7e5ffbc1e09c0a3beb190f836a"
         ],
-        "partner_key": "28a9c8601a4f0f5b1460c44972ab7f4ffe02b23b7185dd8cefaa49cb6bb5b93a",
+        "partner_keys": [
+          "28a9c8601a4f0f5b1460c44972ab7f4ffe02b23b7185dd8cefaa49cb6bb5b93a"
+        ],
         "pending_action": false,
         "state": "armed"
       },
@@ -1701,7 +1715,9 @@
         "owner_keys": [
           "d078b041a435857563cd3924e06bb06d23548b7e5ffbc1e09c0a3beb190f836a"
         ],
-        "partner_key": "28a9c8601a4f0f5b1460c44972ab7f4ffe02b23b7185dd8cefaa49cb6bb5b93a",
+        "partner_keys": [
+          "28a9c8601a4f0f5b1460c44972ab7f4ffe02b23b7185dd8cefaa49cb6bb5b93a"
+        ],
         "pending_action": false,
         "state": "armed"
       },
@@ -1747,7 +1763,7 @@
         "owner_keys": [
           "d078b041a435857563cd3924e06bb06d23548b7e5ffbc1e09c0a3beb190f836a"
         ],
-        "partner_key": null,
+        "partner_keys": [],
         "pending_action": false,
         "state": "armed"
       },
@@ -1793,7 +1809,7 @@
         "owner_keys": [
           "d078b041a435857563cd3924e06bb06d23548b7e5ffbc1e09c0a3beb190f836a"
         ],
-        "partner_key": null,
+        "partner_keys": [],
         "pending_action": false,
         "state": "unarmed"
       },
@@ -1839,7 +1855,7 @@
         "owner_keys": [
           "d078b041a435857563cd3924e06bb06d23548b7e5ffbc1e09c0a3beb190f836a"
         ],
-        "partner_key": null,
+        "partner_keys": [],
         "pending_action": false,
         "state": "armed"
       },
@@ -1851,7 +1867,7 @@
       "now_ms": 1800000000000
     },
     {
-      "bundle_hex": "514c4231000002bf7b22626f6479223a7b22636f6e666967223a7b2261707073223a7b22616c6c6f776c697374223a5b5d2c22626c6f636b6c697374223a5b5d2c2262726f777365725f616c6c6f776c697374223a5b5d2c22696e7374616c6c5f706f6c696379223a22747275737465645f696e7374616c6c657273222c22747275737465645f696e7374616c6c657273223a5b22636f6d2e616e64726f69642e76656e64696e67222c226f72672e6664726f69642e6664726f6964225d7d2c226368726f6d65223a7b2264697361626c655f696e636f676e69746f223a747275652c22666f7263655f73616665736561726368223a747275652c2275726c5f616c6c6f776c697374223a5b5d2c2275726c5f626c6f636b6c697374223a5b5d7d2c2264656c6179223a7b2274696572223a226c6f6e67227d2c22646e73223a7b2270726f76696465725f686f7374223a2266616d696c792d66696c7465722d646e732e636c65616e62726f7773696e672e6f7267227d2c22736368656d61223a317d2c226465766963655f6964223a223531346330303031303230333034303530363037303830393061306230633064222c226f776e65725f6b657973223a5b2264303738623034316134333538353735363363643339323465303662623036643233353438623765356666626331653039633061336265623139306638333661225d2c22706172746e65725f6b6579223a2232386139633836303161346630663562313436306334343937326162376634666665303262323362373138356464386365666161343963623662623562393361227d2c226465766963655f6964223a223531346330303031303230333034303530363037303830393061306230633064222c2265787069726573223a313830303038363430303030302c22736571223a313739393939393934303030302c2274797065223a22656e726f6c222c2276223a317d010dcedd6465adc3177ec1575989527a5711b704ab36a74a7a7e8626614a3afbef0d92575cfe2650db578153ff34836a1ce15d8a5d5d8a0771aa8e5bfacf370c0566c407d9d4dafc026cca1ade70ec6863b1a90392793ad0e247fd4a21910af600",
+      "bundle_hex": "514c4231000002c27b22626f6479223a7b22636f6e666967223a7b2261707073223a7b22616c6c6f776c697374223a5b5d2c22626c6f636b6c697374223a5b5d2c2262726f777365725f616c6c6f776c697374223a5b5d2c22696e7374616c6c5f706f6c696379223a22747275737465645f696e7374616c6c657273222c22747275737465645f696e7374616c6c657273223a5b22636f6d2e616e64726f69642e76656e64696e67222c226f72672e6664726f69642e6664726f6964225d7d2c226368726f6d65223a7b2264697361626c655f696e636f676e69746f223a747275652c22666f7263655f73616665736561726368223a747275652c2275726c5f616c6c6f776c697374223a5b5d2c2275726c5f626c6f636b6c697374223a5b5d7d2c2264656c6179223a7b2274696572223a226c6f6e67227d2c22646e73223a7b2270726f76696465725f686f7374223a2266616d696c792d66696c7465722d646e732e636c65616e62726f7773696e672e6f7267227d2c22736368656d61223a317d2c226465766963655f6964223a223531346330303031303230333034303530363037303830393061306230633064222c226f776e65725f6b657973223a5b2264303738623034316134333538353735363363643339323465303662623036643233353438623765356666626331653039633061336265623139306638333661225d2c22706172746e65725f6b657973223a5b2232386139633836303161346630663562313436306334343937326162376634666665303262323362373138356464386365666161343963623662623562393361225d7d2c226465766963655f6964223a223531346330303031303230333034303530363037303830393061306230633064222c2265787069726573223a313830303038363430303030302c22736571223a313739393939393934303030302c2274797065223a22656e726f6c222c2276223a317d010dcedd6465adc3177ec1575989527a5711b704ab36a74a7a7e8626614a3afbefbd3638a1c86b53a0d0dcb8adec4a9a959a797a53ba566b92ae8450a06c00035c672e4f02ef8377fb8fbd409442e050352ed226929f22cb1a32c7cb63880f8101",
       "description": "Enrolment that also enrols a partner key, signed by the owner.",
       "device": {
         "awaiting_re_enrolment": false,
@@ -1859,7 +1875,7 @@
         "device_id": null,
         "last_seq": 0,
         "owner_keys": [],
-        "partner_key": null,
+        "partner_keys": [],
         "pending_action": false,
         "state": "unarmed"
       },
@@ -1871,7 +1887,7 @@
       "now_ms": 1800000000000
     },
     {
-      "bundle_hex": "514c4231000002bf7b22626f6479223a7b22636f6e666967223a7b2261707073223a7b22616c6c6f776c697374223a5b5d2c22626c6f636b6c697374223a5b5d2c2262726f777365725f616c6c6f776c697374223a5b5d2c22696e7374616c6c5f706f6c696379223a22747275737465645f696e7374616c6c657273222c22747275737465645f696e7374616c6c657273223a5b22636f6d2e616e64726f69642e76656e64696e67222c226f72672e6664726f69642e6664726f6964225d7d2c226368726f6d65223a7b2264697361626c655f696e636f676e69746f223a747275652c22666f7263655f73616665736561726368223a747275652c2275726c5f616c6c6f776c697374223a5b5d2c2275726c5f626c6f636b6c697374223a5b5d7d2c2264656c6179223a7b2274696572223a226c6f6e67227d2c22646e73223a7b2270726f76696465725f686f7374223a2266616d696c792d66696c7465722d646e732e636c65616e62726f7773696e672e6f7267227d2c22736368656d61223a317d2c226465766963655f6964223a223531346330303031303230333034303530363037303830393061306230633064222c226f776e65725f6b657973223a5b2264303738623034316134333538353735363363643339323465303662623036643233353438623765356666626331653039633061336265623139306638333661225d2c22706172746e65725f6b6579223a2232386139633836303161346630663562313436306334343937326162376634666665303262323362373138356464386365666161343963623662623562393361227d2c226465766963655f6964223a223531346330303031303230333034303530363037303830393061306230633064222c2265787069726573223a313830303038363430303030302c22736571223a313739393939393934303030302c2274797065223a22656e726f6c222c2276223a317d0197784c298b490b3a403a1b2b78462d2ff90bf11c824be6f42e707c7d1437adb0574c3d4c1e6d49cffe5852af2365eb8033492704c7ee98c4b6692ca6b1b7eb4761d3134bd492fb0c4657f80579e7b2a5e80f667d544823075232640543504602",
+      "bundle_hex": "514c4231000002c27b22626f6479223a7b22636f6e666967223a7b2261707073223a7b22616c6c6f776c697374223a5b5d2c22626c6f636b6c697374223a5b5d2c2262726f777365725f616c6c6f776c697374223a5b5d2c22696e7374616c6c5f706f6c696379223a22747275737465645f696e7374616c6c657273222c22747275737465645f696e7374616c6c657273223a5b22636f6d2e616e64726f69642e76656e64696e67222c226f72672e6664726f69642e6664726f6964225d7d2c226368726f6d65223a7b2264697361626c655f696e636f676e69746f223a747275652c22666f7263655f73616665736561726368223a747275652c2275726c5f616c6c6f776c697374223a5b5d2c2275726c5f626c6f636b6c697374223a5b5d7d2c2264656c6179223a7b2274696572223a226c6f6e67227d2c22646e73223a7b2270726f76696465725f686f7374223a2266616d696c792d66696c7465722d646e732e636c65616e62726f7773696e672e6f7267227d2c22736368656d61223a317d2c226465766963655f6964223a223531346330303031303230333034303530363037303830393061306230633064222c226f776e65725f6b657973223a5b2264303738623034316134333538353735363363643339323465303662623036643233353438623765356666626331653039633061336265623139306638333661225d2c22706172746e65725f6b657973223a5b2232386139633836303161346630663562313436306334343937326162376634666665303262323362373138356464386365666161343963623662623562393361225d7d2c226465766963655f6964223a223531346330303031303230333034303530363037303830393061306230633064222c2265787069726573223a313830303038363430303030302c22736571223a313739393939393934303030302c2274797065223a22656e726f6c222c2276223a317d0197784c298b490b3a403a1b2b78462d2ff90bf11c824be6f42e707c7d1437adb0fe2c751d827a6ae0e29d3227c4eb7ff32d3c8eb49cf51b86a8c1be881bcdd6c3629bc42a848463facb5af5f89eab7d8dd1e7b63cfe7e20698c1b230bf0c1270c",
       "description": "Enrolment signed only by the partner key it lists. An owner signature is required.",
       "device": {
         "awaiting_re_enrolment": false,
@@ -1879,7 +1895,7 @@
         "device_id": null,
         "last_seq": 0,
         "owner_keys": [],
-        "partner_key": null,
+        "partner_keys": [],
         "pending_action": false,
         "state": "unarmed"
       },
@@ -1925,7 +1941,7 @@
         "owner_keys": [
           "d078b041a435857563cd3924e06bb06d23548b7e5ffbc1e09c0a3beb190f836a"
         ],
-        "partner_key": null,
+        "partner_keys": [],
         "pending_action": false,
         "state": "armed"
       },
@@ -1971,7 +1987,9 @@
         "owner_keys": [
           "d078b041a435857563cd3924e06bb06d23548b7e5ffbc1e09c0a3beb190f836a"
         ],
-        "partner_key": "28a9c8601a4f0f5b1460c44972ab7f4ffe02b23b7185dd8cefaa49cb6bb5b93a",
+        "partner_keys": [
+          "28a9c8601a4f0f5b1460c44972ab7f4ffe02b23b7185dd8cefaa49cb6bb5b93a"
+        ],
         "pending_action": false,
         "state": "armed"
       },
@@ -2017,7 +2035,7 @@
         "owner_keys": [
           "d078b041a435857563cd3924e06bb06d23548b7e5ffbc1e09c0a3beb190f836a"
         ],
-        "partner_key": null,
+        "partner_keys": [],
         "pending_action": false,
         "state": "armed"
       },
@@ -2063,7 +2081,7 @@
         "owner_keys": [
           "d078b041a435857563cd3924e06bb06d23548b7e5ffbc1e09c0a3beb190f836a"
         ],
-        "partner_key": null,
+        "partner_keys": [],
         "pending_action": false,
         "state": "armed"
       },
@@ -2109,7 +2127,7 @@
         "owner_keys": [
           "d078b041a435857563cd3924e06bb06d23548b7e5ffbc1e09c0a3beb190f836a"
         ],
-        "partner_key": null,
+        "partner_keys": [],
         "pending_action": false,
         "state": "armed"
       },
@@ -2155,7 +2173,7 @@
         "owner_keys": [
           "d078b041a435857563cd3924e06bb06d23548b7e5ffbc1e09c0a3beb190f836a"
         ],
-        "partner_key": null,
+        "partner_keys": [],
         "partner_ready": true,
         "pending_action": false,
         "state": "armed"
@@ -2202,7 +2220,7 @@
         "owner_keys": [
           "d078b041a435857563cd3924e06bb06d23548b7e5ffbc1e09c0a3beb190f836a"
         ],
-        "partner_key": null,
+        "partner_keys": [],
         "partner_phone_secret": true,
         "pending_action": false,
         "state": "armed"
@@ -2249,7 +2267,7 @@
         "owner_keys": [
           "d078b041a435857563cd3924e06bb06d23548b7e5ffbc1e09c0a3beb190f836a"
         ],
-        "partner_key": null,
+        "partner_keys": [],
         "partner_phone_secret": true,
         "pending_action": false,
         "state": "armed"
@@ -2296,7 +2314,7 @@
         "owner_keys": [
           "d078b041a435857563cd3924e06bb06d23548b7e5ffbc1e09c0a3beb190f836a"
         ],
-        "partner_key": null,
+        "partner_keys": [],
         "pending_action": false,
         "state": "armed"
       },
@@ -2309,7 +2327,7 @@
     },
     {
       "bundle_hex": "514c4231000000dd7b22626f6479223a7b227075626c69635f6b6579223a2264326232653365363766623163613138626165623533663133626566353930356564356665316131363737393037376130653566613464303265313734646331222c22726f6c65223a22706172746e6572227d2c226465766963655f6964223a223531346330303031303230333034303530363037303830393061306230633064222c2265787069726573223a313830303038363430303030302c22736571223a313739393939393934303030302c2274797065223a226b65795f616464222c2276223a317d020dcedd6465adc3177ec1575989527a5711b704ab36a74a7a7e8626614a3afbef53d831208e9a7772f6131c7979565968752a4ab99f63d90160d3f5e00ce2bd65be777adc35023e5a80ff943e2a1b37428eb4acdfa39c9a27062bd5e95e298e0a97784c298b490b3a403a1b2b78462d2ff90bf11c824be6f42e707c7d1437adb02eb3e72ad39cba28137377d5f34002fb8e99870dc9c3e996c4b26ca3845d89f32c066ded12c24d60a11d553870ce82eb7a4f0f104f802bd5879ef5a8a9eefb0b",
-      "description": "Partner mode. Tries to enrol another partner while one is enrolled.",
+      "description": "Partner mode. Another partner, approved by the owner and the partner, but not signed by the key it adds.",
       "device": {
         "awaiting_re_enrolment": false,
         "config": {
@@ -2342,12 +2360,14 @@
         "owner_keys": [
           "d078b041a435857563cd3924e06bb06d23548b7e5ffbc1e09c0a3beb190f836a"
         ],
-        "partner_key": "28a9c8601a4f0f5b1460c44972ab7f4ffe02b23b7185dd8cefaa49cb6bb5b93a",
+        "partner_keys": [
+          "28a9c8601a4f0f5b1460c44972ab7f4ffe02b23b7185dd8cefaa49cb6bb5b93a"
+        ],
         "pending_action": false,
         "state": "armed"
       },
       "expect": {
-        "code": "not_permitted",
+        "code": "insufficient_signatures",
         "result": "reject"
       },
       "name": "key_add_second_partner",
@@ -2388,7 +2408,9 @@
         "owner_keys": [
           "d078b041a435857563cd3924e06bb06d23548b7e5ffbc1e09c0a3beb190f836a"
         ],
-        "partner_key": "28a9c8601a4f0f5b1460c44972ab7f4ffe02b23b7185dd8cefaa49cb6bb5b93a",
+        "partner_keys": [
+          "28a9c8601a4f0f5b1460c44972ab7f4ffe02b23b7185dd8cefaa49cb6bb5b93a"
+        ],
         "pending_action": false,
         "state": "armed"
       },
@@ -2434,7 +2456,9 @@
         "owner_keys": [
           "d078b041a435857563cd3924e06bb06d23548b7e5ffbc1e09c0a3beb190f836a"
         ],
-        "partner_key": "28a9c8601a4f0f5b1460c44972ab7f4ffe02b23b7185dd8cefaa49cb6bb5b93a",
+        "partner_keys": [
+          "28a9c8601a4f0f5b1460c44972ab7f4ffe02b23b7185dd8cefaa49cb6bb5b93a"
+        ],
         "pending_action": false,
         "state": "armed"
       },
@@ -2480,7 +2504,9 @@
         "owner_keys": [
           "d078b041a435857563cd3924e06bb06d23548b7e5ffbc1e09c0a3beb190f836a"
         ],
-        "partner_key": "28a9c8601a4f0f5b1460c44972ab7f4ffe02b23b7185dd8cefaa49cb6bb5b93a",
+        "partner_keys": [
+          "28a9c8601a4f0f5b1460c44972ab7f4ffe02b23b7185dd8cefaa49cb6bb5b93a"
+        ],
         "pending_action": false,
         "state": "armed"
       },
@@ -2526,7 +2552,9 @@
         "owner_keys": [
           "d078b041a435857563cd3924e06bb06d23548b7e5ffbc1e09c0a3beb190f836a"
         ],
-        "partner_key": "28a9c8601a4f0f5b1460c44972ab7f4ffe02b23b7185dd8cefaa49cb6bb5b93a",
+        "partner_keys": [
+          "28a9c8601a4f0f5b1460c44972ab7f4ffe02b23b7185dd8cefaa49cb6bb5b93a"
+        ],
         "pending_action": false,
         "state": "armed"
       },
@@ -2572,7 +2600,7 @@
         "owner_keys": [
           "d078b041a435857563cd3924e06bb06d23548b7e5ffbc1e09c0a3beb190f836a"
         ],
-        "partner_key": null,
+        "partner_keys": [],
         "partner_phone_secret": true,
         "pending_action": false,
         "state": "armed",
@@ -2625,7 +2653,7 @@
         "owner_keys": [
           "d078b041a435857563cd3924e06bb06d23548b7e5ffbc1e09c0a3beb190f836a"
         ],
-        "partner_key": null,
+        "partner_keys": [],
         "pending_action": false,
         "state": "armed"
       },
@@ -2671,7 +2699,7 @@
         "owner_keys": [
           "d078b041a435857563cd3924e06bb06d23548b7e5ffbc1e09c0a3beb190f836a"
         ],
-        "partner_key": null,
+        "partner_keys": [],
         "pending_action": false,
         "state": "armed"
       },
@@ -2717,7 +2745,9 @@
         "owner_keys": [
           "d078b041a435857563cd3924e06bb06d23548b7e5ffbc1e09c0a3beb190f836a"
         ],
-        "partner_key": "28a9c8601a4f0f5b1460c44972ab7f4ffe02b23b7185dd8cefaa49cb6bb5b93a",
+        "partner_keys": [
+          "28a9c8601a4f0f5b1460c44972ab7f4ffe02b23b7185dd8cefaa49cb6bb5b93a"
+        ],
         "pending_action": false,
         "state": "armed"
       },
@@ -2763,7 +2793,9 @@
         "owner_keys": [
           "d078b041a435857563cd3924e06bb06d23548b7e5ffbc1e09c0a3beb190f836a"
         ],
-        "partner_key": "28a9c8601a4f0f5b1460c44972ab7f4ffe02b23b7185dd8cefaa49cb6bb5b93a",
+        "partner_keys": [
+          "28a9c8601a4f0f5b1460c44972ab7f4ffe02b23b7185dd8cefaa49cb6bb5b93a"
+        ],
         "pending_action": false,
         "state": "armed"
       },
@@ -2809,7 +2841,7 @@
         "owner_keys": [
           "d078b041a435857563cd3924e06bb06d23548b7e5ffbc1e09c0a3beb190f836a"
         ],
-        "partner_key": null,
+        "partner_keys": [],
         "pending_action": false,
         "state": "armed"
       },
@@ -2855,7 +2887,9 @@
         "owner_keys": [
           "d078b041a435857563cd3924e06bb06d23548b7e5ffbc1e09c0a3beb190f836a"
         ],
-        "partner_key": "28a9c8601a4f0f5b1460c44972ab7f4ffe02b23b7185dd8cefaa49cb6bb5b93a",
+        "partner_keys": [
+          "28a9c8601a4f0f5b1460c44972ab7f4ffe02b23b7185dd8cefaa49cb6bb5b93a"
+        ],
         "pending_action": false,
         "state": "armed",
         "waiting": {
@@ -2905,7 +2939,9 @@
         "owner_keys": [
           "d078b041a435857563cd3924e06bb06d23548b7e5ffbc1e09c0a3beb190f836a"
         ],
-        "partner_key": "28a9c8601a4f0f5b1460c44972ab7f4ffe02b23b7185dd8cefaa49cb6bb5b93a",
+        "partner_keys": [
+          "28a9c8601a4f0f5b1460c44972ab7f4ffe02b23b7185dd8cefaa49cb6bb5b93a"
+        ],
         "pending_action": false,
         "state": "armed",
         "waiting": {
@@ -2955,7 +2991,9 @@
         "owner_keys": [
           "d078b041a435857563cd3924e06bb06d23548b7e5ffbc1e09c0a3beb190f836a"
         ],
-        "partner_key": "28a9c8601a4f0f5b1460c44972ab7f4ffe02b23b7185dd8cefaa49cb6bb5b93a",
+        "partner_keys": [
+          "28a9c8601a4f0f5b1460c44972ab7f4ffe02b23b7185dd8cefaa49cb6bb5b93a"
+        ],
         "pending_action": false,
         "state": "armed",
         "waiting": {
@@ -3007,7 +3045,9 @@
         "owner_keys": [
           "d078b041a435857563cd3924e06bb06d23548b7e5ffbc1e09c0a3beb190f836a"
         ],
-        "partner_key": "28a9c8601a4f0f5b1460c44972ab7f4ffe02b23b7185dd8cefaa49cb6bb5b93a",
+        "partner_keys": [
+          "28a9c8601a4f0f5b1460c44972ab7f4ffe02b23b7185dd8cefaa49cb6bb5b93a"
+        ],
         "pending_action": false,
         "state": "armed",
         "waiting": {
@@ -3057,7 +3097,9 @@
         "owner_keys": [
           "d078b041a435857563cd3924e06bb06d23548b7e5ffbc1e09c0a3beb190f836a"
         ],
-        "partner_key": "28a9c8601a4f0f5b1460c44972ab7f4ffe02b23b7185dd8cefaa49cb6bb5b93a",
+        "partner_keys": [
+          "28a9c8601a4f0f5b1460c44972ab7f4ffe02b23b7185dd8cefaa49cb6bb5b93a"
+        ],
         "pending_action": false,
         "state": "armed",
         "waiting": {
@@ -3107,7 +3149,9 @@
         "owner_keys": [
           "d078b041a435857563cd3924e06bb06d23548b7e5ffbc1e09c0a3beb190f836a"
         ],
-        "partner_key": "28a9c8601a4f0f5b1460c44972ab7f4ffe02b23b7185dd8cefaa49cb6bb5b93a",
+        "partner_keys": [
+          "28a9c8601a4f0f5b1460c44972ab7f4ffe02b23b7185dd8cefaa49cb6bb5b93a"
+        ],
         "pending_action": true,
         "state": "armed"
       },
@@ -3127,7 +3171,7 @@
         "device_id": null,
         "last_seq": 0,
         "owner_keys": [],
-        "partner_key": null,
+        "partner_keys": [],
         "pending_action": false,
         "state": "unarmed"
       },
@@ -3174,7 +3218,7 @@
           "d078b041a435857563cd3924e06bb06d23548b7e5ffbc1e09c0a3beb190f836a",
           "e99af0d783512c90986358a30cac2447c39a60a0d98d7b7d61f0c552887a5397"
         ],
-        "partner_key": null,
+        "partner_keys": [],
         "pending_action": false,
         "state": "armed"
       },
@@ -3220,7 +3264,7 @@
         "owner_keys": [
           "d078b041a435857563cd3924e06bb06d23548b7e5ffbc1e09c0a3beb190f836a"
         ],
-        "partner_key": null,
+        "partner_keys": [],
         "pending_action": false,
         "state": "armed"
       },
@@ -3267,7 +3311,7 @@
           "d078b041a435857563cd3924e06bb06d23548b7e5ffbc1e09c0a3beb190f836a",
           "e99af0d783512c90986358a30cac2447c39a60a0d98d7b7d61f0c552887a5397"
         ],
-        "partner_key": null,
+        "partner_keys": [],
         "pending_action": false,
         "state": "armed"
       },
@@ -3276,6 +3320,1383 @@
         "result": "reject"
       },
       "name": "key_remove_wrong_role",
+      "now_ms": 1800000000000
+    },
+    {
+      "bundle_hex": "514c4231000000dd7b22626f6479223a7b227075626c69635f6b6579223a2238316239656136626537326334343263346433366232613333333966623064623430303238346630326636343062313536323861386163353438353938633766222c22726f6c65223a22706172746e6572227d2c226465766963655f6964223a223531346330303031303230333034303530363037303830393061306230633064222c2265787069726573223a313830303038363430303030302c22736571223a313739393939393934303030302c2274797065223a226b65795f616464222c2276223a317d03df15c2d12fbacb8bdf5c1e2a8281586a05531f44a5736c4a61465cea88b192ff0a603e29108468c2547caa521e8e7d6b951187c36971fc27728659496ebc3708f280405ca3078c359df63d21919035fea44f434a1a7901782b6cb3a3e40c46020dcedd6465adc3177ec1575989527a5711b704ab36a74a7a7e8626614a3afbef96bcfce8f7cc267c3fdb2e689d25140dc3c6be15fc6fa0c9285a689b7cd6891e3b956f2538182ddd2d1433cee89d64061f8b2e09d33f192d688c3cb021b1300897784c298b490b3a403a1b2b78462d2ff90bf11c824be6f42e707c7d1437adb0b62008189c4332d73c1decddf3337fff313df01c3a29c421a630b358fc03b6ea1e27b86a3e2aa988229b111d553091cc2d8cdeeca99c095b98cda5004d32a008",
+      "description": "Partner mode, default rule. Another partner, signed by the key it adds, the owner and the partner: a loosening action, so delayed.",
+      "device": {
+        "awaiting_re_enrolment": false,
+        "config": {
+          "apps": {
+            "allowlist": [],
+            "blocklist": [],
+            "browser_allowlist": [],
+            "install_policy": "trusted_installers",
+            "trusted_installers": [
+              "com.android.vending",
+              "org.fdroid.fdroid"
+            ]
+          },
+          "chrome": {
+            "disable_incognito": true,
+            "force_safesearch": true,
+            "url_allowlist": [],
+            "url_blocklist": []
+          },
+          "delay": {
+            "tier": "long"
+          },
+          "dns": {
+            "provider_host": "family-filter-dns.cleanbrowsing.org"
+          },
+          "schema": 1
+        },
+        "device_id": "514c000102030405060708090a0b0c0d",
+        "last_seq": 1799913600000,
+        "owner_keys": [
+          "d078b041a435857563cd3924e06bb06d23548b7e5ffbc1e09c0a3beb190f836a"
+        ],
+        "partner_keys": [
+          "28a9c8601a4f0f5b1460c44972ab7f4ffe02b23b7185dd8cefaa49cb6bb5b93a"
+        ],
+        "pending_action": false,
+        "state": "armed"
+      },
+      "expect": {
+        "effect": "delayed",
+        "result": "accept"
+      },
+      "name": "key_add_second_partner_valid",
+      "now_ms": 1800000000000
+    },
+    {
+      "bundle_hex": "514c4231000000dd7b22626f6479223a7b227075626c69635f6b6579223a2238316239656136626537326334343263346433366232613333333966623064623430303238346630326636343062313536323861386163353438353938633766222c22726f6c65223a22706172746e6572227d2c226465766963655f6964223a223531346330303031303230333034303530363037303830393061306230633064222c2265787069726573223a313830303038363430303030302c22736571223a313739393939393934303030302c2274797065223a226b65795f616464222c2276223a317d02df15c2d12fbacb8bdf5c1e2a8281586a05531f44a5736c4a61465cea88b192ff0a603e29108468c2547caa521e8e7d6b951187c36971fc27728659496ebc3708f280405ca3078c359df63d21919035fea44f434a1a7901782b6cb3a3e40c46020dcedd6465adc3177ec1575989527a5711b704ab36a74a7a7e8626614a3afbef96bcfce8f7cc267c3fdb2e689d25140dc3c6be15fc6fa0c9285a689b7cd6891e3b956f2538182ddd2d1433cee89d64061f8b2e09d33f192d688c3cb021b13008",
+      "description": "Partner mode. Another partner, signed by the key it adds and the owner: waits for the partner.",
+      "device": {
+        "awaiting_re_enrolment": false,
+        "config": {
+          "apps": {
+            "allowlist": [],
+            "blocklist": [],
+            "browser_allowlist": [],
+            "install_policy": "trusted_installers",
+            "trusted_installers": [
+              "com.android.vending",
+              "org.fdroid.fdroid"
+            ]
+          },
+          "chrome": {
+            "disable_incognito": true,
+            "force_safesearch": true,
+            "url_allowlist": [],
+            "url_blocklist": []
+          },
+          "delay": {
+            "tier": "long"
+          },
+          "dns": {
+            "provider_host": "family-filter-dns.cleanbrowsing.org"
+          },
+          "schema": 1
+        },
+        "device_id": "514c000102030405060708090a0b0c0d",
+        "last_seq": 1799913600000,
+        "owner_keys": [
+          "d078b041a435857563cd3924e06bb06d23548b7e5ffbc1e09c0a3beb190f836a"
+        ],
+        "partner_keys": [
+          "28a9c8601a4f0f5b1460c44972ab7f4ffe02b23b7185dd8cefaa49cb6bb5b93a"
+        ],
+        "pending_action": false,
+        "state": "armed"
+      },
+      "expect": {
+        "effect": "waiting",
+        "result": "accept"
+      },
+      "name": "key_add_second_partner_owner_only",
+      "now_ms": 1800000000000
+    },
+    {
+      "bundle_hex": "514c4231000000dd7b22626f6479223a7b227075626c69635f6b6579223a2238316239656136626537326334343263346433366232613333333966623064623430303238346630326636343062313536323861386163353438353938633766222c22726f6c65223a22706172746e6572227d2c226465766963655f6964223a223531346330303031303230333034303530363037303830393061306230633064222c2265787069726573223a313830303038363430303030302c22736571223a313739393939393934303030302c2274797065223a226b65795f616464222c2276223a317d03df15c2d12fbacb8bdf5c1e2a8281586a05531f44a5736c4a61465cea88b192ff0a603e29108468c2547caa521e8e7d6b951187c36971fc27728659496ebc3708f280405ca3078c359df63d21919035fea44f434a1a7901782b6cb3a3e40c46020dcedd6465adc3177ec1575989527a5711b704ab36a74a7a7e8626614a3afbef96bcfce8f7cc267c3fdb2e689d25140dc3c6be15fc6fa0c9285a689b7cd6891e3b956f2538182ddd2d1433cee89d64061f8b2e09d33f192d688c3cb021b1300897784c298b490b3a403a1b2b78462d2ff90bf11c824be6f42e707c7d1437adb0b62008189c4332d73c1decddf3337fff313df01c3a29c421a630b358fc03b6ea1e27b86a3e2aa988229b111d553091cc2d8cdeeca99c095b98cda5004d32a008",
+      "description": "The partner has a key and a phone PIN. A phone PIN belongs to one partner, so a second partner key is refused.",
+      "device": {
+        "awaiting_re_enrolment": false,
+        "config": {
+          "apps": {
+            "allowlist": [],
+            "blocklist": [],
+            "browser_allowlist": [],
+            "install_policy": "trusted_installers",
+            "trusted_installers": [
+              "com.android.vending",
+              "org.fdroid.fdroid"
+            ]
+          },
+          "chrome": {
+            "disable_incognito": true,
+            "force_safesearch": true,
+            "url_allowlist": [],
+            "url_blocklist": []
+          },
+          "delay": {
+            "tier": "long"
+          },
+          "dns": {
+            "provider_host": "family-filter-dns.cleanbrowsing.org"
+          },
+          "schema": 1
+        },
+        "device_id": "514c000102030405060708090a0b0c0d",
+        "last_seq": 1799913600000,
+        "owner_keys": [
+          "d078b041a435857563cd3924e06bb06d23548b7e5ffbc1e09c0a3beb190f836a"
+        ],
+        "partner_keys": [
+          "28a9c8601a4f0f5b1460c44972ab7f4ffe02b23b7185dd8cefaa49cb6bb5b93a"
+        ],
+        "partner_phone_secret": true,
+        "pending_action": false,
+        "state": "armed"
+      },
+      "expect": {
+        "code": "not_permitted",
+        "result": "reject"
+      },
+      "name": "key_add_second_partner_beside_phone_secret",
+      "now_ms": 1800000000000
+    },
+    {
+      "bundle_hex": "514c4231000003327b22626f6479223a7b22636f6e666967223a7b2261707073223a7b22616c6c6f776c697374223a5b5d2c22626c6f636b6c697374223a5b5d2c2262726f777365725f616c6c6f776c697374223a5b5d2c22696e7374616c6c5f706f6c696379223a22747275737465645f696e7374616c6c657273222c22747275737465645f696e7374616c6c657273223a5b22636f6d2e616e64726f69642e76656e64696e67222c226f72672e6664726f69642e6664726f6964225d7d2c226368726f6d65223a7b2264697361626c655f696e636f676e69746f223a747275652c22666f7263655f73616665736561726368223a747275652c2275726c5f616c6c6f776c697374223a5b5d2c2275726c5f626c6f636b6c697374223a5b5d7d2c2264656c6179223a7b2274696572223a226c6f6e67227d2c22646e73223a7b2270726f76696465725f686f7374223a2266616d696c792d66696c7465722d646e732e636c65616e62726f7773696e672e6f7267227d2c22736368656d61223a317d2c226465766963655f6964223a223531346330303031303230333034303530363037303830393061306230633064222c226f776e65725f6b657973223a5b2264303738623034316134333538353735363363643339323465303662623036643233353438623765356666626331653039633061336265623139306638333661225d2c22706172746e65725f6b657973223a5b2232386139633836303161346630663562313436306334343937326162376634666665303262323362373138356464386365666161343963623662623562393361222c2238316239656136626537326334343263346433366232613333333966623064623430303238346630326636343062313536323861386163353438353938633766225d2c2272756c65223a7b2261745f6f6e6365223a322c2264656c61796564223a312c227469676874656e223a327d7d2c226465766963655f6964223a223531346330303031303230333034303530363037303830393061306230633064222c2265787069726573223a313830303038363430303030302c22736571223a313739393939393934303030302c2274797065223a22656e726f6c222c2276223a317d010dcedd6465adc3177ec1575989527a5711b704ab36a74a7a7e8626614a3afbefa5ebc9d4e8fffbe4f406107f7a9e5d55a7a60a72fca234e13f06cd890a095478cf46967c1a7f73cba12550235c32c02c366c3b73da3bed998259382b459c8e0a",
+      "description": "Enrolment with two partner keys and a rule: either partner then the delay, both at once, both may tighten.",
+      "device": {
+        "awaiting_re_enrolment": false,
+        "config": null,
+        "device_id": null,
+        "last_seq": 0,
+        "owner_keys": [],
+        "partner_keys": [],
+        "pending_action": false,
+        "state": "unarmed"
+      },
+      "expect": {
+        "effect": "immediate",
+        "result": "accept"
+      },
+      "name": "enrol_two_partners_and_rule_valid",
+      "now_ms": 1800000000000
+    },
+    {
+      "bundle_hex": "514c42310000029b7b22626f6479223a7b22636f6e666967223a7b2261707073223a7b22616c6c6f776c697374223a5b5d2c22626c6f636b6c697374223a5b5d2c2262726f777365725f616c6c6f776c697374223a5b5d2c22696e7374616c6c5f706f6c696379223a22747275737465645f696e7374616c6c657273222c22747275737465645f696e7374616c6c657273223a5b22636f6d2e616e64726f69642e76656e64696e67222c226f72672e6664726f69642e6664726f6964225d7d2c226368726f6d65223a7b2264697361626c655f696e636f676e69746f223a747275652c22666f7263655f73616665736561726368223a747275652c2275726c5f616c6c6f776c697374223a5b5d2c2275726c5f626c6f636b6c697374223a5b5d7d2c2264656c6179223a7b2274696572223a226c6f6e67227d2c22646e73223a7b2270726f76696465725f686f7374223a2266616d696c792d66696c7465722d646e732e636c65616e62726f7773696e672e6f7267227d2c22736368656d61223a317d2c226465766963655f6964223a223531346330303031303230333034303530363037303830393061306230633064222c226f776e65725f6b657973223a5b2264303738623034316134333538353735363363643339323465303662623036643233353438623765356666626331653039633061336265623139306638333661225d2c2272756c65223a7b2261745f6f6e6365223a302c2264656c61796564223a312c227469676874656e223a307d7d2c226465766963655f6964223a223531346330303031303230333034303530363037303830393061306230633064222c2265787069726573223a313830303038363430303030302c22736571223a313739393939393934303030302c2274797065223a22656e726f6c222c2276223a317d010dcedd6465adc3177ec1575989527a5711b704ab36a74a7a7e8626614a3afbefc207316e1ab456e80bc6a2efc0ec278c050a6db4ebeafb4563cd96626e955441877784f2ac561fc893938e243646235797f2eb64eaa3099ce83133ed47ef7a00",
+      "description": "Enrolment with a rule and no partner keys.",
+      "device": {
+        "awaiting_re_enrolment": false,
+        "config": null,
+        "device_id": null,
+        "last_seq": 0,
+        "owner_keys": [],
+        "partner_keys": [],
+        "pending_action": false,
+        "state": "unarmed"
+      },
+      "expect": {
+        "code": "malformed",
+        "result": "reject"
+      },
+      "name": "enrol_rule_without_partners",
+      "now_ms": 1800000000000
+    },
+    {
+      "bundle_hex": "514c4231000003327b22626f6479223a7b22636f6e666967223a7b2261707073223a7b22616c6c6f776c697374223a5b5d2c22626c6f636b6c697374223a5b5d2c2262726f777365725f616c6c6f776c697374223a5b5d2c22696e7374616c6c5f706f6c696379223a22747275737465645f696e7374616c6c657273222c22747275737465645f696e7374616c6c657273223a5b22636f6d2e616e64726f69642e76656e64696e67222c226f72672e6664726f69642e6664726f6964225d7d2c226368726f6d65223a7b2264697361626c655f696e636f676e69746f223a747275652c22666f7263655f73616665736561726368223a747275652c2275726c5f616c6c6f776c697374223a5b5d2c2275726c5f626c6f636b6c697374223a5b5d7d2c2264656c6179223a7b2274696572223a226c6f6e67227d2c22646e73223a7b2270726f76696465725f686f7374223a2266616d696c792d66696c7465722d646e732e636c65616e62726f7773696e672e6f7267227d2c22736368656d61223a317d2c226465766963655f6964223a223531346330303031303230333034303530363037303830393061306230633064222c226f776e65725f6b657973223a5b2264303738623034316134333538353735363363643339323465303662623036643233353438623765356666626331653039633061336265623139306638333661225d2c22706172746e65725f6b657973223a5b2232386139633836303161346630663562313436306334343937326162376634666665303262323362373138356464386365666161343963623662623562393361222c2238316239656136626537326334343263346433366232613333333966623064623430303238346630326636343062313536323861386163353438353938633766225d2c2272756c65223a7b2261745f6f6e6365223a302c2264656c61796564223a332c227469676874656e223a307d7d2c226465766963655f6964223a223531346330303031303230333034303530363037303830393061306230633064222c2265787069726573223a313830303038363430303030302c22736571223a313739393939393934303030302c2274797065223a22656e726f6c222c2276223a317d010dcedd6465adc3177ec1575989527a5711b704ab36a74a7a7e8626614a3afbefe258aea066770abaeb9f2307bb250b3316ef4dec8481af33aca525b1d484886a6734d3ce55fb3ae4a0915f5034b43f22f2da81fbe4dfc18635644ca6aa445601",
+      "description": "Enrolment with two partners and a rule that needs three.",
+      "device": {
+        "awaiting_re_enrolment": false,
+        "config": null,
+        "device_id": null,
+        "last_seq": 0,
+        "owner_keys": [],
+        "partner_keys": [],
+        "pending_action": false,
+        "state": "unarmed"
+      },
+      "expect": {
+        "code": "malformed",
+        "result": "reject"
+      },
+      "name": "enrol_rule_does_not_fit",
+      "now_ms": 1800000000000
+    },
+    {
+      "bundle_hex": "514c4231000003057b22626f6479223a7b22636f6e666967223a7b2261707073223a7b22616c6c6f776c697374223a5b5d2c22626c6f636b6c697374223a5b5d2c2262726f777365725f616c6c6f776c697374223a5b5d2c22696e7374616c6c5f706f6c696379223a22747275737465645f696e7374616c6c657273222c22747275737465645f696e7374616c6c657273223a5b22636f6d2e616e64726f69642e76656e64696e67222c226f72672e6664726f69642e6664726f6964225d7d2c226368726f6d65223a7b2264697361626c655f696e636f676e69746f223a747275652c22666f7263655f73616665736561726368223a747275652c2275726c5f616c6c6f776c697374223a5b5d2c2275726c5f626c6f636b6c697374223a5b5d7d2c2264656c6179223a7b2274696572223a226c6f6e67227d2c22646e73223a7b2270726f76696465725f686f7374223a2266616d696c792d66696c7465722d646e732e636c65616e62726f7773696e672e6f7267227d2c22736368656d61223a317d2c226465766963655f6964223a223531346330303031303230333034303530363037303830393061306230633064222c226f776e65725f6b657973223a5b2264303738623034316134333538353735363363643339323465303662623036643233353438623765356666626331653039633061336265623139306638333661225d2c22706172746e65725f6b657973223a5b2232386139633836303161346630663562313436306334343937326162376634666665303262323362373138356464386365666161343963623662623562393361222c2232386139633836303161346630663562313436306334343937326162376634666665303262323362373138356464386365666161343963623662623562393361225d7d2c226465766963655f6964223a223531346330303031303230333034303530363037303830393061306230633064222c2265787069726573223a313830303038363430303030302c22736571223a313739393939393934303030302c2274797065223a22656e726f6c222c2276223a317d010dcedd6465adc3177ec1575989527a5711b704ab36a74a7a7e8626614a3afbefc3a66467f262da87bdcd733f33a15e9bf217dcfd1f505b2842a06c54cf99af69bf6ebe7a4f4ccec7a6a957a8323fac5e561c19e96af76f99c529724a5c24d40c",
+      "description": "Enrolment that lists the same partner key twice.",
+      "device": {
+        "awaiting_re_enrolment": false,
+        "config": null,
+        "device_id": null,
+        "last_seq": 0,
+        "owner_keys": [],
+        "partner_keys": [],
+        "pending_action": false,
+        "state": "unarmed"
+      },
+      "expect": {
+        "code": "malformed",
+        "result": "reject"
+      },
+      "name": "enrol_duplicate_partner_key",
+      "now_ms": 1800000000000
+    },
+    {
+      "bundle_hex": "514c4231000001da7b22626f6479223a7b22636f6e666967223a7b2261707073223a7b22616c6c6f776c697374223a5b5d2c22626c6f636b6c697374223a5b5d2c2262726f777365725f616c6c6f776c697374223a5b5d2c22696e7374616c6c5f706f6c696379223a22747275737465645f696e7374616c6c657273222c22747275737465645f696e7374616c6c657273223a5b22636f6d2e616e64726f69642e76656e64696e67222c226f72672e6664726f69642e6664726f6964225d7d2c226368726f6d65223a7b2264697361626c655f696e636f676e69746f223a747275652c22666f7263655f73616665736561726368223a747275652c2275726c5f616c6c6f776c697374223a5b5d2c2275726c5f626c6f636b6c697374223a5b5d7d2c2264656c6179223a7b2274696572223a226c6f6e67227d2c22646e73223a7b2270726f76696465725f686f7374223a22646e732e6578616d706c652e6f7267227d2c22736368656d61223a317d7d2c226465766963655f6964223a223531346330303031303230333034303530363037303830393061306230633064222c2265787069726573223a313830303038363430303030302c22736571223a313739393939393934303030302c2274797065223a22636f6e666967222c2276223a317d020dcedd6465adc3177ec1575989527a5711b704ab36a74a7a7e8626614a3afbeff9d6c87efb8a2c3926a1024aa8ea53239ac117a85676ee98269d18f717906e17c5d8c06389570f2051a0ca9cbb9df9f93a812fc328ef4d5795e267e63415f900df15c2d12fbacb8bdf5c1e2a8281586a05531f44a5736c4a61465cea88b192ffdf923bacb0fd269b300d83caee44653ac286ffbabcabcc63a1ef7d984ef331b5a17bc8a6691ed51623b278415ca694bd4413f61b5a8a9f7653d2dfd5bce9bf05",
+      "description": "Two partners, rule 1/2/2. A loosening change signed by the owner and one partner: delayed.",
+      "device": {
+        "awaiting_re_enrolment": false,
+        "config": {
+          "apps": {
+            "allowlist": [],
+            "blocklist": [],
+            "browser_allowlist": [],
+            "install_policy": "trusted_installers",
+            "trusted_installers": [
+              "com.android.vending",
+              "org.fdroid.fdroid"
+            ]
+          },
+          "chrome": {
+            "disable_incognito": true,
+            "force_safesearch": true,
+            "url_allowlist": [],
+            "url_blocklist": []
+          },
+          "delay": {
+            "tier": "long"
+          },
+          "dns": {
+            "provider_host": "family-filter-dns.cleanbrowsing.org"
+          },
+          "schema": 1
+        },
+        "device_id": "514c000102030405060708090a0b0c0d",
+        "last_seq": 1799913600000,
+        "owner_keys": [
+          "d078b041a435857563cd3924e06bb06d23548b7e5ffbc1e09c0a3beb190f836a"
+        ],
+        "partner_keys": [
+          "28a9c8601a4f0f5b1460c44972ab7f4ffe02b23b7185dd8cefaa49cb6bb5b93a",
+          "81b9ea6be72c442c4d36b2a3339fb0db400284f02f640b15628a8ac548598c7f"
+        ],
+        "pending_action": false,
+        "rule": {
+          "at_once": 2,
+          "delayed": 1,
+          "tighten": 2
+        },
+        "state": "armed"
+      },
+      "expect": {
+        "effect": "delayed",
+        "result": "accept"
+      },
+      "name": "group_loosening_one_partner",
+      "now_ms": 1800000000000
+    },
+    {
+      "bundle_hex": "514c4231000001da7b22626f6479223a7b22636f6e666967223a7b2261707073223a7b22616c6c6f776c697374223a5b5d2c22626c6f636b6c697374223a5b5d2c2262726f777365725f616c6c6f776c697374223a5b5d2c22696e7374616c6c5f706f6c696379223a22747275737465645f696e7374616c6c657273222c22747275737465645f696e7374616c6c657273223a5b22636f6d2e616e64726f69642e76656e64696e67222c226f72672e6664726f69642e6664726f6964225d7d2c226368726f6d65223a7b2264697361626c655f696e636f676e69746f223a747275652c22666f7263655f73616665736561726368223a747275652c2275726c5f616c6c6f776c697374223a5b5d2c2275726c5f626c6f636b6c697374223a5b5d7d2c2264656c6179223a7b2274696572223a226c6f6e67227d2c22646e73223a7b2270726f76696465725f686f7374223a22646e732e6578616d706c652e6f7267227d2c22736368656d61223a317d7d2c226465766963655f6964223a223531346330303031303230333034303530363037303830393061306230633064222c2265787069726573223a313830303038363430303030302c22736571223a313739393939393934303030302c2274797065223a22636f6e666967222c2276223a317d030dcedd6465adc3177ec1575989527a5711b704ab36a74a7a7e8626614a3afbeff9d6c87efb8a2c3926a1024aa8ea53239ac117a85676ee98269d18f717906e17c5d8c06389570f2051a0ca9cbb9df9f93a812fc328ef4d5795e267e63415f90097784c298b490b3a403a1b2b78462d2ff90bf11c824be6f42e707c7d1437adb07f4db46bd47ca6ed924901fc78685e1c9fa4fac1db246e3ddb74ae5cc1c716ac84c94d38a6a597d5d3ffa1e111727a23c8acb6067aca73cf76a176cc74d7cf04df15c2d12fbacb8bdf5c1e2a8281586a05531f44a5736c4a61465cea88b192ffdf923bacb0fd269b300d83caee44653ac286ffbabcabcc63a1ef7d984ef331b5a17bc8a6691ed51623b278415ca694bd4413f61b5a8a9f7653d2dfd5bce9bf05",
+      "description": "Two partners, rule 1/2/2. A loosening change signed by the owner and both partners: at once.",
+      "device": {
+        "awaiting_re_enrolment": false,
+        "config": {
+          "apps": {
+            "allowlist": [],
+            "blocklist": [],
+            "browser_allowlist": [],
+            "install_policy": "trusted_installers",
+            "trusted_installers": [
+              "com.android.vending",
+              "org.fdroid.fdroid"
+            ]
+          },
+          "chrome": {
+            "disable_incognito": true,
+            "force_safesearch": true,
+            "url_allowlist": [],
+            "url_blocklist": []
+          },
+          "delay": {
+            "tier": "long"
+          },
+          "dns": {
+            "provider_host": "family-filter-dns.cleanbrowsing.org"
+          },
+          "schema": 1
+        },
+        "device_id": "514c000102030405060708090a0b0c0d",
+        "last_seq": 1799913600000,
+        "owner_keys": [
+          "d078b041a435857563cd3924e06bb06d23548b7e5ffbc1e09c0a3beb190f836a"
+        ],
+        "partner_keys": [
+          "28a9c8601a4f0f5b1460c44972ab7f4ffe02b23b7185dd8cefaa49cb6bb5b93a",
+          "81b9ea6be72c442c4d36b2a3339fb0db400284f02f640b15628a8ac548598c7f"
+        ],
+        "pending_action": false,
+        "rule": {
+          "at_once": 2,
+          "delayed": 1,
+          "tighten": 2
+        },
+        "state": "armed"
+      },
+      "expect": {
+        "effect": "immediate",
+        "result": "accept"
+      },
+      "name": "group_loosening_at_once",
+      "now_ms": 1800000000000
+    },
+    {
+      "bundle_hex": "514c4231000001da7b22626f6479223a7b22636f6e666967223a7b2261707073223a7b22616c6c6f776c697374223a5b5d2c22626c6f636b6c697374223a5b5d2c2262726f777365725f616c6c6f776c697374223a5b5d2c22696e7374616c6c5f706f6c696379223a22747275737465645f696e7374616c6c657273222c22747275737465645f696e7374616c6c657273223a5b22636f6d2e616e64726f69642e76656e64696e67222c226f72672e6664726f69642e6664726f6964225d7d2c226368726f6d65223a7b2264697361626c655f696e636f676e69746f223a747275652c22666f7263655f73616665736561726368223a747275652c2275726c5f616c6c6f776c697374223a5b5d2c2275726c5f626c6f636b6c697374223a5b5d7d2c2264656c6179223a7b2274696572223a226c6f6e67227d2c22646e73223a7b2270726f76696465725f686f7374223a22646e732e6578616d706c652e6f7267227d2c22736368656d61223a317d7d2c226465766963655f6964223a223531346330303031303230333034303530363037303830393061306230633064222c2265787069726573223a313830303038363430303030302c22736571223a313739393939393934303030302c2274797065223a22636f6e666967222c2276223a317d0297784c298b490b3a403a1b2b78462d2ff90bf11c824be6f42e707c7d1437adb07f4db46bd47ca6ed924901fc78685e1c9fa4fac1db246e3ddb74ae5cc1c716ac84c94d38a6a597d5d3ffa1e111727a23c8acb6067aca73cf76a176cc74d7cf04df15c2d12fbacb8bdf5c1e2a8281586a05531f44a5736c4a61465cea88b192ffdf923bacb0fd269b300d83caee44653ac286ffbabcabcc63a1ef7d984ef331b5a17bc8a6691ed51623b278415ca694bd4413f61b5a8a9f7653d2dfd5bce9bf05",
+      "description": "Two partners, rule 1/2/2. A loosening change signed by both partners but not the owner: waits for the owner.",
+      "device": {
+        "awaiting_re_enrolment": false,
+        "config": {
+          "apps": {
+            "allowlist": [],
+            "blocklist": [],
+            "browser_allowlist": [],
+            "install_policy": "trusted_installers",
+            "trusted_installers": [
+              "com.android.vending",
+              "org.fdroid.fdroid"
+            ]
+          },
+          "chrome": {
+            "disable_incognito": true,
+            "force_safesearch": true,
+            "url_allowlist": [],
+            "url_blocklist": []
+          },
+          "delay": {
+            "tier": "long"
+          },
+          "dns": {
+            "provider_host": "family-filter-dns.cleanbrowsing.org"
+          },
+          "schema": 1
+        },
+        "device_id": "514c000102030405060708090a0b0c0d",
+        "last_seq": 1799913600000,
+        "owner_keys": [
+          "d078b041a435857563cd3924e06bb06d23548b7e5ffbc1e09c0a3beb190f836a"
+        ],
+        "partner_keys": [
+          "28a9c8601a4f0f5b1460c44972ab7f4ffe02b23b7185dd8cefaa49cb6bb5b93a",
+          "81b9ea6be72c442c4d36b2a3339fb0db400284f02f640b15628a8ac548598c7f"
+        ],
+        "pending_action": false,
+        "rule": {
+          "at_once": 2,
+          "delayed": 1,
+          "tighten": 2
+        },
+        "state": "armed"
+      },
+      "expect": {
+        "effect": "waiting",
+        "result": "accept"
+      },
+      "name": "group_loosening_partners_only",
+      "now_ms": 1800000000000
+    },
+    {
+      "bundle_hex": "514c4231000001da7b22626f6479223a7b22636f6e666967223a7b2261707073223a7b22616c6c6f776c697374223a5b5d2c22626c6f636b6c697374223a5b5d2c2262726f777365725f616c6c6f776c697374223a5b5d2c22696e7374616c6c5f706f6c696379223a22747275737465645f696e7374616c6c657273222c22747275737465645f696e7374616c6c657273223a5b22636f6d2e616e64726f69642e76656e64696e67222c226f72672e6664726f69642e6664726f6964225d7d2c226368726f6d65223a7b2264697361626c655f696e636f676e69746f223a747275652c22666f7263655f73616665736561726368223a747275652c2275726c5f616c6c6f776c697374223a5b5d2c2275726c5f626c6f636b6c697374223a5b5d7d2c2264656c6179223a7b2274696572223a226c6f6e67227d2c22646e73223a7b2270726f76696465725f686f7374223a22646e732e6578616d706c652e6f7267227d2c22736368656d61223a317d7d2c226465766963655f6964223a223531346330303031303230333034303530363037303830393061306230633064222c2265787069726573223a313830303038363430303030302c22736571223a313739393939393934303030302c2274797065223a22636f6e666967222c2276223a317d030dcedd6465adc3177ec1575989527a5711b704ab36a74a7a7e8626614a3afbeff9d6c87efb8a2c3926a1024aa8ea53239ac117a85676ee98269d18f717906e17c5d8c06389570f2051a0ca9cbb9df9f93a812fc328ef4d5795e267e63415f90097784c298b490b3a403a1b2b78462d2ff90bf11c824be6f42e707c7d1437adb07f4db46bd47ca6ed924901fc78685e1c9fa4fac1db246e3ddb74ae5cc1c716ac84c94d38a6a597d5d3ffa1e111727a23c8acb6067aca73cf76a176cc74d7cf04df15c2d12fbacb8bdf5c1e2a8281586a05531f44a5736c4a61465cea88b192ffdf923bacb0fd269b300d83caee44653ac286ffbabcabcc63a1ef7d984ef331b5a17bc8a6691ed51623b278415ca694bd4413f61b5a8a9f7653d2dfd5bce9bf05",
+      "description": "Two partners, rule 1/0/0. Signed by the owner and both partners: still delayed, at once is off.",
+      "device": {
+        "awaiting_re_enrolment": false,
+        "config": {
+          "apps": {
+            "allowlist": [],
+            "blocklist": [],
+            "browser_allowlist": [],
+            "install_policy": "trusted_installers",
+            "trusted_installers": [
+              "com.android.vending",
+              "org.fdroid.fdroid"
+            ]
+          },
+          "chrome": {
+            "disable_incognito": true,
+            "force_safesearch": true,
+            "url_allowlist": [],
+            "url_blocklist": []
+          },
+          "delay": {
+            "tier": "long"
+          },
+          "dns": {
+            "provider_host": "family-filter-dns.cleanbrowsing.org"
+          },
+          "schema": 1
+        },
+        "device_id": "514c000102030405060708090a0b0c0d",
+        "last_seq": 1799913600000,
+        "owner_keys": [
+          "d078b041a435857563cd3924e06bb06d23548b7e5ffbc1e09c0a3beb190f836a"
+        ],
+        "partner_keys": [
+          "28a9c8601a4f0f5b1460c44972ab7f4ffe02b23b7185dd8cefaa49cb6bb5b93a",
+          "81b9ea6be72c442c4d36b2a3339fb0db400284f02f640b15628a8ac548598c7f"
+        ],
+        "pending_action": false,
+        "rule": {
+          "at_once": 0,
+          "delayed": 1,
+          "tighten": 0
+        },
+        "state": "armed"
+      },
+      "expect": {
+        "effect": "delayed",
+        "result": "accept"
+      },
+      "name": "group_loosening_never_at_once",
+      "now_ms": 1800000000000
+    },
+    {
+      "bundle_hex": "514c4231000001da7b22626f6479223a7b22636f6e666967223a7b2261707073223a7b22616c6c6f776c697374223a5b5d2c22626c6f636b6c697374223a5b5d2c2262726f777365725f616c6c6f776c697374223a5b5d2c22696e7374616c6c5f706f6c696379223a22747275737465645f696e7374616c6c657273222c22747275737465645f696e7374616c6c657273223a5b22636f6d2e616e64726f69642e76656e64696e67222c226f72672e6664726f69642e6664726f6964225d7d2c226368726f6d65223a7b2264697361626c655f696e636f676e69746f223a747275652c22666f7263655f73616665736561726368223a747275652c2275726c5f616c6c6f776c697374223a5b5d2c2275726c5f626c6f636b6c697374223a5b5d7d2c2264656c6179223a7b2274696572223a226c6f6e67227d2c22646e73223a7b2270726f76696465725f686f7374223a22646e732e6578616d706c652e6f7267227d2c22736368656d61223a317d7d2c226465766963655f6964223a223531346330303031303230333034303530363037303830393061306230633064222c2265787069726573223a313830303038363430303030302c22736571223a313739393939393934303030302c2274797065223a22636f6e666967222c2276223a317d020dcedd6465adc3177ec1575989527a5711b704ab36a74a7a7e8626614a3afbeff9d6c87efb8a2c3926a1024aa8ea53239ac117a85676ee98269d18f717906e17c5d8c06389570f2051a0ca9cbb9df9f93a812fc328ef4d5795e267e63415f90097784c298b490b3a403a1b2b78462d2ff90bf11c824be6f42e707c7d1437adb07f4db46bd47ca6ed924901fc78685e1c9fa4fac1db246e3ddb74ae5cc1c716ac84c94d38a6a597d5d3ffa1e111727a23c8acb6067aca73cf76a176cc74d7cf04",
+      "description": "Two partners, rule 2/0/0. Signed by the owner and one partner: waits for the other.",
+      "device": {
+        "awaiting_re_enrolment": false,
+        "config": {
+          "apps": {
+            "allowlist": [],
+            "blocklist": [],
+            "browser_allowlist": [],
+            "install_policy": "trusted_installers",
+            "trusted_installers": [
+              "com.android.vending",
+              "org.fdroid.fdroid"
+            ]
+          },
+          "chrome": {
+            "disable_incognito": true,
+            "force_safesearch": true,
+            "url_allowlist": [],
+            "url_blocklist": []
+          },
+          "delay": {
+            "tier": "long"
+          },
+          "dns": {
+            "provider_host": "family-filter-dns.cleanbrowsing.org"
+          },
+          "schema": 1
+        },
+        "device_id": "514c000102030405060708090a0b0c0d",
+        "last_seq": 1799913600000,
+        "owner_keys": [
+          "d078b041a435857563cd3924e06bb06d23548b7e5ffbc1e09c0a3beb190f836a"
+        ],
+        "partner_keys": [
+          "28a9c8601a4f0f5b1460c44972ab7f4ffe02b23b7185dd8cefaa49cb6bb5b93a",
+          "81b9ea6be72c442c4d36b2a3339fb0db400284f02f640b15628a8ac548598c7f"
+        ],
+        "pending_action": false,
+        "rule": {
+          "at_once": 0,
+          "delayed": 2,
+          "tighten": 0
+        },
+        "state": "armed"
+      },
+      "expect": {
+        "effect": "waiting",
+        "result": "accept"
+      },
+      "name": "group_loosening_needs_two",
+      "now_ms": 1800000000000
+    },
+    {
+      "bundle_hex": "514c4231000001ff7b22626f6479223a7b22636f6e666967223a7b2261707073223a7b22616c6c6f776c697374223a5b5d2c22626c6f636b6c697374223a5b22636f6d2e6578616d706c652e6f6e65225d2c2262726f777365725f616c6c6f776c697374223a5b5d2c22696e7374616c6c5f706f6c696379223a22747275737465645f696e7374616c6c657273222c22747275737465645f696e7374616c6c657273223a5b22636f6d2e616e64726f69642e76656e64696e67222c226f72672e6664726f69642e6664726f6964225d7d2c226368726f6d65223a7b2264697361626c655f696e636f676e69746f223a747275652c22666f7263655f73616665736561726368223a747275652c2275726c5f616c6c6f776c697374223a5b5d2c2275726c5f626c6f636b6c697374223a5b5d7d2c2264656c6179223a7b2274696572223a226c6f6e67227d2c22646e73223a7b2270726f76696465725f686f7374223a2266616d696c792d66696c7465722d646e732e636c65616e62726f7773696e672e6f7267227d2c22736368656d61223a317d7d2c226465766963655f6964223a223531346330303031303230333034303530363037303830393061306230633064222c2265787069726573223a313830303038363430303030302c22736571223a313739393939393934303030302c2274797065223a22636f6e666967222c2276223a317d0297784c298b490b3a403a1b2b78462d2ff90bf11c824be6f42e707c7d1437adb04a50d54cae5d917385725c667ac204ebb7f45a5e7bc2697d70a6d50c99d53eb4e9d4e6a37c922744b1892d8c2d7acc90b4f0b8446319c471df9050b71861f30adf15c2d12fbacb8bdf5c1e2a8281586a05531f44a5736c4a61465cea88b192ff81df1fbb05fdf7532c747dfe7ee9890020413f84ac159437206998b454bf51a5eb205b3972c8324ee8533ac4c6fa49dcb1e8ba5823d47fbad47ef0834637a60d",
+      "description": "Two partners, rule 1/2/2. A tightening change signed by both partners alone: the rule lets them, at once.",
+      "device": {
+        "awaiting_re_enrolment": false,
+        "config": {
+          "apps": {
+            "allowlist": [],
+            "blocklist": [],
+            "browser_allowlist": [],
+            "install_policy": "trusted_installers",
+            "trusted_installers": [
+              "com.android.vending",
+              "org.fdroid.fdroid"
+            ]
+          },
+          "chrome": {
+            "disable_incognito": true,
+            "force_safesearch": true,
+            "url_allowlist": [],
+            "url_blocklist": []
+          },
+          "delay": {
+            "tier": "long"
+          },
+          "dns": {
+            "provider_host": "family-filter-dns.cleanbrowsing.org"
+          },
+          "schema": 1
+        },
+        "device_id": "514c000102030405060708090a0b0c0d",
+        "last_seq": 1799913600000,
+        "owner_keys": [
+          "d078b041a435857563cd3924e06bb06d23548b7e5ffbc1e09c0a3beb190f836a"
+        ],
+        "partner_keys": [
+          "28a9c8601a4f0f5b1460c44972ab7f4ffe02b23b7185dd8cefaa49cb6bb5b93a",
+          "81b9ea6be72c442c4d36b2a3339fb0db400284f02f640b15628a8ac548598c7f"
+        ],
+        "pending_action": false,
+        "rule": {
+          "at_once": 2,
+          "delayed": 1,
+          "tighten": 2
+        },
+        "state": "armed"
+      },
+      "expect": {
+        "effect": "immediate",
+        "result": "accept"
+      },
+      "name": "group_tightening_by_partners",
+      "now_ms": 1800000000000
+    },
+    {
+      "bundle_hex": "514c4231000001ff7b22626f6479223a7b22636f6e666967223a7b2261707073223a7b22616c6c6f776c697374223a5b5d2c22626c6f636b6c697374223a5b22636f6d2e6578616d706c652e6f6e65225d2c2262726f777365725f616c6c6f776c697374223a5b5d2c22696e7374616c6c5f706f6c696379223a22747275737465645f696e7374616c6c657273222c22747275737465645f696e7374616c6c657273223a5b22636f6d2e616e64726f69642e76656e64696e67222c226f72672e6664726f69642e6664726f6964225d7d2c226368726f6d65223a7b2264697361626c655f696e636f676e69746f223a747275652c22666f7263655f73616665736561726368223a747275652c2275726c5f616c6c6f776c697374223a5b5d2c2275726c5f626c6f636b6c697374223a5b5d7d2c2264656c6179223a7b2274696572223a226c6f6e67227d2c22646e73223a7b2270726f76696465725f686f7374223a2266616d696c792d66696c7465722d646e732e636c65616e62726f7773696e672e6f7267227d2c22736368656d61223a317d7d2c226465766963655f6964223a223531346330303031303230333034303530363037303830393061306230633064222c2265787069726573223a313830303038363430303030302c22736571223a313739393939393934303030302c2274797065223a22636f6e666967222c2276223a317d0197784c298b490b3a403a1b2b78462d2ff90bf11c824be6f42e707c7d1437adb04a50d54cae5d917385725c667ac204ebb7f45a5e7bc2697d70a6d50c99d53eb4e9d4e6a37c922744b1892d8c2d7acc90b4f0b8446319c471df9050b71861f30a",
+      "description": "Two partners, rule 1/2/2. A tightening change signed by one partner: too few to tighten alone, so it waits for the owner.",
+      "device": {
+        "awaiting_re_enrolment": false,
+        "config": {
+          "apps": {
+            "allowlist": [],
+            "blocklist": [],
+            "browser_allowlist": [],
+            "install_policy": "trusted_installers",
+            "trusted_installers": [
+              "com.android.vending",
+              "org.fdroid.fdroid"
+            ]
+          },
+          "chrome": {
+            "disable_incognito": true,
+            "force_safesearch": true,
+            "url_allowlist": [],
+            "url_blocklist": []
+          },
+          "delay": {
+            "tier": "long"
+          },
+          "dns": {
+            "provider_host": "family-filter-dns.cleanbrowsing.org"
+          },
+          "schema": 1
+        },
+        "device_id": "514c000102030405060708090a0b0c0d",
+        "last_seq": 1799913600000,
+        "owner_keys": [
+          "d078b041a435857563cd3924e06bb06d23548b7e5ffbc1e09c0a3beb190f836a"
+        ],
+        "partner_keys": [
+          "28a9c8601a4f0f5b1460c44972ab7f4ffe02b23b7185dd8cefaa49cb6bb5b93a",
+          "81b9ea6be72c442c4d36b2a3339fb0db400284f02f640b15628a8ac548598c7f"
+        ],
+        "pending_action": false,
+        "rule": {
+          "at_once": 2,
+          "delayed": 1,
+          "tighten": 2
+        },
+        "state": "armed"
+      },
+      "expect": {
+        "effect": "waiting",
+        "result": "accept"
+      },
+      "name": "group_tightening_by_one_partner",
+      "now_ms": 1800000000000
+    },
+    {
+      "bundle_hex": "514c4231000001ff7b22626f6479223a7b22636f6e666967223a7b2261707073223a7b22616c6c6f776c697374223a5b5d2c22626c6f636b6c697374223a5b22636f6d2e6578616d706c652e6f6e65225d2c2262726f777365725f616c6c6f776c697374223a5b5d2c22696e7374616c6c5f706f6c696379223a22747275737465645f696e7374616c6c657273222c22747275737465645f696e7374616c6c657273223a5b22636f6d2e616e64726f69642e76656e64696e67222c226f72672e6664726f69642e6664726f6964225d7d2c226368726f6d65223a7b2264697361626c655f696e636f676e69746f223a747275652c22666f7263655f73616665736561726368223a747275652c2275726c5f616c6c6f776c697374223a5b5d2c2275726c5f626c6f636b6c697374223a5b5d7d2c2264656c6179223a7b2274696572223a226c6f6e67227d2c22646e73223a7b2270726f76696465725f686f7374223a2266616d696c792d66696c7465722d646e732e636c65616e62726f7773696e672e6f7267227d2c22736368656d61223a317d7d2c226465766963655f6964223a223531346330303031303230333034303530363037303830393061306230633064222c2265787069726573223a313830303038363430303030302c22736571223a313739393939393934303030302c2274797065223a22636f6e666967222c2276223a317d0297784c298b490b3a403a1b2b78462d2ff90bf11c824be6f42e707c7d1437adb04a50d54cae5d917385725c667ac204ebb7f45a5e7bc2697d70a6d50c99d53eb4e9d4e6a37c922744b1892d8c2d7acc90b4f0b8446319c471df9050b71861f30adf15c2d12fbacb8bdf5c1e2a8281586a05531f44a5736c4a61465cea88b192ff81df1fbb05fdf7532c747dfe7ee9890020413f84ac159437206998b454bf51a5eb205b3972c8324ee8533ac4c6fa49dcb1e8ba5823d47fbad47ef0834637a60d",
+      "description": "Two partners, rule 1/2/0. A tightening change signed by both partners: they may not tighten without the owner, so it waits.",
+      "device": {
+        "awaiting_re_enrolment": false,
+        "config": {
+          "apps": {
+            "allowlist": [],
+            "blocklist": [],
+            "browser_allowlist": [],
+            "install_policy": "trusted_installers",
+            "trusted_installers": [
+              "com.android.vending",
+              "org.fdroid.fdroid"
+            ]
+          },
+          "chrome": {
+            "disable_incognito": true,
+            "force_safesearch": true,
+            "url_allowlist": [],
+            "url_blocklist": []
+          },
+          "delay": {
+            "tier": "long"
+          },
+          "dns": {
+            "provider_host": "family-filter-dns.cleanbrowsing.org"
+          },
+          "schema": 1
+        },
+        "device_id": "514c000102030405060708090a0b0c0d",
+        "last_seq": 1799913600000,
+        "owner_keys": [
+          "d078b041a435857563cd3924e06bb06d23548b7e5ffbc1e09c0a3beb190f836a"
+        ],
+        "partner_keys": [
+          "28a9c8601a4f0f5b1460c44972ab7f4ffe02b23b7185dd8cefaa49cb6bb5b93a",
+          "81b9ea6be72c442c4d36b2a3339fb0db400284f02f640b15628a8ac548598c7f"
+        ],
+        "pending_action": false,
+        "rule": {
+          "at_once": 2,
+          "delayed": 1,
+          "tighten": 0
+        },
+        "state": "armed"
+      },
+      "expect": {
+        "effect": "waiting",
+        "result": "accept"
+      },
+      "name": "group_tightening_partners_not_allowed",
+      "now_ms": 1800000000000
+    },
+    {
+      "bundle_hex": "514c42310000007a7b22626f6479223a7b7d2c226465766963655f6964223a223531346330303031303230333034303530363037303830393061306230633064222c2265787069726573223a313830303038363430303030302c22736571223a313739393939393934303030302c2274797065223a2265786974222c2276223a317d030dcedd6465adc3177ec1575989527a5711b704ab36a74a7a7e8626614a3afbef527da5617d44a582f5d93d430d32bd597a5a4d6ea963b6f7de26fbcf1f37ec70ac6f595a9a64140d1c7055bcfdcffcea533dc21fc48a69c2e4baaf0bd3acac0d97784c298b490b3a403a1b2b78462d2ff90bf11c824be6f42e707c7d1437adb05df4116160ece365d8c71292018a966b8358fa4ac2f6f30b09efcde36bc84b4c35a14744031bbb991cb766b61086d5c6745e6ab8dd6aaedb690c4bff7b112b0cdf15c2d12fbacb8bdf5c1e2a8281586a05531f44a5736c4a61465cea88b192ff00dffb12189ca282e26a955f01665ae788d7b1fd38ff2172cac4bc0c06b76db2dab000a70ea3f776c4a96caea4e6fc78025a535f9f070c24306aa6fea0e8820e",
+      "description": "Two partners, rule 1/2/2. Exit signed by the owner and both partners: at once.",
+      "device": {
+        "awaiting_re_enrolment": false,
+        "config": {
+          "apps": {
+            "allowlist": [],
+            "blocklist": [],
+            "browser_allowlist": [],
+            "install_policy": "trusted_installers",
+            "trusted_installers": [
+              "com.android.vending",
+              "org.fdroid.fdroid"
+            ]
+          },
+          "chrome": {
+            "disable_incognito": true,
+            "force_safesearch": true,
+            "url_allowlist": [],
+            "url_blocklist": []
+          },
+          "delay": {
+            "tier": "long"
+          },
+          "dns": {
+            "provider_host": "family-filter-dns.cleanbrowsing.org"
+          },
+          "schema": 1
+        },
+        "device_id": "514c000102030405060708090a0b0c0d",
+        "last_seq": 1799913600000,
+        "owner_keys": [
+          "d078b041a435857563cd3924e06bb06d23548b7e5ffbc1e09c0a3beb190f836a"
+        ],
+        "partner_keys": [
+          "28a9c8601a4f0f5b1460c44972ab7f4ffe02b23b7185dd8cefaa49cb6bb5b93a",
+          "81b9ea6be72c442c4d36b2a3339fb0db400284f02f640b15628a8ac548598c7f"
+        ],
+        "pending_action": false,
+        "rule": {
+          "at_once": 2,
+          "delayed": 1,
+          "tighten": 2
+        },
+        "state": "armed"
+      },
+      "expect": {
+        "effect": "immediate",
+        "result": "accept"
+      },
+      "name": "group_exit_at_once",
+      "now_ms": 1800000000000
+    },
+    {
+      "bundle_hex": "514c4231000000a67b22626f6479223a7b2272756c65223a7b2261745f6f6e6365223a322c2264656c61796564223a322c227469676874656e223a327d7d2c226465766963655f6964223a223531346330303031303230333034303530363037303830393061306230633064222c2265787069726573223a313830303038363430303030302c22736571223a313739393939393934303030302c2274797065223a2272756c65222c2276223a317d010dcedd6465adc3177ec1575989527a5711b704ab36a74a7a7e8626614a3afbeff8f552fb706be1ab63329041a1440a4ac75ac618fa3d6bbbeb79838a0d105c09e6ea443687dcfde1f2c413a09ddfdfca33f2378357e7b67476cec7136c583605",
+      "description": "Two partners, rule 1/2/2. A stricter rule (2/2/2), signed by the owner alone: tightening, at once.",
+      "device": {
+        "awaiting_re_enrolment": false,
+        "config": {
+          "apps": {
+            "allowlist": [],
+            "blocklist": [],
+            "browser_allowlist": [],
+            "install_policy": "trusted_installers",
+            "trusted_installers": [
+              "com.android.vending",
+              "org.fdroid.fdroid"
+            ]
+          },
+          "chrome": {
+            "disable_incognito": true,
+            "force_safesearch": true,
+            "url_allowlist": [],
+            "url_blocklist": []
+          },
+          "delay": {
+            "tier": "long"
+          },
+          "dns": {
+            "provider_host": "family-filter-dns.cleanbrowsing.org"
+          },
+          "schema": 1
+        },
+        "device_id": "514c000102030405060708090a0b0c0d",
+        "last_seq": 1799913600000,
+        "owner_keys": [
+          "d078b041a435857563cd3924e06bb06d23548b7e5ffbc1e09c0a3beb190f836a"
+        ],
+        "partner_keys": [
+          "28a9c8601a4f0f5b1460c44972ab7f4ffe02b23b7185dd8cefaa49cb6bb5b93a",
+          "81b9ea6be72c442c4d36b2a3339fb0db400284f02f640b15628a8ac548598c7f"
+        ],
+        "pending_action": false,
+        "rule": {
+          "at_once": 2,
+          "delayed": 1,
+          "tighten": 2
+        },
+        "state": "armed"
+      },
+      "expect": {
+        "effect": "immediate",
+        "result": "accept"
+      },
+      "name": "rule_stricter_owner_only",
+      "now_ms": 1800000000000
+    },
+    {
+      "bundle_hex": "514c4231000000a67b22626f6479223a7b2272756c65223a7b2261745f6f6e6365223a312c2264656c61796564223a312c227469676874656e223a327d7d2c226465766963655f6964223a223531346330303031303230333034303530363037303830393061306230633064222c2265787069726573223a313830303038363430303030302c22736571223a313739393939393934303030302c2274797065223a2272756c65222c2276223a317d030dcedd6465adc3177ec1575989527a5711b704ab36a74a7a7e8626614a3afbefd55d0d98287ffba832faa705431dd59ce43d19e09fa1eaf5fb1783e105daa2dd4bd483e102d29b6c1c18c0914096f2dfe9544d3876c8b85994ecd0b5f45a910097784c298b490b3a403a1b2b78462d2ff90bf11c824be6f42e707c7d1437adb0061be8ca298943e61b5ec5c7e370f4217d36d3e36452a01eb4a8710783fa52334a483942934a8c16e064c39aefefb2236f556d052eec9f02ff0719b23d024e08df15c2d12fbacb8bdf5c1e2a8281586a05531f44a5736c4a61465cea88b192ff78e62375c1c6c4436ee844b9bf87f666edc1575a6dce1c0198846457e7417fecf0c6dac52c474885a7671e250db8d35260aa7f6cc6965935fc40d04aae8d6603",
+      "description": "Two partners, rule 1/2/2. A weaker rule (1/1/2), signed by the owner and both partners: loosening, and a weaker rule never applies at once.",
+      "device": {
+        "awaiting_re_enrolment": false,
+        "config": {
+          "apps": {
+            "allowlist": [],
+            "blocklist": [],
+            "browser_allowlist": [],
+            "install_policy": "trusted_installers",
+            "trusted_installers": [
+              "com.android.vending",
+              "org.fdroid.fdroid"
+            ]
+          },
+          "chrome": {
+            "disable_incognito": true,
+            "force_safesearch": true,
+            "url_allowlist": [],
+            "url_blocklist": []
+          },
+          "delay": {
+            "tier": "long"
+          },
+          "dns": {
+            "provider_host": "family-filter-dns.cleanbrowsing.org"
+          },
+          "schema": 1
+        },
+        "device_id": "514c000102030405060708090a0b0c0d",
+        "last_seq": 1799913600000,
+        "owner_keys": [
+          "d078b041a435857563cd3924e06bb06d23548b7e5ffbc1e09c0a3beb190f836a"
+        ],
+        "partner_keys": [
+          "28a9c8601a4f0f5b1460c44972ab7f4ffe02b23b7185dd8cefaa49cb6bb5b93a",
+          "81b9ea6be72c442c4d36b2a3339fb0db400284f02f640b15628a8ac548598c7f"
+        ],
+        "pending_action": false,
+        "rule": {
+          "at_once": 2,
+          "delayed": 1,
+          "tighten": 2
+        },
+        "state": "armed"
+      },
+      "expect": {
+        "effect": "delayed",
+        "result": "accept"
+      },
+      "name": "rule_weaker_all_approve",
+      "now_ms": 1800000000000
+    },
+    {
+      "bundle_hex": "514c4231000000a67b22626f6479223a7b2272756c65223a7b2261745f6f6e6365223a322c2264656c61796564223a312c227469676874656e223a307d7d2c226465766963655f6964223a223531346330303031303230333034303530363037303830393061306230633064222c2265787069726573223a313830303038363430303030302c22736571223a313739393939393934303030302c2274797065223a2272756c65222c2276223a317d010dcedd6465adc3177ec1575989527a5711b704ab36a74a7a7e8626614a3afbef4464c5458a4e2d1237afa5e04d26493b2e87a58b41ed7cfccf9f24841923ccdb60cadf0c59210f2315edaefe4cb86b4ce49e1edbf825675a4a1d45827bccf905",
+      "description": "Two partners, rule 1/2/2. Partners may no longer tighten alone (1/2/0), signed by the owner: weaker, so it waits for a partner.",
+      "device": {
+        "awaiting_re_enrolment": false,
+        "config": {
+          "apps": {
+            "allowlist": [],
+            "blocklist": [],
+            "browser_allowlist": [],
+            "install_policy": "trusted_installers",
+            "trusted_installers": [
+              "com.android.vending",
+              "org.fdroid.fdroid"
+            ]
+          },
+          "chrome": {
+            "disable_incognito": true,
+            "force_safesearch": true,
+            "url_allowlist": [],
+            "url_blocklist": []
+          },
+          "delay": {
+            "tier": "long"
+          },
+          "dns": {
+            "provider_host": "family-filter-dns.cleanbrowsing.org"
+          },
+          "schema": 1
+        },
+        "device_id": "514c000102030405060708090a0b0c0d",
+        "last_seq": 1799913600000,
+        "owner_keys": [
+          "d078b041a435857563cd3924e06bb06d23548b7e5ffbc1e09c0a3beb190f836a"
+        ],
+        "partner_keys": [
+          "28a9c8601a4f0f5b1460c44972ab7f4ffe02b23b7185dd8cefaa49cb6bb5b93a",
+          "81b9ea6be72c442c4d36b2a3339fb0db400284f02f640b15628a8ac548598c7f"
+        ],
+        "pending_action": false,
+        "rule": {
+          "at_once": 2,
+          "delayed": 1,
+          "tighten": 2
+        },
+        "state": "armed"
+      },
+      "expect": {
+        "effect": "waiting",
+        "result": "accept"
+      },
+      "name": "rule_weaker_owner_only",
+      "now_ms": 1800000000000
+    },
+    {
+      "bundle_hex": "514c4231000000a67b22626f6479223a7b2272756c65223a7b2261745f6f6e6365223a332c2264656c61796564223a332c227469676874656e223a307d7d2c226465766963655f6964223a223531346330303031303230333034303530363037303830393061306230633064222c2265787069726573223a313830303038363430303030302c22736571223a313739393939393934303030302c2274797065223a2272756c65222c2276223a317d010dcedd6465adc3177ec1575989527a5711b704ab36a74a7a7e8626614a3afbef9e8ab18e1ff3cc2a85f43c90dcbad8d930b10f48d65bb795743e99f2ee04ca2e023d2662e2cfda5ccd05c7a981940c4311b06cd16212971622dcdaf4c91b640e",
+      "description": "Two partners. A rule that needs three.",
+      "device": {
+        "awaiting_re_enrolment": false,
+        "config": {
+          "apps": {
+            "allowlist": [],
+            "blocklist": [],
+            "browser_allowlist": [],
+            "install_policy": "trusted_installers",
+            "trusted_installers": [
+              "com.android.vending",
+              "org.fdroid.fdroid"
+            ]
+          },
+          "chrome": {
+            "disable_incognito": true,
+            "force_safesearch": true,
+            "url_allowlist": [],
+            "url_blocklist": []
+          },
+          "delay": {
+            "tier": "long"
+          },
+          "dns": {
+            "provider_host": "family-filter-dns.cleanbrowsing.org"
+          },
+          "schema": 1
+        },
+        "device_id": "514c000102030405060708090a0b0c0d",
+        "last_seq": 1799913600000,
+        "owner_keys": [
+          "d078b041a435857563cd3924e06bb06d23548b7e5ffbc1e09c0a3beb190f836a"
+        ],
+        "partner_keys": [
+          "28a9c8601a4f0f5b1460c44972ab7f4ffe02b23b7185dd8cefaa49cb6bb5b93a",
+          "81b9ea6be72c442c4d36b2a3339fb0db400284f02f640b15628a8ac548598c7f"
+        ],
+        "pending_action": false,
+        "rule": {
+          "at_once": 2,
+          "delayed": 1,
+          "tighten": 2
+        },
+        "state": "armed"
+      },
+      "expect": {
+        "code": "not_permitted",
+        "result": "reject"
+      },
+      "name": "rule_does_not_fit",
+      "now_ms": 1800000000000
+    },
+    {
+      "bundle_hex": "514c4231000000a67b22626f6479223a7b2272756c65223a7b2261745f6f6e6365223a302c2264656c61796564223a312c227469676874656e223a307d7d2c226465766963655f6964223a223531346330303031303230333034303530363037303830393061306230633064222c2265787069726573223a313830303038363430303030302c22736571223a313739393939393934303030302c2274797065223a2272756c65222c2276223a317d010dcedd6465adc3177ec1575989527a5711b704ab36a74a7a7e8626614a3afbefedbbf5d5919014a799d5aa0e728023074d9735bf21d0bd9207a6e7ef6149d3e113037489ac391bff8de043aac4a29b5bedd956b4faa78481a020cd478fa0d001",
+      "description": "Solo mode has no partners, so no rule.",
+      "device": {
+        "awaiting_re_enrolment": false,
+        "config": {
+          "apps": {
+            "allowlist": [],
+            "blocklist": [],
+            "browser_allowlist": [],
+            "install_policy": "trusted_installers",
+            "trusted_installers": [
+              "com.android.vending",
+              "org.fdroid.fdroid"
+            ]
+          },
+          "chrome": {
+            "disable_incognito": true,
+            "force_safesearch": true,
+            "url_allowlist": [],
+            "url_blocklist": []
+          },
+          "delay": {
+            "tier": "long"
+          },
+          "dns": {
+            "provider_host": "family-filter-dns.cleanbrowsing.org"
+          },
+          "schema": 1
+        },
+        "device_id": "514c000102030405060708090a0b0c0d",
+        "last_seq": 1799913600000,
+        "owner_keys": [
+          "d078b041a435857563cd3924e06bb06d23548b7e5ffbc1e09c0a3beb190f836a"
+        ],
+        "partner_keys": [],
+        "pending_action": false,
+        "state": "armed"
+      },
+      "expect": {
+        "code": "not_permitted",
+        "result": "reject"
+      },
+      "name": "rule_solo",
+      "now_ms": 1800000000000
+    },
+    {
+      "bundle_hex": "514c4231000000a67b22626f6479223a7b2272756c65223a7b2261745f6f6e6365223a302c2264656c61796564223a302c227469676874656e223a307d7d2c226465766963655f6964223a223531346330303031303230333034303530363037303830393061306230633064222c2265787069726573223a313830303038363430303030302c22736571223a313739393939393934303030302c2274797065223a2272756c65222c2276223a317d010dcedd6465adc3177ec1575989527a5711b704ab36a74a7a7e8626614a3afbef7958d65a57ac522e370308c7e01a3c29a6c2fe3b28e38e9827bb4dba5e172be5bf428256c56a309287575a94b5beed5adf00ad1d59e39cf04ae803c1716fb405",
+      "description": "A rule that needs no partners to loosen.",
+      "device": {
+        "awaiting_re_enrolment": false,
+        "config": {
+          "apps": {
+            "allowlist": [],
+            "blocklist": [],
+            "browser_allowlist": [],
+            "install_policy": "trusted_installers",
+            "trusted_installers": [
+              "com.android.vending",
+              "org.fdroid.fdroid"
+            ]
+          },
+          "chrome": {
+            "disable_incognito": true,
+            "force_safesearch": true,
+            "url_allowlist": [],
+            "url_blocklist": []
+          },
+          "delay": {
+            "tier": "long"
+          },
+          "dns": {
+            "provider_host": "family-filter-dns.cleanbrowsing.org"
+          },
+          "schema": 1
+        },
+        "device_id": "514c000102030405060708090a0b0c0d",
+        "last_seq": 1799913600000,
+        "owner_keys": [
+          "d078b041a435857563cd3924e06bb06d23548b7e5ffbc1e09c0a3beb190f836a"
+        ],
+        "partner_keys": [
+          "28a9c8601a4f0f5b1460c44972ab7f4ffe02b23b7185dd8cefaa49cb6bb5b93a",
+          "81b9ea6be72c442c4d36b2a3339fb0db400284f02f640b15628a8ac548598c7f"
+        ],
+        "pending_action": false,
+        "rule": {
+          "at_once": 2,
+          "delayed": 1,
+          "tighten": 2
+        },
+        "state": "armed"
+      },
+      "expect": {
+        "code": "malformed",
+        "result": "reject"
+      },
+      "name": "rule_malformed",
+      "now_ms": 1800000000000
+    },
+    {
+      "bundle_hex": "514c4231000000d37b22626f6479223a7b227075626c69635f6b6579223a2238316239656136626537326334343263346433366232613333333966623064623430303238346630326636343062313536323861386163353438353938633766227d2c226465766963655f6964223a223531346330303031303230333034303530363037303830393061306230633064222c2265787069726573223a313830303038363430303030302c22736571223a313739393939393934303030302c2274797065223a22706172746e65725f72656d6f7665222c2276223a317d020dcedd6465adc3177ec1575989527a5711b704ab36a74a7a7e8626614a3afbeff08fb379173cd6715b042a8d65f1ec4c3dcc72daf0fe6963388450f29a682acd7954c05d561bfd806443ad010a78d127608b26007bf89ed5ef56f584d7ad890097784c298b490b3a403a1b2b78462d2ff90bf11c824be6f42e707c7d1437adb0d8f50044d50375fd3e55672551d1cd86e9ae35171fd51789030e07e89d823ea0a2f04c54f40cfe457186fdbdc36d7c178073c762b3521eafa6ed38e3a2417901",
+      "description": "Two partners. Removes one by key, signed by the owner and the other: delayed.",
+      "device": {
+        "awaiting_re_enrolment": false,
+        "config": {
+          "apps": {
+            "allowlist": [],
+            "blocklist": [],
+            "browser_allowlist": [],
+            "install_policy": "trusted_installers",
+            "trusted_installers": [
+              "com.android.vending",
+              "org.fdroid.fdroid"
+            ]
+          },
+          "chrome": {
+            "disable_incognito": true,
+            "force_safesearch": true,
+            "url_allowlist": [],
+            "url_blocklist": []
+          },
+          "delay": {
+            "tier": "long"
+          },
+          "dns": {
+            "provider_host": "family-filter-dns.cleanbrowsing.org"
+          },
+          "schema": 1
+        },
+        "device_id": "514c000102030405060708090a0b0c0d",
+        "last_seq": 1799913600000,
+        "owner_keys": [
+          "d078b041a435857563cd3924e06bb06d23548b7e5ffbc1e09c0a3beb190f836a"
+        ],
+        "partner_keys": [
+          "28a9c8601a4f0f5b1460c44972ab7f4ffe02b23b7185dd8cefaa49cb6bb5b93a",
+          "81b9ea6be72c442c4d36b2a3339fb0db400284f02f640b15628a8ac548598c7f"
+        ],
+        "pending_action": false,
+        "rule": {
+          "at_once": 2,
+          "delayed": 1,
+          "tighten": 2
+        },
+        "state": "armed"
+      },
+      "expect": {
+        "effect": "delayed",
+        "result": "accept"
+      },
+      "name": "partner_remove_group_named",
+      "now_ms": 1800000000000
+    },
+    {
+      "bundle_hex": "514c4231000000847b22626f6479223a7b7d2c226465766963655f6964223a223531346330303031303230333034303530363037303830393061306230633064222c2265787069726573223a313830303038363430303030302c22736571223a313739393939393934303030302c2274797065223a22706172746e65725f72656d6f7665222c2276223a317d020dcedd6465adc3177ec1575989527a5711b704ab36a74a7a7e8626614a3afbef6b22c9d3ea473681314647a599d59affc920d8148a81d6f1022ff1c1ef1c51bb87c74ddc02988d04b57ed4ee6cc129349680dd85f9039c87fedc7928dd9f040897784c298b490b3a403a1b2b78462d2ff90bf11c824be6f42e707c7d1437adb0cc29ff1beecdc91c1d00d6a9bcdd542c758e8c320dee72671ab23463e2e4667a97c5c1fe2f2aa01587f1a52e21c9609d367b78efbfae4c4de4dd6eeb3ece890c",
+      "description": "Two partners. A removal that does not say which: refused.",
+      "device": {
+        "awaiting_re_enrolment": false,
+        "config": {
+          "apps": {
+            "allowlist": [],
+            "blocklist": [],
+            "browser_allowlist": [],
+            "install_policy": "trusted_installers",
+            "trusted_installers": [
+              "com.android.vending",
+              "org.fdroid.fdroid"
+            ]
+          },
+          "chrome": {
+            "disable_incognito": true,
+            "force_safesearch": true,
+            "url_allowlist": [],
+            "url_blocklist": []
+          },
+          "delay": {
+            "tier": "long"
+          },
+          "dns": {
+            "provider_host": "family-filter-dns.cleanbrowsing.org"
+          },
+          "schema": 1
+        },
+        "device_id": "514c000102030405060708090a0b0c0d",
+        "last_seq": 1799913600000,
+        "owner_keys": [
+          "d078b041a435857563cd3924e06bb06d23548b7e5ffbc1e09c0a3beb190f836a"
+        ],
+        "partner_keys": [
+          "28a9c8601a4f0f5b1460c44972ab7f4ffe02b23b7185dd8cefaa49cb6bb5b93a",
+          "81b9ea6be72c442c4d36b2a3339fb0db400284f02f640b15628a8ac548598c7f"
+        ],
+        "pending_action": false,
+        "rule": {
+          "at_once": 2,
+          "delayed": 1,
+          "tighten": 2
+        },
+        "state": "armed"
+      },
+      "expect": {
+        "code": "not_permitted",
+        "result": "reject"
+      },
+      "name": "partner_remove_group_unnamed",
+      "now_ms": 1800000000000
+    },
+    {
+      "bundle_hex": "514c4231000000d37b22626f6479223a7b227075626c69635f6b6579223a2264326232653365363766623163613138626165623533663133626566353930356564356665316131363737393037376130653566613464303265313734646331227d2c226465766963655f6964223a223531346330303031303230333034303530363037303830393061306230633064222c2265787069726573223a313830303038363430303030302c22736571223a313739393939393934303030302c2274797065223a22706172746e65725f72656d6f7665222c2276223a317d020dcedd6465adc3177ec1575989527a5711b704ab36a74a7a7e8626614a3afbef9b418a3692437c92795c72cd07c882168b3e54ad344c55974c5a7b87319815f0fd7718adf5c2babd9f495f8e6cb4150bc965834791d74dd475d6ef33b2c4b60e97784c298b490b3a403a1b2b78462d2ff90bf11c824be6f42e707c7d1437adb005acbfae338e4a49b68479d0b69be1b4635bd4d79087360af1bfe4a93308b40920408186285245ad8fc79785f5ccf0a339083f66796fd933149655c9abdfdf08",
+      "description": "Two partners. Removes a key that is not a partner key.",
+      "device": {
+        "awaiting_re_enrolment": false,
+        "config": {
+          "apps": {
+            "allowlist": [],
+            "blocklist": [],
+            "browser_allowlist": [],
+            "install_policy": "trusted_installers",
+            "trusted_installers": [
+              "com.android.vending",
+              "org.fdroid.fdroid"
+            ]
+          },
+          "chrome": {
+            "disable_incognito": true,
+            "force_safesearch": true,
+            "url_allowlist": [],
+            "url_blocklist": []
+          },
+          "delay": {
+            "tier": "long"
+          },
+          "dns": {
+            "provider_host": "family-filter-dns.cleanbrowsing.org"
+          },
+          "schema": 1
+        },
+        "device_id": "514c000102030405060708090a0b0c0d",
+        "last_seq": 1799913600000,
+        "owner_keys": [
+          "d078b041a435857563cd3924e06bb06d23548b7e5ffbc1e09c0a3beb190f836a"
+        ],
+        "partner_keys": [
+          "28a9c8601a4f0f5b1460c44972ab7f4ffe02b23b7185dd8cefaa49cb6bb5b93a",
+          "81b9ea6be72c442c4d36b2a3339fb0db400284f02f640b15628a8ac548598c7f"
+        ],
+        "pending_action": false,
+        "rule": {
+          "at_once": 2,
+          "delayed": 1,
+          "tighten": 2
+        },
+        "state": "armed"
+      },
+      "expect": {
+        "code": "not_permitted",
+        "result": "reject"
+      },
+      "name": "partner_remove_named_not_a_partner",
+      "now_ms": 1800000000000
+    },
+    {
+      "bundle_hex": "514c4231000000987b22626f6479223a7b22726f6c65223a22706172746e6572227d2c226465766963655f6964223a223531346330303031303230333034303530363037303830393061306230633064222c2265787069726573223a313830303038363430303030302c22736571223a313739393939393934303030302c2274797065223a2270686f6e655f7365637265745f616c6c6f77222c2276223a317d0197784c298b490b3a403a1b2b78462d2ff90bf11c824be6f42e707c7d1437adb01283617b5d699b1f1d655fa99ed3d6f5b20468878de8114af7dd240e3139e65587166fd215be8aed962d87257ee2a6af462cbf5091df34a983ba4dd497e1e806",
+      "description": "Two partner keys. A partner phone PIN belongs to one partner, so it cannot be allowed.",
+      "device": {
+        "awaiting_re_enrolment": false,
+        "config": {
+          "apps": {
+            "allowlist": [],
+            "blocklist": [],
+            "browser_allowlist": [],
+            "install_policy": "trusted_installers",
+            "trusted_installers": [
+              "com.android.vending",
+              "org.fdroid.fdroid"
+            ]
+          },
+          "chrome": {
+            "disable_incognito": true,
+            "force_safesearch": true,
+            "url_allowlist": [],
+            "url_blocklist": []
+          },
+          "delay": {
+            "tier": "long"
+          },
+          "dns": {
+            "provider_host": "family-filter-dns.cleanbrowsing.org"
+          },
+          "schema": 1
+        },
+        "device_id": "514c000102030405060708090a0b0c0d",
+        "last_seq": 1799913600000,
+        "owner_keys": [
+          "d078b041a435857563cd3924e06bb06d23548b7e5ffbc1e09c0a3beb190f836a"
+        ],
+        "partner_keys": [
+          "28a9c8601a4f0f5b1460c44972ab7f4ffe02b23b7185dd8cefaa49cb6bb5b93a",
+          "81b9ea6be72c442c4d36b2a3339fb0db400284f02f640b15628a8ac548598c7f"
+        ],
+        "pending_action": false,
+        "rule": {
+          "at_once": 2,
+          "delayed": 1,
+          "tighten": 2
+        },
+        "state": "armed"
+      },
+      "expect": {
+        "code": "not_permitted",
+        "result": "reject"
+      },
+      "name": "phone_secret_allow_partner_group",
+      "now_ms": 1800000000000
+    },
+    {
+      "bundle_hex": "514c4231000001da7b22626f6479223a7b22636f6e666967223a7b2261707073223a7b22616c6c6f776c697374223a5b5d2c22626c6f636b6c697374223a5b5d2c2262726f777365725f616c6c6f776c697374223a5b5d2c22696e7374616c6c5f706f6c696379223a22747275737465645f696e7374616c6c657273222c22747275737465645f696e7374616c6c657273223a5b22636f6d2e616e64726f69642e76656e64696e67222c226f72672e6664726f69642e6664726f6964225d7d2c226368726f6d65223a7b2264697361626c655f696e636f676e69746f223a747275652c22666f7263655f73616665736561726368223a747275652c2275726c5f616c6c6f776c697374223a5b5d2c2275726c5f626c6f636b6c697374223a5b5d7d2c2264656c6179223a7b2274696572223a226c6f6e67227d2c22646e73223a7b2270726f76696465725f686f7374223a22646e732e6578616d706c652e6f7267227d2c22736368656d61223a317d7d2c226465766963655f6964223a223531346330303031303230333034303530363037303830393061306230633064222c2265787069726573223a313830303038363430303030302c22736571223a313739393939393934303030302c2274797065223a22636f6e666967222c2276223a317d1067a8a415c9ecb18673849f57faee88a1bcac5f7adca5e47ada8211e69e72393bd0a8aa597520d7d61a7820dc2200512236e579cc3bd341c7ef14cf438ced839e4ee611d804b1419bbd443df565eefa6fb008831960bdb8b9409754654e4f940df383a0fa84cf365a55676369ce7c16813f9ce01ccf0b37f0a0f98b50c75bae308b78ba72418d9a31f50f47cf6d74b3b70a7dc9b9a38182aafcfe44a77b3aff7189fb1e4262f79ac6d6167d9c84f421459c7f86ba6086766dfa7c12958ef6420c897a9aeede6a6eb010b0602780905581f2b138f15ea6c611ae1c152a36ab68886f91bac52b0bec3ea545aa98e83be9d408843c9e70c4296cb4d7bcf4247ab01f05d22a6fa6c6196386db25a71d7bc69fb6617b0c4c9b9c88fae9a339505499073b357990f4072a01871d45af1c3698600c26e8cff0258cfa643eca909eb6e47954c1a166f7e98d5174213a3ca4c2fb98b52854ba2e180d4e63172a23fc2847b61440019abdae30d15daf433c961159772d17e1db952ecef614414c6bab732307f7f6987f8f8c4b93e122a0b175e934103e9bbe621564c6f77c233539e24f7a481bd476c228fa8bf49801c8f6c468445ee478c213fdec95b1b6bb0cf257149e594ce532bc4876f1690e4b65ae0a2383390e317664c7ee5d718434ecfe33e33d07bae538225e6f0252f5746d5a39cb80484d629ac19a49e3d9f342068756df58a7464b5b37e0be4b8fe211e10da07a702960258a227b318855e17f7c4b0c5d3b9f767354ece52537c5b375bfa111d3a4a7f6c8f3076f964b0e4625c9eaee2a3407c913e06290f7abcaa9ea44a7252bd70deae95d4d581504959ca59d991784e334d52529b8371b85bf67a3530a1ad2dbf0ecc14a02e00cf42823c6066e577196c67bcba0767d6e054f22007d2666c3bcdc21a30ced503bcb2fe6f725bd1587940596cd68e9db32b28e9b232cfb131a170571e7be3b86ccc1088018ebc60c5d96396bf3182b5b1079346b99342b2365b56fa1435d43359f43d79c7d65f6bc1f7b1359c828220b08f157bc54d92b1f020a99c2d01c42a230a295064cd5d7fd58f80ff8e7d505777ad883a92e76196daac01b2ac2f2bf3e3ac1b6c3038e75800678f4f1d24a56e5d16c27f9a34ce1984302bb9f47079169ae4343fa1b86e18ea35c4958c95ff2769f5f3dc92854b7381b859968731522419aa1d329bc2a29cc6bb506fb00797b2797fc8a8203ebefbfa1b067d777e8669ba3b4d7945563ad37cc0c1a32ff4dcbc75ad50526585e2a317866b153e61df843b76c62881af69a448037d64762701e7de5824e98444c7727756de221673c209b4955612ef74befadebdc09dc1304dfdf539812981fdcc63ae9ca2dda791fd97b31956ca63db6901e514e462f9b70a6079428cfee26a6c9832d89ea63498282827ec9af7e7f866b530be13803ef4bb5eca0b1435f8b92ca372f26713c75f973b45f162bcb6d8fd15dd795093f75311465f7ac383510abc759a66634f4529b4409f7b7e6009b5eab74ddb9fdd150b38856ccca8d9c109ceaec4605d217f208181fe1804000e362642cd6bf950e8082fb1e4cc0d9373dac4e8c86cdea26457c074434cf9cb7979573ad692f08669307fbff046c9b40bc5cd77388b91c8ced906dfc81db390e3779df0e36a0e3c725c214a636318e4e73f4ec4e92d1208b9e476e8a64e5f2a497a90787545292cf9e51d99ccd782cd256c604f818cd79a42470f284ebd47c945eb2a20eccb004639ec381cd2ddb7696c785efb833f3c3cb268bbde22b1c02c2a8d24dea3f7a99b9d8bce84e42114dc6fe9ef187d57a898dc6489478c27cb6904870ac7064ef435d6c100c8cdf8a12a9881099db7aae3c4273d01f719de3f1abe7f9c099518104c5635c8232350a039c608e836cd8dde67b41f1e1f776b8eb6c94ffca200e85c6d421382bc84a18e5404010a4e2adf67356316beddafb446e5f757156778742c693e0b3ffdb23768315eed419908115a3e5cf853556f646a2720b5efb77fb30066736a7e20ae10ed08268ddf9cadf18c4af5b57f87e73dd68e05d5a42c21392c0ecbc8f5697ff2b930cdacd65b27f1eaec732422ae726bc89abb2f38e14d2dc1ddd14db84d2a7853289c8e1c8074e9fac88d66a4183b8c106e43f71acb15c9a09",
+      "description": "Six owner keys and ten partners, rule 1/10/0. A loosening change signed by all sixteen: the most an envelope carries, and at once.",
+      "device": {
+        "awaiting_re_enrolment": false,
+        "config": {
+          "apps": {
+            "allowlist": [],
+            "blocklist": [],
+            "browser_allowlist": [],
+            "install_policy": "trusted_installers",
+            "trusted_installers": [
+              "com.android.vending",
+              "org.fdroid.fdroid"
+            ]
+          },
+          "chrome": {
+            "disable_incognito": true,
+            "force_safesearch": true,
+            "url_allowlist": [],
+            "url_blocklist": []
+          },
+          "delay": {
+            "tier": "long"
+          },
+          "dns": {
+            "provider_host": "family-filter-dns.cleanbrowsing.org"
+          },
+          "schema": 1
+        },
+        "device_id": "514c000102030405060708090a0b0c0d",
+        "last_seq": 1799913600000,
+        "owner_keys": [
+          "3b1d18c1e159b0339a4a8c11a0907669c7941278a1af8e901f130a69810f8373",
+          "2753c74ce85ea8a6c3b567b7175b0745fcaa228d03825ad0d8972831dbb2228f",
+          "210fd46173c9f9e8c1dd2cb39711947290c1870639ffd4a2d9d57d012e311956",
+          "cd9ffba18af4aa35dff9f016a412191cbcabb5252c7ebf2bcb5bb020c464d9ce",
+          "3541be4096750d4000a5059880d6583ce16e5a72bbb8f2003fa1c8875f26c939",
+          "e41c5e0421c8bb3d91f2443ac473a1102f6b51684503dfbb321f8af7a1c373f6"
+        ],
+        "partner_keys": [
+          "4e8e15d76ce31e7cca6c26d4c3c04aea04b657a98241ae888c0361ccf8aab12d",
+          "6ffeb2c012065714e5eba2fd609d0944c5a6c202fdc2a4067cf1383037f41c10",
+          "ff89fff57ac2d00bf550f5297546556b84d840e6d5cd3a71df3511f1061d5671",
+          "0711c8327613df4683a9ff61610230fb4ab42edfdd970820a6f0d13b4dcec80f",
+          "957682ecebebe85a3524cefd6370aaa95c90e300f3d1aac775f93a43226bc3bd",
+          "fe81dbac2874cd98b0d2eca1dca7a41ae584388926012f1eb5d929f4eac2a2fa",
+          "5d88f0cf535c97677462cd0f0736f3c41b9760d030bd3ed8a95d2512a53b3350",
+          "725c908dbf0d158d743279bff191d3f97fdabc91636bb0538059ce6d05b8d7b4",
+          "5f9a494b71e297403e0beee0142ce032346e829ebff79823f128e52f51d289fe",
+          "9468673c8a2d0f242f5d9fdc2105bde3cd218c390a677b4c45d66270d807650c"
+        ],
+        "pending_action": false,
+        "rule": {
+          "at_once": 10,
+          "delayed": 1,
+          "tighten": 0
+        },
+        "state": "armed"
+      },
+      "expect": {
+        "effect": "immediate",
+        "result": "accept"
+      },
+      "name": "group_sixteen_signatures",
+      "now_ms": 1800000000000
+    },
+    {
+      "bundle_hex": "514c4231000001da7b22626f6479223a7b22636f6e666967223a7b2261707073223a7b22616c6c6f776c697374223a5b5d2c22626c6f636b6c697374223a5b5d2c2262726f777365725f616c6c6f776c697374223a5b5d2c22696e7374616c6c5f706f6c696379223a22747275737465645f696e7374616c6c657273222c22747275737465645f696e7374616c6c657273223a5b22636f6d2e616e64726f69642e76656e64696e67222c226f72672e6664726f69642e6664726f6964225d7d2c226368726f6d65223a7b2264697361626c655f696e636f676e69746f223a747275652c22666f7263655f73616665736561726368223a747275652c2275726c5f616c6c6f776c697374223a5b5d2c2275726c5f626c6f636b6c697374223a5b5d7d2c2264656c6179223a7b2274696572223a226c6f6e67227d2c22646e73223a7b2270726f76696465725f686f7374223a22646e732e6578616d706c652e6f7267227d2c22736368656d61223a317d7d2c226465766963655f6964223a223531346330303031303230333034303530363037303830393061306230633064222c2265787069726573223a313830303038363430303030302c22736571223a313739393939393934303030302c2274797065223a22636f6e666967222c2276223a317d1167a8a415c9ecb18673849f57faee88a1bcac5f7adca5e47ada8211e69e72393bd0a8aa597520d7d61a7820dc2200512236e579cc3bd341c7ef14cf438ced839e4ee611d804b1419bbd443df565eefa6fb008831960bdb8b9409754654e4f940df383a0fa84cf365a55676369ce7c16813f9ce01ccf0b37f0a0f98b50c75bae308b78ba72418d9a31f50f47cf6d74b3b70a7dc9b9a38182aafcfe44a77b3aff7189fb1e4262f79ac6d6167d9c84f421459c7f86ba6086766dfa7c12958ef6420c897a9aeede6a6eb010b0602780905581f2b138f15ea6c611ae1c152a36ab68886f91bac52b0bec3ea545aa98e83be9d408843c9e70c4296cb4d7bcf4247ab01f05d22a6fa6c6196386db25a71d7bc69fb6617b0c4c9b9c88fae9a339505499073b357990f4072a01871d45af1c3698600c26e8cff0258cfa643eca909eb6e47954c1a166f7e98d5174213a3ca4c2fb98b52854ba2e180d4e63172a23fc2847b61440019abdae30d15daf433c961159772d17e1db952ecef614414c6bab732307f7f6987f8f8c4b93e122a0b175e934103e9bbe621564c6f77c233539e24f7a481bd476c228fa8bf49801c8f6c468445ee478c213fdec95b1b6bb0cf257149e594ce532bc4876f1690e4b65ae0a2383390e317664c7ee5d718434ecfe33e33d07bae538225e6f0252f5746d5a39cb80484d629ac19a49e3d9f342068756df58a7464b5b37e0be4b8fe211e10da07a702960258a227b318855e17f7c4b0c5d3b9f767354ece52537c5b375bfa111d3a4a7f6c8f3076f964b0e4625c9eaee2a3407c913e06290f7abcaa9ea44a7252bd70deae95d4d581504959ca59d991784e334d52529b8371b85bf67a3530a1ad2dbf0ecc14a02e00cf42823c6066e577196c67bcba0767d6e054f22007d2666c3bcdc21a30ced503bcb2fe6f725bd1587940596cd68e9db32b28e9b232cfb131a170571e7be3b86ccc1088018ebc60c5d96396bf3182b5b1079346b99342b2365b56fa1435d43359f43d79c7d65f6bc1f7b1359c828220b08f157bc54d92b1f020a99c2d01c42a230a295064cd5d7fd58f80ff8e7d505777ad883a92e76196daac01b2ac2f2bf3e3ac1b6c3038e75800678f4f1d24a56e5d16c27f9a34ce1984302bb9f47079169ae4343fa1b86e18ea35c4958c95ff2769f5f3dc92854b7381b859968731522419aa1d329bc2a29cc6bb506fb00797b2797fc8a8203ebefbfa1b067d777e8669ba3b4d7945563ad37cc0c1a32ff4dcbc75ad50526585e2a317866b153e61df843b76c62881af69a448037d64762701e7de5824e98444c7727756de221673c209b4955612ef74befadebdc09dc1304dfdf539812981fdcc63ae9ca2dda791fd97b31956ca63db6901e514e462f9b70a6079428cfee26a6c9832d89ea63498282827ec9af7e7f866b530be13803ef4bb5eca0b1435f8b92ca372f26713c75f973b45f162bcb6d8fd15dd795093f75311465f7ac383510abc759a66634f4529b4409f7b7e6009b5eab74ddb9fdd150b38856ccca8d9c109ceaec4605d217f208181fe1804000e362642cd6bf950e8082fb1e4cc0d9373dac4e8c86cdea26457c074434cf9cb7979573ad692f08669307fbff046c9b40bc5cd77388b91c8ced906dfc81db390e3779df0e36a0e3c725c214a636318e4e73f4ec4e92d1208b9e476e8a64e5f2a497a90787545292cf9e51d99ccd782cd256c604f818cd79a42470f284ebd47c945eb2a20eccb004639ec381cd2ddb7696c785efb833f3c3cb268bbde22b1c02c2a8d24dea3f7a99b9d8bce84e42114dc6fe9ef187d57a898dc6489478c27cb6904870ac7064ef435d6c100c8cdf8a12a9881099db7aae3c4273d01f719de3f1abe7f9c099518104c5635c8232350a039c608e836cd8dde67b41f1e1f776b8eb6c94ffca200e85c6d421382bc84a18e5404010a4e2adf67356316beddafb446e5f757156778742c693e0b3ffdb23768315eed419908115a3e5cf853556f646a2720b5efb77fb30066736a7e20ae10ed08268ddf9cadf18c4af5b57f87e73dd68e05d5a42c21392c0ecbc8f5697ff2b930cdacd65b27f1eaec732422ae726bc89abb2f38e14d2dc1ddd14db84d2a7853289c8e1c8074e9fac88d66a4183b8c106e43f71acb15c9a090dcedd6465adc3177ec1575989527a5711b704ab36a74a7a7e8626614a3afbeff9d6c87efb8a2c3926a1024aa8ea53239ac117a85676ee98269d18f717906e17c5d8c06389570f2051a0ca9cbb9df9f93a812fc328ef4d5795e267e63415f900",
+      "description": "Seventeen signatures: more than an envelope may carry.",
+      "device": {
+        "awaiting_re_enrolment": false,
+        "config": {
+          "apps": {
+            "allowlist": [],
+            "blocklist": [],
+            "browser_allowlist": [],
+            "install_policy": "trusted_installers",
+            "trusted_installers": [
+              "com.android.vending",
+              "org.fdroid.fdroid"
+            ]
+          },
+          "chrome": {
+            "disable_incognito": true,
+            "force_safesearch": true,
+            "url_allowlist": [],
+            "url_blocklist": []
+          },
+          "delay": {
+            "tier": "long"
+          },
+          "dns": {
+            "provider_host": "family-filter-dns.cleanbrowsing.org"
+          },
+          "schema": 1
+        },
+        "device_id": "514c000102030405060708090a0b0c0d",
+        "last_seq": 1799913600000,
+        "owner_keys": [
+          "3b1d18c1e159b0339a4a8c11a0907669c7941278a1af8e901f130a69810f8373",
+          "2753c74ce85ea8a6c3b567b7175b0745fcaa228d03825ad0d8972831dbb2228f",
+          "210fd46173c9f9e8c1dd2cb39711947290c1870639ffd4a2d9d57d012e311956",
+          "cd9ffba18af4aa35dff9f016a412191cbcabb5252c7ebf2bcb5bb020c464d9ce",
+          "3541be4096750d4000a5059880d6583ce16e5a72bbb8f2003fa1c8875f26c939",
+          "e41c5e0421c8bb3d91f2443ac473a1102f6b51684503dfbb321f8af7a1c373f6"
+        ],
+        "partner_keys": [
+          "4e8e15d76ce31e7cca6c26d4c3c04aea04b657a98241ae888c0361ccf8aab12d",
+          "6ffeb2c012065714e5eba2fd609d0944c5a6c202fdc2a4067cf1383037f41c10",
+          "ff89fff57ac2d00bf550f5297546556b84d840e6d5cd3a71df3511f1061d5671",
+          "0711c8327613df4683a9ff61610230fb4ab42edfdd970820a6f0d13b4dcec80f",
+          "957682ecebebe85a3524cefd6370aaa95c90e300f3d1aac775f93a43226bc3bd",
+          "fe81dbac2874cd98b0d2eca1dca7a41ae584388926012f1eb5d929f4eac2a2fa",
+          "5d88f0cf535c97677462cd0f0736f3c41b9760d030bd3ed8a95d2512a53b3350",
+          "725c908dbf0d158d743279bff191d3f97fdabc91636bb0538059ce6d05b8d7b4",
+          "5f9a494b71e297403e0beee0142ce032346e829ebff79823f128e52f51d289fe",
+          "9468673c8a2d0f242f5d9fdc2105bde3cd218c390a677b4c45d66270d807650c"
+        ],
+        "pending_action": false,
+        "rule": {
+          "at_once": 10,
+          "delayed": 1,
+          "tighten": 0
+        },
+        "state": "armed"
+      },
+      "expect": {
+        "code": "malformed",
+        "result": "reject"
+      },
+      "name": "group_seventeen_signatures",
       "now_ms": 1800000000000
     }
   ]

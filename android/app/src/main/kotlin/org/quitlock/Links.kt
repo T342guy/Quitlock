@@ -295,7 +295,7 @@ class Links private constructor(context: Context, private val core: Core) {
                         "bundle" to Json.Str(info.envelope.joinToString("") { "%02x".format(it) }),
                         "approved" to roles(info.approved),
                         "needs" to roles(info.needs),
-                    )
+                    ) + partnerCounts(info)
                 )
             } ?: Json.Obj(emptyMap())
             "log" -> {
@@ -332,14 +332,28 @@ class Links private constructor(context: Context, private val core: Core) {
                     "approved" to roles(info.approved),
                     "needs" to roles(info.needs),
                     "expires" to Json.Num(info.payload.expires),
-                )
+                ) + partnerCounts(info)
             )
         }
         return fields
     }
 
-    private fun partnerField(): Map<String, Json> =
-        enforcer.store.load().partnerKey?.let { mapOf("partner_key" to Json.Str(it.toHex())) } ?: emptyMap()
+    /** The partner keys, and the rule in force. Both absent in solo mode. */
+    private fun partnerField(): Map<String, Json> {
+        val enrolment = enforcer.store.load()
+        val fields = linkedMapOf<String, Json>()
+        if (enrolment.partnerKeys.isNotEmpty()) {
+            fields["partner_keys"] = Json.Arr(enrolment.partnerKeys.map { Json.Str(it.toHex()) })
+        }
+        enrolment.ruleInForce?.let { fields["rule"] = it.toJson() }
+        return fields
+    }
+
+    /** Which partner keys have signed a waiting change, and how many more must. */
+    private fun partnerCounts(info: org.quitlock.core.WaitingInfo): Map<String, Json> = mapOf(
+        "approved_partners" to Json.Arr(info.partnersSigned.map { Json.Str(it.toHex()) }),
+        "partners_needed" to Json.Num(info.partnersNeeded.toLong()),
+    )
 
     private fun pendingFields(): Map<String, Json> {
         val pending = core.engine.current() ?: return emptyMap()

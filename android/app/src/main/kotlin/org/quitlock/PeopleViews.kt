@@ -5,6 +5,7 @@ import android.app.KeyguardManager
 import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.TextView
+import org.quitlock.core.Rule
 import org.quitlock.core.Approval
 import org.quitlock.core.Body
 import org.quitlock.core.BundleProcessor.Proof
@@ -117,21 +118,30 @@ class PeopleViews(
         }
         val keys = p.ownerKeys.joinToString(", ") { fingerprint(it) }
         ownerRow.text = host.getString(R.string.people_owner, keys, secretName(p.ownerSecret))
-        partnerRow.text = if (!p.hasPartner) host.getString(R.string.people_no_partner)
-        else host.getString(
-            R.string.people_partner,
-            p.partnerKey?.let { fingerprint(it) } ?: host.getString(R.string.people_no_key),
-            secretName(p.partnerSecret),
-        )
+        partnerRow.text = when {
+            !p.hasPartner -> host.getString(R.string.people_no_partner)
+            p.partnerKeys.size > 1 -> host.getString(
+                R.string.people_partners,
+                p.partnerKeys.size,
+                p.partnerKeys.joinToString("\n") { fingerprint(it) },
+            )
+            else -> host.getString(
+                R.string.people_partner,
+                p.partnerKeys.firstOrNull()?.let { fingerprint(it) } ?: host.getString(R.string.people_no_key),
+                secretName(p.partnerSecret),
+            )
+        } + (p.rule?.let { "\n\n" + ruleText(it, p.partnerKeys.size.coerceAtLeast(1)) } ?: "")
         val ready = p.partnerReadyMs
         readyText.shown(ready != null)
         if (ready != null) readyText.text = host.getString(R.string.partner_ready_text, host.duration(ready))
         stopReadyButton.shown(ready != null)
 
         ownerSecretButton.setText(if (p.ownerSecret == null) R.string.owner_secret_set else R.string.owner_secret_change)
-        addPartnerButton.shown(!p.hasPartner && ready == null)
+        // Another partner may join while there is room and no partner phone PIN.
+        addPartnerButton.shown((!p.hasPartner || p.canAddPartnerKey) && ready == null)
+        addPartnerButton.setText(if (p.hasPartner) R.string.add_another_partner else R.string.add_partner)
         val partnerAllowed = Role.PARTNER in p.allowMs
-        partnerSecretButton.shown(p.hasPartner && (p.partnerSecret != null || partnerAllowed))
+        partnerSecretButton.shown(p.hasPartner && p.partnerKeys.size <= 1 && (p.partnerSecret != null || partnerAllowed))
         partnerSecretButton.setText(if (p.partnerSecret == null || partnerAllowed) R.string.partner_secret_set else R.string.partner_secret_change)
         requestExitButton?.shown(p.ownerSecret != null && lifecycle == Lifecycle.ARMED)
         listOfNotNull(ownerSecretButton, addPartnerButton, partnerSecretButton, stopReadyButton, requestExitButton).forEach { it.usable(!busy) }
@@ -148,12 +158,37 @@ class PeopleViews(
 
     private fun roleName(role: Role) = approvals.roleName(role)
 
+    /** The partners' rule in words, for [partners] partners. */
+    private fun ruleText(rule: Rule, partners: Int): String {
+        fun some(n: Int): String = when {
+            n == 1 && partners == 1 -> host.getString(R.string.rule_your_partner)
+            n == partners && partners == 2 -> host.getString(R.string.rule_both_partners)
+            n == partners -> host.getString(R.string.rule_all_partners, partners)
+            else -> host.getString(R.string.rule_some_partners, n, partners)
+        }
+        return buildList {
+            add(host.getString(R.string.rule_loosen, some(rule.delayed)))
+            if (rule.atOnce > 0) add(host.getString(R.string.rule_at_once, some(rule.atOnce)))
+            if (rule.tighten > 0) add(host.getString(R.string.rule_tighten, some(rule.tighten)))
+        }.joinToString("\n")
+    }
+
+    /** A role, or for partners still to approve, how many. */
+    private fun whoNeeds(role: Role, w: WaitingInfo): String =
+        if (role == Role.PARTNER && w.partnersNeeded > 1) host.getString(R.string.partners_count, w.partnersNeeded)
+        else roleName(role)
+
+    /** A role that approved; for partners, how many did when there are several. */
+    private fun whoApproved(role: Role, w: WaitingInfo): String =
+        if (role == Role.PARTNER && w.partnersSigned.size > 1) host.getString(R.string.partners_count, w.partnersSigned.size)
+        else roleName(role)
+
     private fun renderWaiting(w: WaitingInfo, busy: Boolean, armed: Boolean) {
         waitingWhat.text = headline(w)
         waitingDetail.text = detail(w, armed)
         waitingDetail.shown(waitingDetail.text.isNotEmpty())
-        val approved = w.approved.sortedBy { it.wire }.joinToString(", ") { roleName(it) }.ifEmpty { host.getString(R.string.nobody) }
-        val needs = w.needs.sortedBy { it.wire }.joinToString(", ") { roleName(it) }.ifEmpty { host.getString(R.string.nobody) }
+        val approved = w.approved.sortedBy { it.wire }.joinToString(", ") { whoApproved(it, w) }.ifEmpty { host.getString(R.string.nobody) }
+        val needs = w.needs.sortedBy { it.wire }.joinToString(", ") { whoNeeds(it, w) }.ifEmpty { host.getString(R.string.nobody) }
         waitingWho.text = host.getString(R.string.waiting_who, approved, needs, host.duration((w.payload.expires - System.currentTimeMillis()).coerceAtLeast(0)))
         waitingBlocked.shown(w.blockedBy != null)
         val blocked = w.blockedBy
@@ -171,7 +206,11 @@ class PeopleViews(
         is Body.Update -> host.getString(R.string.waiting_update)
         is Body.KeyAdd -> host.getString(if (body.role == Role.PARTNER) R.string.waiting_partner_key else R.string.waiting_owner_key)
         is Body.KeyRemove -> host.getString(R.string.waiting_key_remove)
-        Body.PartnerRemove -> host.getString(R.string.pending_partner_remove)
+        is Body.PartnerRemove -> host.getString(
+            if (body.publicKey != null && (people?.partnerKeys?.size ?: 0) > 1) R.string.pending_partner_remove_one
+            else R.string.pending_partner_remove
+        )
+        is Body.SetRule -> host.getString(R.string.waiting_rule)
         is Body.PhoneSecretAllow -> host.getString(R.string.waiting_secret_allow, roleName(body.role))
         Body.Exit -> host.getString(R.string.pending_exit)
         is Body.Enrol -> host.getString(R.string.ev_type_enrol)
@@ -182,6 +221,9 @@ class PeopleViews(
         when (val key = w.payload.body) {
             is Body.KeyAdd -> return host.getString(R.string.waiting_fingerprint, fingerprint(key.publicKey))
             is Body.KeyRemove -> return host.getString(R.string.waiting_fingerprint, fingerprint(key.publicKey))
+            is Body.PartnerRemove -> return key.publicKey?.let { host.getString(R.string.waiting_fingerprint, fingerprint(it)) } ?: ""
+            is Body.SetRule -> return ruleText(key.rule, (people?.partnerKeys?.size ?: 1).coerceAtLeast(1)) +
+                "\n\n" + host.getString(R.string.waiting_rule_note)
             else -> {}
         }
         val body = w.payload.body as? Body.Config ?: return ""
@@ -304,7 +346,7 @@ class PeopleViews(
         }
         val options = buildList {
             add(host.getString(R.string.secret_change))
-            if (p.partnerKey != null) add(host.getString(R.string.secret_remove))
+            if (p.partnerKeys.isNotEmpty()) add(host.getString(R.string.secret_remove))
         }.toTypedArray()
         AlertDialog.Builder(host)
             .setTitle(R.string.partner_secret_change)
@@ -318,14 +360,18 @@ class PeopleViews(
     }
 
     private fun addPartner() {
-        val options = arrayOf(
-            host.getString(R.string.add_partner_pin),
+        // A phone PIN or password belongs to one partner: only for the first.
+        val another = people?.hasPartner == true
+        val options = listOfNotNull(
+            host.getString(R.string.add_partner_pin).takeUnless { another },
             host.getString(R.string.add_partner_computer),
             host.getString(R.string.add_partner_remote),
-        )
+        ).toTypedArray()
         AlertDialog.Builder(host)
-            .setTitle(R.string.add_partner)
-            .setItems(options) { _, which ->
+            .setTitle(if (another) R.string.add_another_partner else R.string.add_partner)
+            .apply { if (another) setMessage(R.string.add_another_partner_message) }
+            .setItems(options) { _, picked ->
+                val which = if (another) picked + 1 else picked
                 when (which) {
                     0 -> AlertDialog.Builder(host)
                         .setTitle(R.string.add_partner)

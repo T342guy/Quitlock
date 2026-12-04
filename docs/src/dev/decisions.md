@@ -28,6 +28,17 @@ The enrolment after a re-pair carries a config, so it replaces the config as wel
 
 The CLI looks for a phone by its MTP, PTP or adb interface. A PTP camera matches too, and is then sent AOA request 51, which it should stall. Harmless as far as is known; narrowing the match would miss phones in PTP mode.
 
+## Made for groups (2026-12-03)
+
+Asked for so a church youth group could use QuitLock, with two leaders as partners for each member.
+
+- **Up to ten partners** per phone, each with a key of their own. A partner phone PIN or password stays possible only with at most one partner key: it would not say whose it is.
+- **The member is always needed to loosen.** Partners alone can never loosen protection; they can only approve, and, when the rule says so, tighten.
+- **The partners' rule** sets how many partners a loosening change needs (then the delay), how many make it apply at once, and how many may tighten without the member. **This amends invariant 1:** at once is off by default, needs the owner too, and a weaker rule always waits.
+- **Approvals are by key only** for several partners; the phone takes no per-partner PIN.
+- **A change sent with enough approvals for the delay starts counting down at once;** the phone does not hold it for more. Signatures for at once are gathered in a file first.
+- **Damaged rule:** all partners, never at once, no tightening by partners.
+
 ## Made for the desktop app (2026-12-02)
 
 - **One library, two programs.** `desktop/core` (`quitlock-core`) holds every operation; `desktop/cli` (`quitlock`) and the desktop app only ask questions and show answers. The library prints nothing and depends on no terminal or window library, which `scripts/check-invariants.sh` checks. Emphasis in the library's text goes through a painter each program installs (`style.rs`), so the CLI keeps its colours and the app gets plain text.
@@ -143,5 +154,5 @@ The owner's first armed test on a real phone (Android 13) found the CLI hanging,
 | Length of the `short` tier | 3 hours |
 | USB debugging window on an armed phone | 5 minutes |
 | A limit on how often it can be opened | None; each one is logged |
-| Whether partner approval shortens or skips the delay | No |
+| Whether partner approval shortens or skips the delay | Only when the phone's rule allows it (off by default); see [Made for groups](#made-for-groups-2026-12-03) |
 | Whether arming needs a signature | No: a button on the phone with a typed confirmation, or the owner phone secret |

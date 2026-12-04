@@ -5,7 +5,7 @@ data class DeviceState(
     val lifecycle: Lifecycle,
     val deviceId: Bytes?,
     val ownerKeys: List<Bytes>,
-    val partnerKey: Bytes?,
+    val partnerKeys: List<Bytes>,
     val lastSeq: Long,
     val pendingAction: Boolean,
     val config: Json.Obj?,
@@ -19,12 +19,24 @@ data class DeviceState(
     val waiting: Waiting? = null,
     /** The stored state was damaged and salvaged ([Enrolment.damaged]). */
     val damaged: Boolean = false,
+    /** The partners' rule as stored; null means the default. */
+    val rule: Rule? = null,
 ) {
     /**
      * A partner exists while there is a partner key, a partner phone secret,
      * or both. Damaged state counts as one, whichever it was: the stricter reading.
      */
-    val partnerMode: Boolean get() = partnerKey != null || partnerPhoneSecret || damaged
+    val partnerMode: Boolean get() = partnerKeys.isNotEmpty() || partnerPhoneSecret || damaged
+
+    /** How many partners there are. A phone secret is the one partner's, if they also have a key. */
+    val partnerCount: Int get() = if (!partnerMode) 0 else maxOf(partnerKeys.size, 1)
+
+    /** The rule in force, brought within the partners there are; none in solo mode. Damaged state: the strictest. */
+    val effectiveRule: Rule? get() = when {
+        !partnerMode -> null
+        damaged -> Rule.strictest(partnerCount)
+        else -> (rule ?: Rule.DEFAULT).clampedTo(partnerCount)
+    }
 }
 
 /**
@@ -46,7 +58,8 @@ sealed interface Verdict {
     /**
      * The bundle passed every check. [missing] lists the roles that still have
      * to approve: when it is not empty the bundle waits (5.1) instead of taking
-     * effect. [delayed] means it must wait out the delay tier once approved.
+     * effect, and [partnersMissing] says how many more partners must.
+     * [delayed] means it must wait out the delay tier once approved.
      * [trailingBytes] counts the bytes after the envelope: for an update in a
      * file, the APK. [signatures] are the ones that verified, merged with a
      * waiting change's when [completing]: the payload is the waiting one.
@@ -59,6 +72,9 @@ sealed interface Verdict {
         val payloadBytes: ByteArray = ByteArray(0),
         val signatures: List<SignatureEntry> = emptyList(),
         val completing: Boolean = false,
+        val partnersMissing: Int = 0,
+        /** A loosening action on an armed phone, approved by enough partners to skip the delay. */
+        val atOnce: Boolean = false,
     ) : Verdict {
         val waits: Boolean get() = missing.isNotEmpty()
     }
@@ -96,25 +112,31 @@ class Verifier(private val rules: ConfigRules = ConfigRulesV1) {
             return reject(ResultCode.MALFORMED)
         }
         val known = HashMap<Bytes, Pair<Bytes, Role?>>()
-        val (owners, partner) = if (body is Body.Enrol) body.ownerKeys to body.partnerKey
-        else device.ownerKeys to device.partnerKey
+        val (owners, partners) = if (body is Body.Enrol) body.ownerKeys to body.partnerKeys
+        else device.ownerKeys to device.partnerKeys
         for (key in owners) known[keyId(key)] = key to Role.OWNER
-        if (partner != null) known[keyId(partner)] = partner to Role.PARTNER
+        for (key in partners) known[keyId(key)] = key to Role.PARTNER
         // A partner key being added signs too, to prove it is held. That
         // signature is nobody's approval (role null).
         val provingKey = (body as? Body.KeyAdd)?.takeIf { it.role == Role.PARTNER }?.publicKey
         if (provingKey != null && keyId(provingKey) !in known) known[keyId(provingKey)] = provingKey to null
 
-        val approvals = HashSet<Role>()
+        var ownerApproved = false
+        val partnerSigners = HashSet<Bytes>()
         var proved = false
         val verified = ArrayList<SignatureEntry>()
+        fun count(key: Bytes, role: Role?) {
+            if (role == Role.OWNER) ownerApproved = true
+            if (role == Role.PARTNER) partnerSigners += key
+            if (key == provingKey) proved = true
+        }
         for (entry in envelope.signatures) {
             val (key, role) = known[entry.keyId] ?: return reject(ResultCode.UNKNOWN_KEY)
             if (!Signatures.verify(envelope.payload, key, entry.signature)) return reject(ResultCode.BAD_SIGNATURE)
-            if (role != null) approvals += role
-            if (key == provingKey) proved = true
+            count(key, role)
             verified += entry
         }
+        var partnerSecretApproved = false
         if (completing) {
             // The stored signatures were verified when they arrived, but keys
             // may have changed since: check them again, and keep each key once.
@@ -122,13 +144,17 @@ class Verifier(private val rules: ConfigRules = ConfigRulesV1) {
                 if (verified.any { it.keyId == entry.keyId }) continue
                 val (key, role) = known[entry.keyId] ?: continue
                 if (!Signatures.verify(envelope.payload, key, entry.signature)) continue
-                if (role != null) approvals += role
-                if (key == provingKey) proved = true
+                count(key, role)
                 verified += entry
             }
             if (verified.size > Envelope.MAX_SIGNATURES) return reject(ResultCode.MALFORMED)
-            approvals += device.waiting.phoneApprovals.keys
+            if (Role.OWNER in device.waiting.phoneApprovals) ownerApproved = true
+            partnerSecretApproved = Role.PARTNER in device.waiting.phoneApprovals
         }
+        // The phone secret belongs to the one partner there is, so with their
+        // key it still counts once.
+        val partnersApproved = partnerSigners.size +
+            if (partnerSecretApproved && partnerSigners.isEmpty() && device.partnerKeys.size <= 1) 1 else 0
 
         // Step 4: device binding.
         val adoptsId = body is Body.Enrol && device.deviceId == null
@@ -144,13 +170,23 @@ class Verifier(private val rules: ConfigRules = ConfigRulesV1) {
 
         // Step 7: state, mode, and who has to approve.
         val hasKeys = device.ownerKeys.isNotEmpty()
-        val partnerMode = device.partnerMode
-        val ownerOnly = setOf(Role.OWNER)
-        val partnerOnly = setOf(Role.PARTNER)
-        val ifPartnered = if (partnerMode) setOf(Role.OWNER, Role.PARTNER) else ownerOnly
+        val rule = device.effectiveRule
 
-        val required: Set<Role>
-        val loosening: Boolean
+        var needOwner = true
+        var needPartners = 0
+        var loosening = false
+        var atOnce = false
+
+        /**
+         * A loosening action: the owner and the rule's partners, then the
+         * delay; with the rule's at-once number, at once, unless [ever] is false.
+         */
+        fun loosens(ever: Boolean = true) {
+            loosening = true
+            needPartners = rule?.delayed ?: 0
+            atOnce = ever && rule != null && rule.atOnce > 0 && ownerApproved && partnersApproved >= rule.atOnce
+        }
+
         when (body) {
             is Body.Enrol -> {
                 val fresh = device.lifecycle == Lifecycle.UNARMED && !hasKeys
@@ -165,64 +201,81 @@ class Verifier(private val rules: ConfigRules = ConfigRulesV1) {
                     return reject(ResultCode.NOT_PERMITTED)
                 }
                 // Step 7c: an enrolment is signed by an owner key it lists.
-                if (Role.OWNER !in approvals) return reject(ResultCode.INSUFFICIENT_SIGNATURES)
-                required = ownerOnly
-                loosening = false
+                if (!ownerApproved) return reject(ResultCode.INSUFFICIENT_SIGNATURES)
             }
             else -> {
                 if (device.lifecycle == Lifecycle.NOT_OWNER || !hasKeys) return reject(ResultCode.WRONG_STATE)
                 when (body) {
                     is Body.Config -> {
                         val current = device.config
-                        loosening = current == null || !rules.isTightening(current, body.config)
-                        required = if (loosening) ifPartnered else ownerOnly
+                        if (current == null || !rules.isTightening(current, body.config)) loosens()
+                        else if (rule != null && rule.tighten > 0 && partnersApproved >= rule.tighten) {
+                            // Partners the rule lets tighten without the owner.
+                            needOwner = false
+                        }
                     }
-                    is Body.Update -> {
-                        required = ifPartnered
-                        loosening = true
-                    }
+                    is Body.Update -> loosens()
                     is Body.KeyAdd -> {
-                        if (body.publicKey in device.ownerKeys || body.publicKey == device.partnerKey) {
+                        if (body.publicKey in device.ownerKeys || body.publicKey in device.partnerKeys) {
                             return reject(ResultCode.NOT_PERMITTED)
                         }
                         if (body.role == Role.PARTNER) {
-                            // One partner key at most. A partner with only a
-                            // phone secret may add a key with their own approval.
-                            if (device.partnerKey != null) return reject(ResultCode.NOT_PERMITTED)
+                            if (device.partnerKeys.size >= Rule.MAX_PARTNERS) return reject(ResultCode.NOT_PERMITTED)
+                            // A phone secret belongs to one partner: not with a second key.
+                            if (device.partnerKeys.isNotEmpty() && device.partnerPhoneSecret) return reject(ResultCode.NOT_PERMITTED)
                             if (!proved) return reject(ResultCode.INSUFFICIENT_SIGNATURES)
-                            required = if (partnerMode) partnerOnly else ownerOnly
-                            loosening = false
-                        } else {
-                            required = ifPartnered
-                            loosening = true
-                        }
+                            when {
+                                // Another partner: as many as loosening needs,
+                                // since a partner more could approve what others would not.
+                                device.partnerKeys.isNotEmpty() -> loosens()
+                                // A partner with only a phone secret adds their own key.
+                                device.partnerMode -> {
+                                    needOwner = false
+                                    needPartners = 1
+                                }
+                                // The first partner: stricter, so the owner alone.
+                                else -> {}
+                            }
+                        } else loosens()
                     }
                     is Body.KeyRemove -> {
                         val permitted = body.role == Role.OWNER &&
                             body.publicKey in device.ownerKeys && device.ownerKeys.size > 1
                         if (!permitted) return reject(ResultCode.NOT_PERMITTED)
-                        required = ifPartnered
-                        loosening = true
+                        loosens()
                     }
-                    Body.PartnerRemove -> {
-                        if (!partnerMode) return reject(ResultCode.NOT_PERMITTED)
-                        required = ifPartnered
-                        loosening = true
+                    is Body.PartnerRemove -> {
+                        val permitted = device.partnerMode && when (val key = body.publicKey) {
+                            null -> device.partnerKeys.size <= 1
+                            else -> key in device.partnerKeys
+                        }
+                        if (!permitted) return reject(ResultCode.NOT_PERMITTED)
+                        loosens()
                     }
                     is Body.PhoneSecretAllow -> {
-                        if (body.role == Role.PARTNER && !partnerMode) return reject(ResultCode.NOT_PERMITTED)
-                        required = setOf(body.role)
-                        loosening = false
+                        if (body.role == Role.PARTNER) {
+                            if (!device.partnerMode || device.partnerKeys.size > 1) return reject(ResultCode.NOT_PERMITTED)
+                            needOwner = false
+                            needPartners = 1
+                        }
                     }
-                    Body.Exit -> {
-                        required = ifPartnered
-                        loosening = true
+                    is Body.SetRule -> {
+                        if (rule == null || !body.rule.fits(device.partnerCount)) return reject(ResultCode.NOT_PERMITTED)
+                        // A weaker rule always waits: one moment of agreement
+                        // must not switch the delay off for good.
+                        if (!rule.isTighteningTo(body.rule)) loosens(ever = false)
                     }
+                    Body.Exit -> loosens()
                     is Body.Enrol -> error("handled above")
                 }
             }
         }
-        val missing = required - approvals
+        val ownerMissing = needOwner && !ownerApproved
+        val partnersMissing = (needPartners - partnersApproved).coerceAtLeast(0)
+        val missing = buildSet {
+            if (ownerMissing) add(Role.OWNER)
+            if (partnersMissing > 0) add(Role.PARTNER)
+        }
 
         // Step 7d: a config change that names the config it replaces was
         // approved as a change from that one, so it holds only while that is
@@ -242,13 +295,17 @@ class Verifier(private val rules: ConfigRules = ConfigRulesV1) {
         // Step 9a: nothing is delayed before arming; while armed, one pending
         // action at most. Only once the approvals are complete: until then the
         // change waits, and may wait out a countdown already running.
-        val delayed = loosening && device.lifecycle == Lifecycle.ARMED
-        if (missing.isEmpty() && delayed && device.pendingAction) return reject(ResultCode.PENDING_ACTION_EXISTS)
+        // Applied at once or not, a loosening action never runs beside another.
+        val armed = device.lifecycle == Lifecycle.ARMED
+        if (missing.isEmpty() && loosening && armed && device.pendingAction) return reject(ResultCode.PENDING_ACTION_EXISTS)
+        val delayed = loosening && armed && !atOnce
 
         // Step 9b: still lacking approvals, it waits; one waiting change at a time.
         if (missing.isNotEmpty() && device.waiting != null && !completing) return reject(ResultCode.APPROVAL_PENDING)
 
-        return Verdict.Accepted(payload, delayed, envelope.trailingBytes, missing, envelope.payload, verified, completing)
+        return Verdict.Accepted(payload, delayed, envelope.trailingBytes, missing, envelope.payload, verified, completing, partnersMissing,
+            atOnce = loosening && armed && atOnce,
+        )
     }
 
     private companion object {

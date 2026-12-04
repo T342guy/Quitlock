@@ -38,7 +38,11 @@ class Envelope(val payload: ByteArray, val signatures: List<SignatureEntry>, val
     companion object {
         private val MAGIC = byteArrayOf(0x51, 0x4c, 0x42, 0x31) // "QLB1"
         const val MAX_PAYLOAD = 1 shl 20
-        const val MAX_SIGNATURES = 8
+        /** Enough for an owner, ten partners and a partner key being added. */
+        const val MAX_SIGNATURES = 16
+
+        /** Owner keys an enrolment may list. */
+        const val MAX_OWNER_KEYS = 8
         private const val KEY_ID_LENGTH = 32
         private const val SIGNATURE_LENGTH = 64
 
@@ -100,7 +104,13 @@ object Signatures {
 
 /** What a bundle asks for, with its shape already checked (SPEC section 4). */
 sealed interface Body {
-    data class Enrol(val ownerKeys: List<Bytes>, val partnerKey: Bytes?, val config: Json.Obj) : Body
+    /** [rule] is present only with partners, and fits their number. */
+    data class Enrol(
+        val ownerKeys: List<Bytes>,
+        val partnerKeys: List<Bytes>,
+        val config: Json.Obj,
+        val rule: Rule? = null,
+    ) : Body
     /**
      * [replaces], if present, is the config this one is meant to replace: the
      * phone accepts the bundle only while that is the config in force, so
@@ -110,7 +120,11 @@ sealed interface Body {
     data class Update(val apkSha256: Bytes, val apkSize: Long) : Body
     data class KeyAdd(val publicKey: Bytes, val role: Role) : Body
     data class KeyRemove(val publicKey: Bytes, val role: Role) : Body
-    data object PartnerRemove : Body
+    /** Removes [publicKey], or with none, the one partner (key and phone secret). */
+    data class PartnerRemove(val publicKey: Bytes? = null) : Body
+
+    /** A new [Rule] for the phone's partners. */
+    data class SetRule(val rule: Rule) : Body
     data class PhoneSecretAllow(val role: Role) : Body
     data object Exit : Body
 }
@@ -122,7 +136,8 @@ val Body.wireType: String get() = when (this) {
     is Body.Update -> "update"
     is Body.KeyAdd -> "key_add"
     is Body.KeyRemove -> "key_remove"
-    Body.PartnerRemove -> "partner_remove"
+    is Body.PartnerRemove -> "partner_remove"
+    is Body.SetRule -> "rule"
     is Body.PhoneSecretAllow -> "phone_secret_allow"
     Body.Exit -> "exit"
 }
@@ -164,7 +179,12 @@ data class Payload(val deviceId: Bytes, val seq: Long, val expires: Long, val bo
                 }
                 "key_add" -> keyAndRole(body)?.let { (key, role) -> Body.KeyAdd(key, role) }
                 "key_remove" -> keyAndRole(body)?.let { (key, role) -> Body.KeyRemove(key, role) }
-                "partner_remove" -> if (body.fields.isEmpty()) Body.PartnerRemove else null
+                "partner_remove" -> when (body.fields.keys) {
+                    emptySet<String>() -> Body.PartnerRemove()
+                    setOf("public_key") -> hex(body["public_key"], 32)?.let { Body.PartnerRemove(it) }
+                    else -> null
+                }
+                "rule" -> if (body.fields.keys == setOf("rule")) Rule.parse(body["rule"])?.let(Body::SetRule) else null
                 "phone_secret_allow" -> if (body.fields.keys == setOf("role")) {
                     Role.entries.firstOrNull { it.wire == (body["role"] as? Json.Str)?.value }?.let(Body::PhoneSecretAllow)
                 } else null
@@ -186,17 +206,24 @@ data class Payload(val deviceId: Bytes, val seq: Long, val expires: Long, val bo
         private fun enrol(body: Json.Obj, deviceId: Bytes): Body? {
             val keys = body.fields.keys
             if (!keys.containsAll(setOf("device_id", "owner_keys", "config"))) return null
-            if (!setOf("device_id", "owner_keys", "config", "partner_key").containsAll(keys)) return null
+            if (!setOf("device_id", "owner_keys", "config", "partner_keys", "rule").containsAll(keys)) return null
             if (hex(body["device_id"], 16) != deviceId) return null
             val listed = (body["owner_keys"] as? Json.Arr)?.items ?: return null
-            if (listed.isEmpty() || listed.size > Envelope.MAX_SIGNATURES) return null
+            if (listed.isEmpty() || listed.size > Envelope.MAX_OWNER_KEYS) return null
             val owners = listed.map { hex(it, 32) ?: return null }
             if (owners.toSet().size != owners.size) return null
-            val partner = if ("partner_key" in keys) {
-                (hex(body["partner_key"], 32) ?: return null).also { if (it in owners) return null }
+            val partners = if ("partner_keys" in keys) {
+                val items = (body["partner_keys"] as? Json.Arr)?.items ?: return null
+                if (items.isEmpty() || items.size > Rule.MAX_PARTNERS) return null
+                items.map { hex(it, 32) ?: return null }
+            } else emptyList()
+            if (partners.toSet().size != partners.size || partners.any { it in owners }) return null
+            val rule = if ("rule" in keys) {
+                // A rule only with partners, and one they can meet.
+                Rule.parse(body["rule"])?.takeIf { partners.isNotEmpty() && it.fits(partners.size) } ?: return null
             } else null
             val config = body["config"] as? Json.Obj ?: return null
-            return Body.Enrol(owners, partner, config)
+            return Body.Enrol(owners, partners, config, rule)
         }
 
         private fun keyAndRole(body: Json.Obj): Pair<Bytes, Role>? {

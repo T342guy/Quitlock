@@ -125,7 +125,9 @@ class SettingsActivity : QuitLockActivity() {
         if (enrolment.ownerKeys.isNotEmpty()) {
             about.addView(factRow(getString(R.string.about_owner_keys), enrolment.ownerKeys.joinToString("\n") { fingerprint(it) }))
         }
-        enrolment.partnerKey?.let { about.addView(factRow(getString(R.string.about_partner_key), fingerprint(it))) }
+        if (enrolment.partnerKeys.isNotEmpty()) {
+            about.addView(factRow(getString(R.string.about_partner_key), enrolment.partnerKeys.joinToString("\n") { fingerprint(it) }))
+        }
         about.addView(text(getString(R.string.about_text), 13f, R.color.text_muted).apply { setPadding(0, dp(8), 0, 0) })
     }
 
@@ -250,7 +252,8 @@ class SettingsActivity : QuitLockActivity() {
             appendLine("State: ${enforcer.lifecycle.name.lowercase()}; mode: ${enrolment.mode}")
             enrolment.deviceId?.let { appendLine("Device ID: ${it.toHex()}") }
             enrolment.ownerKeys.forEach { appendLine("Owner key: ${fingerprint(it)}") }
-            enrolment.partnerKey?.let { appendLine("Partner key: ${fingerprint(it)}") }
+            enrolment.partnerKeys.forEach { appendLine("Partner key: ${fingerprint(it)}") }
+            enrolment.ruleInForce?.let { appendLine("Partners' rule: delayed ${it.delayed}, at once ${it.atOnce}, tighten ${it.tighten}") }
             appendLine("Owner phone secret: ${enrolment.ownerSecret?.kind?.wire ?: "none"}; partner phone secret: ${enrolment.partnerSecret?.kind?.wire ?: "none"}")
             appendLine()
             appendLine("Config in force:")

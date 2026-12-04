@@ -42,6 +42,7 @@ class Approvals(private val host: QuitLockActivity) {
             SecretChange.Invalid -> host.getString(R.string.secret_invalid, SecretRules.PIN_MIN, SecretRules.PASSWORD_MIN)
             SecretChange.NeedsApproval -> host.getString(R.string.secret_needs_approval)
             SecretChange.NotNow -> host.getString(R.string.needs_setup)
+            SecretChange.SeveralPartners -> host.getString(R.string.secret_several_partners)
             else -> null
         }
         if (text != null) host.message(text)

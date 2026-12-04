@@ -83,16 +83,17 @@ The answer to `{"op":"status"}`:
 |---|---|
 | `state`, `mode` | As in the hello. |
 | `owner_keys` | The enrolled owner public keys, 64 hex characters each; empty before enrolment. Added 2026-11-15. |
-| `partner_key` | The enrolled partner public key; present only in partner mode. Added 2026-11-15. |
+| `partner_keys` | The enrolled partner public keys, 64 hex characters each; present only when there are any. Replaced `partner_key` (a single key) on 2026-12-03; a CLI still reads that. |
+| `rule` | The partners' rule in force ([The partners' rule](verification.md#the-partners-rule)); present only in partner mode. Added 2026-12-03. |
 | `dns_host`, `delay_tier` | From the enrolled config. Absent until a config has been enrolled; never defaults. |
 | `self_check` | A list of strings, one per problem the last self-check found while armed; empty if every policy was in place. Reading status runs no check. |
-| `pending` | Present only while an action is counting down: `kind` (`config`, `key_add`, `key_remove`, `partner_remove`, `exit`, `key_replacement` or `update`), `remaining_ms`, and `deadline` (Unix milliseconds, an estimate). |
+| `pending` | Present only while an action is counting down: `kind` (`config`, `key_add`, `key_remove`, `partner_remove`, `rule`, `exit`, `key_replacement` or `update`), `remaining_ms`, and `deadline` (Unix milliseconds, an estimate). |
 | `phone_secrets` | `owner` and `partner`, each present only when set: `pin`, `password` or (owner only) `screen_lock`. Added 2026-11-15, milestone 9. |
-| `waiting` | Present only while a change waits ([Waiting changes](verification.md#waiting-changes)): `type`, `approved` and `needs` (lists of roles), `expires` (Unix milliseconds). Added 2026-11-15, milestone 9. |
+| `waiting` | Present only while a change waits ([Waiting changes](verification.md#waiting-changes)): `type`, `approved` and `needs` (lists of roles), `expires` (Unix milliseconds), `approved_partners` (the partner public keys that signed it) and `partners_needed` (how many more partners must). Added 2026-11-15, milestone 9; the partner fields 2026-12-03. |
 
 ## Waiting change
 
-The answer to `{"op":"waiting"}` is `{}` when nothing waits, otherwise `{"bundle":"<hex>","approved":[...],"needs":[...]}`: the stored envelope (payload and its signatures, without any APK), and the roles. The CLI shows it with the same summary as `inspect`; a partner who approves adds their signature and sends the envelope back as a `BUNDLE`, which completes it ([Waiting changes](verification.md#waiting-changes)). The hex proves nothing by itself: the partner's CLI checks the signatures it can and the phone checks them all again.
+The answer to `{"op":"waiting"}` is `{}` when nothing waits, otherwise `{"bundle":"<hex>","approved":[...],"needs":[...],"approved_partners":[...],"partners_needed":n}`: the stored envelope (payload and its signatures, without any APK), and the roles. The CLI shows it with the same summary as `inspect`; a partner who approves adds their signature and sends the envelope back as a `BUNDLE`, which completes it ([Waiting changes](verification.md#waiting-changes)). The hex proves nothing by itself: the partner's CLI checks the signatures it can and the phone checks them all again.
 
 ## Result
 
@@ -100,4 +101,4 @@ The answer to `{"op":"waiting"}` is `{}` when nothing waits, otherwise `{"bundle
 {"code":"ok","effect":"delayed","deadline":1800086400000}
 ```
 
-`code` is `ok` or a failure code from [Acceptance](verification.md#acceptance). On `ok`, `effect` is `immediate`, `delayed` or `waiting` ([Waiting changes](verification.md#waiting-changes); `needs` then lists the roles still to approve), and `deadline` (Unix milliseconds, an estimate for display) is present when delayed.
+`code` is `ok` or a failure code from [Acceptance](verification.md#acceptance). On `ok`, `effect` is `immediate`, `delayed` or `waiting` ([Waiting changes](verification.md#waiting-changes); `needs` then lists the roles still to approve, and `partners_needed` how many partners), and `deadline` (Unix milliseconds, an estimate for display) is present when delayed.

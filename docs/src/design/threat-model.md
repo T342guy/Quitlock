@@ -79,7 +79,8 @@ Not covered: someone watching the screen while a phone PIN is typed; an accessib
 
 ## Partners
 
-- A partner approves loosening changes; they never shorten a delay.
+- A partner approves loosening changes; they never shorten a delay on their own. The partners' rule can let the owner and a set number of partners apply a change at once: collusion of the owner with that many partners is by design, so the owner chooses the number. It is off by default, it always needs the owner, and weakening it waits out the delay.
+- Partners cannot loosen anything without the owner, and cannot cancel a countdown; only the phone can.
 - A remote partner cannot see the phone. Until they check it in person once, they cannot be sure the key enrolled as "partner" is theirs: the owner could have enrolled a second key of their own and read out its fingerprint. The [partner guide](../guide/partner.md) says so.
 - A partner cannot trap the owner. Re-pairing replaces every key and clears both phone secrets after the longer of the delay tier and 72 hours, and the new key can then request an exit.
 - A partner phone PIN is only as private as the moment it is typed.

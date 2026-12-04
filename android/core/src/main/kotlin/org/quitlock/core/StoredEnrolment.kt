@@ -21,14 +21,17 @@ package org.quitlock.core
 object StoredEnrolment {
     const val DEVICE_ID = "device_id"
     const val OWNER_KEYS = "owner_keys"
+    /** Before several partners: one key. Still read, written no more. */
     const val PARTNER_KEY = "partner_key"
+    const val PARTNER_KEYS = "partner_keys"
+    const val RULE = "rule"
     const val LAST_SEQ = "last_seq"
     const val CONFIG = "config"
     const val AWAITING = "awaiting_re_enrolment"
     const val PEOPLE = "people"
     const val DAMAGED = "damaged"
 
-    val KEYS = listOf(DEVICE_ID, OWNER_KEYS, PARTNER_KEY, LAST_SEQ, CONFIG, AWAITING, PEOPLE, DAMAGED)
+    val KEYS = listOf(DEVICE_ID, OWNER_KEYS, PARTNER_KEY, PARTNER_KEYS, RULE, LAST_SEQ, CONFIG, AWAITING, PEOPLE, DAMAGED)
 
     class Decoded(val enrolment: Enrolment, val damaged: List<String>) {
         /** Whether anything at all was stored. */
@@ -39,7 +42,9 @@ object StoredEnrolment {
     fun encode(e: Enrolment): Map<String, Any?> = linkedMapOf(
         DEVICE_ID to e.deviceId?.toHex(),
         OWNER_KEYS to e.ownerKeys.joinToString(",") { it.toHex() }.ifEmpty { null },
-        PARTNER_KEY to e.partnerKey?.toHex(),
+        PARTNER_KEY to null,
+        PARTNER_KEYS to e.partnerKeys.joinToString(",") { it.toHex() }.ifEmpty { null },
+        RULE to e.rule?.let { String(CanonicalJson.encode(it.toJson()), Charsets.UTF_8) },
         LAST_SEQ to e.lastSeq,
         CONFIG to e.config?.let { String(CanonicalJson.encode(it), Charsets.UTF_8) },
         AWAITING to e.awaitingReEnrolment,
@@ -69,7 +74,18 @@ object StoredEnrolment {
                 keys.ifEmpty { null }
             } else keys
         }
-        val partnerKey = field<Bytes?>(PARTNER_KEY, null, null) { (it as? String)?.let { t -> key(t, 32) } }
+        val oldPartnerKey = field<Bytes?>(PARTNER_KEY, null, null) { (it as? String)?.let { t -> key(t, 32) } }
+        val partnerKeys = field(PARTNER_KEYS, listOfNotNull(oldPartnerKey), emptyList()) { raw ->
+            val parts = (raw as? String)?.split(',')?.filter { it.isNotEmpty() } ?: return@field null
+            val keys = parts.mapNotNull { key(it, 32) }.distinct()
+            // Keep the readable ones, but say a key was lost: damage assumes a partner anyway.
+            if (keys.size != parts.size) damaged += PARTNER_KEYS
+            keys.take(Rule.MAX_PARTNERS)
+        }
+        // A rule that cannot be read leaves the strictest one in force (damage, below).
+        val rule = field<Rule?>(RULE, null, null) { raw ->
+            (raw as? String)?.let { Rule.parse(CanonicalJson.parse(it.toByteArray(Charsets.UTF_8))) }
+        }
         val lastSeq = field(LAST_SEQ, 0L, nowMs) { it as? Long }
         val config = field<Json.Obj?>(CONFIG, null, Config.DEFAULT.toJson()) { raw ->
             val json = (raw as? String)?.let { CanonicalJson.parse(it.toByteArray(Charsets.UTF_8)) } as? Json.Obj
@@ -81,7 +97,8 @@ object StoredEnrolment {
         val base = Enrolment(
             deviceId = deviceId,
             ownerKeys = ownerKeys,
-            partnerKey = partnerKey,
+            partnerKeys = partnerKeys,
+            rule = rule,
             lastSeq = lastSeq,
             config = config,
             awaitingReEnrolment = awaiting,

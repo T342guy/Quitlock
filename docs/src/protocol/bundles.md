@@ -24,7 +24,7 @@ Byte order is big-endian throughout. Hex strings are lowercase.
 | 0 | 4 | Magic: ASCII `QLB1` (`51 4c 42 31`) |
 | 4 | 4 | `payload_len`, unsigned 32-bit. At most 1 048 576 (1 MiB). |
 | 8 | `payload_len` | Payload bytes |
-| 8 + `payload_len` | 1 | `sig_count`. At most 8; may be 0 (a draft). |
+| 8 + `payload_len` | 1 | `sig_count`. At most 16; may be 0 (a draft). Sixteen is enough for an owner, ten partners and a key being added. |
 | then, `sig_count` times | 32 | Key ID |
 | | 64 | Ed25519 signature |
 
@@ -59,7 +59,7 @@ The payload is an object with exactly these six keys:
 | Key | Type | Meaning |
 |---|---|---|
 | `v` | integer | Format version. `1`. |
-| `type` | string | One of `enrol`, `config`, `update`, `key_add`, `key_remove`, `partner_remove`, `phone_secret_allow`, `exit`. |
+| `type` | string | One of `enrol`, `config`, `update`, `key_add`, `key_remove`, `partner_remove`, `phone_secret_allow`, `rule`, `exit`. |
 | `device_id` | string | 32 hex characters (16 bytes). The device this bundle is for. |
 | `seq` | integer | Sequence number: the creation time in Unix milliseconds. |
 | `expires` | integer | Expiry time in Unix milliseconds. MUST be greater than `seq`. |
@@ -81,7 +81,8 @@ A body MUST contain exactly the keys listed for its type. The one exception is t
 |---|---|---|
 | `device_id` | string | MUST equal the payload `device_id`. |
 | `owner_keys` | array of strings | One to eight owner public keys, each 64 hex characters. No duplicates. |
-| `partner_key` | string | Optional. The partner public key. MUST NOT also be an owner key. Omitted in solo mode. |
+| `partner_keys` | array of strings | Optional. One to ten partner public keys. No duplicates, and none of them an owner key. Omitted in solo mode. |
+| `rule` | object | Optional, and only with `partner_keys`. The partners' rule ([`rule`](#rule)); it MUST fit the number of partner keys. Omitted, it is `{"at_once":0,"delayed":1,"tighten":0}`. |
 | `config` | object | The initial config (4.2). |
 
 The device ID is 16 random bytes chosen by the CLI. The phone adopts it on first enrolment.
@@ -141,7 +142,9 @@ The phone keeps an accepted APK until it is installed or the pending update is c
 
 A `key_add` with role `partner` MUST also carry a signature by the key it adds (step 7c). That proves the partner holds the key, and it is what lets the in-person join ([Who may do what](verification.md#who-may-do-what)) work with the partner's signature alone.
 
-`key_remove` removes owner keys only; with role `partner` it is `not_permitted`. The partner is removed with `partner_remove`.
+A phone has at most ten partner keys. A second or later partner key is a loosening action: it needs the owner and as many partners as the rule asks for loosening ([Who may do what](verification.md#who-may-do-what)). It is `not_permitted` while a partner phone secret is set, since a phone secret belongs to one partner and would no longer say whose it is.
+
+`key_remove` removes owner keys only; with role `partner` it is `not_permitted`. Partners are removed with `partner_remove`.
 
 ### `exit`
 
@@ -149,7 +152,25 @@ The body is the empty object.
 
 ### `partner_remove`
 
-The body is the empty object. It removes the partner: the partner key and the partner phone secret.
+The body is the empty object, or names one partner key:
+
+| Key | Type | Meaning |
+|---|---|---|
+| `public_key` | string | Optional. The partner key to remove, 64 hex characters. Required when the phone has two or more partner keys. |
+
+Removing the last partner returns the phone to solo mode: the partner phone secret and the rule go too. Removing one of several leaves the others; the rule is brought down to the partners left, if it asks for more ([The partners' rule](verification.md#the-partners-rule)).
+
+### `rule`
+
+| Key | Type | Meaning |
+|---|---|---|
+| `rule` | object | The new rule: exactly the keys `at_once`, `delayed` and `tighten`, each an integer from 0 to 10. |
+
+- `delayed`: how many partners, with the owner, a loosening action needs. At least 1.
+- `at_once`: how many partners, with the owner, make a loosening action apply at once instead of waiting out the delay. 0 means never; otherwise at least `delayed`.
+- `tighten`: how many partners may approve a tightening config without the owner. 0 means none may.
+
+A rule that breaks these is malformed. One that asks for more partners than the phone has is `not_permitted`. A phone in solo mode has no rule.
 
 ### `phone_secret_allow`
 

@@ -1,5 +1,6 @@
 package org.quitlock
 
+import org.quitlock.core.Rule
 import org.quitlock.core.Json
 import org.quitlock.core.PendingKind
 
@@ -75,6 +76,7 @@ class EventWords(private val host: QuitLockActivity) {
                         "partner_remove" -> R.string.ev_type_partner_remove
                         "phone_secret_allow" -> R.string.ev_type_secret_allow
                         "exit" -> R.string.ev_type_exit
+                        "rule" -> R.string.ev_type_rule
                         else -> R.string.ev_type_other
                     }
                 )
@@ -82,6 +84,7 @@ class EventWords(private val host: QuitLockActivity) {
                     str("code") != "ok" -> getString(R.string.ev_bundle_refused, type, why(str("code")))
                     str("effect") == "delayed" -> getString(R.string.ev_bundle_delayed, type)
                     str("effect") == "waiting" -> getString(R.string.ev_bundle_waiting, type)
+                    data["at_once"] == Json.Bool(true) -> getString(R.string.ev_bundle_at_once, type)
                     else -> getString(R.string.ev_bundle_applied, type)
                 }
             }
@@ -98,6 +101,11 @@ class EventWords(private val host: QuitLockActivity) {
                 }
             )
             "re_pair" -> getString(if (str("step") == "cancelled") R.string.ev_re_pair_cancelled else R.string.ev_re_pair_ready)
+            "rule" -> {
+                val rule = Rule.parse(data["rule"])
+                if (rule == null) getString(R.string.ev_rule_changed, "?")
+                else getString(R.string.ev_rule_changed, "${rule.delayed} / ${if (rule.atOnce == 0) "–" else rule.atOnce} / ${if (rule.tighten == 0) "–" else rule.tighten}")
+            }
             "waiting" -> {
                 val role = getString(if (str("role") == "partner") R.string.role_partner else R.string.role_owner)
                 when (str("step")) {
@@ -158,7 +166,10 @@ class EventWords(private val host: QuitLockActivity) {
         PendingKind.KEY_REMOVE -> getString(
             if ((data["role"] as? Json.Str)?.value == "partner") R.string.pending_partner_remove else R.string.pending_key_remove
         )
-        PendingKind.PARTNER_REMOVE -> getString(R.string.pending_partner_remove)
+        PendingKind.PARTNER_REMOVE -> getString(
+            if (data["public_key"] != null) R.string.pending_partner_remove_one else R.string.pending_partner_remove
+        )
+        PendingKind.RULE -> getString(R.string.pending_rule)
         PendingKind.EXIT -> getString(R.string.pending_exit)
         PendingKind.KEY_REPLACEMENT -> getString(R.string.pending_key_replacement)
         PendingKind.UPDATE -> getString(R.string.pending_update, (data["version"] as? Json.Str)?.value ?: "?")

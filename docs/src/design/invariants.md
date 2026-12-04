@@ -4,12 +4,14 @@ These hold in every mode and every build that is not a dev build. A change that 
 
 Each has the reason it exists and what enforces it.
 
-### 1. Loosening is always delayed; tightening is immediate
+### 1. Loosening is delayed unless the owner and enough partners agree; tightening is immediate
 
 Any change that weakens protection waits out the current delay tier on the phone. The delay starts when the phone accepts the change, not when it was created.
 
+The one exception is the partners' rule ([The partners' rule](../protocol/verification.md#the-partners-rule)): a phone may let a loosening change apply at once when the owner and a set number of partners have all signed it. It is off unless the owner turns it on, it always needs the owner, and a rule change that asks less of the partners always waits out the delay. An owner decision of 2026-12-03 ([Decisions](../dev/decisions.md#made-for-groups-2026-12-03)).
+
 - **Why:** the delay is the whole product. An urge passes; a countdown that can be cancelled with one tap outlasts it.
-- **Enforced by:** the tightening classifier (`Config.isTightening`, defaulting to loosening when unsure) and the delay engine in `android/core`; the shared vectors in `protocol/vectors/classifier.json`.
+- **Enforced by:** the tightening classifier (`Config.isTightening`, defaulting to loosening when unsure) and the delay engine in `android/core`; `Verifier` and `Rule` for the partners' rule; the shared vectors in `protocol/vectors/classifier.json` and `protocol/vectors/bundles.json` (`group_*`, `rule_*`).
 
 ### 2. The holder of the phone can always get out
 

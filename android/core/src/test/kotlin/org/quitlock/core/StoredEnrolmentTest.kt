@@ -13,7 +13,8 @@ class StoredEnrolmentTest {
     private val whole = Enrolment(
         deviceId = Bytes(ByteArray(16) { 1 }),
         ownerKeys = listOf(owner),
-        partnerKey = partner,
+        partnerKeys = listOf(partner),
+        rule = Rule(1, 1, 0),
         lastSeq = 1_700_000_000_000L,
         config = config,
         ownerSecret = PhoneSecret(SecretKind.PIN, Bytes(ByteArray(16) { 2 }), Bytes(ByteArray(32) { 3 }), 19456, 2),
@@ -30,6 +31,22 @@ class StoredEnrolmentTest {
     }
 
     @Test
+    fun aPhoneFromBeforeSeveralPartnersKeepsItsPartner() {
+        // Stored by an app that had one partner key, and no rule.
+        val values = StoredEnrolment.encode(whole.copy(partnerKeys = emptyList(), rule = null)).toMutableMap()
+        values.remove(StoredEnrolment.PARTNER_KEYS)
+        values[StoredEnrolment.PARTNER_KEY] = partner.toHex()
+        val back = decode(values)
+        assertEquals(emptyList(), back.damaged)
+        assertEquals(listOf(partner), back.enrolment.partnerKeys)
+        assertEquals(Rule.DEFAULT, back.enrolment.ruleInForce)
+        // Written back in the new form only.
+        val again = StoredEnrolment.encode(back.enrolment)
+        assertEquals(null, again[StoredEnrolment.PARTNER_KEY])
+        assertEquals(partner.toHex(), again[StoredEnrolment.PARTNER_KEYS])
+    }
+
+    @Test
     fun nothingStoredIsNotDamage() {
         val back = decode(emptyMap())
         assertEquals(emptyList(), back.damaged)
@@ -41,18 +58,22 @@ class StoredEnrolmentTest {
     fun everyDamagedValueIsReplacedByTheStrictOneAndNamed() {
         val values = StoredEnrolment.encode(whole).toMutableMap()
         values[StoredEnrolment.DEVICE_ID] = "not hex"
-        values[StoredEnrolment.PARTNER_KEY] = "abc"
+        values[StoredEnrolment.PARTNER_KEYS] = "abc"
+        values[StoredEnrolment.RULE] = "{\"delayed\":"
         values[StoredEnrolment.LAST_SEQ] = "12" // Wrong type.
         values[StoredEnrolment.CONFIG] = "{\"schema\":"
         values[StoredEnrolment.PEOPLE] = "[1,2"
         val back = decode(values)
         assertEquals(
-            listOf(StoredEnrolment.DEVICE_ID, StoredEnrolment.PARTNER_KEY, StoredEnrolment.LAST_SEQ, StoredEnrolment.CONFIG, StoredEnrolment.PEOPLE),
+            listOf(
+                StoredEnrolment.DEVICE_ID, StoredEnrolment.PARTNER_KEYS, StoredEnrolment.RULE,
+                StoredEnrolment.LAST_SEQ, StoredEnrolment.CONFIG, StoredEnrolment.PEOPLE,
+            ),
             back.damaged,
         )
         val e = back.enrolment
         assertEquals(null, e.deviceId)
-        assertEquals(null, e.partnerKey)
+        assertEquals(emptyList(), e.partnerKeys)
         // No bundle signed before the damage can be replayed.
         assertEquals(now, e.lastSeq)
         // The defaults, which are what the phone enforces without a config.
@@ -104,7 +125,7 @@ class StoredEnrolmentTest {
 
     @Test
     fun damagedStateCountsAsPartnerMode() {
-        val state = DeviceState(Lifecycle.ARMED, null, listOf(owner), null, 0, false, config, damaged = true)
+        val state = DeviceState(Lifecycle.ARMED, null, listOf(owner), emptyList(), 0, false, config, damaged = true)
         assertTrue(state.partnerMode)
         assertFalse(state.copy(damaged = false).partnerMode)
     }
@@ -112,7 +133,7 @@ class StoredEnrolmentTest {
     @Test
     fun aRePairOfDamagedStateWaitsAsInPartnerMode() {
         val store = object : EnrolmentStore {
-            var value = whole.copy(partnerKey = null, ownerSecret = null, damaged = true)
+            var value = whole.copy(partnerKeys = emptyList(), rule = null, ownerSecret = null, damaged = true)
             override fun load() = value
             override fun save(enrolment: Enrolment) {
                 value = enrolment

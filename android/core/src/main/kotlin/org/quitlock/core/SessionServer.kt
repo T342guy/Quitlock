@@ -37,6 +37,10 @@ data class BundleResult(
     /** Accepted, but waiting on the phone for the roles in [needs] (docs/src/protocol/verification.md, "Waiting changes"). */
     val waiting: Boolean = false,
     val needs: Set<Role> = emptySet(),
+    /** While waiting: how many more partners must approve. */
+    val partnersNeeded: Int = 0,
+    /** A loosening action applied at once, by the partners' rule. For the log. */
+    val atOnce: Boolean = false,
 ) {
     val effect: String get() = when {
         waiting -> "waiting"
@@ -50,6 +54,7 @@ data class BundleResult(
             fields["effect"] = Json.Str(effect)
             if (delayed && deadlineMs != null) fields["deadline"] = Json.Num(deadlineMs)
             if (waiting) fields["needs"] = Json.Arr(needs.sortedBy { it.wire }.map { Json.Str(it.wire) })
+            if (waiting && partnersNeeded > 0) fields["partners_needed"] = Json.Num(partnersNeeded.toLong())
         }
         return Json.Obj(fields)
     }

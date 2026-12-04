@@ -19,9 +19,9 @@ There are two roles, **owner** and **partner**. Either can approve in two ways, 
 | **Phone secret** | A PIN or password set on the phone, stored there only as a slow hash | Typed on the phone to approve a change waiting there |
 
 - The owner always has at least one owner key (enrolment needs one) and may add one owner phone secret.
-- A **partner exists** while there is a partner key, a partner phone secret, or both. One partner at most, with at most one key and one phone secret.
+- A **partner exists** while there is a partner key, a partner phone secret, or both. Up to ten partners, each with a key of their own; a partner phone secret only while there is at most one partner key, since it would not say whose it is.
 - The phone knows whose phone secret is whose. An owner phone secret never counts as the partner's approval, and the reverse.
-- "Owner approval" below means a valid owner signature, or the owner phone secret typed on the phone; "partner approval" likewise. Neither skips or shortens a delay.
+- "Owner approval" below means a valid owner signature, or the owner phone secret typed on the phone; "partner approval" likewise. With several partners, "owner and partner" below means the owner and as many partners as the phone's rule asks ([The partners' rule](../protocol/verification.md#the-partners-rule)). Approvals never shorten a delay, except that the rule may let the owner and a set number of partners apply a change at once; that is off unless the owner turns it on.
 
 | Action | Solo | Partner mode | Delay |
 |---|---|---|---|
@@ -32,7 +32,10 @@ There are two roles, **owner** and **partner**. Either can approve in two ways, 
 | Remove an owner key (not the last) | Owner | Owner and partner | Config tier |
 | Add a partner (no partner yet) | Owner, or a tap on the phone (see [Becoming a partner](#becoming-a-partner)) | n/a | None |
 | Give the partner a second way (a key, or a phone secret) | n/a | Partner | None |
-| Remove the partner | n/a | Owner and partner | Config tier |
+| Add another partner key | n/a | Owner and partner, and the new key's own signature | Config tier |
+| Remove a partner | n/a | Owner and partner | Config tier |
+| Change the partners' rule to ask no less of them | n/a | Owner | None |
+| Change the partners' rule to ask less of them | n/a | Owner and partner | Config tier, always |
 | Exit | Owner | Owner and partner | Config tier |
 | Set the owner phone secret, when there is none | On the phone, no approval | Same | None |
 | Change or remove a phone secret | That person's current phone secret | Same | None |

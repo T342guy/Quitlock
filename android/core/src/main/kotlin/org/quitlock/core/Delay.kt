@@ -54,7 +54,10 @@ enum class PendingKind(val wire: String) {
 
     /** A re-pair in partner mode. */
     KEY_REPLACEMENT("key_replacement"),
-    UPDATE("update");
+    UPDATE("update"),
+
+    /** A weaker rule for the partners. */
+    RULE("rule");
 
     companion object {
         fun of(wire: String): PendingKind? = entries.firstOrNull { it.wire == wire }

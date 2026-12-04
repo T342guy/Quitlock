@@ -131,7 +131,8 @@ class SessionAndProcessorTest {
                     enrolment = Enrolment(
                         deviceId = device.getValue("device_id").orNull()?.let { Bytes(unhex(it.jsonPrimitive.content)) },
                         ownerKeys = device.getValue("owner_keys").jsonArray.map { Bytes(unhex(it.jsonPrimitive.content)) },
-                        partnerKey = device.getValue("partner_key").orNull()?.let { Bytes(unhex(it.jsonPrimitive.content)) },
+                        partnerKeys = device["partner_keys"]?.orNull()?.jsonArray?.map { Bytes(unhex(it.jsonPrimitive.content)) }.orEmpty(),
+                        rule = device["rule"]?.orNull()?.let { Rule.parse(convert(it)) },
                         lastSeq = device.getValue("last_seq").jsonPrimitive.long,
                         config = device.getValue("config").orNull()?.let { convert(it) as Json.Obj },
                         awaitingReEnrolment = device["awaiting_re_enrolment"]?.jsonPrimitive?.boolean ?: false,
@@ -229,7 +230,7 @@ class SessionAndProcessorTest {
         assertTrue(store.value.complete)
         assertEquals("partner", store.value.mode)
         assertEquals(1, store.value.ownerKeys.size)
-        assertNotNull(store.value.partnerKey)
+        assertEquals(1, store.value.partnerKeys.size)
         assertNotNull(store.value.deviceId)
         assertTrue(store.value.lastSeq > 0)
 
@@ -521,7 +522,118 @@ class SessionAndProcessorTest {
         val result = rig.processor.process(v.bytes)
         assertEquals(BundleResult(ResultCode.OK), result)
         assertEquals("partner", rig.store.value.mode)
-        assertTrue(rig.events.any { (kind, data) -> kind == "keys" && "partner_key_id" in data })
+        assertTrue(rig.events.any { (kind, data) -> kind == "keys" && "partner_key_ids" in data })
+    }
+
+    // --- Several partners and their rule ------------------------------------
+
+    private fun configOf(bytes: ByteArray): Json.Obj =
+        ((Payload.parse(Envelope.decode(bytes)!!.payload) as Payload.Companion.Parsed.Ok).payload.body as Body.Config).config
+
+    @Test
+    fun enoughPartnersApplyALooseningChangeAtOnce() {
+        val v = vector("group_loosening_at_once")
+        val rig = Rig(v)
+        val result = rig.processor.process(v.bytes)
+        assertEquals(ResultCode.OK, result.code)
+        assertFalse(result.delayed)
+        assertTrue(result.atOnce)
+        assertEquals(configOf(v.bytes), rig.store.value.config)
+        assertNull(rig.engine.current())
+        assertTrue(rig.events.any { (kind, data) -> kind == "bundle" && data["at_once"] == Json.Bool(true) })
+
+        // One partner fewer: the same change waits out the delay.
+        val one = vector("group_loosening_one_partner")
+        val slow = Rig(one)
+        val delayed = slow.processor.process(one.bytes)
+        assertTrue(delayed.delayed)
+        assertFalse(delayed.atOnce)
+        assertEquals(v.enrolment.config, slow.store.value.config)
+    }
+
+    @Test
+    fun theOwnerOnThePhoneCanCompleteAnAtOnceChange() {
+        // Both partners signed a file; the member approves on the phone.
+        val v = vector("group_loosening_partners_only")
+        val rig = Rig(v, MemoryStore(v.enrolment.copy(ownerSecret = FAST_HASHER.create(SecretKind.PIN, OWNER_PIN))))
+        val waiting = rig.processor.process(v.bytes)
+        assertEquals(setOf(Role.OWNER), waiting.needs)
+        assertEquals(0, waiting.partnersNeeded)
+        val done = rig.processor.approveWaiting(Role.OWNER, BundleProcessor.Proof.Secret(OWNER_PIN))
+        assertTrue(done is Approval.Done && done.result.code == ResultCode.OK && !done.result.delayed, "$done")
+        assertEquals(configOf(v.bytes), rig.store.value.config)
+    }
+
+    @Test
+    fun aChangeWaitingForPartnersSaysHowMany() {
+        val v = vector("group_loosening_needs_two")
+        val rig = Rig(v)
+        val result = rig.processor.process(v.bytes)
+        assertEquals("waiting", result.effect)
+        assertEquals(1, result.partnersNeeded)
+        assertEquals(Json.Num(1), result.toJson()["partners_needed"])
+        val info = assertNotNull(rig.processor.waitingInfo())
+        assertEquals(1, info.partnersNeeded)
+        assertEquals(1, info.partnersSigned.size)
+        assertEquals(setOf(Role.PARTNER), info.needs)
+    }
+
+    @Test
+    fun aWeakerRuleWaitsOutTheDelayThenApplies() {
+        val v = vector("rule_weaker_all_approve")
+        val rig = Rig(v)
+        val result = rig.processor.process(v.bytes)
+        assertTrue(result.delayed)
+        assertEquals(Rule(1, 2, 2), rig.store.value.ruleInForce)
+        rig.clock.advance(24 * HOUR)
+        assertEquals(PendingKind.RULE, rig.processor.runDue()?.kind)
+        assertEquals(Rule(1, 1, 2), rig.store.value.rule)
+        assertTrue(rig.events.any { (kind, _) -> kind == "rule" })
+    }
+
+    @Test
+    fun aStricterRuleAppliesAtOnce() {
+        val v = vector("rule_stricter_owner_only")
+        val rig = Rig(v)
+        assertEquals(BundleResult(ResultCode.OK), rig.processor.process(v.bytes))
+        assertEquals(Rule(2, 2, 2), rig.store.value.rule)
+    }
+
+    @Test
+    fun removingOnePartnerKeepsTheOthersAndLowersTheRule() {
+        val v = vector("partner_remove_group_named")
+        val rig = Rig(v)
+        assertTrue(rig.processor.process(v.bytes).delayed)
+        rig.clock.advance(24 * HOUR)
+        assertEquals(PendingKind.PARTNER_REMOVE, rig.processor.runDue()?.kind)
+        assertEquals(1, rig.store.value.partnerKeys.size)
+        assertEquals("partner", rig.store.value.mode)
+        // At once needed both partners; one is left, so it is brought down to one.
+        assertEquals(Rule(1, 1, 1), rig.store.value.rule)
+    }
+
+    @Test
+    fun aSecondPartnerJoinsAfterTheDelay() {
+        val v = vector("key_add_second_partner_valid")
+        val rig = Rig(v)
+        assertTrue(rig.processor.process(v.bytes).delayed)
+        assertEquals(1, rig.store.value.partnerKeys.size)
+        rig.clock.advance(24 * HOUR)
+        assertEquals(PendingKind.KEY_ADD, rig.processor.runDue()?.kind)
+        assertEquals(2, rig.store.value.partnerKeys.size)
+    }
+
+    @Test
+    fun aPartnerPhoneSecretBelongsToOnePartner() {
+        val two = Rig(vector("group_loosening_one_partner"))
+        assertEquals(SecretChange.SeveralPartners, two.processor.setSecret(Role.PARTNER, SecretKind.PIN, PARTNER_PIN, null))
+        // With partners already, another may still be added in person...
+        assertTrue(two.processor.startPartnerReady())
+        two.processor.stopPartnerReady()
+        // ...but not beside a partner's phone PIN, which would not say whose it is.
+        val keyed = Rig(vector("key_add_second_partner_beside_phone_secret"))
+        assertFalse(keyed.processor.startPartnerReady())
+        assertFalse(keyed.processor.people().canAddPartnerKey)
     }
 
     @Test
@@ -628,7 +740,7 @@ class SessionAndProcessorTest {
         rig.clock.advance(1)
         assertEquals(PendingKind.KEY_REPLACEMENT, rig.processor.runDue()?.kind)
         assertTrue(rig.store.value.awaitingReEnrolment)
-        assertEquals(v.enrolment.partnerKey, rig.store.value.partnerKey)
+        assertEquals(v.enrolment.partnerKeys, rig.store.value.partnerKeys)
         assertEquals(0, rig.effects.exits)
     }
 
@@ -907,7 +1019,7 @@ class SessionAndProcessorTest {
         assertTrue(info.tapAllowed)
         val done = rig.processor.approveWaiting(Role.OWNER, BundleProcessor.Proof.Tap)
         assertTrue(done is Approval.Done && done.result.code == ResultCode.OK && !done.result.delayed, "$done")
-        assertNotNull(rig.store.value.partnerKey)
+        assertEquals(1, rig.store.value.partnerKeys.size)
         assertNull(rig.store.value.partnerReady)
         assertEquals("partner", rig.store.value.mode)
 
@@ -918,7 +1030,7 @@ class SessionAndProcessorTest {
         assertNull(late.store.value.partnerReady)
         assertEquals("waiting", late.processor.process(v.bytes).effect)
         assertEquals(Approval.Refused(SecretCheck.NotSet), late.processor.approveWaiting(Role.OWNER, BundleProcessor.Proof.Tap))
-        assertNull(late.store.value.partnerKey)
+        assertTrue(late.store.value.partnerKeys.isEmpty())
         // A tap never stands in for anyone else's approval.
         val other = Rig(vector("config_loosening_partner_mode_owner_only"))
         other.processor.process(other.let { vector("config_loosening_partner_mode_owner_only").bytes })

@@ -16,6 +16,11 @@
       "public_key": "28a9c8601a4f0f5b1460c44972ab7f4ffe02b23b7185dd8cefaa49cb6bb5b93a"
     },
     {
+      "key_id": "df15c2d12fbacb8bdf5c1e2a8281586a05531f44a5736c4a61465cea88b192ff",
+      "name": "partner2",
+      "public_key": "81b9ea6be72c442c4d36b2a3339fb0db400284f02f640b15628a8ac548598c7f"
+    },
+    {
       "key_id": "17028467b473d47e23bcc09ed3f1fad39417cdb8323a7b5316ef72f7230efa22",
       "name": "stranger",
       "public_key": "d2b2e3e67fb1ca18baeb53f13bef5905ed5fe1a16779077a0e5fa4d02e174dc1"

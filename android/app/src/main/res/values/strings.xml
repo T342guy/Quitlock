@@ -221,6 +221,25 @@
     <string name="people_partner">Partner · key %1$s\nPhone PIN or password: %2$s</string>
     <string name="people_no_partner">No partner: solo mode.</string>
     <string name="people_no_key">none</string>
+    <string name="people_partners">Partners · %1$d keys\n%2$s</string>
+    <string name="partners_count">%1$d partners</string>
+    <string name="rule_loosen">A change that loosens protection needs you and %1$s, then waits out the delay.</string>
+    <string name="rule_at_once">With you and %1$s, it applies at once.</string>
+    <string name="rule_tighten">%1$s can add protection without you.</string>
+    <string name="rule_your_partner">your partner</string>
+    <string name="rule_both_partners">both partners</string>
+    <string name="rule_all_partners">all %1$d partners</string>
+    <string name="rule_some_partners">any %1$d of the %2$d partners</string>
+    <string name="add_another_partner">Add another partner</string>
+    <string name="add_another_partner_message">Your partners approve the new one too, as your rule says, and it waits out the delay. A new partner uses their own key on their computer.</string>
+    <string name="secret_several_partners">With more than one partner, partners approve with their keys: a phone PIN or password would not say whose it is.</string>
+    <string name="waiting_rule">A change to how many partners changes need</string>
+    <string name="waiting_rule_note">A rule that asks less of your partners always waits out the delay, however many approve.</string>
+    <string name="pending_partner_remove_one">Removing a partner key</string>
+    <string name="pending_rule">A weaker partners\' rule</string>
+    <string name="ev_type_rule">Partners\' rule</string>
+    <string name="ev_bundle_at_once">%1$s: applied at once, approved by enough partners</string>
+    <string name="ev_rule_changed">Partners\' rule set (to loosen / at once / to tighten): %1$s</string>
     <string name="secret_none">none</string>
     <string name="secret_kind_pin">PIN</string>
     <string name="secret_kind_password">password</string>
@@ -254,8 +273,8 @@
     <string name="add_partner_computer">With your partner\'s computer, in person</string>
     <string name="add_partner_remote">With your partner\'s computer, remotely</string>
     <string name="add_partner_pin_message">Hand the phone to your partner. They choose a PIN or password and type it here in private.\n\nFrom then on, loosening any protection needs both of you. Removing the partner later needs both of you and waits out the delay.</string>
-    <string name="add_partner_computer_message">This phone now waits 10 minutes for your partner\'s key.\n\nPlug it into your partner\'s computer and have them run:\n\nquitlock partner join\n\nThis phone will then show their key\'s fingerprint for you to confirm.</string>
-    <string name="add_partner_remote_message">On your computer, run:\n\nquitlock partner invite\n\nSend the file it writes to your partner. They run “quitlock partner join” on it and send back a reply file, which you enrol with “quitlock partner accept”. Then compare fingerprints over a call.</string>
+    <string name="add_partner_computer_message">This phone now waits 10 minutes for your partner\'s key.\n\nPlug it into your partner\'s computer. In the QuitLock desktop app there, they open People and tap Join as the partner (or run: quitlock partner join).\n\nThis phone will then show their key\'s fingerprint for you to confirm.</string>
+    <string name="add_partner_remote_message">On your computer, in the QuitLock desktop app, open People and tap Write an invite (or run: quitlock partner invite).\n\nSend the file to your partner. They join from it (People, Join from an invite; or quitlock partner join) and send back a reply file, which you accept in People (or with quitlock partner accept). Then compare fingerprints over a call.</string>
     <string name="partner_ready_text">Waiting for your partner\'s key · %1$s left</string>
     <string name="stop_partner_ready">Stop waiting for a partner key</string>
 

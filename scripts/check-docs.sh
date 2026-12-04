@@ -5,7 +5,8 @@
 #      (checked against the ids in the built HTML, so mdbook's own rules apply);
 #   3. every book page cited in code, scripts or workflows exists, and a heading
 #      cited with it ('docs/src/x.md, "Heading"') is a heading of that page;
-#   4. nothing still points at the retired specification files.
+#   4. nothing still points at the retired specification files;
+#   5. every page is in SUMMARY.md.
 # Needs mdbook 0.5 on PATH (or MDBOOK=/path/to/mdbook) and python3.
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -94,6 +95,14 @@ for name in files:
                     "docs/MANUAL_CHECKS.md", "docs/THREAT_MODEL.md", "docs/UNINSTALL.md", "docs/RELEASING.md"):
         if retired in text:
             failures.append(f"{name}: mentions {retired}, which the book replaced")
+
+# A page left out of SUMMARY.md is never rendered, yet links to it pass the
+# checks above, since its .md file exists.
+summary = (src / "SUMMARY.md").read_text(encoding="utf-8")
+listed = {(src / t.partition("#")[0]).resolve() for t in link.findall(summary)}
+for page in sorted(src.rglob("*.md")):
+    if page.name != "SUMMARY.md" and page.resolve() not in listed:
+        failures.append(f"{page.relative_to(root)}: not in docs/src/SUMMARY.md, so the book leaves it out")
 
 if failures:
     print("\n".join(failures))

@@ -85,7 +85,7 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
-      - uses: gradle/actions/setup-gradle@v6
+      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6
         with:
           cache-disabled: true
       - name: Unit tests (shared vectors)
@@ -192,9 +192,8 @@ jobs:
           suffix="${{ matrix.exe }}"; suffix="${suffix#quitlock}"
           cp "target/${{ matrix.target }}/release/${{ matrix.exe }}" "$GITHUB_WORKSPACE/quitlock-$VERSION-${{ matrix.name }}$suffix"
       - name: Check the certificate hash is compiled in
-        if: runner.os == 'Linux'
         run: |
-          grep -q "$QUITLOCK_RELEASE_CERT_SHA256" "quitlock-$VERSION-${{ matrix.name }}" \
+          grep -q "$QUITLOCK_RELEASE_CERT_SHA256" "quitlock-$VERSION-${{ matrix.name }}"* \
               || { echo "::error::The CLI does not carry the release certificate hash"; exit 1; }
       - uses: actions/upload-artifact@v7
         with:
@@ -241,7 +240,6 @@ jobs:
           suffix="${{ matrix.exe }}"; suffix="${suffix#quitlock-gui}"
           cp "target/${{ matrix.target }}/release/${{ matrix.exe }}" "$GITHUB_WORKSPACE/quitlock-gui-$VERSION-${{ matrix.name }}$suffix"
       - name: Check the certificate hash is compiled in
-        if: runner.os == 'Linux'
         run: |
           grep -q "$QUITLOCK_RELEASE_CERT_SHA256" quitlock-gui-$VERSION-${{ matrix.name }}* \
               || { echo "::error::The desktop app does not carry the release certificate hash"; exit 1; }

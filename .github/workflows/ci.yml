@@ -2,11 +2,16 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, dev]
   pull_request:
 
 permissions:
   contents: read
+
+env:
+  # The release workflow's toolchain (release.yml), so a new stable lint
+  # cannot break an unchanged commit, and the release toolchain is tested.
+  RUST_VERSION: "1.100.0"
 
 concurrency:
   group: ci-${{ github.ref }}
@@ -25,9 +30,11 @@ jobs:
         working-directory: desktop
     steps:
       - uses: actions/checkout@v7
-      - name: Install Rust
-        run: rustup toolchain install stable --profile minimal --component rustfmt,clippy && rustup default stable
-      - uses: Swatinem/rust-cache@v2
+      - name: Install Rust ${{ env.RUST_VERSION }}
+        shell: bash
+        run: rustup toolchain install "$RUST_VERSION" --profile minimal --component rustfmt,clippy && rustup default "$RUST_VERSION"
+      # Third-party actions are pinned to a commit (the tag named after it).
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
         with:
           workspaces: desktop
       - run: cargo fmt --all --check
@@ -41,7 +48,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       # Advisories, licences, banned crates and sources: desktop/deny.toml.
-      - uses: EmbarkStudios/cargo-deny-action@v2
+      - uses: EmbarkStudios/cargo-deny-action@bb119f768ea239e765aeaef5769558d4f21213aa # v2
         with:
           manifest-path: desktop/Cargo.toml
 
@@ -57,11 +64,11 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
-      - uses: gradle/actions/setup-gradle@v6
+      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6
       - name: Unit tests (shared vectors)
         run: ./gradlew :core:test
-      - name: Build dev and unsigned release APKs
-        run: ./gradlew :app:assembleDebug :app:assembleRelease
+      - name: Build dev, tester and unsigned release APKs
+        run: ./gradlew :app:assembleDebug :app:assembleQa :app:assembleRelease
       - name: Invariant checks (source and merged manifests)
         run: ../scripts/check-invariants.sh
 

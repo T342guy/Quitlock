@@ -29,9 +29,14 @@ published_apk="$(cd "$(dirname "$1")" && pwd)/$(basename "$1")"
 published_cli=""
 [ $# -eq 2 ] && published_cli="$(cd "$(dirname "$2")" && pwd)/$(basename "$2")"
 [ -f "$published_apk" ] || die "no such file: $1"
+# Before the long builds, not after them.
+[ -z "$published_cli" ] || [ -f "$published_cli" ] || die "no such file: $2"
 
+# As scripts/build.sh finds it.
 if [ -z "${ANDROID_HOME:-}" ]; then
+    props="$ROOT/android/local.properties"
     if [ -n "${ANDROID_SDK_ROOT:-}" ]; then ANDROID_HOME="$ANDROID_SDK_ROOT"
+    elif [ -f "$props" ] && grep -q '^sdk.dir=' "$props"; then ANDROID_HOME="$(sed -n 's/^sdk.dir=//p' "$props")"
     elif [ -d "$HOME/Android/Sdk" ]; then ANDROID_HOME="$HOME/Android/Sdk"
     else die "Android SDK not found; set ANDROID_HOME"; fi
 fi

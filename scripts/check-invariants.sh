@@ -69,13 +69,34 @@ fi
 
 # If a release APK has been built, its code must not contain the debug or
 # tester implementations (an anonymous class inside each hook object), the
-# removal they share, or the tools screen.
+# removal they share, or the tools screen. A tester APK carries its own
+# override and the removal, but never the debug build's hooks or tools.
+# The dex is read whole before it is searched: with pipefail, `unzip | grep
+# -q` fails on SIGPIPE after a match, which would hide the very match.
+dex_has() {
+    local code
+    code=$(unzip -p "$1" 'classes*.dex' | tr -c '[:print:]' '\n') || return 2
+    grep -q -E "$2" <<<"$code"
+}
 for apk in android/app/build/outputs/apk/release/*.apk; do
     [ -f "$apk" ] || continue
-    if unzip -p "$apk" 'classes*.dex' | grep -a -q -E 'DevRemoval\$|DevTools\$|DevToolsActivity|TesterOverride\$|InstantRemoval'; then
-        echo "FAIL: $apk contains dev-only code"
-        fail=1
-    fi
+    found=0
+    dex_has "$apk" 'DevRemoval\$|DevTools\$|DevToolsActivity|TesterOverride\$|InstantRemoval' || found=$?
+    case $found in
+        0) echo "FAIL: $apk contains dev-only code"; fail=1 ;;
+        1) ;;
+        *) echo "FAIL: could not read the code in $apk"; fail=1 ;;
+    esac
+done
+for apk in android/app/build/outputs/apk/qa/*.apk; do
+    [ -f "$apk" ] || continue
+    found=0
+    dex_has "$apk" 'DevRemoval\$|DevTools\$|DevToolsActivity' || found=$?
+    case $found in
+        0) echo "FAIL: $apk (tester build) contains debug-only code"; fail=1 ;;
+        1) ;;
+        *) echo "FAIL: could not read the code in $apk"; fail=1 ;;
+    esac
 done
 
 # The desktop library does the work and the programs talk to people

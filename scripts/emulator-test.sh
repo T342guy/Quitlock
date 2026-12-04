@@ -78,13 +78,18 @@ run org.quitlock.TamperTest || status=1
 run org.quitlock.StateStoreTest || status=1
 run_detached org.quitlock.AdbLockTest || status=1
 # These give up device owner, so each runs alone, last.
+# A removal test that failed leaves the app as owner, so setting it again
+# fails too; that must not stop the rest, nor the cleanup below.
 run org.quitlock.RemovalTest || status=1
-adb shell dpm set-device-owner "$ADMIN" >/dev/null
+adb shell dpm set-device-owner "$ADMIN" >/dev/null || status=1
 run org.quitlock.InterruptedRemovalTest || status=1
-adb shell dpm set-device-owner "$ADMIN" >/dev/null
+adb shell dpm set-device-owner "$ADMIN" >/dev/null || status=1
 run org.quitlock.ExitTest || status=1
 
-if adb shell dpm list-owners 2>/dev/null | grep -q "$APP"; then
+# dumpsys, not `dpm list-owners`, which API 29 does not have (platform facts).
+# Only the line after "Device Owner:" counts: an active admin is listed too.
+owners=$(adb shell dumpsys device_policy 2>/dev/null || true)
+if awk -v app="{$APP/" '/Device Owner:/ { getline; if (index($0, app)) found = 1 } END { exit !found }' <<<"$owners"; then
     if [ "$status" -eq 0 ]; then
         echo "FAILED: the app is still device owner after the removal tests" >&2
         status=1

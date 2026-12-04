@@ -2,6 +2,26 @@
 
 QuitLock was built in milestones. Each entry says what it added; the reasons for choices along the way are in [Decisions](decisions.md), and what is still unchecked in [Open items](open-items.md). The full record is in the git history.
 
+## 19. Several partners and their rule (2026-12-03)
+
+Asked for by the owner, for a church youth group with two leaders as partners for each member ([Decisions](decisions.md#made-for-groups-2026-12-03)).
+
+- **Up to ten partners** per phone, each with a key of their own. Enrolment takes `partner_keys`; another partner joins in person or by invite as the first did, approved by the partners already there, and waits out the delay. A partner phone PIN or password stays possible with one partner only.
+- **The partners' rule:** how many partners, with the member, a loosening change needs (then the delay); how many make it apply at once; and how many may tighten without the member. The default is partner mode as before. A weaker rule always waits; a damaged one reads as the strictest. **Invariant 1 is amended** to allow at once, off by default.
+- **Protocol:** a `rule` bundle; `partner_remove` names a key; 16 signatures per envelope; status reports `partner_keys`, `rule`, and for a waiting change `approved_partners` and `partners_needed`; the log has `partner_key_ids`, a `rule` entry and `at_once`. 28 new shared vectors, run by both the phone and the desktop.
+- **Phone:** People lists every partner and says the rule in words; **Add another partner**; the waiting change says how many partners still need to approve.
+- **CLI:** `quitlock partner list`, `quitlock partner rule`, `partner remove --partner`; `--partner` (repeatable) and `--rule` when enrolling.
+- **Desktop app:** People lists every partner with **Remove…** for each, says the rule in words and edits it; wherever enough partners could make a change apply at once, **Save it for my partners to sign** writes the signed file for them first, since sending starts the delay.
+
+## 18. The desktop app does the rest (2026-12-03)
+
+- **Partners in the desktop app.** Found by the owner: the app held the phone's connection, so a partner could not run `quitlock partner join` beside it, and the app itself had no way to add a partner. A new **People** page joins as the partner in person (with a key on that computer, or a new one), writes an invite, joins from one and accepts the reply, removes the partner, adds and removes owner keys, and clears a forgotten phone PIN or password ([The desktop app](../guide/desktop-app.md#people)). The phone's own partner messages now mention the app.
+- **Keys in the desktop app:** make, restore, show a recovery phrase again, save a copy and import one. Making a key is one widget, shared by Set up, People and joining, and refuses a taken name before anything is typed.
+- **Request exit** on the Phone page, signed or to approve on the phone; **Send a change from a file** in Approvals, for a change the partner approved and sent back, which before could only be sent with the CLI.
+- **The file browser** takes a typed folder and, on Windows, every drive.
+- **Fixes:** the Settings page lost what was being typed into a list's field at every read of the phone (every 5 seconds); a bug in a job or while reading the phone ended the connection's thread and left the window waiting for ever (now it is reported and the connection made again); a background task that stopped on a bug left a spinner for ever; several fields had no name for screen readers.
+- **Tests that drive the window:** egui_kittest clicks and types through making a key and checking its phrase, restoring one, setup's first step, showing a phrase, joining from an invite, joining in person, request exit, a refresh while typing, and copying a key out and in; and draws every page in both themes, which fails on a character missing from the fonts or a field with no name.
+
 ## 17. The desktop app (2026-12-02)
 
 - **`quitlock-gui`, a desktop app for Windows and Linux** ([The desktop app](../guide/desktop-app.md)): connect in one click (it reconnects by itself), the phone's state with any countdown or waiting change, a settings editor with a live review of what tightens and what loosens, approvals on the phone and from a file, the history, and the five setup steps. Releases carry it for both systems.

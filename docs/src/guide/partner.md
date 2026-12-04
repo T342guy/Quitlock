@@ -2,13 +2,15 @@
 
 A partner is someone you trust to approve loosening changes with you. Each of you can approve with a key on your own computer, a phone PIN or password, or both.
 
+A phone can have up to ten partners: two group leaders, say. With more than one, each partner approves with their own key (a phone PIN or password would not say whose it is), and the phone's **rule** says how many of them a change needs. See [Several partners](#several-partners).
+
 ## Adding a partner
 
 On the phone: People, **Add a partner**. There are three ways:
 
 - **A PIN or password on this phone.** Hand the phone to your partner; they choose one there in private. No computer needed.
-- **Their computer, in person.** The phone waits 10 minutes for a key. Plug it into your partner's computer, unlock it, and they run `quitlock partner join` (or `quitlock setup`, then "Be someone's partner"). It makes their key, with its recovery phrase, and sends it. The phone and their computer show the same fingerprint, such as `266B 5A11 059C 338D`; you check them and confirm on the phone.
-- **Their computer, far away.** You run `quitlock partner invite` and send them the file it writes. They run `quitlock partner join <invite>`, which makes their key and writes a reply file to send back. You run `quitlock partner accept <reply>`. Then compare fingerprints over a call.
+- **Their computer, in person.** The phone waits 10 minutes for a key. Plug it into your partner's computer, unlock it, and they run `quitlock partner join` (or `quitlock setup`, then "Be someone's partner"; or, in the desktop app, People, then **Join as the partner**). It makes their key, with its recovery phrase, and sends it. The phone and their computer show the same fingerprint, such as `266B 5A11 059C 338D`; you check them and confirm on the phone.
+- **Their computer, far away.** You run `quitlock partner invite` and send them the file it writes. They run `quitlock partner join <invite>`, which makes their key and writes a reply file to send back. You run `quitlock partner accept <reply>`. Then compare fingerprints over a call. The desktop app does each step in People: **Write an invite…**, **Join from an invite…**, **Open their reply…** ([The desktop app](desktop-app.md#people)).
 
 Your partner cannot see the phone from far away. Only checking it in person once proves that it is really your phone and that they are its partner: you could otherwise have enrolled a second key of your own and read out its fingerprint.
 
@@ -24,8 +26,28 @@ You run the command as usual, for example `quitlock config push looser.toml`. Th
 2. **In person, with their computer:** plug the phone into it, unlock it, and they run `quitlock partner review`. It shows the change in plain words, asks them to type `yes`, and sends their signature.
 3. **Far away:** send them the file; it holds no secrets. They run `quitlock partner sign <file>`, which shows the same summary and adds their signature. They send it back and you run `quitlock send <file>`.
 
-The phone holds one waiting change at a time, and it expires after 7 days. Approval does not shorten the delay: once both of you have approved, a loosening change still waits it out and can still be cancelled. A config change names the config it replaces, so what your partner is shown is exactly what the phone will change; if the phone's config has moved on since, the change is dropped.
+The phone holds one waiting change at a time, and it expires after 7 days. Approval does not shorten the delay, unless the phone's rule lets enough partners make it apply at once (off unless you turn it on): once both of you have approved, a loosening change still waits it out and can still be cancelled. A config change names the config it replaces, so what your partner is shown is exactly what the phone will change; if the phone's config has moved on since, the change is dropped.
 
-## Removing the partner
+## Several partners
 
-`quitlock partner remove` needs both of you and waits out the delay. It removes the partner's key and phone PIN.
+To add another partner, do as for the first: in person (the phone offers **Add another partner**) or with an invite. The partners you have already approve the new one too, and it waits out the delay. Only keys: while the one partner has a phone PIN or password, clear it first.
+
+The **rule** has three numbers. `quitlock partner list` and the desktop app's People page say them in words, for example:
+
+- A change that loosens protection needs you and any 1 partner, then waits 24 hours.
+- With you and both partners, it applies at once.
+- Both partners can add protection without you.
+
+| Number | Means | Default |
+|---|---|---|
+| To loosen | Partners who, with you, can loosen protection, which then waits out the delay | 1 |
+| At once | Partners who, with you, make it apply at once instead (0: never) | 0 |
+| To tighten | Partners who may add protection without you (0: none) | 0 |
+
+You are always needed to loosen. Change the rule with `quitlock partner rule --delayed 1 --at-once 2 --tighten 2` or in People, **Change this…**. A rule that asks no less of your partners applies at once with your key; one that asks less needs your partners as the present rule says, and always waits out the delay.
+
+**Getting it applied at once.** A change sent with enough approvals for the delay starts counting down, and more approvals cannot stop it. So collect the signatures first: in the desktop app choose **Save it for my partners to sign**; each partner opens the file under Approvals, **Approve a change sent as a file**, and passes it on; then send it under Approvals, **Send a change from a file**. With the CLI: `--to-file`, `quitlock partner sign`, `quitlock send`.
+
+## Removing a partner
+
+`quitlock partner remove` (with `--partner` naming one, when there are several) needs you and your partners as the rule says, and waits out the delay. Removing the last partner removes their key and phone PIN, and the phone returns to solo mode. Removing one of several leaves the others; if the rule asked for more partners than are left, it is brought down to them.

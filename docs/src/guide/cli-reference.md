@@ -9,7 +9,7 @@
 | `quitlock setup` | Set up a phone step by step: your key, the phone, the app and a first config |
 | `quitlock setup --udev` | Linux: show, and offer to install, the udev rule the USB accessory needs |
 | `quitlock provision --check` | What stops this phone being set up; changes nothing |
-| `quitlock provision <apk>` or `--github [--tag <tag>]` | Clear what blocks setup (asking first), install the app, make it device owner, enrol your key; `--config <file>` enrols those settings instead of the defaults |
+| `quitlock provision <apk>` or `--github [--tag <tag>]` | Clear what blocks setup (asking first), install the app, make it device owner, enrol your key; `--config <file>` enrols those settings instead of the defaults; `--partner <hex>` (up to ten times) enrols partners with it, and `--rule DELAYED,AT_ONCE,TIGHTEN` their rule |
 | `quitlock enrol [--config <file>]` | Enrol your key and settings on a new phone, or pair a new key after Pair a new key on the phone. On a phone your key is already enrolled on, `--config` sends the settings as a config change |
 
 ## Keys
@@ -57,7 +57,9 @@
 | `quitlock partner accept <reply>` | Owner: enrol a remote partner from their reply |
 | `quitlock partner review` | Partner, with the phone: approve the change waiting on it |
 | `quitlock partner sign <bundle>` | Partner, far away: check a change and approve it |
-| `quitlock partner remove` | Owner: remove the partner (needs both of you) |
+| `quitlock partner list` | Show the phone's partners and its rule, in words |
+| `quitlock partner rule [--delayed N] [--at-once N] [--tighten N]` | Owner: change how many partners changes need ([Several partners](partner.md#several-partners)) |
+| `quitlock partner remove [--partner <hex or name>]` | Owner: remove a partner (needs your partners as the rule says); name which when there are several |
 | `quitlock phone-secret allow [--partner]` | Replace a forgotten phone PIN or password |
 
 ## Options most commands take

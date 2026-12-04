@@ -9,13 +9,13 @@
 - **Windows:** download `quitlock-gui-<version>-windows-x86_64.exe` and run it.
 - **Linux:** download `quitlock-gui-<version>-linux-x86_64`, `chmod +x` it and run it from your desktop. It needs a desktop session (X11 or Wayland) with OpenGL, which every desktop has. The USB accessory needs the udev rule from [Installing](install.md); the app does not install it, since that needs `sudo`: run `quitlock setup --udev` once.
 
-Both use the same keys as the CLI (`%APPDATA%\quitlock\keys` on Windows, `~/.config/quitlock/keys` on Linux, or `QUITLOCK_KEY_DIR`). Setting a phone up needs adb, found on your path, as for the CLI. `quitlock-gui --page settings` opens on a given page: `phone`, `settings`, `approvals`, `history` or `setup`.
+Both use the same keys as the CLI (`%APPDATA%\quitlock\keys` on Windows, `~/.config/quitlock/keys` on Linux, or `QUITLOCK_KEY_DIR`). Setting a phone up needs adb, found on your path, as for the CLI. `quitlock-gui --page settings` opens on a given page: `phone`, `settings`, `approvals`, `people`, `history` or `setup`.
 
 ## Connecting
 
 Plug the phone in, unlock it and press **Connect to phone**. While it connects, the top of the window says what it is waiting for, such as unlocking the phone or choosing QuitLock in Android's accessory prompt. If the phone cannot be reached, it says why (adb not allowed yet, no phone found) and tries again every few seconds by itself; **Try again now** tries at once.
 
-Once connected it reads the phone every 5 seconds, and reconnects by itself if the cable comes out. **Disconnect** stops it. An armed phone on a computer without the USB accessory (Windows) needs **Allow USB debugging (5 min)**, tapped in QuitLock on the phone, as for the CLI.
+Once connected it reads the phone every 5 seconds, and reconnects by itself if the cable comes out. **Disconnect** stops it and lets go of the phone, so a `quitlock` command can use it; only one program at a time can talk to the phone. An armed phone on a computer without the USB accessory (Windows) needs **Allow USB debugging (5 min)**, tapped in QuitLock on the phone, as for the CLI.
 
 ## Phone
 
@@ -25,6 +25,7 @@ The phone's state (not set up, almost set up, not armed, armed) and what it mean
 - **A change waiting for approval:** who has approved it and who still must. **Review it** opens Approvals.
 - **The self-check**, on an armed phone.
 - **People:** the owner and partner keys, marked when one of them is on this computer, and which kind of phone lock each person has.
+- **Leave QuitLock:** **Request exit…** signs an exit with your key; **Request exit, to approve on the phone…** sends it unsigned, to approve with your phone PIN or password. Either asks first. On an armed phone the exit waits out the delay and can be cancelled on the phone until then; in partner mode the partner approves it too ([Leaving](leaving.md)).
 
 ## Settings
 
@@ -42,7 +43,19 @@ The **Review** panel compares your edits with the phone's settings as you go: ea
 
 **Waiting on the phone** shows the change waiting for approval, described in full. If the partner key is on this computer, **Approve as the partner** asks for its PIN or password and approves it. Otherwise the page says how the partner can approve; the owner approves on the phone with their phone PIN or password. Nothing changes until it is approved, and it can be dropped on the phone.
 
+**Send a change from a file** is for the owner: open a `.qlb` file, such as one your partner approved and sent back, check what it does, and send it to the phone. The CLI's `quitlock send` does the same.
+
 **Approve a change sent as a file** is for a partner far away: open the `.qlb` file the owner sent, check what it does, approve it with your key and save the approved file to send back. The CLI's `quitlock partner sign` does the same.
+
+## People
+
+- **Keys on this computer:** each key, its fingerprint and whether it is an owner or partner key on the connected phone. **Make a key** and **Restore from a recovery phrase** work as in setup. **Recovery phrase…** shows a key's 24 words again, after its PIN or password. **Save a copy…** writes the key's encrypted file, still locked by its PIN or password, as a backup or for another computer; **Import a key file…** reads one. Each key has its own PIN or password: one key's never opens another.
+- **Partner:**
+  - *Joining in person:* when the owner has tapped **Add a partner**, then **With your partner's computer, in person**, on the phone, plug it into the partner's computer and connect. **Join as the partner** uses a key on that computer, or makes one, and sends it. Check that the phone shows the same fingerprint; the owner confirms there.
+  - *Far away:* the owner, connected, presses **Write an invite…** and sends the file. The partner, with no phone needed, presses **Join from an invite…**, chooses or makes a key and saves a reply to send back. The owner opens it with **Open their reply…**, ticks that the partner read out the same fingerprint, and presses **Enrol them as the partner**.
+  - **Remove the partner…**, for the owner. It needs the partner's approval and waits out the delay on an armed phone.
+- **Owner keys:** add another of your keys as an owner key (a backup on another computer), or remove one. On an armed phone both wait out the delay.
+- **A forgotten phone PIN or password:** a key clears its person's phone PIN or password, so a new one can be set on the phone within 10 minutes. Do it only while you are with the phone.
 
 ## History
 
@@ -62,6 +75,10 @@ The same five steps as `quitlock setup` ([Setting up a phone](setup.md)):
 
 While setup uses the phone, the rest of the window leaves it alone. When it is done, sign back in to your accounts and tap **Arm** on the phone when you are ready.
 
+## Opening and saving files
+
+The app has its own file browser: **Up**, **Home**, the working folder, a folder typed in (Enter goes there) and, on Windows, each drive. It never overwrites a file; choose another name.
+
 ## What needs the CLI
 
-The desktop app covers everyday use. These stay in the CLI ([CLI reference](cli-reference.md)): joining as a partner and invites (`quitlock partner`), adding and removing owner keys, exporting and importing key files, updates (`quitlock update`), the exit (`quitlock exit request`) and the udev rule (`quitlock setup --udev`).
+The desktop app covers everyday use. These stay in the CLI ([CLI reference](cli-reference.md)): updates (`quitlock update`), the live dashboard (`quitlock dash`), writing changes to a file instead of sending them (`--to-file`, including a re-pair with `quitlock enrol --to-file --device-id`), and the udev rule (`quitlock setup --udev`).

@@ -54,9 +54,39 @@ fn main() -> eframe::Result {
         centered: true,
         ..Default::default()
     };
-    eframe::run_native(
+    let result = eframe::run_native(
         "QuitLock",
         options,
         Box::new(|cc| Ok(Box::new(app::App::new(&cc.egui_ctx, start)))),
-    )
+    );
+    if let Err(e) = &result {
+        cannot_start(e);
+    }
+    result
 }
+
+/// Say why the window could not open. On Windows the app has no console, so
+/// without a message box nothing at all would be seen (a virtual machine,
+/// Remote Desktop or the basic display driver may lack OpenGL 2).
+#[cfg(windows)]
+fn cannot_start(error: &eframe::Error) {
+    use windows_sys::Win32::UI::WindowsAndMessaging::{MessageBoxW, MB_ICONERROR, MB_OK};
+    let wide = |text: &str| text.encode_utf16().chain(Some(0)).collect::<Vec<u16>>();
+    let text = wide(&format!(
+        "QuitLock's window could not open:\n\n{error}\n\nThis can happen in a virtual machine, over Remote Desktop, or without a graphics driver that offers OpenGL 2. Updating the graphics driver may help. Everything the app does can also be done with the command-line tool, quitlock.exe."
+    ));
+    let title = wide("QuitLock");
+    // SAFETY: both strings are NUL-terminated UTF-16 and outlive the call.
+    unsafe {
+        MessageBoxW(
+            std::ptr::null_mut(),
+            text.as_ptr(),
+            title.as_ptr(),
+            MB_OK | MB_ICONERROR,
+        );
+    }
+}
+
+/// Elsewhere the error returned from `main` is printed.
+#[cfg(not(windows))]
+fn cannot_start(_: &eframe::Error) {}

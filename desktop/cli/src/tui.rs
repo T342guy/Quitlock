@@ -233,7 +233,11 @@ fn waiting_text(app: &App) -> Paragraph<'static> {
         )),
         Line::from(""),
         Line::from("1. Plug the phone into this computer with a USB cable."),
-        Line::from("2. Unlock it. On an armed phone with --transport adb, tap Allow USB debugging in QuitLock."),
+        Line::from(if cfg!(windows) {
+            "2. Unlock it. On an armed phone, tap Allow USB debugging in QuitLock."
+        } else {
+            "2. Unlock it. On an armed phone with --transport adb, tap Allow USB debugging in QuitLock."
+        }),
         Line::from(""),
         Line::from(Span::styled(app.link.clone(), Style::new().fg(AMBER))),
     ]))

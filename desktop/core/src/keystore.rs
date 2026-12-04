@@ -53,6 +53,9 @@ pub struct Entry {
     pub key_id: [u8; 32],
 }
 
+/// Key files that could not be read, with why.
+pub type Unreadable = Vec<(PathBuf, Error)>;
+
 pub struct KeyStore {
     dir: PathBuf,
 }
@@ -160,7 +163,7 @@ impl KeyStore {
     }
 
     /// Key files that could not be read, with why, sorted by path.
-    pub fn unreadable(&self) -> Result<Vec<(PathBuf, Error)>, Error> {
+    pub fn unreadable(&self) -> Result<Unreadable, Error> {
         self.scan().map(|(_, bad)| bad)
     }
 
@@ -169,10 +172,12 @@ impl KeyStore {
         Ok(self.path(name)?.exists())
     }
 
-    fn scan(&self) -> Result<(Vec<Entry>, Vec<(PathBuf, Error)>), Error> {
+    fn scan(&self) -> Result<(Vec<Entry>, Unreadable), Error> {
         let reader = match fs::read_dir(&self.dir) {
             Ok(reader) => reader,
-            Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok((Vec::new(), Vec::new())),
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
+                return Ok((Vec::new(), Vec::new()))
+            }
             Err(e) => return Err(Error::Io(self.dir.clone(), e)),
         };
         let mut entries = Vec::new();
@@ -371,7 +376,10 @@ mod tests {
         assert!(bad[0].0.ends_with("broken.qlkey"));
         // Its name stays taken: create never overwrites.
         assert!(store.exists("broken").unwrap());
-        assert!(matches!(store.create("broken", b"pw", FAST), Err(Error::Exists(_))));
+        assert!(matches!(
+            store.create("broken", b"pw", FAST),
+            Err(Error::Exists(_))
+        ));
     }
 
     #[cfg(unix)]

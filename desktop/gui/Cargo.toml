@@ -22,6 +22,10 @@ hex.workspace = true
 egui_kittest = { version = "0.38", features = ["eframe"] }
 tempfile.workspace = true
 
+# A message box when the window cannot open (the app has no console).
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = ["Win32_Storage_FileSystem", "Win32_UI_WindowsAndMessaging"] }
+
 # The exe's icon and details on Windows.
 [target.'cfg(windows)'.build-dependencies]
 winresource.workspace = true

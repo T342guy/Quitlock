@@ -224,7 +224,11 @@ fn prepare_phone(reach: &Reach) -> Result<(), AnyError> {
         "  {}",
         paint(
             Paint::Dim,
-            "Once QuitLock is armed it turns USB debugging off again, and talks over USB without it."
+            if cfg!(windows) {
+                "Once QuitLock is armed it turns USB debugging off again; to connect then, tap Allow USB debugging in QuitLock on the phone."
+            } else {
+                "Once QuitLock is armed it turns USB debugging off again, and talks over USB without it."
+            }
         )
     );
     ui::press_enter("Press Enter when the phone is plugged in.")?;

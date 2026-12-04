@@ -254,6 +254,16 @@ pub fn plain(_: quitlock_core::style::Paint, text: &str) -> String {
     text.replace('✓', "✔").replace('✗', "✖")
 }
 
+/// Drop a text field's undo history. egui keeps copies of a field's text
+/// there, a password field's too, and they would outlive the zeroized
+/// string; for a secret, call this after drawing the field, every frame.
+pub fn forget_undo(ui: &Ui, id: egui::Id) {
+    if let Some(mut state) = egui::text_edit::TextEditState::load(ui.ctx(), id) {
+        state.clear_undoer();
+        state.store(ui.ctx(), id);
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -311,15 +321,5 @@ mod tests {
             "not in the fonts:\n{}",
             missing.join("\n")
         );
-    }
-}
-
-/// Drop a text field's undo history. egui keeps copies of a field's text
-/// there, a password field's too, and they would outlive the zeroized
-/// string; for a secret, call this after drawing the field, every frame.
-pub fn forget_undo(ui: &Ui, id: egui::Id) {
-    if let Some(mut state) = egui::text_edit::TextEditState::load(ui.ctx(), id) {
-        state.clear_undoer();
-        state.store(ui.ctx(), id);
     }
 }

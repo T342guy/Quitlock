@@ -352,15 +352,21 @@ impl FilePicker {
 }
 
 /// The drives there are, on Windows; elsewhere, none (the root is "Up").
+/// Asked of Windows, not of each drive: this runs every frame, and looking
+/// at a mapped drive that is offline, or an empty card reader, can take seconds.
+#[cfg(windows)]
 fn drives() -> Vec<PathBuf> {
-    if cfg!(windows) {
-        (b'A'..=b'Z')
-            .map(|d| PathBuf::from(format!("{}:\\", d as char)))
-            .filter(|p| p.is_dir())
-            .collect()
-    } else {
-        Vec::new()
-    }
+    // SAFETY: takes nothing, returns a bit mask.
+    let mask = unsafe { windows_sys::Win32::Storage::FileSystem::GetLogicalDrives() };
+    (0..26u8)
+        .filter(|i| mask & (1 << i) != 0)
+        .map(|i| PathBuf::from(format!("{}:\\", (b'A' + i) as char)))
+        .collect()
+}
+
+#[cfg(not(windows))]
+fn drives() -> Vec<PathBuf> {
+    Vec::new()
 }
 
 fn home() -> PathBuf {

@@ -20,6 +20,8 @@ A review of the whole repository, asked for by the owner.
 - **One damaged key file no longer hides every key on the computer.** A key write cut short (a crash, a full disk) left a half file that made `key list`, key picking and the desktop app fail, or show no keys at all and refuse every name. A failed write now removes what it wrote; unreadable key files are left out, and both programs name them.
 - **Files replaced in place** (`config pull`, `partner sign`, quitlock.toml) are flushed before the swap, a `.partial` left by an interrupted run no longer blocks the next, and Windows says when the file is open in another program.
 - **The desktop app keeps no copies of PINs, passwords or recovery phrases in its fields' undo history,** and the three typed check words are wiped like the rest. It warns when it cannot find the folder for keys.
+- **Windows:** the desktop app no longer opens a console window for every adb call; if its window cannot open (no OpenGL 2, as in some virtual machines and Remote Desktop), it says so in a message box instead of doing nothing; the file browser lists drives without touching each one, so an offline network drive no longer freezes it. `config edit` passes `EDITOR` to cmd correctly, and waits when Notepad returns before the file is edited. The recovery phrase check clears the screen on every console. Setup no longer says an armed phone talks over USB without USB debugging on Windows, where only adb works.
+- **An adb call can no longer hang** past its time limit waiting for output held open by an adb server it started.
 
 ## 19. Several partners and their rule (2026-12-03)
 

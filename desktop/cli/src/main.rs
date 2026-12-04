@@ -770,8 +770,23 @@ fn show_phrase(key: &ed25519_dalek::SigningKey, first: bool) -> Result<(), AnyEr
 /// needed. Typing `skip` skips the check.
 fn check_phrase_copy(words: &[&str]) -> Result<(), AnyError> {
     loop {
-        // Clear the screen and the scrollback, so the words are read from paper.
-        print!("\x1b[H\x1b[2J\x1b[3J");
+        // Clear the screen and the scrollback, so the words are read from
+        // paper. Through crossterm, which works on every Windows console,
+        // whether colours are on or not.
+        {
+            use ratatui::crossterm::{
+                cursor::MoveTo,
+                execute,
+                terminal::{Clear, ClearType},
+            };
+            let mut out = std::io::stdout();
+            execute!(
+                out,
+                Clear(ClearType::Purge),
+                Clear(ClearType::All),
+                MoveTo(0, 0)
+            )?;
+        }
         println!("Check your copy: type the words at these positions from what you wrote down.");
         println!("{}", paint(Paint::Dim, "(Type skip to skip this check.)"));
         let positions = keys::check_positions(words.len())?;
@@ -1535,13 +1550,12 @@ fn open_editor(path: &Path) -> Result<(), AnyError> {
         .filter_map(|v| std::env::var(v).ok())
         .find(|v| !v.trim().is_empty());
     let mut tries: Vec<Command> = Vec::new();
+    // Windows Notepad may open the file as a tab in a Notepad already
+    // running and return at once, before anything was edited.
+    let mut may_return_early = false;
     match chosen {
         // It may carry arguments ("code --wait"), so it goes through the shell.
-        Some(editor) if cfg!(windows) => {
-            let mut c = Command::new("cmd");
-            c.arg("/C").arg(format!("{editor} \"{}\"", path.display()));
-            tries.push(c);
-        }
+        Some(editor) if cfg!(windows) => tries.push(windows_shell(&editor, path)),
         Some(editor) => {
             let mut c = Command::new("sh");
             c.arg("-c")
@@ -1554,6 +1568,7 @@ fn open_editor(path: &Path) -> Result<(), AnyError> {
             let mut c = Command::new("notepad");
             c.arg(path);
             tries.push(c);
+            may_return_early = true;
         }
         None => {
             for program in ["nano", "vi"] {
@@ -1564,8 +1579,17 @@ fn open_editor(path: &Path) -> Result<(), AnyError> {
         }
     }
     for mut command in tries {
+        let started = std::time::Instant::now();
         match command.status() {
-            Ok(status) if status.success() => return Ok(()),
+            Ok(status) if status.success() => {
+                if may_return_early && started.elapsed() < std::time::Duration::from_secs(3) {
+                    ui::ask(&format!(
+                        "If {} is still open in Notepad, edit it, save it, close it, then press Enter",
+                        path.display()
+                    ))?;
+                }
+                return Ok(());
+            }
             Ok(status) => {
                 return Err(format!("the editor stopped with {status}; nothing was sent").into())
             }
@@ -1574,6 +1598,22 @@ fn open_editor(path: &Path) -> Result<(), AnyError> {
         }
     }
     Err("no editor found. Set EDITOR (for example `export EDITOR=nano`) and run this again.".into())
+}
+
+/// `cmd /S /C "<editor> "<path>""`, passed to cmd as written: Rust's own
+/// quoting of an argument escapes quotes as `\"`, which cmd does not read.
+#[cfg(windows)]
+fn windows_shell(editor: &str, path: &Path) -> std::process::Command {
+    use std::os::windows::process::CommandExt;
+    let mut c = std::process::Command::new("cmd");
+    c.args(["/S", "/C"])
+        .raw_arg(format!("\"{editor} \"{}\"\"", path.display()));
+    c
+}
+
+#[cfg(not(windows))]
+fn windows_shell(_: &str, _: &Path) -> std::process::Command {
+    unreachable!("only called on Windows")
 }
 
 /// Show what changes from the phone's config to `proposed`, then sign and

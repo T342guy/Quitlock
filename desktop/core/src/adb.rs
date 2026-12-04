@@ -109,6 +109,14 @@ impl Adb {
 
     fn command(&self, scoped: bool) -> Command {
         let mut command = Command::new(&self.program);
+        // The desktop app has no console, so without this every adb call
+        // would open a console window of its own, and take the focus.
+        #[cfg(windows)]
+        {
+            use std::os::windows::process::CommandExt;
+            const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+            command.creation_flags(CREATE_NO_WINDOW);
+        }
         if scoped {
             if let Some(serial) = &self.serial {
                 command.args(["-s", serial]);
@@ -307,13 +315,21 @@ fn run_within(mut command: Command, limit: Duration) -> Result<Output, RunError>
         .map_err(RunError::Spawn)?;
     // Drain both pipes on their own threads, so a chatty adb never blocks on a full pipe.
     let drain = |pipe: Option<Box<dyn Read + Send>>| {
+        let bytes = std::sync::Arc::new(std::sync::Mutex::new(Vec::new()));
+        let (done, ended) = std::sync::mpsc::channel::<()>();
+        let into = bytes.clone();
         std::thread::spawn(move || {
-            let mut bytes = Vec::new();
             if let Some(mut pipe) = pipe {
-                let _ = pipe.read_to_end(&mut bytes);
+                let mut chunk = [0u8; 8192];
+                while let Ok(n @ 1..) = pipe.read(&mut chunk) {
+                    into.lock()
+                        .unwrap_or_else(|e| e.into_inner())
+                        .extend_from_slice(&chunk[..n]);
+                }
             }
-            bytes
-        })
+            drop(done);
+        });
+        (bytes, ended)
     };
     let stdout = drain(
         child
@@ -339,10 +355,21 @@ fn run_within(mut command: Command, limit: Duration) -> Result<Output, RunError>
             None => std::thread::sleep(Duration::from_millis(20)),
         }
     };
+    // An adb server started by this call inherits the pipes and keeps them
+    // open, so their ends may never come: take what has arrived by then.
+    let collect = |(bytes, ended): (
+        std::sync::Arc<std::sync::Mutex<Vec<u8>>>,
+        std::sync::mpsc::Receiver<()>,
+    )| {
+        // Disconnected when the pipe ended; the process has exited, so what
+        // is left comes at once, and a wait that runs out keeps what was read.
+        let _ = ended.recv_timeout(Duration::from_secs(2));
+        std::mem::take(&mut *bytes.lock().unwrap_or_else(|e| e.into_inner()))
+    };
     Ok(Output {
         status,
-        stdout: stdout.join().unwrap_or_default(),
-        stderr: stderr.join().unwrap_or_default(),
+        stdout: collect(stdout),
+        stderr: collect(stderr),
     })
 }
 

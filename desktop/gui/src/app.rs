@@ -275,7 +275,9 @@ impl App {
         if let Some(e) = no_home {
             app.banner = Some(Banner {
                 good: false,
-                text: format!("{e}. Keys are kept in the folder this app was started from for now."),
+                text: format!(
+                    "{e}. Keys are kept in the folder this app was started from for now."
+                ),
             });
         }
         app

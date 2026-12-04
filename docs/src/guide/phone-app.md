@@ -13,14 +13,16 @@ From the top:
   Below the state: the mode, delay and DNS filter, shown only once your settings have reached the phone; and, when armed, one self-check line. Tap it for the details.
 - **Counting down:** a loosening change waiting out the delay, with the time left and **Cancel this change**, which drops it at once and needs nothing.
 - **Waiting for approval:** a change that still needs someone, with what it changes, who has approved and who still needs to, Approve buttons and Cancel.
-- **Computer:** whether a computer is connected. On an armed phone, **Allow USB debugging (5 min)** for a computer that cannot use the USB accessory ([Everyday use](everyday.md#reaching-the-phone)); while it is on, the time left and **Turn off**. **Import bundle from file** is here too.
+- **Computer:** whether a computer is connected. On an armed phone, **Allow USB debugging (5 min)** for a computer that cannot use the USB accessory ([Everyday use](everyday.md#reaching-the-phone)); while it is on, the time left and **Turn off USB debugging**. **Import bundle from file** is here too.
 - A short list of other screens:
-  - **People:** owner and partner, their key fingerprints and phone PINs; Add a partner.
+  - **People:** the owner and every partner (up to ten), their key fingerprints and phone PINs, and the partners' rule in words; **Add a partner**, then **Add another partner**.
   - **Checks and apps:** what the self-check found, a fix for battery optimization, and the apps QuitLock has suspended, each with why and, where a config change can allow it, Allow.
   - **History:** recent changes from the event log. `quitlock log pull` shows all of it.
   - **Leave or recover:** how to leave, Request exit, Pair a new key, and Remove now (when not armed, and in dev builds).
 
 The state and any countdown are always on the main screen, and cannot be hidden. The ⚙ button opens Settings.
+
+If the main screen will not open, or has crashed twice in 10 minutes, QuitLock opens **Recovery** instead; long-pressing QuitLock's icon offers it too. It shows the state and the device ID, and has the ways out on a plain screen of its own: **Import bundle from file**, **Pair a new key**, **Remove now** (when not armed), the tester code in tester builds, and **Leave or recover**. It lifts no protection by itself ([Leaving](leaving.md#the-app-stops-working)).
 
 ## Settings
 

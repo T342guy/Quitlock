@@ -1,16 +1,18 @@
 # Testing
 
+From the repository's root; each line can be pasted on its own or all together:
+
 ```
-cd desktop && cargo test --workspace                 # library, CLI and shared test vectors
-cd desktop && cargo test --workspace -- --ignored    # also the test that talks to GitHub
-cd desktop && cargo deny check                       # advisories, licences, banned crates
-cd android && ./gradlew :core:test                   # Kotlin logic; needs only a JDK
-cd android && ./gradlew :app:assembleDebug :app:assembleRelease
-scripts/check-invariants.sh                          # permissions, no networking code, no dev code in release
-scripts/check-docs.sh                                # the book builds, and its links resolve
+(cd desktop && cargo test --workspace)                        # library, CLI, desktop app and shared test vectors
+(cd desktop && cargo test --workspace -- --include-ignored)   # also the two tests that use the network (GitHub, a DNS filter)
+(cd desktop && cargo deny check)                              # advisories, licences, banned crates
+(cd android && ./gradlew :core:test)                          # Kotlin logic; needs only a JDK
+(cd android && ./gradlew :app:assembleDebug :app:assembleQa :app:assembleRelease)
+scripts/check-invariants.sh                                   # permissions, no networking code, no dev code in release
+scripts/check-docs.sh                                         # the book builds, its links resolve, every page is listed
 ```
 
-CI runs all of these on every push.
+CI runs all of these, except the two network tests, on every push to `main` and `dev` and on pull requests; the desktop tests run on Linux and Windows.
 
 ## What is tested where
 

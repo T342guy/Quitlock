@@ -12,7 +12,7 @@ Releases are on the project's GitHub releases page:
 | `SHA256SUMS` | Checksums of all of them |
 
 1. **Check the downloads:** `sha256sum -c SHA256SUMS --ignore-missing`. [Releasing](../dev/releasing.md) shows how to check further, down to rebuilding a release from the source.
-2. **Choose the desktop app, the CLI, or both.** The [desktop app](desktop-app.md) does setup and everyday use in a window; the CLI does everything, including partners, updates and the exit. Both use the same keys. Run the desktop app from wherever you saved it (on Linux, `chmod +x` it first).
+2. **Choose the desktop app, the CLI, or both.** The [desktop app](desktop-app.md) does setup, everyday use, partners and the exit in a window; the CLI does all of that too, and also app updates, the `dash` view, bundles written as files and the Linux udev rule. Both use the same keys. Run the desktop app from wherever you saved it (on Linux, `chmod +x` it first).
 3. **Put the CLI on your path,** named `quitlock` (`quitlock.exe` on Windows). On Linux: `chmod +x` it and move it to `~/.local/bin/quitlock`.
 4. **Get adb** (Android's platform tools) for setting the phone up. Both programs find it on your path; the CLI also takes `--adb <path>`. After setup, Linux needs no adb at all.
 5. **Linux only:** let your user open the phone over USB. `quitlock setup` offers this when it is needed; on its own, run `quitlock setup --udev`. It shows a udev rule for `/etc/udev/rules.d/70-quitlock.rules` and, if you agree, writes it with `sudo`. Unplug the phone and plug it in again afterwards.

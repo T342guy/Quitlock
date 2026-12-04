@@ -19,7 +19,7 @@ An armed phone in a release build has adb off (invariant 13). For a computer tha
 
 1. The app runs the self-check, lifts the debugging restriction, turns adb on and starts a 5-minute timer. Installs from then on count as adb installs.
 2. While it is open, the app checks every second for what an adb shell could change against it: a proxy, an app installed over USB, a suspended app released, its own checks cancelled or restricted. On finding one it closes the window at once.
-3. It closes when the timer runs out, on **Turn off** (on the screen or in the notification), or on tampering. Closing turns adb off, puts the restriction back and runs the full self-check.
+3. It closes when the timer runs out, on **Turn off USB debugging** (on the screen or in the notification), or on tampering. Closing turns adb off, puts the restriction back and runs the full self-check.
 
 Opening and closing are both in the event log (`debug_window_open`, `debug_window_close` with the reason), so a partner can see how often it was used. If the app's process dies with the window open, a one-off background job turns adb off when the limit passes, and the next start logs the window as closed.
 
@@ -31,4 +31,4 @@ Any computer the unlocked phone is plugged into can read the status, the config 
 
 ## File fallback
 
-Every CLI command that sends something accepts `--to-file <path>` (or `--out`), which writes the signed bundle instead of sending it. The user copies it to the phone over USB file transfer and taps **Import bundle from file** (the system file picker, so no storage permission). This works when neither transport works on the computer.
+Every CLI command that sends something accepts `--to-file <path>` (or `--out`), which writes the signed bundle instead of sending it. The user copies it to the phone over USB file transfer and taps **Import bundle from file** (the system file picker, so no storage permission). A bundle names the phone it is for, so these commands still connect to read its device ID, and most of them to read its state. When neither transport works on the computer, `enrol`, `exit request`, `config push` and `update` also take `--device-id <ID>`, with the ID QuitLock shows under **Leave or recover**: they then write the file without connecting at all, and the phone shows what it does with the bundle when it is imported.

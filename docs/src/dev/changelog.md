@@ -27,6 +27,8 @@ A review of the whole repository, asked for by the owner.
 - **Partner approvals:** a partner key being added now reads as needing a partner's approval (the new partner's own, and on a phone with partners, theirs), in `partner review` and the desktop app.
 - **Desktop app:** **Save it for my partners to sign** checks the DNS filter first, as sending does; a failed read of a waiting change can be tried again; after a setup that failed, the phone can be given back to the Phone page, and Connect elsewhere no longer uses the phone while setup has it; closing the window waits at most 2 seconds for the connection; a Disconnect pressed just before a retry is no longer lost; a waiting rule change is named.
 - **The desktop programs read config entries as the phone does** (its whitespace, and lengths in UTF-16 units), so the phone can never hold a config they cannot read; oversized bundles and frames are errors, not crashes.
+- **Checks:** CI runs on pushes to `dev` too, builds the tester APK, uses the release workflow's Rust toolchain and pins third-party actions to commits. The check that a release APK has no dev-only code could pass when it found some (a pipe under `pipefail`); it now reads the code whole, and checks tester APKs too. The release workflow checks the certificate hash in the Windows programs as well. The book check fails on a page missing from the summary.
+- **Docs:** `--to-file` and `--device-id`; the desktop app in the overview, releases and installing; several partners and the real button names in the desktop and phone app guides; Recovery in the phone app guide; the DNS filter check as network use; the USB accessory recorded as working on the S20 FE with an armed tester build; protocol pages without the old section numbers, with sixteen signatures and connection protocol 2; testing commands that can be pasted together.
 
 ## 19. Several partners and their rule (2026-12-03)
 
@@ -48,7 +50,7 @@ Asked for by the owner, for a church youth group with two leaders as partners fo
 - **Fixes:** the Settings page lost what was being typed into a list's field at every read of the phone (every 5 seconds); a bug in a job or while reading the phone ended the connection's thread and left the window waiting for ever (now it is reported and the connection made again); a background task that stopped on a bug left a spinner for ever; several fields had no name for screen readers.
 - **Tests that drive the window:** egui_kittest clicks and types through making a key and checking its phrase, restoring one, setup's first step, showing a phrase, joining from an invite, joining in person, request exit, a refresh while typing, and copying a key out and in; and draws every page in both themes, which fails on a character missing from the fonts or a field with no name.
 
-## 17. The desktop app (2026-12-02)
+## 17. The desktop app (2026-12-02 to 03)
 
 - **`quitlock-gui`, a desktop app for Windows and Linux** ([The desktop app](../guide/desktop-app.md)): connect in one click (it reconnects by itself), the phone's state with any countdown or waiting change, a settings editor with a live review of what tightens and what loosens, approvals on the phone and from a file, the history, and the five setup steps. Releases carry it for both systems.
 - **One library for both programs.** The CLI's code moved into `desktop/`: `core` (`quitlock-core`) does every operation, `cli` (`quitlock`) and `gui` (`quitlock-gui`) only ask and show. The CLI's commands and output are unchanged ([Repository](repository.md)).

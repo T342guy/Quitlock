@@ -24,24 +24,24 @@ The phone's state (not set up, almost set up, not armed, armed) and what it mean
 - **A countdown,** when a change waits out the delay: what it is, a progress bar and the time left. To stop it, tap **Cancel this change** on the phone. The desktop app cannot cancel, by design: cancelling needs nothing but the phone.
 - **A change waiting for approval:** who has approved it and who still must. **Review it** opens Approvals.
 - **The self-check**, on an armed phone.
-- **People:** the owner and partner keys, marked when one of them is on this computer, and which kind of phone lock each person has.
-- **Leave QuitLock:** **Request exit…** signs an exit with your key; **Request exit, to approve on the phone…** sends it unsigned, to approve with your phone PIN or password. Either asks first. On an armed phone the exit waits out the delay and can be cancelled on the phone until then; in partner mode the partner approves it too ([Leaving](leaving.md)).
+- **People:** the owner keys and every partner key, marked when one of them is on this computer, which kind of phone lock each person has, and the partners' rule in words.
+- **Leave QuitLock:** **Request exit…** signs an exit with your key; **Request exit, to approve on the phone…** sends it unsigned, to approve with your phone PIN or password. Either asks first. On an armed phone the exit waits out the delay and can be cancelled on the phone until then; in partner mode the partners approve it too, as many as the rule says ([Leaving](leaving.md)).
 
 ## Settings
 
 The phone's settings, laid out as the phone's own Propose a change: the delay, the DNS filter (with **Check**, which tries it from this computer), which apps may be installed, SafeSearch and incognito, and the six lists. Entries are checked as you type them.
 
-The **Review** panel compares your edits with the phone's settings as you go: each change marked as tightening or loosening, and what will happen when you send it (applies at once, waits out the delay, needs the partner). It also warns about a blocklisted app the phone needs, and says when the phone would refuse the change, for example while another change waits for approval, or a loosening change while a countdown runs.
+The **Review** panel compares your edits with the phone's settings as you go: each change marked as tightening or loosening, and what will happen when you send it (applies at once, waits out the delay, needs partners' approval). It also warns about a blocklisted app the phone needs, and says when the phone would refuse the change, for example while another change waits for approval, or a loosening change while a countdown runs.
 
 - **Sign and send** asks for your key's PIN or password, then signs and sends the new settings. When they apply at once, the app reads them back from the phone and says so. A change to the DNS filter is checked first, since a filter that does not answer leaves an armed phone without internet; you can send it anyway.
 - **Send to approve on the phone** sends it unsigned, when you have a phone lock set: approve it on the phone with your phone PIN or password.
-- When the change needs a partner who is far away, the app offers to save a copy for them to approve ([Partners](partner.md)).
+- When the change needs partners who are far away, the app offers to save a copy for them to approve ([Partners](partner.md)).
 - **Open file…** and **Save as file…** read and write the same `quitlock.toml` files as the CLI. With no phone connected, **Start from the recommended settings** makes one to edit and save.
 - **Start again** drops your edits.
 
 ## Approvals
 
-**Waiting on the phone** shows the change waiting for approval, described in full. If the partner key is on this computer, **Approve as the partner** asks for its PIN or password and approves it. Otherwise the page says how the partner can approve; the owner approves on the phone with their phone PIN or password. Nothing changes until it is approved, and it can be dropped on the phone.
+**Waiting on the phone** shows the change waiting for approval, described in full. If a partner key is on this computer, **Approve as a partner, with '*name*'** asks for its PIN or password and approves it. Otherwise the page says how partners can approve; the owner approves on the phone with their phone PIN or password. Nothing changes until it is approved, and it can be dropped on the phone.
 
 **Send a change from a file** is for the owner: open a `.qlb` file, such as one your partner approved and sent back, check what it does, and send it to the phone. The CLI's `quitlock send` does the same.
 
@@ -50,10 +50,12 @@ The **Review** panel compares your edits with the phone's settings as you go: ea
 ## People
 
 - **Keys on this computer:** each key, its fingerprint and whether it is an owner or partner key on the connected phone. **Make a key** and **Restore from a recovery phrase** work as in setup. **Recovery phrase…** shows a key's 24 words again, after its PIN or password. **Save a copy…** writes the key's encrypted file, still locked by its PIN or password, as a backup or for another computer; **Import a key file…** reads one. Each key has its own PIN or password: one key's never opens another.
-- **Partner:**
-  - *Joining in person:* when the owner has tapped **Add a partner**, then **With your partner's computer, in person**, on the phone, plug it into the partner's computer and connect. **Join as the partner** uses a key on that computer, or makes one, and sends it. Check that the phone shows the same fingerprint; the owner confirms there.
+- **Partners:** up to ten, each with a key of their own.
+  - *Joining in person:* when the owner has tapped **Add a partner** (or **Add another partner**), then **With your partner's computer, in person**, on the phone, plug it into the partner's computer and connect. **Join as the partner** uses a key on that computer, or makes one, and sends it. Check that the phone shows the same fingerprint; the owner confirms there.
   - *Far away:* the owner, connected, presses **Write an invite…** and sends the file. The partner, with no phone needed, presses **Join from an invite…**, chooses or makes a key and saves a reply to send back. The owner opens it with **Open their reply…**, ticks that the partner read out the same fingerprint, and presses **Enrol them as the partner**.
-  - **Remove the partner…**, for the owner. It needs the partner's approval and waits out the delay on an armed phone.
+  - Another partner joins the same way, approved by the partners already there as the rule says, and waits out the delay.
+  - **Remove…** beside each partner key, for the owner. It needs partners' approval, as the rule says, and waits out the delay on an armed phone. A partner with only a phone PIN or password has **Remove the partner…** instead.
+  - **What your partners decide:** the rule in words. **Change this…** edits it: how many partners a loosening change needs, how many make one apply at once, and how many may tighten without the owner. **Send the new rule…** sends it; a weaker rule waits out the delay.
 - **Owner keys:** add another of your keys as an owner key (a backup on another computer), or remove one. On an armed phone both wait out the delay.
 - **A forgotten phone PIN or password:** a key clears its person's phone PIN or password, so a new one can be set on the phone within 10 minutes. Do it only while you are with the phone.
 

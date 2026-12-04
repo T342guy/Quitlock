@@ -4,11 +4,12 @@ What has not been checked yet, and what is known to be missing. Decisions waitin
 
 ## Not yet checked
 
-- **Real phones.** One so far: a Samsung Galaxy S20 FE on Android 13 (2026-12-01, dev build): setup, arming, the policies and connecting over adb worked. Other makers, a release build, and the rest of [Manual checks](manual-checks.md) are still to do.
-- **The USB accessory on a phone** ([platform facts](platform-facts.md), item 22): the switch from each USB mode, the attach dialog and "Always", reads, writes and packet ends, re-enumeration when adb is switched, unplugging.
+- **Real phones.** One so far: a Samsung Galaxy S20 FE on Android 13 (2026-12-01, dev build): setup, arming, the policies and connecting over adb worked; on 2026-12-03, with a tester build armed, the USB accessory worked. Other makers, a release build, and the rest of [Manual checks](manual-checks.md) are still to do.
+- **The USB accessory in detail** ([platform facts](platform-facts.md), item 22). It worked on the S20 FE with an armed tester build; not yet checked: the switch from each USB mode, the attach dialog and "Always", reads, writes and packet ends, re-enumeration when adb is switched, unplugging.
 - **Milestone 13 on any device.** On 2026-11-17 the emulators' QEMU crashed during boot on the development computer (both API 36 and API 29), so the device suite has not run. On the Galaxy S20 FE (2026-12-01) setup and the rebuilt main screen were used; Settings, Propose a change, the developer tools and the theme were not checked item by item. Run `scripts/emulator-test.sh` and the milestone 13 items in [Manual checks](manual-checks.md) before relying on them.
 - **The release workflow on GitHub:** its first run is the first tag. The musl and Windows CLI builds, the attestation, and reproducing CI's own builds.
-- **Windows:** the CLI type-checks for it, but has not run there, nor have its adb drivers.
+- **Windows:** CI builds the CLI and the desktop app and runs their tests on Windows, but neither has been used against a phone there, nor have its adb drivers. The message box shown when the desktop app's window cannot open has not been seen.
+- **Fixes from the 2026-12-04 review that only a phone can show:** an update across a process kill, the tamper watch after it trips, the Leave screen at rest, the self-check going on past a failing step, and a partner phone PIN reset refused without a partner key ([Manual checks](manual-checks.md#review-fixes-added-2026-12-04)).
 - **Two people on two computers:** the partner flows were run with two key folders on one machine.
 - **Argon2id on a low-end phone** (item 21), and an accessibility service's own screenshot of the PIN screen (item 18).
 - **The adb shell** ([platform facts](platform-facts.md), item 16): `device_config`, `cmd overlay`, `cmd role`, `cmd netpolicy`, secure and system settings were not tried; manufacturer builds add their own commands. Wireless debugging could not be tried on an emulator.

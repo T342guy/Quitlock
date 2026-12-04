@@ -30,7 +30,7 @@ The phone holds one waiting change at a time, and it expires after 7 days. Appro
 
 ## Several partners
 
-To add another partner, do as for the first: in person (the phone offers **Add another partner**) or with an invite. The partners you have already approve the new one too, and it waits out the delay. Only keys: while the one partner has a phone PIN or password, clear it first.
+To add another partner, do as for the first: in person (the phone offers **Add another partner**) or with an invite. The partners you have already approve the new one too, and it waits out the delay. Further partners need keys of their own; if your one partner has a phone PIN or password, clear it first.
 
 The **rule** has three numbers. `quitlock partner list` and the desktop app's People page say them in words, for example:
 

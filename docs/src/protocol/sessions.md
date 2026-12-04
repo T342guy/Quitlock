@@ -30,13 +30,13 @@ Each frame is a 1-byte type, a 4-byte length, then that many bytes of body. The 
 
 | Type | Name | Direction | Body |
 |---|---|---|---|
-| `0x01` | `HELLO` | app → CLI | JSON, see 8.3. Sent once, first. |
+| `0x01` | `HELLO` | app → CLI | JSON, see [Hello](#hello). Sent once, first. |
 | `0x02` | `REQUEST` | CLI → app | JSON `{"op":"status"}`, `{"op":"config"}`, `{"op":"waiting"}` ([Waiting change](#waiting-change)) or `{"op":"log","from":<n>}` ([the event log](event-log.md)). Read-only; no signature. |
 | `0x03` | `RESPONSE` | app → CLI | JSON answer to a `REQUEST`. |
 | `0x04` | `BUNDLE` | CLI → app | One [envelope](bundles.md#envelope), with nothing after it. |
 | `0x05` | `APK_DATA` | CLI → app | A chunk of the APK for the preceding `update` bundle. At most 64 KiB per frame. |
 | `0x06` | `APK_END` | CLI → app | Empty. All APK bytes have been sent. |
-| `0x07` | `RESULT` | app → CLI | JSON, see 8.4. One per `BUNDLE`; for an `update`, sent after `APK_END`. |
+| `0x07` | `RESULT` | app → CLI | JSON, see [Result](#result). One per `BUNDLE`; for an `update`, sent after `APK_END`. |
 | `0x08` | `BYE` | either | From the CLI: empty, the connection is done. From the app: JSON `{"reason":...}`, see [Ending](#ending). |
 
 An unknown frame type, an oversized frame or a frame out of order ends the connection.
@@ -63,7 +63,7 @@ A reader treats any other reason as a plain end of the connection.
 |---|---|
 | `protocol` | Connection protocol version. `2` since 2026-12-01, when the phone began sending `BYE` with a reason and serving without a tap; the CLI refuses any other. |
 | `app_version` | The app's version name. |
-| `build` | `release` or `dev`. |
+| `build` | `release`, `tester` or `dev`. |
 | `device_id` | 32 hex characters, or the empty string before enrolment. |
 | `state` | `not_owner` (installed, not yet device owner), `unarmed` or `armed`. |
 | `mode` | `none` (no keys), `solo` or `partner`. |

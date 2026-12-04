@@ -1,6 +1,6 @@
 # Shared test vectors
 
-These files are read by both test suites: the Rust CLI tests (`desktop/core/tests/vectors.rs`) and the Kotlin tests (`android/core`). The format of `bundles.json` is described in [Test vectors](../../docs/src/protocol/vectors.md).
+These files are read by both test suites: the desktop library's tests (`desktop/core/tests/vectors.rs`) and the Kotlin tests (`android/core`). The format of `bundles.json` is described in [Test vectors](../../docs/src/protocol/vectors.md).
 
 | File | Contents |
 |---|---|
@@ -15,8 +15,8 @@ These files are read by both test suites: the Rust CLI tests (`desktop/core/test
 To regenerate after an intended change:
 
 ```
-cd cli
-QUITLOCK_REGEN_VECTORS=1 cargo test --test vectors --test classifier_vectors
+cd desktop
+QUITLOCK_REGEN_VECTORS=1 cargo test -p quitlock-core --test vectors --test classifier_vectors
 ```
 
 Do not edit the JSON by hand. A vector changes only together with the protocol pages of the book (`docs/src/protocol/`).

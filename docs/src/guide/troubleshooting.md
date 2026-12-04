@@ -6,7 +6,7 @@ The CLI says what is wrong. The usual fixes:
 
 - **Unlock the phone.** QuitLock does not answer while it is locked.
 - Is the cable a data cable? Charging-only cables show nothing at all.
-- **"did not answer over adb":** QuitLock on the phone is missing or older than the CLI. `quitlock update` (or `quitlock setup`) installs the matching app.
+- **"did not answer over adb":** QuitLock on the phone is missing or older than the CLI. `quitlock update` cannot help, since it needs the app to answer. On a phone not set up yet, `quitlock setup` installs the matching app. On a phone where QuitLock is already the device owner, install the APK of the same version as the CLI over adb: `adb install -r quitlock-<version>.apk` (`adb install -t -r` for a dev build). It must be signed by the same key as the app on the phone.
 - **Linux:** if the CLI says this computer may not open the phone over USB, run `quitlock setup --udev`, then unplug and replug.
 - The first time over the USB accessory, Android asks which app to open for the QuitLock CLI. Choose QuitLock and tick **Always**. If you dismissed it, unplug and plug in again.
 - **Windows,** or `--transport adb`, on an armed phone: in QuitLock, tap **Allow USB debugging (5 min)** first.

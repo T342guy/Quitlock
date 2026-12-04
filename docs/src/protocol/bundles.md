@@ -4,16 +4,16 @@ These pages are normative for the bundle format (this page, [Verification](verif
 
 The words MUST, MUST NOT, SHOULD and MAY are used as in RFC 2119.
 
-Status: bundle format version 1, session protocol version 1. Nothing has been released yet, so both may still change without a version bump until the first signed release.
+Status: bundle format version 1, [connection protocol](sessions.md) version 2. Nothing has been released yet, so both may still change without a version bump until the first signed release.
 
 ## Overview
 
 A **bundle** is one signed command for one phone. It has two layers:
 
 - The **payload**: [canonical JSON](#canonical-json) saying what to do, for which device, with a sequence number and an expiry time.
-- The **envelope**: a small binary frame holding the payload bytes and up to eight Ed25519 signatures over them. A bundle with no signature is a **draft**, which can only wait on the phone to be approved there ([Waiting changes](verification.md#waiting-changes)).
+- The **envelope**: a small binary frame holding the payload bytes and up to sixteen Ed25519 signatures over them. A bundle with no signature is a **draft**, which can only wait on the phone to be approved there ([Waiting changes](verification.md#waiting-changes)).
 
-The phone treats a bundle the same way whether it arrives over a session or from an imported file. All security comes from the checks in [Acceptance](verification.md#acceptance), never from how the bundle arrived.
+The phone treats a bundle the same way whether it arrives over a connection or from an imported file. All security comes from the checks in [Acceptance](verification.md#acceptance), never from how the bundle arrived.
 
 Byte order is big-endian throughout. Hex strings are lowercase.
 
@@ -73,7 +73,7 @@ Example (an `exit` bundle):
 
 The CLI needs no saved state to produce a sequence number, so a restored key works from a fresh desktop. The CLI sets `expires` to 24 hours after creation by default.
 
-A body MUST contain exactly the keys listed for its type. The one exception is the config object (4.2), where unknown keys are allowed and handled by the classifier.
+A body MUST contain exactly the keys listed for its type. The one exception is the config object ([`config`](#config)), where unknown keys are allowed and handled by the classifier.
 
 ### `enrol`
 
@@ -83,7 +83,7 @@ A body MUST contain exactly the keys listed for its type. The one exception is t
 | `owner_keys` | array of strings | One to eight owner public keys, each 64 hex characters. No duplicates. |
 | `partner_keys` | array of strings | Optional. One to ten partner public keys. No duplicates, and none of them an owner key. Omitted in solo mode. |
 | `rule` | object | Optional, and only with `partner_keys`. The partners' rule ([`rule`](#rule)); it MUST fit the number of partner keys. Omitted, it is `{"at_once":0,"delayed":1,"tighten":0}`. |
-| `config` | object | The initial config (4.2). |
+| `config` | object | The initial config ([`config`](#config)). |
 
 The device ID is 16 random bytes chosen by the CLI. The phone adopts it on first enrolment.
 
@@ -94,7 +94,7 @@ The device ID is 16 random bytes chosen by the CLI. The phone adopts it on first
 | `config` | object | The full replacement config. |
 | `replaces` | object | Optional. The config this one replaces, exactly as the phone reported it. The phone accepts the bundle only while that is the config in force (step 7d). |
 
-`replaces` makes a config bundle say what it changes, inside the signed bytes. A partner asked to approve a change can then be shown the difference from the current config without trusting anything the owner sends alongside, and an approval cannot be reused once the config has moved on. The CLI always includes it. Comparison is by value: the same JSON object, as canonical JSON compares.
+`replaces` makes a config bundle say what it changes, inside the signed bytes. A partner asked to approve a change can then be shown the difference from the current config without trusting anything the owner sends alongside, and an approval cannot be reused once the config has moved on. The CLI includes it, except when it writes the bundle with `--device-id` and never reads the phone's config. Comparison is by value: the same JSON object, as canonical JSON compares.
 
 The config object mirrors the TOML config file:
 
@@ -129,7 +129,7 @@ A list holds at most 1000 entries, each at most 2048 bytes. The four sections `d
 
 The APK is not inside the signed payload. In a file it follows the envelope directly: the remaining bytes of the file are the APK and their count MUST equal `apk_size`. Over a connection it is sent in `APK_DATA` frames ([Connection protocol](sessions.md)). In both cases the phone MUST check the size and hash before using the APK (step 10a), and MUST also require that the APK is the same app, signed with the same certificates as the installed app, with a version code not lower than the installed one (step 10b).
 
-A phone accepts APKs of at most 64 MiB. A session that sends more in `APK_DATA` frames is ended.
+A phone accepts APKs of at most 64 MiB. A connection that sends more in `APK_DATA` frames is ended.
 
 The phone keeps an accepted APK until it is installed or the pending update is cancelled, and checks its hash again while copying it into the installer. When an update's delay has passed, the pending action is cleared before the install starts, because a successful install restarts the app. If the install then fails, the update is dropped and the failure is shown on the phone; the owner sends it again.
 

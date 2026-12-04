@@ -336,7 +336,7 @@ fn over_adb(
                 })
             }
             Ok(None) if started.elapsed() > WAKE_WAIT => {
-                return Err("QuitLock on the phone did not answer over adb. Check that it is installed and as new as this tool (`quitlock update`), then run this again.".into());
+                return Err("QuitLock on the phone did not answer over adb. Check that it is installed and as new as this tool (`adb install -r` the APK of this tool's version, or `quitlock setup` on a phone not set up yet), then run this again.".into());
             }
             Ok(None) => {}
             Err(session::Error::Ended(reason)) if reason == "locked" => {

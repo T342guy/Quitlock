@@ -49,7 +49,7 @@ QuitLock never records browsing or app use (invariant 4). There is nothing of th
 | Another network that blocks DNS over TLS | Fails closed: no name resolution on that network | No internet there ([known limits](../guide/limits.md)) |
 | Another device | Not covered | Known limit |
 
-## Sessions: the deliberate window
+## Connections and the debugging window
 
 An armed phone is reached over the USB accessory ([Connecting](connecting.md)). The computer then reaches only QuitLock's connection protocol: read-only requests and bundles, judged exactly as an imported file. It gets no shell, and adb stays off. Whatever USB host the unlocked phone is plugged into can read status, config and the event log; that is no more than the phone's own screen shows. A locked phone refuses.
 

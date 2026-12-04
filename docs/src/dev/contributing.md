@@ -17,9 +17,11 @@
 
 ## Before sending a change
 
+From the repository's root:
+
 ```
-cd desktop && cargo fmt --all --check && cargo clippy --workspace --all-targets --locked -- -D warnings && cargo test --workspace --locked && cargo deny check
-cd android && ./gradlew :core:test :app:assembleDebug :app:assembleRelease
+(cd desktop && cargo fmt --all --check && cargo clippy --workspace --all-targets --locked -- -D warnings && cargo test --workspace --locked && cargo deny check)
+(cd android && ./gradlew :core:test :app:assembleDebug :app:assembleQa :app:assembleRelease)
 scripts/check-invariants.sh
 scripts/check-docs.sh
 ```

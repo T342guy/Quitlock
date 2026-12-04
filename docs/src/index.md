@@ -11,7 +11,7 @@
 <a href="https://github.com/T342guy/Quitlock/actions/workflows/codeql.yml"><img alt="CodeQL" src="https://github.com/T342guy/Quitlock/actions/workflows/codeql.yml/badge.svg?branch=main"></a>
 <a href="https://github.com/T342guy/Quitlock/blob/main/LICENSE"><img alt="Licence: GPLv3" src="https://img.shields.io/badge/licence-GPLv3-2f5bea"></a>
 <a href="guide/tested-devices.html"><img alt="Android 10 and later" src="https://img.shields.io/badge/Android-10%2B-3DDC84?logo=android&amp;logoColor=white"></a>
-<a href="guide/install.html"><img alt="CLI for Linux and Windows" src="https://img.shields.io/badge/CLI-Linux%20%7C%20Windows-14171C?logo=rust&amp;logoColor=white"></a>
+<a href="guide/install.html"><img alt="Desktop app and CLI for Linux and Windows" src="https://img.shields.io/badge/desktop-Linux%20%7C%20Windows-14171C?logo=rust&amp;logoColor=white"></a>
 <a href="guide/tested-devices.html"><img alt="Tested on a Galaxy S20 FE" src="https://img.shields.io/badge/tested%20on-Galaxy%20S20%20FE-1a8754"></a>
 <a href="dev/manual-checks.html"><img alt="Status: preview" src="https://img.shields.io/badge/status-preview-a86200"></a>
 </div>
@@ -25,7 +25,7 @@ QuitLock is an open-source commitment tool for people quitting porn. An Android 
 
 QuitLock is for someone restricting their own phone. The person it guards against is you, during an urge, holding both the phone and the computer. It does not try to be unbreakable; it tries to make every way out slow, visible and deliberate.
 
-- **No server, no account, no network protocol.** The app's own code never opens a network connection. It holds the internet permission only because Android's call for setting Private DNS tests the DNS server from inside the app. The only network use anywhere is on the computer, when you ask the CLI to download an app update from GitHub.
+- **No server, no account, no network protocol.** The app's own code never opens a network connection. It holds the internet permission only because Android's call for setting Private DNS tests the DNS server from inside the app. The only network use anywhere is on the computer: downloading an app update from GitHub when you ask for it, and checking that a DNS filter you chose answers before the phone is told to use it.
 - **No monitoring.** It never records what you browse or which apps you use. The phone keeps a history of changes to QuitLock itself, and nothing else.
 - **No stealth.** The app is always visible and always shows whether it is armed.
 - **You can always get out.** With your key, `quitlock exit request` removes QuitLock after the delay. Without it, "Pair a new key" on the phone lets you enrol a new key, which can then do the same.

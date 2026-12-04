@@ -6,9 +6,9 @@ Plug the phone in, unlock it, and run the command, or press **Connect to phone**
 
 - **Not armed (or a dev build):** USB debugging is on, and the CLI uses adb.
 - **Armed, on Linux:** QuitLock keeps USB debugging off, so the CLI uses the USB accessory. The first time, Android asks which app to open for the QuitLock CLI: choose QuitLock and tick Always. While the cable stays in, file transfer is off; unplug to get it back.
-- **Armed, on Windows:** Windows' own driver for the phone blocks the accessory, so the CLI needs adb. In QuitLock on the phone, tap **Allow USB debugging (5 min)** first; it turns off by itself after 5 minutes, or when you tap Turn off.
+- **Armed, on Windows:** Windows' own driver for the phone blocks the accessory, so the CLI needs adb. In QuitLock on the phone, tap **Allow USB debugging (5 min)** first; it turns off by itself after 5 minutes, or when you tap **Turn off USB debugging**.
 - `--transport usb` or `--transport adb` picks one way.
-- **No working connection?** Commands that send something take `--to-file <path>` (or `--out <path>`). Copy the file to the phone and tap **Import bundle from file**.
+- **No working connection?** `exit request`, `config push`, `update` and `enrol` take `--to-file <path> --device-id <ID>`, with the device ID QuitLock shows under **Leave or recover**, and write the signed file without connecting. Copy the file to the phone and tap **Import bundle from file**.
 
 ## Looking
 

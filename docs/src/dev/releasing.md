@@ -9,11 +9,13 @@ How QuitLock releases are made, and how anyone can check one. The workflow is `.
 | `quitlock-<version>.apk` | The app, signed with the release key |
 | `quitlock-<version>-linux-x86_64` | The CLI for Linux (static, musl) |
 | `quitlock-<version>-windows-x86_64.exe` | The CLI for Windows |
+| `quitlock-gui-<version>-linux-x86_64` | The desktop app for Linux |
+| `quitlock-gui-<version>-windows-x86_64.exe` | The desktop app for Windows |
 | `SHA256SUMS` | SHA-256 of each file above, as `sha256sum` writes it |
 
 While the repository is public, each file also has a build provenance attestation on GitHub: a signed statement that the release workflow built it from the tagged commit. (GitHub does not offer these for private repositories on ordinary plans, so the workflow skips the step there.)
 
-The release CLI carries the SHA-256 of the release signing certificate. `quitlock provision` uses it to refuse an APK that claims to be QuitLock but is signed by anyone else. A CLI built without it (any local build) provisions dev builds only.
+The release CLI and desktop app carry the SHA-256 of the release signing certificate. Provisioning uses it to refuse an APK that claims to be QuitLock but is signed by anyone else. A program built without it (any local build) provisions dev and tester builds only.
 
 **Release certificate SHA-256:** not yet made. It will be written here once the key exists, and it never changes after that.
 
@@ -94,7 +96,7 @@ The release signing key never exists on a developer machine ([Building](building
    - Delete `keystore.txt`: it is the key, only encoded.
 5. **Back it up offline**: the `.p12` file on two encrypted USB drives kept in different places, and the password on paper with each. If this key is lost, phones running QuitLock can never be updated again. They would need an exit (which waits out the delay) and a fresh install of a new key's build.
 6. **Shut the system down.** Nothing of the key may stay on it or be copied to another computer. To read the backup again later (for its hash or alias), use a live system again, not a developer machine.
-7. Write the certificate hash at the top of this page and in [Installing](../guide/install.md), and commit that.
+7. Write the certificate hash at the top of this page, and commit that.
 
 ## Making a release
 
@@ -108,7 +110,7 @@ The release signing key never exists on a developer machine ([Building](building
    - runs the tests;
    - builds the release APK and checks that it is the release package, at that version, not test-only;
    - signs it, and checks the signature against `QUITLOCK_RELEASE_CERT_SHA256`;
-   - builds the CLI for Linux and Windows with the hash compiled in;
+   - builds the CLI and the desktop app for Linux and Windows with the hash compiled in, and checks it is there;
    - writes `SHA256SUMS`, attests every file, and creates a **draft** release.
 4. Read the draft. Download the files and check them as in "Checking a release", at least steps 1, 3 and 4.
 5. Publish it. Only then does `quitlock update --github` see it.

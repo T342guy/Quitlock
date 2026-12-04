@@ -5,18 +5,18 @@ QuitLock has two parts and no server.
 | Part | Language | Role |
 |---|---|---|
 | Android app | Kotlin | Device owner. Applies and enforces policy. Shows status and countdowns. |
-| CLI (`quitlock`) | Rust | Sets the phone up, keeps the keys, and sends signed changes to the phone. |
+| Desktop programs: the desktop app (`quitlock-gui`) and the CLI (`quitlock`) | Rust | Set the phone up, keep the keys, and send signed changes to the phone. Both are built on one library, `quitlock-core` (`desktop/`). |
 
 They meet in two places:
 
-- The CLI **connects** to the app over USB for each command: over adb when the phone has it on, otherwise over the USB accessory. The phone answers while it is unlocked, with nothing to tap. See [Connecting](connecting.md).
+- The desktop programs **connect** to the app over USB for each command: over adb when the phone has it on, otherwise over the USB accessory. The phone answers while it is unlocked, with nothing to tap. See [Connecting](connecting.md).
 - A **bundle** is one change: a config, an app update, a key, an exit. Every change is a bundle, whether it arrives over USB or as an imported file. It is signed on a computer, approved on the phone with a PIN or password, or both. See [Authorisation](authorisation.md) and, for the format, [Bundles](../protocol/bundles.md).
 
 The user should never have to think about bundles: they plug the phone in, run a command, and the change is sent. Files are a fallback.
 
 ## No network
 
-There is no server and no network protocol. Everything goes over the USB cable. The one exception is on the computer: `quitlock update --github` (and `provision --github`) downloads a release APK from the project's GitHub releases. The phone never contacts anything, and a downloaded APK goes through the same signed, delayed update path as any other.
+There is no server and no network protocol. Everything goes over the USB cable. The exceptions are on the computer: `quitlock update --github` (and `provision --github`, and the desktop app's setup) downloads a release APK from the project's GitHub releases, and a DNS filter host is checked to answer DNS over TLS before the phone is told to use it. The phone never contacts anything, and a downloaded APK goes through the same signed, delayed update path as any other.
 
 The app holds Android's `INTERNET` permission for a single platform call, explained in [Invariants](invariants.md) (number 4).
 
@@ -36,4 +36,4 @@ The user themselves, during an urge, holding both the phone and the computer. Qu
 - Hardware key attestation of the installed build
 - Managed browsers other than Chrome
 - iOS
-- Any network feature, except the CLI's release download
+- Any network feature, except the computer's release download and DNS filter check

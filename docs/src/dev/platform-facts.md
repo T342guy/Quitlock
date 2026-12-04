@@ -27,7 +27,7 @@ Each item is checked in the milestone that first depends on it. Details for chec
 | 19 | Views marked not important for accessibility are hidden from services | 9 | **False**; fixed with an accessibility delegate, tested on API 36 and API 29; see below |
 | 20 | Confirm-credential screen usable by the device owner app | 9 | **Confirmed** on API 29 with a PIN; see below |
 | 21 | Argon2id time on a low-end phone | 9 | Not checked: no such phone; see below |
-| 22 | The USB accessory transport on real phones | 12 | Not checked on a phone: emulators have no accessory; both ends' logic unit-tested; see below |
+| 22 | The USB accessory transport on real phones | 12 | **Works** on a Galaxy S20 FE (Android 13) with an armed tester build, from Linux (2026-12-03); other phones and the details not yet; see below |
 
 ## Findings
 
@@ -124,7 +124,7 @@ Captured on the API 36 and API 29 emulators into `desktop/core/tests/fixtures/pr
 
 ### 12. Setting Private DNS (checked 2026-11-14)
 
-[Enforcement](../design/enforcement.md#dns) calls `setGlobalPrivateDnsModeSpecifiedHost` and check its result code.
+[Enforcement](../design/enforcement.md#dns) calls `setGlobalPrivateDnsModeSpecifiedHost` and checks its result code.
 
 What the reference documents: the result codes `PRIVATE_DNS_SET_NO_ERROR` (0), `PRIVATE_DNS_SET_ERROR_HOST_NOT_SERVING` (1), `PRIVATE_DNS_SET_ERROR_FAILURE_SETTING` (2); that the call blocks on "a connectivity check to the resolver"; and that it fails when unaffiliated secondary users or profiles exist.
 
@@ -241,7 +241,9 @@ Not checked: there is no low-end phone here. On the emulators (x86_64, desktop C
 
 ### 22. The USB accessory transport
 
-Not checked on a phone: emulators have no USB accessory, and no phone was attached. What was checked:
+**Works on one phone.** On 2026-12-03 the owner used the accessory from a Linux computer with a tester build armed on a Galaxy S20 FE (Android 13), adb off. It first failed with "the sync was answered before it was sent": the phone answered in the same moment the computer's write reported done. The program now collects that write and goes on ([Changelog](changelog.md), milestone 17), and then it worked. The USB modes, a large transfer and a killed program, in [Manual checks](manual-checks.md#usb-accessory-linux-computer-release-build-armed), are still to do.
+
+Before that, emulators had no USB accessory and no phone was attached. What was checked then:
 
 - **Both ends' logic, in unit tests.** `AccessoryLinkTest` (Kotlin, `android/core`) drives the phone's link over in-memory pipes: stale bytes and an old sync before a session listens are discarded; the sync is answered before the hello; a session served over adb gets no answer; a closed session's channel can neither read nor write into the next one; whole-packet writes are split; the cable going ends the link. `aoa.rs` (Rust) tests the CLI's search for the answer at every split point, past stale bytes, an older answer and a near miss.
 - **No other device is touched.** On the development PC (a Keychron keyboard, a Razer mouse, an Elgato Stream Deck and an ASUS AURA LED controller, whose interface is vendor-specific `ff/ff/ff`), no device matched the filter, so none was opened or sent a request.

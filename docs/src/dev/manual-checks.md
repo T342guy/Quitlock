@@ -32,7 +32,7 @@ Use a phone you can wipe. Where an item says "release build", a [tester build](b
 ## The debugging window (release build, armed)
 
 - [ ] **adb switched by the device owner** ([platform facts](platform-facts.md), item 13). Arm. Expected: the computer loses adb; `quitlock status --transport adb` says to tap Allow USB debugging. Tap it. Expected: adb comes back, with no developer-options step; several commands work in a row; the screen counts down from 5:00; at 0:00 adb goes, and the history shows it opened and closed.
-- [ ] **Turn off.** Allow USB debugging, then tap Turn off, on the screen and in the notification. Expected: adb goes at once.
+- [ ] **Turn off.** Allow USB debugging, then tap Turn off USB debugging, on the screen and in the notification. Expected: adb goes at once.
 - [ ] **adb authorisation survives** ([platform facts](platform-facts.md), item 14). Open a second window. Expected: no new "Allow USB debugging?" prompt on the phone.
 - [ ] **Wireless debugging** ([platform facts](platform-facts.md), item 16). If the phone offers it: try to turn it on during a window. Expected: the window closes, and wireless debugging is off afterwards.
 - [ ] **Shell commands the emulators lack.** During a window, look at `adb shell cmd -l` for manufacturer services, and try any that look as if they could change networking, apps or policy. Expected: either refused, or the window closes. Add what is found to [platform facts](platform-facts.md), item 16.
@@ -89,3 +89,13 @@ None of these could be run on 2026-11-17: neither emulator image would boot on t
 - [ ] **Recovery when the main screen keeps crashing** (dev build). With Developer tools, or `adb shell am crash org.quitlock.dev` twice while the main screen is open, then open QuitLock. Expected: Recovery opens instead, and lists the two crashes under Recent problems.
 - [ ] **A broken connection is only that.** Pull the cable mid-command (adb, then the USB accessory). Expected: the CLI reports the lost connection; QuitLock keeps running, and the next command works.
 - [ ] **Re-pair from a file** (armed). Pair a new key on the phone, then on the computer `quitlock key new spare` and `quitlock enrol --key spare --to-file pair.qlb --device-id <ID shown> --config <the phone's settings>`. Import it in Recovery. Expected: accepted, and `quitlock status` with the new key shows it as the owner key.
+
+## Review fixes (added 2026-12-04)
+
+Fixed in code and unit-tested where a unit test can reach; these need a phone.
+
+- [ ] **The Leave screen at rest.** Open Leave or recover and leave it for a minute. Expected: it does not flicker or reload by itself; after Pair a new key or Request exit, it shows the new state once.
+- [ ] **The tamper watch after it trips** (release or tester build, armed). During a debugging window, do something the watch catches (as in [The debugging window](#the-debugging-window-release-build-armed)), then open another window and catch it again. Expected: both trips are logged and each window closes; no second watch keeps running after a window closes.
+- [ ] **An update across a process kill.** Send an update while USB debugging is allowed, then kill QuitLock (`adb shell am force-stop`, or reboot) before the window closes. Expected: when the window closes, or at the next start, the update installs, or the main screen shows why it did not; it is never silently lost.
+- [ ] **A partner phone PIN reset refused without a key.** On a phone whose partner has a phone PIN or password and no key, send a reset of the partner's phone PIN signed by the owner alone. Expected: refused as not permitted; with one partner key, the partner's signature resets it.
+- [ ] **The desktop app's error box** (Windows, in a virtual machine or over Remote Desktop with no OpenGL 2). Start `quitlock-gui`. Expected: a message box says the window could not open and points to the CLI.

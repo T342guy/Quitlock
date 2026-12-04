@@ -256,7 +256,7 @@ fn overview(
                 ui,
                 "Mode",
                 match s.mode.as_str() {
-                    "partner" => "Partner: loosening needs both of you".to_string(),
+                    "partner" => "Partner: loosening needs a partner too".to_string(),
                     "solo" => "Solo: you approve every change".to_string(),
                     other => other.to_string(),
                 },

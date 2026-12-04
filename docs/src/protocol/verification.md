@@ -4,7 +4,7 @@
 
 The phone runs these steps in order and stops at the first failure. Each failure has a result code. The order is normative, because the shared vectors expect one specific code per input.
 
-The inputs are the received bytes and the device state: lifecycle state, device ID (if any), enrolled owner keys, enrolled partner key (if any), whether an owner phone secret and a partner phone secret are set, whether the phone is ready for a partner key ([Who may do what](#who-may-do-what)), the last accepted sequence number, the active config, whether a loosening action is pending, the waiting change ([Waiting changes](#waiting-changes)) if any, and the current time.
+The inputs are the received bytes and the device state: lifecycle state, device ID (if any), enrolled owner keys, enrolled partner keys and the partners' rule, whether an owner phone secret and a partner phone secret are set, whether the phone is ready for a partner key ([Who may do what](#who-may-do-what)), the last accepted sequence number, the active config, whether a loosening action is pending, the waiting change ([Waiting changes](#waiting-changes)) if any, and the current time.
 
 | Step | Check | Code on failure |
 |---|---|---|
@@ -27,7 +27,7 @@ The inputs are the received bytes and the device state: lifecycle state, device 
 | 7c | A `key_add` with role `partner` is signed by the key it adds; an `enrol` is signed by an owner key it lists. | `insufficient_signatures` |
 | 7d | For `config` with `replaces`: `replaces` equals the config in force. | `config_changed` |
 | 8 | For `enrol` and `config`: the config is valid. | `invalid_config` |
-| 9a | If the approvals are complete and the action is delayed: no other loosening action is pending. | `pending_action_exists` |
+| 9a | If the approvals are complete and the action is delayed: no other loosening action is pending. An `update` that would wait is refused too while an update counts down, since the phone keeps one staged APK. | `pending_action_exists` |
 | 9b | If the approvals present do not include every role the action requires ([Who may do what](#who-may-do-what)), the bundle will wait ([Waiting changes](#waiting-changes)): the waiting slot is free, or holds this same payload. | `approval_pending` |
 | 10a | For `update`: the APK is present, is `apk_size` bytes long and has SHA-256 `apk_sha256`. A connection must not also carry bytes after the envelope. When completing a waiting update, an APK may be left out; the one stored with the waiting change is used. | `apk_mismatch` (`malformed` for the second sentence) |
 | 10b | For `update`: the APK may replace the installed app ([`update`](bundles.md#update)). | `apk_rejected` |
@@ -67,7 +67,7 @@ The phone keeps at most one **waiting change**: the envelope exactly as received
 | `config`, loosening | Owner | Owner and D partners | Delayed; immediate with the owner and N partners |
 | `update` | Owner | Owner and D partners | As `config`, loosening |
 | `key_add`, role `owner` | Owner | Owner and D partners | As `config`, loosening |
-| `key_add`, role `partner` | Owner (a tap, while ready for a partner; 5.1) | With no partner key yet, the partner (by phone secret). With partner keys, owner and D partners; `not_permitted` with ten, or beside a partner phone secret | Immediate when it is the first partner key; otherwise as `config`, loosening |
+| `key_add`, role `partner` | Owner (a tap, while [ready for a partner](#who-may-do-what)) | With no partner key yet, the partner (by phone secret). With partner keys, owner and D partners; `not_permitted` with ten, or beside a partner phone secret | Immediate when it is the first partner key; otherwise as `config`, loosening |
 | `key_remove` (owner keys) | Owner | Owner and D partners | As `config`, loosening |
 | `partner_remove` | `not_permitted` | Owner and D partners | As `config`, loosening |
 | `phone_secret_allow`, role `owner` | Owner | Owner | Immediate |
@@ -80,9 +80,9 @@ Further rules:
 
 - `key_add` is `not_permitted` if the key is already enrolled in either role. `key_remove` is `not_permitted` if the role is `partner`, if the key is not an enrolled owner key, or if it is the last owner key.
 - A `key_add` with role `partner` MUST carry the signature of the key it adds (step 7c) in every case.
-- "Delayed" means the action waits out the config delay tier in force when its approvals become complete. Whether a `config` bundle is tightening or loosening is decided by the classifier in the main specification; when in doubt it is loosening.
+- "Delayed" means the action waits out the config delay tier in force when its approvals become complete. Whether a `config` bundle is tightening or loosening is decided by the [classifier](../design/authorisation.md#what-counts-as-tightening); when in doubt it is loosening.
 - While UNARMED nothing is enforced, so every accepted bundle applies immediately once its approvals are complete.
-- **Ready for a partner.** On the phone, Add a partner, then Use a computer, makes the phone ready for a partner key for 10 minutes, or until the user stops it. It is offered only while there is no partner. It is offered while the phone can take another partner key: fewer than ten, and no partner phone secret. A `key_add` with role `partner` that arrives then, signed only by the key it adds, waits for the owner to confirm on the phone ([Waiting changes](#waiting-changes)), and for the partners the rule asks for when there are partners already.
+- **Ready for a partner.** On the phone, **Add a partner** (or **Add another partner**), then **With your partner's computer, in person**, makes the phone ready for a partner key for 10 minutes, or until the user stops it. It is offered while the phone can take another partner key: fewer than ten, and no partner phone secret. A `key_add` with role `partner` that arrives then, signed only by the key it adds, waits for the owner to confirm on the phone ([Waiting changes](#waiting-changes)), and for the partners the rule asks for when there are partners already.
 - The actions started on the phone (pair a new key, cancel a pending action, cancel a waiting change, allow USB debugging, add a partner with a phone secret, set or change a phone secret) involve no bundle. Pairing a new key is immediate in solo mode; in partner mode it is a pending action (`key_replacement`) that waits the longer of the tier and 72 hours.
 - A re-pair `enrol` on an ARMED device must carry the config in force or a tightening of it; otherwise `not_permitted` (step 7b). Before arming nothing is enforced, so any valid config is accepted.
 
@@ -94,7 +94,7 @@ Every phone in partner mode has a rule: `{delayed: D, at_once: N, tighten: T}` (
 - **Tightening** a config needs the owner, or T partners (T > 0) without the owner.
 - **Changing the rule** to one that asks no less of the partners (D and N not lower, T not higher, where 0 counts as never for N and T) needs the owner and applies at once. Any other new rule is loosening, and always waits out the delay, however many approve: a moment's agreement must not switch the delay off for good.
 - **Fitting:** 1 ≤ D ≤ n, N is 0 or D ≤ N ≤ n, and T ≤ n, where n is the number of partners. When a partner is removed, each number is brought down to the partners left, so the rule can always be met.
-- **A damaged store** ([When the app fails](../design/enforcement.md#when-the-app-fails)) reads as the strictest rule: D = n, never at once, no tightening by partners.
+- **A damaged store** ([Damaged state on the phone](../design/authorisation.md#damaged-state-on-the-phone)) reads as the strictest rule: D = n, never at once, no tightening by partners.
 - **Sending with fewer approvals.** A bundle that arrives with the owner and D partners is accepted and starts its countdown; the phone does not hold it waiting for N. Signatures for N are collected in the file before it is sent. A waiting change completed on the phone (by an owner phone secret or a tap) is judged with every signature it carries, so it can apply at once too.
 
 The bundle result says `immediate` for a loosening action applied at once, and the event log marks it `at_once`.

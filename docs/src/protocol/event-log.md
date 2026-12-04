@@ -32,12 +32,12 @@ A reader checks that each line's `prev` is the SHA-256 of the line before it and
 | `session_open`, `session_close` | Written by versions before 2026-12-01, which had sessions; `session_close` has a `reason` and `open_ms` like `debug_window_close`. Readers still show them. |
 | `tamper` | `what`: a list of codes, one for each change against policy found while a debugging window was open; `package` for `adb_install`. Codes: `proxy`, `private_dns`, `restrictions`, `auto_time`, `uninstall_block`, `wireless_debugging`, `background_restricted`, `battery_optimized`, `job_cancelled`, `app_unsuspended`, `adb_install`. Always followed by a `debug_window_close` (in older logs, `session_close`) with reason `tamper`. A reader shows a code it does not know as it is. |
 | `bundle` | `type` (as the bundle claims, or `unreadable`), `via` (`session` for a connection, or `file`), `code` ([Acceptance](verification.md#acceptance)), `effect` when `ok`; `at_once: true` for a loosening action that enough partners let apply at once |
-| `pending_start` | `kind` (as in 8.3.1), `delay_ms` |
+| `pending_start` | `kind` (as in the [status response](sessions.md#status-response)), `delay_ms` |
 | `pending_cancel`, `pending_done` | `kind` |
 | `config` | `config`: the whole config now in force |
 | `keys` | `reason` (`enrolment`, `re_pair`, `key_add`, `key_remove`, `partner_remove`), `owner_key_ids`, `partner_key_ids` if any. Logs written before 2026-12-03 have `partner_key_id`, a single key ID; readers still show it. |
 | `rule` | `rule`: the partners' rule now in force ([The partners' rule](verification.md#the-partners-rule)), written when it is set at enrolment or changed |
-| `waiting` | `step` (`started`, `approved`, `completed`, `cancelled`, `expired`, `dropped`), `type`; `role` and `via` (`phone`, `tap` or `signature`) for `approved`; `code` for `dropped` |
+| `waiting` | `step` (`started`, `approved`, `completed`, `cancelled`, `expired`, `dropped`), `type`; `role` and `via` (`phone`, `tap` or `signature`) for `approved`, and `key_id` for a partner's signature; `code` for `dropped`: a result code, or `re_pair` when a new key was paired |
 | `phone_secret` | `role`, `step` (`set`, `changed`, `removed`, `allowed`, `cleared`), `kind` (`pin`, `password`, `screen_lock`) for `set` and `changed`. Never the secret. |
 | `phone_secret_wrong` | `role`, `failures` (the count so far), `wait_ms` before the next try |
 | `partner_ready` | `step` (`ready`, `stopped`, `expired`) |

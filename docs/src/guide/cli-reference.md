@@ -69,8 +69,8 @@
 | `--key <name>` | Which of your keys to use; the default is your only key, and a terminal offers a menu when there are several |
 | `--transport auto\|usb\|adb` | How to reach the phone; `auto` uses adb when the phone has it on, otherwise the USB accessory (Linux) |
 | `--adb <path>` | The adb program, if not on your path |
-| `--to-file <path>`, `--out <path>` | Write the signed bundle to a file instead of sending it |
-| `--device-id <hex>` | With `enrol --to-file`: pair a new key on a phone that already has one, using the device ID its Leave or Recovery screen shows |
+| `--to-file <path>`, `--out <path>` | Write the signed bundle to a file instead of sending it. It still connects to read the phone's ID and state; when a partner must approve, it sends the bundle and also writes it, for them |
+| `--device-id <hex>` | With `--to-file`, for `enrol`, `exit request`, `config push` and `update`: write the file without connecting, for the phone with this ID (shown under **Leave or recover**). With `enrol`, it pairs a new key on a phone that already has one |
 | `--draft` | Send it unsigned, to be approved on the phone with your phone PIN or password |
 | `-y`, `--yes` | Do not ask "Send it?" before a loosening change |
 | `--key-dir <dir>` | Where key files are kept |
@@ -81,5 +81,6 @@
 |---|---|
 | `QUITLOCK_KEY_DIR` | Where key files are kept |
 | `QUITLOCK_PASSPHRASE` | The key's PIN or password, for scripts and tests |
+| `QUITLOCK_PHRASE` | The recovery phrase for `key restore`, for scripts and tests |
 | `NO_COLOR` | Set to turn colour off |
 | `GH_TOKEN`, `GITHUB_TOKEN` | For `--github` against a private repository |

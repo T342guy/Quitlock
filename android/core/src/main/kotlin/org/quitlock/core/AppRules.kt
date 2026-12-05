@@ -34,7 +34,9 @@ object AppRules {
      * run. [facts] is null for an app in the baseline; [baselineBrowser] says
      * whether such an app is a browser. [managed] are the browsers QuitLock
      * configures ([Browsers.managed]). [self] is QuitLock's own package,
-     * which is never suspended.
+     * which is never suspended. [stores] are the installed apps found to be
+     * a known store with its real certificate ([Stores]): one that is also
+     * in `trusted_installers` passes the install policy itself.
      *
      * The browser rule covers the baseline too: a browser that was there at
      * arming (a phone maker's own, say) is no more filtered than one
@@ -52,6 +54,7 @@ object AppRules {
         self: String,
         managed: Set<String>,
         baselineBrowser: Boolean = false,
+        stores: Set<String> = emptySet(),
     ): Reason? {
         if (packageName == self) return null
         if (packageName in config.appBlocklist) return Reason.BLOCKLIST
@@ -62,7 +65,8 @@ object AppRules {
         return when (config.installPolicy) {
             InstallPolicy.OPEN -> null
             InstallPolicy.TRUSTED_INSTALLERS ->
-                if (trusted(facts, config)) null else Reason.UNTRUSTED_SOURCE
+                if (trusted(facts, config) || (packageName in stores && packageName in config.trustedInstallers)) null
+                else Reason.UNTRUSTED_SOURCE
             InstallPolicy.APPROVAL_REQUIRED -> Reason.NEEDS_APPROVAL
         }
     }

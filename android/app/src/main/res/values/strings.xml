@@ -150,6 +150,9 @@
     <string name="ev_arm">Armed</string>
     <string name="ev_disarm_exit">Exit finished: protection removed</string>
     <string name="ev_disarm_dev">Removed instantly (dev build)</string>
+    <string name="ev_disarm_dev_keep">Disarmed instantly, setup kept (dev build)</string>
+    <string name="ev_tester_mode_on">Tester mode turned on (dev build)</string>
+    <string name="ev_tester_mode_off">Tester mode turned off (dev build)</string>
     <string name="ev_teardown">All QuitLock settings undone</string>
     <string name="ev_removal_abandoned">Unfinished removal dropped: a key was enrolled again</string>
     <string name="ev_state_restored">Stored settings were damaged; the backup copy was used</string>
@@ -411,11 +414,14 @@
     <string name="dev_tools_detail">Dev build only: look inside the app and move its clocks along.</string>
     <string name="dev_tools_open">Open developer tools</string>
     <string name="dev_tester_mode">Tester mode</string>
-    <string name="dev_tester_mode_on_detail">This dev build behaves as a release: USB debugging is kept off while armed, arming needs a finished setup and a supported browser, and the Leave screen offers only what a release offers. Remove now below still works.</string>
-    <string name="dev_tester_mode_off_detail">Turn it on to try this build as a release behaves. Remove now below always works.</string>
-    <string name="dev_tester_mode_armed">Tester mode can be changed only while QuitLock is not armed.</string>
+    <string name="dev_tester_mode_on_detail">This dev build behaves as a release: USB debugging is kept off while armed, arming needs a finished setup and a supported browser, and the Leave screen offers only what a release offers. Disarm now and Remove now below still work.</string>
+    <string name="dev_tester_mode_off_detail">Turn it on to try this build as a release behaves; it can be switched while armed. Disarm now and Remove now below always work.</string>
     <string name="dev_tester_mode_turn_on">Turn tester mode on</string>
     <string name="dev_tester_mode_turn_off">Turn tester mode off</string>
+    <string name="dev_disarm_now">Disarm now (dev build)</string>
+    <string name="dev_disarm_title">Disarm QuitLock?</string>
+    <string name="dev_disarm_message">Every setting is undone at once, without the delay, but QuitLock stays set up: your keys, the config and device owner are kept, so you can arm again from the main screen. A pending exit is cancelled. A release build cannot do this.</string>
+    <string name="dev_disarm_done">Disarmed. The setup is kept; arm again from the main screen.</string>
     <string name="dev_remove_now">Remove now (dev build)</string>
     <string name="dev_remove_message">QuitLock is disarmed if it is armed, and every setting is undone at once, without the delay. It stops being the device owner. A release build cannot do this.</string>
 

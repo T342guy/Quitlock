@@ -280,12 +280,24 @@ fn describe(
         ),
         "disarm" => match s("how") {
             "exit" => ("Exit finished: protection removed".to_string(), Tone::Alert),
+            "dev_disarm" => (
+                "Disarmed instantly, setup kept (dev build)".to_string(),
+                Tone::Alert,
+            ),
             "tester_override" => (
                 "Removed at once with the tester code (an old tester build)".to_string(),
                 Tone::Alert,
             ),
             _ => ("Removed instantly (dev build)".to_string(), Tone::Alert),
         },
+        "tester_mode" => (
+            if s("step") == "on" {
+                "Tester mode turned on (dev build)".to_string()
+            } else {
+                "Tester mode turned off (dev build)".to_string()
+            },
+            Tone::Notice,
+        ),
         "teardown" => (
             match str_of(data, "private_dns_left") {
                 "" => "All QuitLock settings undone; no longer device owner".to_string(),

@@ -86,6 +86,10 @@ class SettingsActivity : QuitLockActivity() {
     override fun onResume() {
         super.onResume()
         // The protection in force can change while this screen is closed.
+        reload()
+    }
+
+    private fun reload() {
         background({ Loaded(core.enforcer.lifecycle, core.enforcer.store.load()) }) { show(it) }
     }
 
@@ -133,58 +137,83 @@ class SettingsActivity : QuitLockActivity() {
     // --- Dev builds ---------------------------------------------------------
 
     /**
-     * The developer section: the tools screen, tester mode, and removal at
-     * once (docs/src/dev/building.md, "Tester mode"). Tester mode changes only
-     * while QuitLock is not armed. Removal is here in either mode: in tester
-     * mode the Leave screen works as in a release.
+     * The developer section (docs/src/dev/building.md, "Tester mode"): the
+     * tools screen, tester mode, and disarming or removing at once. These are
+     * here in either mode: in tester mode the Leave screen works as in a
+     * release. Tester mode can be switched while armed; adb follows at once.
      */
     private fun showDev(dev: LinearLayout, lifecycle: Lifecycle) {
         val tools = DevTools.hook ?: return
+        val hook = DevRemoval.hook ?: return
         dev.removeAllViews()
         dev.addView(sectionTitle(R.string.dev_tools))
         dev.addView(text(getString(R.string.dev_tools_detail), 13f, R.color.text_muted).apply { setPadding(0, dp(6), 0, 0) })
         button(dev, R.string.dev_tools_open, Style.DANGER) { tools.open(this) }
 
         val tester = TesterMode.on(this)
-        val armed = lifecycle == Lifecycle.ARMED
         dev.addView(factRow(getString(R.string.dev_tester_mode), words.onOff(tester)).apply { setPadding(0, dp(14), 0, dp(4)) })
         dev.addView(text(getString(if (tester) R.string.dev_tester_mode_on_detail else R.string.dev_tester_mode_off_detail), 13f, R.color.text_muted))
-        if (armed) dev.addView(text(getString(R.string.dev_tester_mode_armed), 13f, R.color.text_muted).apply { setPadding(0, dp(6), 0, 0) })
         button(dev, if (tester) R.string.dev_tester_mode_turn_off else R.string.dev_tester_mode_turn_on, Style.SECONDARY) {
-            TesterMode.set(this, !tester)
-            showDev(dev, lifecycle)
-        }.usable(!armed)
-
-        if (lifecycle != Lifecycle.NOT_OWNER) {
-            button(dev, R.string.dev_remove_now, Style.DANGER) { confirmDevRemove() }
+            switchTesterMode(!tester)
         }
-    }
 
-    /** Dev builds: disarm (if armed) and remove at once, without the delay. */
-    private fun confirmDevRemove() {
-        val hook = DevRemoval.hook ?: return
-        AlertDialog.Builder(this)
-            .setTitle(R.string.remove_title)
-            .setMessage(R.string.dev_remove_message)
-            .setPositiveButton(R.string.button_remove) { _, _ ->
-                background({
-                    try {
-                        if (core.enforcer.lifecycle == Lifecycle.ARMED) hook.removeNow(this) else core.teardown()
-                    } catch (e: RuntimeException) {
-                        Enforcer.Result.Failed(Enforcer.Reason.UNEXPECTED, e.message ?: e.toString())
-                    }
-                }, markBusy = true) { result ->
-                    when (result) {
-                        Enforcer.Result.Ok -> {
-                            offerUninstall()
-                            finish()
-                        }
-                        is Enforcer.Result.Failed -> message(getString(R.string.remove_failed, describe(result)))
+        if (lifecycle == Lifecycle.ARMED) {
+            button(dev, R.string.dev_disarm_now, Style.DANGER) {
+                confirm(R.string.dev_disarm_title, R.string.dev_disarm_message, R.string.dev_disarm_now) {
+                    devWork({ hook.disarmNow(this) }) { message(getString(R.string.dev_disarm_done)) }
+                }
+            }
+        }
+        if (lifecycle != Lifecycle.NOT_OWNER) {
+            button(dev, R.string.dev_remove_now, Style.DANGER) {
+                confirm(R.string.remove_title, R.string.dev_remove_message, R.string.button_remove) {
+                    devWork({ if (core.enforcer.lifecycle == Lifecycle.ARMED) hook.removeNow(this) else core.teardown() }) {
+                        offerUninstall()
+                        finish()
                     }
                 }
             }
+        }
+    }
+
+    /**
+     * Dev builds: switch tester mode, and bring adb in line at once if armed.
+     * Turning it off closes an open debugging window first, while adb is
+     * still managed, so the window's own close does not lock adb again.
+     */
+    private fun switchTesterMode(on: Boolean) {
+        background({
+            if (!on) DebugWindow.peek()?.close()
+            TesterMode.set(this, on)
+            core.enforcer.adbRuleChanged()
+            Events.get(this).record("tester_mode", mapOf("step" to org.quitlock.core.Json.Str(if (on) "on" else "off")))
+        }, markBusy = true) { reload() }
+    }
+
+    private fun confirm(title: Int, message: Int, action: Int, then: () -> Unit) {
+        AlertDialog.Builder(this)
+            .setTitle(title)
+            .setMessage(message)
+            .setPositiveButton(action) { _, _ -> then() }
             .setNegativeButton(R.string.cancel, null)
             .show()
+    }
+
+    /** Dev builds: run a disarm or removal on the worker, then [done] or say why it failed. */
+    private fun devWork(work: () -> Enforcer.Result, done: () -> Unit) {
+        background({
+            try {
+                work()
+            } catch (e: RuntimeException) {
+                Enforcer.Result.Failed(Enforcer.Reason.UNEXPECTED, e.message ?: e.toString())
+            }
+        }, markBusy = true) { result ->
+            when (result) {
+                Enforcer.Result.Ok -> done()
+                is Enforcer.Result.Failed -> message(getString(R.string.remove_failed, describe(result)))
+            }
+            reload()
+        }
     }
 
     // --- Rows ---------------------------------------------------------------

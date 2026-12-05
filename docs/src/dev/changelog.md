@@ -2,11 +2,19 @@
 
 QuitLock was built in milestones. Each entry says what it added; the reasons for choices along the way are in [Decisions](decisions.md), and what is still unchecked in [Open items](open-items.md). The full record is in the git history.
 
+## 23. Dev disarm, tester mode while armed, F-Droid (2026-12-05)
+
+From the owner's tests of section 22.
+
+- **Tester mode can be switched while armed.** USB debugging follows at once: turned off when tester mode goes on, allowed again when it goes off (an open debugging window is closed first). The history records each switch (`tester_mode`).
+- **Disarm now (dev build)**, in Settings under Developer tools: undoes every setting at once and keeps the keys, config and device owner, so the phone can be armed again without setup. A pending exit is cancelled. Before, a dev build could only be removed (which clears the keys and config, as an exit does) or exited through the countdown. An exit still removes QuitLock in every build: it is how QuitLock leaves a phone.
+- **F-Droid is no longer suspended** when installed while armed. It comes from its web site, so the install policy took it for an untrusted source. A store in `trusted_installers` whose signing certificate matches the one QuitLock knows (`Stores.kt`: F-Droid's, from f-droid.org) now runs however it was installed; a look-alike with the same name does not.
+
 ## 22. Tester mode, browsers found by name (2026-12-05)
 
 From the owner's first test of section 21 on the S20 FE (dev build), and their request to fold the tester build into the dev build.
 
-- **Tester mode replaces the tester build.** A dev build has a **Tester mode** switch in Settings, under Developer tools, which can be changed only while QuitLock is not armed. In tester mode it behaves as a release: adb is kept off while armed, arming needs a finished setup and a supported browser, and the Leave screen offers what a release offers. **Remove now (dev build)**, beside it in Settings, removes QuitLock at once in either mode. The tester build (`org.quitlock.tester`, build type `qa`), its override code, `tester-code.txt` and `scripts/build.sh apk --tester` are gone; the desktop programs no longer look for that package. Unlike the tester build, a dev build cannot update itself, so updates are tested with a release build ([Building](building.md#tester-mode)).
+- **Tester mode replaces the tester build.** A dev build has a **Tester mode** switch in Settings, under Developer tools, which could at first be changed only while QuitLock was not armed (see 23). In tester mode it behaves as a release: adb is kept off while armed, arming needs a finished setup and a supported browser, and the Leave screen offers what a release offers. **Remove now (dev build)**, beside it in Settings, removes QuitLock at once in either mode. The tester build (`org.quitlock.tester`, build type `qa`), its override code, `tester-code.txt` and `scripts/build.sh apk --tester` are gone; the desktop programs no longer look for that package. Unlike the tester build, a dev build cannot update itself, so updates are tested with a release build ([Building](building.md#tester-mode)).
 - **Tor Browser is suspended.** On the phone it was left running: it does not offer to open links from other apps, so it was not found as a browser. Every package in the browser table now counts as a browser whatever links it opens, including on phones already armed.
 - **More browsers in the table:** Brave Beta and Nightly, Edge Beta, Dev and Canary, and Vivaldi Snapshot as candidates; Tor Browser Alpha, Opera Beta and Firefox Klar as unsupported. Brave Beta and Nightly were suspended in the test because they were missing from it.
 

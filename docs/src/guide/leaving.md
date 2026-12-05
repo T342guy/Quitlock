@@ -47,7 +47,7 @@ A forgotten phone PIN or password does not block an exit: the key is enough in s
 
 ## Dev builds
 
-A dev build (package `org.quitlock.dev`, marked DEV on its screen) can always be removed at once: with **Remove now** on the Leave screen, armed or not, or with **Remove now (dev build)** in Settings under Developer tools. In tester mode (marked DEV · TESTER MODE) the Leave screen works as in a release, and only the button in Settings removes it at once ([Building](../dev/building.md#tester-mode)). Dev builds are for testing, not protection.
+A dev build (package `org.quitlock.dev`, marked DEV on its screen) can always be removed at once: with **Remove now** on the Leave screen, armed or not, or with **Remove now (dev build)** in Settings under Developer tools. **Disarm now (dev build)**, beside it, stops protection at once and keeps the keys and config, for arming again. In tester mode (marked DEV · TESTER MODE) the Leave screen works as in a release, and only the button in Settings removes it at once ([Building](../dev/building.md#tester-mode)). Dev builds are for testing, not protection.
 
 ## What removal undoes, and what it leaves
 

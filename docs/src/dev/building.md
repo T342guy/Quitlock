@@ -22,6 +22,7 @@ It needs Rust for the CLI and the desktop app, and a JDK (17 or newer) and the A
 | Signing | The local debug key | The local debug key | The release key, held only in CI's secrets |
 | `testOnly`, debuggable | Yes | Yes | No |
 | Instant removal | Remove now on the Leave screen, and in Settings under Developer tools | In Settings under Developer tools only | Never |
+| Instant disarm, keeping keys and config | In Settings under Developer tools | Same | Never: an exit removes QuitLock |
 | adb while armed | Left on | Off except while USB debugging is allowed on the phone (5 minutes) | Same as tester mode |
 | Updates itself | No (test-only apps cannot) | No | Yes, with release APKs |
 | Arming without a managed browser or an enrolled key | Allowed | Refused | Refused |
@@ -32,7 +33,7 @@ The release certificate's SHA-256 is compiled into the release CLI and desktop a
 
 ## Tester mode
 
-A dev build hides what a release does: adb stays on, arming needs nothing, and removal is always on the Leave screen. To check the real thing on a phone you can wipe, turn on **tester mode**: in the dev build's **Settings**, under **Developer tools**, **Turn tester mode on**. It can be changed only while QuitLock is not armed. The main screen then shows DEV · TESTER MODE.
+A dev build hides what a release does: adb stays on, arming needs nothing, and removal is always on the Leave screen. To check the real thing on a phone you can wipe, turn on **tester mode**: in the dev build's **Settings**, under **Developer tools**, **Turn tester mode on**. It can be switched at any time, armed or not; USB debugging follows at once (turned off when tester mode goes on while armed, allowed again when it goes off). The history records each switch. The main screen then shows DEV · TESTER MODE.
 
 In tester mode the dev build behaves as a release:
 
@@ -40,7 +41,12 @@ In tester mode the dev build behaves as a release:
 - arming needs a finished setup (an owner key and a config) and a supported browser;
 - the Leave screen offers what a release offers: Request exit, Pair a new key, and Remove now only while not armed.
 
-**Remove now (dev build)**, in Settings under Developer tools, still removes QuitLock at once, armed or not. It is the way out when a test goes wrong; the history records it as a dev removal.
+Two buttons in Settings under Developer tools work in either mode:
+
+- **Disarm now (dev build)**, while armed: undoes every setting at once and leaves QuitLock set up, with its keys, config and device owner, so it can be armed again from the main screen. A pending exit is cancelled. The history records it as a dev disarm.
+- **Remove now (dev build)**: removes QuitLock at once, armed or not, as an exit does. The history records it as a dev removal.
+
+**Request exit** works as in a release, in both modes: it waits out the delay, then removes QuitLock, and the keys and config go with it. An exit is how QuitLock leaves a phone, not a way to pause it; to stop and arm again in a dev build, use Disarm now.
 
 What tester mode cannot change is the build itself. The app is still test-only and debuggable, so it cannot update itself, and adb can still remove it as device owner. To test updates, or anything about the release APK, use a release build. Candidate browsers stay allowed, so they can be tested ([Browsers](../guide/browsers.md#testing-a-browser)).
 

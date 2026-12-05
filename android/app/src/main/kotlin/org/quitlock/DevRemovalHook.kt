@@ -9,4 +9,10 @@ import android.content.Context
 interface DevRemovalHook {
     /** Disarm and tear down without any delay. Call from a worker thread. */
     fun removeNow(context: Context): Enforcer.Result
+
+    /**
+     * Disarm without any delay and keep the setup (keys, config, device
+     * owner), so the phone can be armed again. Call from a worker thread.
+     */
+    fun disarmNow(context: Context): Enforcer.Result
 }

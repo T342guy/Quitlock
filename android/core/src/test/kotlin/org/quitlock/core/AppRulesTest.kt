@@ -108,6 +108,26 @@ class AppRulesTest {
     }
 
     @Test
+    fun aTrustedStoreWithItsRealCertificateRunsHoweverItWasInstalled() {
+        val fdroid = "org.fdroid.fdroid"
+        val verified = setOf(fdroid)
+        fun r(facts: PackageFacts, config: Config, stores: Set<String>) =
+            AppRules.reason(fdroid, facts, config, self, managed, stores = stores)
+        // F-Droid comes from its web site, through the package installer.
+        assertNull(r(sideloaded, config(), verified))
+        assertNull(r(viaAdb, config(), verified))
+        // The name alone is not enough.
+        assertEquals(Reason.UNTRUSTED_SOURCE, r(sideloaded, config(), emptySet()))
+        // Nor is the certificate, when the config does not trust it.
+        assertEquals(Reason.UNTRUSTED_SOURCE, r(sideloaded, config(trusted = setOf("com.android.vending")), verified))
+        // Approval required still means every new app.
+        assertEquals(Reason.NEEDS_APPROVAL, r(play, config(InstallPolicy.APPROVAL_REQUIRED), verified))
+        // The blocklist still wins.
+        assertEquals(Reason.BLOCKLIST, r(sideloaded, config(blocklist = setOf(fdroid)), verified))
+        assertTrue(Stores.KNOWN.values.all { Regex("[0-9a-f]{64}").matches(it) })
+    }
+
+    @Test
     fun aKnownBrowserIsABrowserWhateverLinksItOpens() {
         // Tor Browser does not offer to open links, so detection says "not a browser".
         val tor = "org.torproject.torbrowser"

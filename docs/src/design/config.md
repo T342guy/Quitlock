@@ -34,7 +34,7 @@ url_allowlist = []
 | `dns.provider_host` | A DNS-over-TLS host name (two or more labels, not an IP address) | Never: any change loosens |
 | `delay.tier` | `short` (3 h), `medium` (12 h), `long` (24 h), `very_long` (72 h) | Raised |
 | `apps.install_policy` | `open`, `trusted_installers`, `approval_required` | Moved toward `approval_required` |
-| `apps.trusted_installers` | Package names of app stores whose installs are trusted | An entry removed |
+| `apps.trusted_installers` | Package names of app stores whose installs are trusted. A store QuitLock knows by its signing certificate (F-Droid) may also run itself, however it was installed | An entry removed |
 | `apps.blocklist` | Package names always suspended | An entry added |
 | `apps.allowlist` | Package names allowed whatever the install policy | An entry removed |
 | `apps.browser_allowlist` | Browsers QuitLock cannot configure that may run anyway ([Browsers](../guide/browsers.md)) | An entry removed |

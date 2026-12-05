@@ -9,5 +9,6 @@ import android.content.Context
 object DevRemoval {
     val hook: DevRemovalHook? = object : DevRemovalHook {
         override fun removeNow(context: Context): Enforcer.Result = InstantRemoval.run(context, "dev_removal")
+        override fun disarmNow(context: Context): Enforcer.Result = InstantRemoval.disarm(context)
     }
 }

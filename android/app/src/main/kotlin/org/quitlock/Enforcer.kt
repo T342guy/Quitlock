@@ -427,6 +427,24 @@ class Enforcer(context: Context, private val adbManaged: Boolean? = null) {
     }
 
     /**
+     * Undo every policy on a phone that is no longer armed, and keep it set
+     * up: device owner, keys and config stay, so it can be armed again. Only a
+     * dev build's instant disarm (DevRemoval) reaches this with policy still
+     * in place: in a release build the armed flag drops only on the way to
+     * teardown.
+     */
+    fun releaseKeepingSetup(): Result = synchronized(POLICY_LOCK) {
+        if (store.armed) return@synchronized Result.Failed(Reason.ARMED)
+        val (failed, _) = releasePolicies()
+        if (failed.isEmpty()) {
+            Result.Ok
+        } else {
+            logTeardownFailure(failed)
+            Result.Failed(Reason.UNEXPECTED, failed.joinToString("; "))
+        }
+    }
+
+    /**
      * Undo every policy, as teardown does, but keep device owner and the
      * enrolment. Each step is tried whatever happened to the ones before it,
      * so as much as possible is undone. Returns the steps that failed, and
@@ -551,6 +569,21 @@ class Enforcer(context: Context, private val adbManaged: Boolean? = null) {
     }
 
     // --- adb (docs/src/design/connecting.md) ---
+
+    /**
+     * Tester mode was switched ([TesterMode]): bring adb in line with the
+     * rule that applies now. Only an armed phone has anything to change.
+     * Turning it off while a debugging window is open is the caller's to
+     * handle: close the window first, while adb is still managed.
+     */
+    fun adbRuleChanged() = synchronized(POLICY_LOCK) {
+        if (lifecycle != Lifecycle.ARMED) return@synchronized
+        if (manageAdb) {
+            if (!DebugWindow.isOpen) lockAdb()
+        } else {
+            dpm.clearUserRestriction(admin, UserManager.DISALLOW_DEBUGGING_FEATURES)
+        }
+    }
 
     /** Whether adb is off outside a debugging window: armed, in a release build. Otherwise QuitLock leaves it alone. */
     val keepsAdbOff: Boolean get() = manageAdb && lifecycle == Lifecycle.ARMED

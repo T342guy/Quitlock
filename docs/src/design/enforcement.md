@@ -57,6 +57,7 @@ Checked on every package install (while QuitLock's process runs), at boot and on
 
 - **Browsers:** any app that can open `http` or `https` links as a browser is suspended unless it is a managed browser (see above) or on `browser_allowlist`, whatever the install policy. This includes browsers installed before arming, such as one that came with the phone. A browser found in the baseline is remembered, so it stays suspended even if, once suspended, it no longer answers the browser query.
 - Apps installed through adb (possible only while USB debugging is allowed) count as coming from an untrusted source.
+- **A trusted store itself runs.** F-Droid has to be installed from its web site, so it would count as coming from an untrusted source and be suspended. A store in `trusted_installers` whose signing certificate matches the one QuitLock knows for it (`Stores.kt`; so far F-Droid, `org.fdroid.fdroid`) is allowed however it was installed. The name alone is not enough: a sideloaded app can take any free package name, and one that passed for a trusted store would have its own installs trusted. Another store must be added to `allowlist`.
 - Apps already installed when the phone is armed are left alone unless they are on the blocklist or are browsers.
 - Suspension uses `setPackagesSuspended`. Some system packages cannot be suspended; failures are logged and shown in the status.
 - **What the phone needs is never suspended,** whatever the config, so the phone can always be unlocked and QuitLock reached (`AppRules.kept`):

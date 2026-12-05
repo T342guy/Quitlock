@@ -45,9 +45,11 @@ class EventWords(private val host: QuitLockActivity) {
             "disarm" -> getString(
                 when (str("how")) {
                     "exit" -> R.string.ev_disarm_exit
+                    "dev_disarm" -> R.string.ev_disarm_dev_keep
                     else -> R.string.ev_disarm_dev
                 }
             )
+            "tester_mode" -> getString(if (str("step") == "on") R.string.ev_tester_mode_on else R.string.ev_tester_mode_off)
             "teardown" -> getString(R.string.ev_teardown)
             "teardown_failed" -> getString(R.string.ev_teardown_failed)
             "removal_abandoned" -> getString(R.string.ev_removal_abandoned)

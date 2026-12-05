@@ -46,7 +46,8 @@ None of these can loosen protection.
 A **dev build** shows DEV at the top, can be removed instantly even when armed, and has **Developer tools** in Settings:
 
 - **Open developer tools**: the app's inner state, the event log with its chain checked, and buttons to finish or shorten a countdown and to run checks.
-- **Tester mode**: the dev build then behaves as a release, and shows DEV · TESTER MODE ([Building](../dev/building.md#tester-mode)). It can be changed only while QuitLock is not armed.
+- **Tester mode**: the dev build then behaves as a release, and shows DEV · TESTER MODE ([Building](../dev/building.md#tester-mode)). It can be switched while armed.
+- **Disarm now (dev build)**: undoes every setting at once and keeps the keys and config, so the phone can be armed again.
 - **Remove now (dev build)**: removes QuitLock at once, armed or not, in tester mode too.
 
 None of this exists in a release build.

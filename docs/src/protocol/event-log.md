@@ -21,7 +21,8 @@ A reader checks that each line's `prev` is the SHA-256 of the line before it and
 | `kind` | `data` |
 |---|---|
 | `arm` | `dns_host`, `delay_tier` |
-| `disarm` | `how`: `exit`, `dev_removal` (a dev build) or `tester_override` (the old tester build, with its code) |
+| `disarm` | `how`: `exit`, `dev_removal` (a dev build, removed at once), `dev_disarm` (a dev build, disarmed at once with its setup kept; no `teardown` follows) or `tester_override` (the old tester build, with its code) |
+| `tester_mode` | `step`: `on` or `off`. A dev build's tester mode was switched ([Building](../dev/building.md#tester-mode)). |
 | `teardown` | `private_dns_left`: the host Private DNS is still set to, only when it could not be set back to automatic |
 | `state` | `step`: `restored` (the backup copy was used) or `damaged` (salvaged; see [Damaged state](../design/authorisation.md#damaged-state-on-the-phone)); `fields`: the stored values that could not be read |
 | `upkeep_error` | `errors`: a list of strings, one for each step of the background check (`due`, `removal`, `self_check`, `update`) that threw. Written only when the list changes. |

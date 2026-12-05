@@ -4,6 +4,8 @@ Android lets an app become **device owner**, which QuitLock needs, only on a pho
 
 > [!IMPORTANT]
 > **Before you start,** make sure you can sign back in to every account on the phone: its password, and a backup code or a second device for two-step verification. The contents of extra users and profiles are lost.
+>
+> **Save your browser data too.** Browsers QuitLock cannot filter, such as Samsung Internet, Firefox or Opera, cannot be opened once the phone is armed ([Browsers](browsers.md)). Their data is not deleted, but export any bookmarks, passwords or other data you want from them first. Removing accounts for setup can also stop their sync. Setup names the ones it finds: the desktop app asks you to tick that you have saved what you want, and `quitlock setup` asks before going on.
 
 ## In the desktop app
 
@@ -36,7 +38,7 @@ quitlock provision --check      # what stops this phone being set up; changes no
 quitlock provision --github     # or: quitlock provision <apk>
 ```
 
-`provision --check` lists what is in the way: accounts by type only (never their names), users and profiles, another device owner, an Android older than 10, and notes for Samsung, Xiaomi and OnePlus phones. `provision` then walks through it: it asks before removing each user or profile, opens the accounts screen for you to remove accounts, checks the APK, installs it, makes it device owner and enrols your key with the default config, or with `--config <file>` your own settings. If Android still refuses, the CLI says what the message means and shows Android's own words. If you have several keys, add `--key <name>`.
+`provision --check` lists what is in the way: accounts by type only (never their names), users and profiles, another device owner, an Android older than 10, and notes for Samsung, Xiaomi and OnePlus phones. It also names browsers that will be suspended once armed, as a warning that does not stop setup. `provision` then walks through it: it asks before removing each user or profile, opens the accounts screen for you to remove accounts, checks the APK, installs it, makes it device owner and enrols your key with the default config, or with `--config <file>` your own settings. If Android still refuses, the CLI says what the message means and shows Android's own words. If you have several keys, add `--key <name>`.
 
 ## Afterwards
 

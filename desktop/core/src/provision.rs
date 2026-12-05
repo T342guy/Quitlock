@@ -103,7 +103,38 @@ pub fn describe(finding: &Finding) -> (String, &'static str) {
             format!("Could not read `{command}`: its output is not in a format this program knows."),
             "Setup may still work: Android checks again when the device owner is set.",
         ),
+        Finding::UnmanagedBrowsers(packages) => (
+            format!(
+                "You have browsers QuitLock cannot filter: {}. Once armed, they are suspended.",
+                browser_names(packages)
+            ),
+            BROWSERS_ADVICE,
+        ),
     }
+}
+
+/// What to do about browsers that will be suspended.
+pub const BROWSERS_ADVICE: &str = "Before going on, export any bookmarks, passwords or other data you want to keep \
+     from them, or sign in to their sync somewhere else. Their data is not deleted, but they cannot be opened while \
+     QuitLock is armed, and removing accounts for setup can stop their sync. To keep one anyway, add it to \
+     browser_allowlist later (a loosening change); it is then filtered by DNS only. See the Browsers page of the guide.";
+
+/// Browsers by name where known, with a note for those not yet tested.
+pub fn browser_names(packages: &[String]) -> String {
+    packages
+        .iter()
+        .map(|p| match crate::browsers::of(p) {
+            Some(b) if b.support == crate::browsers::Support::Candidate => {
+                format!(
+                    "{} (not yet tested with QuitLock; a tester build allows it)",
+                    b.name
+                )
+            }
+            Some(b) => b.name.to_string(),
+            None => p.clone(),
+        })
+        .collect::<Vec<_>>()
+        .join(", ")
 }
 
 /// Whether nothing this program can do clears `finding`.

@@ -94,6 +94,30 @@ pub fn check(adb_path: Option<&Path>) -> Result<(), AnyError> {
     }
 }
 
+/// Browsers that will be suspended once armed: a chance to save their data
+/// first. Asked only when someone is there to answer; otherwise the warning
+/// shown with the preflight stands.
+fn confirm_browsers(findings: &[Finding]) -> Result<(), AnyError> {
+    let unmanaged = findings
+        .iter()
+        .any(|f| matches!(f, Finding::UnmanagedBrowsers(_)));
+    if !unmanaged || !ui::interactive() {
+        return Ok(());
+    }
+    if ui::yes_no(
+        "Have you exported what you want to keep from those browsers? Go on with setup?",
+        false,
+    )? {
+        Ok(())
+    } else {
+        Err(
+            "stopped so you can save your browser data; nothing was changed. \
+             Run `quitlock setup` again when you are ready."
+                .into(),
+        )
+    }
+}
+
 pub struct Options {
     pub key: String,
     pub partners: Vec<String>,
@@ -183,7 +207,9 @@ pub fn run(
 ) -> Result<(), AnyError> {
     let adb = find_phone(reach.adb.as_deref())?;
     let facts = preflight::read_facts(&adb)?;
-    show(&facts, &preflight::check(&facts));
+    let findings = preflight::check(&facts);
+    show(&facts, &findings);
+    confirm_browsers(&findings)?;
 
     let owner = facts.owners.as_ref().and_then(|o| o.device_owner.clone());
     let package = match owner.as_deref() {

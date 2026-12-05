@@ -10,6 +10,7 @@ Issue #15: Samsung Internet came with the phone and ran unfiltered, since browse
 - **Every verified and candidate browser gets the browser settings,** installed or not. Candidates are exempt from the browser rule in dev and tester builds only, until a phone test verifies them.
 - **Browsers in the arming baseline are judged too:** an unsupported one is suspended unless on `browser_allowlist`, on already-armed phones as well.
 - **A release build arms with any managed browser** installed, not only Chrome.
+- **Setup warns about browsers that will be suspended** (`Finding::UnmanagedBrowsers`, never a blocker) and asks you to save their data first: a tick box in the desktop app, a question in `quitlock setup`.
 - **The phone names why** a known browser is unsupported; the computer warns when `browser_allowlist` names one, and the change list says "browser" instead of "Chrome".
 
 ## 20. Review fixes (2026-12-04)

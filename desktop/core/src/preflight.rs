@@ -167,6 +167,8 @@ pub struct Facts {
     pub owners: Option<Owners>,
     /// Which QuitLock packages are installed.
     pub installed: Vec<String>,
+    /// Enabled browsers found on the phone, sorted (see [`find_browsers`]).
+    pub browsers: Vec<String>,
 }
 
 /// Read the facts from the selected phone. Only reads; changes nothing.
@@ -199,6 +201,7 @@ pub fn read_facts(adb: &Adb) -> Result<Facts, adb::Error> {
         .filter(|p| listed.lines().any(|l| l.trim() == format!("package:{p}")))
         .map(str::to_string)
         .collect();
+    let browsers = find_browsers(adb);
     Ok(Facts {
         sdk,
         release,
@@ -207,7 +210,65 @@ pub fn read_facts(adb: &Adb) -> Result<Facts, adb::Error> {
         accounts,
         owners,
         installed,
+        browsers,
     })
+}
+
+/// The host QuitLock's browser check asks about; it cannot exist (RFC 2606).
+const PROBE_URL: &str = "https://quitlock-browser-check.invalid/";
+
+/// Enabled browsers on the phone, found as the phone finds them: apps that
+/// open links to any web site. `MATCH_ALL` (0x20000) is asked for where the
+/// shell takes query flags, since without it Android may answer with the
+/// default browser only; known browsers from the package list are added in
+/// case the query is not available. Best effort: a failed command finds
+/// nothing, and never stops the preflight.
+pub fn find_browsers(adb: &Adb) -> Vec<String> {
+    let query = |flags: &str| {
+        let command = format!(
+            "cmd package query-activities --components{flags} -a android.intent.action.VIEW \
+             -c android.intent.category.BROWSABLE -d {PROBE_URL}"
+        );
+        match adb.shell(&command) {
+            Ok((true, text)) => parse_activity_packages(&text),
+            _ => Vec::new(),
+        }
+    };
+    let mut found = query(" --query-flags 0x20000");
+    found.extend(query(""));
+    if let Ok((true, text)) = adb.shell("pm list packages -e") {
+        found.extend(
+            text.lines()
+                .filter_map(|l| l.trim().strip_prefix("package:"))
+                .filter(|p| crate::browsers::of(p).is_some())
+                .map(str::to_string),
+        );
+    }
+    found.sort();
+    found.dedup();
+    found
+}
+
+/// The packages in `cmd package query-activities --components` output: one
+/// `package/class` per line. Anything else (a count, an error) is skipped.
+pub fn parse_activity_packages(output: &str) -> Vec<String> {
+    let mut packages: Vec<String> = output
+        .lines()
+        .filter_map(|line| {
+            let (package, class) = line.trim().split_once('/')?;
+            let ok = !package.is_empty()
+                && !class.is_empty()
+                && package.contains('.')
+                && package
+                    .chars()
+                    .all(|c| c.is_ascii_alphanumeric() || c == '.' || c == '_')
+                && !class.contains(char::is_whitespace);
+            ok.then(|| package.to_string())
+        })
+        .collect();
+    packages.sort();
+    packages.dedup();
+    packages
 }
 
 /// One thing that stops provisioning, or that the user should know.
@@ -229,13 +290,19 @@ pub enum Finding {
     },
     /// Could not read a dump; the raw output is shown with this.
     Unreadable(&'static str),
+    /// Browsers QuitLock will suspend once armed, unless allowed: every one
+    /// found that is not verified (`crate::browsers`). Never blocks setup.
+    UnmanagedBrowsers(Vec<String>),
 }
 
 impl Finding {
     /// Whether it stops `dpm set-device-owner`. A dump that could not be
     /// read does not: Android checks again when the owner is set.
     pub fn blocks(&self) -> bool {
-        !matches!(self, Finding::AlreadyOwner { .. } | Finding::Unreadable(_))
+        !matches!(
+            self,
+            Finding::AlreadyOwner { .. } | Finding::Unreadable(_) | Finding::UnmanagedBrowsers(_)
+        )
     }
 }
 
@@ -290,7 +357,24 @@ pub fn check(facts: &Facts) -> Vec<Finding> {
             }
         }
     }
+    let unmanaged = unmanaged_browsers(&facts.browsers);
+    if !unmanaged.is_empty() {
+        out.push(Finding::UnmanagedBrowsers(unmanaged));
+    }
     out
+}
+
+/// The browsers in `found` that a release build suspends once armed:
+/// all but the verified ones, and never QuitLock itself.
+pub fn unmanaged_browsers(found: &[String]) -> Vec<String> {
+    found
+        .iter()
+        .filter(|p| !PACKAGES.contains(&p.as_str()))
+        .filter(|p| {
+            crate::browsers::of(p).map(|b| b.support) != Some(crate::browsers::Support::Verified)
+        })
+        .cloned()
+        .collect()
 }
 
 /// Plain words for an account type.
@@ -494,6 +578,23 @@ mod tests {
             }]
         );
 
+        // Browsers: a warning, never a blocker; Chrome is not named.
+        let mut browsers = clean.clone();
+        browsers.browsers = vec![
+            "com.android.chrome".into(),
+            "com.brave.browser".into(),
+            "com.sec.android.app.sbrowser".into(),
+        ];
+        let found = check(&browsers);
+        assert_eq!(
+            found,
+            vec![Finding::UnmanagedBrowsers(vec![
+                "com.brave.browser".into(),
+                "com.sec.android.app.sbrowser".into()
+            ])]
+        );
+        assert!(!found[0].blocks());
+
         let unknown = Facts::default();
         assert!(
             check(&unknown)
@@ -502,6 +603,19 @@ mod tests {
                 .count()
                 >= 2
         );
+    }
+
+    #[test]
+    fn browser_query_output() {
+        let text = "2 activities found:\n  com.android.chrome/com.google.android.apps.chrome.IntentDispatcher\n\
+                    com.sec.android.app.sbrowser/.SBrowserMainActivity\n\
+                    com.android.chrome/org.chromium.chrome.browser.Other\n";
+        assert_eq!(
+            parse_activity_packages(text),
+            vec!["com.android.chrome", "com.sec.android.app.sbrowser"]
+        );
+        assert!(parse_activity_packages("No activities found").is_empty());
+        assert!(parse_activity_packages("Error: Unknown option: --query-flags").is_empty());
     }
 
     #[test]

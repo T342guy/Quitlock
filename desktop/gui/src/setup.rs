@@ -63,6 +63,8 @@ struct PhoneView {
     /// What, the advice, whether it blocks, and what can be done here.
     findings: Vec<(String, &'static str, bool, Option<Fix>)>,
     notes: Vec<&'static str>,
+    /// Browsers were found that are suspended once armed.
+    browsers: bool,
     /// QuitLock is already the device owner.
     owner: Option<String>,
 }
@@ -107,6 +109,10 @@ fn look_at_phone() -> Result<PhoneView, String> {
         maker: pre.facts.manufacturer.clone(),
         installed: pre.facts.installed.clone(),
         notes: preflight::manufacturer_notes(&pre.facts.manufacturer),
+        browsers: pre
+            .findings
+            .iter()
+            .any(|f| matches!(f, Finding::UnmanagedBrowsers(_))),
         owner: pre.quitlock_owner().map(str::to_string),
         findings,
     })
@@ -159,6 +165,9 @@ pub struct Page {
     fixing: Option<Task<Result<String, String>>>,
     fix_note: Option<Result<String, String>>,
     confirm_remove: Option<Fix>,
+    /// The person says they have saved what they want from browsers that
+    /// will be suspended.
+    browsers_saved: bool,
     // Step 3
     apk: ApkFrom,
     // Step 4
@@ -192,6 +201,7 @@ impl Page {
             fixing: None,
             fix_note: None,
             confirm_remove: None,
+            browsers_saved: false,
             apk: ApkFrom::GitHub,
             editor: Editor::new(Config::default_config()),
             run: None,
@@ -532,6 +542,28 @@ impl Page {
                 });
                 if let Some(fix) = fix {
                     self.confirm_remove = Some(fix);
+                }
+                if phone.browsers {
+                    ui.add_space(10.0);
+                    theme::notice(ui, p.unarmed, p.unarmed_soft, |ui| {
+                        ui.label(
+                            RichText::new("Save your browser data first")
+                                .color(p.unarmed)
+                                .strong(),
+                        );
+                        ui.add(
+                            egui::Label::new(
+                                "The browsers named above cannot be opened while QuitLock is armed. \
+                                 Export any bookmarks, passwords or other data you want to keep from them now.",
+                            )
+                            .wrap(),
+                        );
+                        ui.checkbox(
+                            &mut self.browsers_saved,
+                            "I have saved what I want to keep from these browsers",
+                        );
+                    });
+                    ready = ready && self.browsers_saved;
                 }
             }
         }

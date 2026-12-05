@@ -41,7 +41,7 @@ const LISTS: [List; 6] = [
     },
     List {
         title: "Allowed browsers",
-        explain: "Browsers other than Chrome are suspended unless they are listed here.",
+        explain: "Browsers QuitLock cannot manage (see Browsers in the guide) are suspended unless they are listed here.",
         hint: "com.example.browser",
         packages: true,
         field: |c| &mut c.browser_allowlist,

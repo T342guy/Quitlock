@@ -21,11 +21,12 @@ QuitLock finds browsers by what they do: any app that opens links to any web sit
 
 | Browser | Package | Status | Site lists | Incognito off | SafeSearch | Secure DNS off | Own VPN or proxy | Notes |
 |---|---|---|---|---|---|---|---|---|
-| Chrome | `com.android.chrome` | Supported | untested | untested | untested | untested | none | The reference browser. Supported before the table existed; still to be checked item by item ([manual checks](../dev/manual-checks.md)) |
+| Chrome | `com.android.chrome` | Supported | yes | untested | untested | untested | none | The reference browser. `chrome://policy` shows QuitLock's settings, and blocked sites are refused (S20 FE, 2026-12-05). The other columns are still to be checked item by item ([manual checks](../dev/manual-checks.md)) |
 | Chrome Beta, Dev, Canary | `com.chrome.beta`, `com.chrome.dev`, `com.chrome.canary` | Candidate | untested | untested | untested | untested | none | Same code as Chrome |
 | Microsoft Edge (and Beta, Dev, Canary) | `com.microsoft.emmx` (and `.beta`, `.dev`, `.canary`) | Candidate | untested | untested | untested | untested | untested | Microsoft documents `URLBlocklist` and `DnsOverHttpsMode` for Android. Check whether its built-in VPN (Secure Network) exists on Android, and whether it can be turned off |
-| Brave (and Beta, Nightly) | `com.brave.browser` (and `_beta`, `_nightly`) | Candidate | untested | untested | untested | untested | Brave VPN is an Android VPN, which the VPN lock blocks | Brave says it supports Chromium's policies; Android is not documented |
-| Vivaldi (and Snapshot) | `com.vivaldi.browser` (and `.snapshot`) | Candidate | untested | untested | untested | untested | untested | Built on Chromium; no policy docs found |
+| Brave (and Beta, Nightly) | `com.brave.browser` (and `_beta`, `_nightly`) | Candidate | yes | untested | untested | untested | Brave VPN is an Android VPN, which the VPN lock blocks | Blocked sites are refused (S20 FE, 2026-12-05). Android Brave has no `brave://policy` page, so each column has to be checked by trying it |
+| Vivaldi | `com.vivaldi.browser` | Supported | yes | yes | yes | yes | none on Android | Tested on the S20 FE (2026-12-05): `vivaldi://policy` shows every setting, and each is honoured. Its Proton VPN is desktop-only and an extension (a proxy inside the browser); if it comes to Android, Vivaldi must be checked again |
+| Vivaldi Snapshot | `com.vivaldi.browser.snapshot` | Candidate | untested | untested | untested | untested | untested | Same code as Vivaldi, ahead of it |
 | Samsung Internet | `com.sec.android.app.sbrowser` (and `.beta`) | Unsupported | no | no | no | no | none | Its policies exist only on Windows. Tested on a Galaxy S20 FE: blocked sites load |
 | Firefox (all channels), Firefox Focus and Klar | `org.mozilla.firefox`, `org.mozilla.firefox_beta`, `org.mozilla.fenix`, `org.mozilla.focus`, `org.mozilla.klar` | Unsupported | no | no | no | no | none built in | No managed configuration on Android. Its own secure DNS can be turned on in its settings |
 | Tor Browser (and Alpha) | `org.torproject.torbrowser` (and `_alpha`) | Unsupported | no | no | no | no | yes (Tor) | All traffic goes through Tor, around the DNS filter. Found by its name: it does not offer to open links. On the S20 FE it was left running until it was |
@@ -33,7 +34,9 @@ QuitLock finds browsers by what they do: any app that opens links to any web sit
 | Opera Mini | `com.opera.mini.native` | Unsupported | no | no | no | no | untested | No managed configuration |
 | DuckDuckGo | `com.duckduckgo.mobile.android` | Unsupported | no | no | no | no | none | No managed configuration |
 
-**First phone test** (Galaxy S20 FE, Android 13, dev build, 2026-12-05): installed after arming, Firefox, Opera, Opera Mini, DuckDuckGo, Brave Beta and Brave Nightly were suspended (the two Brave channels because they were not in the table yet). Brave and Vivaldi ran, as candidates do in a dev build. Tor Browser ran too, which was a bug, fixed by matching known browsers by name. The feature columns are still to be checked.
+**First phone test** (Galaxy S20 FE, Android 13, dev build, 2026-12-05): installed after arming, Firefox, Opera, Opera Mini, DuckDuckGo, Brave Beta and Brave Nightly were suspended (the two Brave channels because they were not in the table yet). Brave and Vivaldi ran, as candidates do in a dev build. Tor Browser ran too, which was a bug, fixed by matching known browsers by name.
+
+**Second test** (same phone, 2026-12-05): Vivaldi honours every setting, and is now supported. Brave refuses blocked sites but has no policy page to show the rest. Chrome shows its settings on `chrome://policy` and refuses blocked sites.
 
 The table is kept in the code too: `android/core/src/main/kotlin/org/quitlock/core/Browsers.kt` for the phone, and `desktop/core/src/browsers.rs` for the warnings on the computer. `scripts/check-invariants.sh` checks that the two match.
 
@@ -50,7 +53,7 @@ Browsers get around the DNS filter in three ways. Android stops only the first:
 On a spare phone, with a dev build armed (so candidates are allowed; tester mode is closest to a release):
 
 1. Install the browser after arming. It should run, not be suspended.
-2. Open its policy page (`chrome://policy`, `edge://policy`, `brave://policy` or `vivaldi://policy`) and reload policies. `URLBlocklist`, `URLAllowlist`, `IncognitoModeAvailability`, `ForceGoogleSafeSearch` and `DnsOverHttpsMode` should be listed with QuitLock's values.
+2. Open its policy page (`chrome://policy`, `edge://policy` or `vivaldi://policy`; Brave on Android has none) and reload policies. `URLBlocklist`, `URLAllowlist`, `IncognitoModeAvailability`, `ForceGoogleSafeSearch` and `DnsOverHttpsMode` should be listed with QuitLock's values.
 3. Check each column:
    - **Site lists:** add a site to `chrome.url_blocklist` (for example `example.com`) and push the config. The site must be refused in this browser.
    - **Incognito off:** no way to open a private or incognito tab.

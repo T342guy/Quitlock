@@ -2,10 +2,11 @@
 
 QuitLock was built in milestones. Each entry says what it added; the reasons for choices along the way are in [Decisions](decisions.md), and what is still unchecked in [Open items](open-items.md). The full record is in the git history.
 
-## 23. Dev disarm, tester mode while armed, F-Droid (2026-12-05)
+## 23. Dev disarm, tester mode while armed, F-Droid, Vivaldi supported (2026-12-05)
 
 From the owner's tests of section 22.
 
+- **Vivaldi is supported** (verified): tested on the S20 FE, it shows and honours every browser setting. A release build now allows it, and arms with it as the only browser. Brave refuses blocked sites but has no policy page on Android, so it stays a candidate until each setting is tried; Chrome refuses blocked sites and shows its settings.
 - **Tester mode can be switched while armed.** USB debugging follows at once: turned off when tester mode goes on, allowed again when it goes off (an open debugging window is closed first). The history records each switch (`tester_mode`).
 - **Disarm now (dev build)**, in Settings under Developer tools: undoes every setting at once and keeps the keys, config and device owner, so the phone can be armed again without setup. A pending exit is cancelled. Before, a dev build could only be removed (which clears the keys and config, as an exit does) or exited through the countdown. An exit still removes QuitLock in every build: it is how QuitLock leaves a phone.
 - **F-Droid is no longer suspended** when installed while armed. It comes from its web site, so the install policy took it for an untrusted source. A store in `trusted_installers` whose signing certificate matches the one QuitLock knows (`Stores.kt`: F-Droid's, from f-droid.org) now runs however it was installed; a look-alike with the same name does not.

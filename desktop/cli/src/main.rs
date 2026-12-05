@@ -277,7 +277,7 @@ impl ApkSourceArgs {
 enum ConfigCommand {
     /// Write a config file with the default settings, to edit
     ///
-    /// Domain lists apply inside Chrome only. An allowlist entry cannot
+    /// Domain lists apply inside supported browsers only. An allowlist entry cannot
     /// unblock a domain that the DNS provider blocks.
     Init {
         /// File to write; must not exist
@@ -316,7 +316,7 @@ enum ConfigCommand {
     ///
     /// A change that only tightens applies at once. Anything else waits out
     /// the phone's delay and can be cancelled on the phone until then.
-    /// Domain lists apply inside Chrome only; an allowlist entry cannot
+    /// Domain lists apply inside supported browsers only; an allowlist entry cannot
     /// unblock a domain the DNS provider blocks.
     Push {
         /// Config file to send (see `quitlock config init` or `config pull`)
@@ -1505,7 +1505,7 @@ fn show_config(config: &quitlock_core::config::Config) {
         "{}",
         paint(
             Paint::Dim,
-            "Domain lists apply inside Chrome only, and an allowlist entry cannot unblock a\ndomain that the DNS provider blocks."
+            "Domain lists apply inside supported browsers only, and an allowlist entry cannot\nunblock a domain that the DNS provider blocks."
         )
     );
 }

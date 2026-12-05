@@ -22,7 +22,9 @@ The owner's own test phone, set up from a Linux computer over adb.
 | CLI commands over adb with nothing tapped on the phone (`quitlock status` in 0.4 seconds) | <span class="ql-tag ok">Works</span> |
 | The USB accessory (Linux, adb off), with a tester build armed (2026-12-03) | <span class="ql-tag ok">Works</span>, after a fix to the program ([Changelog](../dev/changelog.md), milestone 17); the details in [Manual checks](../dev/manual-checks.md#usb-accessory-linux-computer-release-build-armed) are still to do |
 | Allow USB debugging (5 min) on an armed phone | <span class="ql-tag todo">Not yet</span>: needs a release build, or tester mode, armed |
-| Self-update, a delayed exit, Chrome's managed settings item by item | <span class="ql-tag todo">Not yet</span> |
+| Browsers, dev build (2026-12-05): Samsung Internet, Firefox, Opera, Opera Mini, DuckDuckGo and Tor suspended; Vivaldi honours every setting; Chrome and Brave refuse blocked sites ([Browsers](browsers.md)) | <span class="ql-tag ok">Works</span>, after fixes (Tor was missed at first) |
+| F-Droid installed from its web site while armed (2026-12-05) | <span class="ql-tag ok">Works</span>, after a fix: it was suspended |
+| Self-update, a delayed exit, Chrome's other managed settings item by item | <span class="ql-tag todo">Not yet</span> |
 | From a Windows computer | <span class="ql-tag todo">Not yet</span> |
 
 One thing learned: after the phone switched USB modes, the computer's adb server stopped listing it until it was restarted (`adb kill-server`). [Troubleshooting](troubleshooting.md#adb-lists-no-phone-though-usb-debugging-is-on) has the fix.

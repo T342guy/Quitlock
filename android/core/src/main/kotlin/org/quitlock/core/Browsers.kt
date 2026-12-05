@@ -47,7 +47,7 @@ object Browsers {
         Browser("com.brave.browser", "Brave", Support.CANDIDATE),
         Browser("com.brave.browser_beta", "Brave Beta", Support.CANDIDATE),
         Browser("com.brave.browser_nightly", "Brave Nightly", Support.CANDIDATE),
-        Browser("com.vivaldi.browser", "Vivaldi", Support.CANDIDATE),
+        Browser("com.vivaldi.browser", "Vivaldi", Support.VERIFIED),
         Browser("com.vivaldi.browser.snapshot", "Vivaldi Snapshot", Support.CANDIDATE),
         Browser("com.sec.android.app.sbrowser", "Samsung Internet", Support.UNSUPPORTED, NO_POLICY),
         Browser("com.sec.android.app.sbrowser.beta", "Samsung Internet Beta", Support.UNSUPPORTED, NO_POLICY),

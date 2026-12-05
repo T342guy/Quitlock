@@ -77,7 +77,7 @@ pub const KNOWN: &[Browser] = &[
         "Brave Nightly",
         Support::Candidate,
     ),
-    b("com.vivaldi.browser", "Vivaldi", Support::Candidate),
+    b("com.vivaldi.browser", "Vivaldi", Support::Verified),
     b(
         "com.vivaldi.browser.snapshot",
         "Vivaldi Snapshot",

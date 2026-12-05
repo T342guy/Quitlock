@@ -116,7 +116,7 @@ The owner's first armed test on a real phone (Android 13) found the CLI hanging,
 - **`allowlist` does not exempt a browser;** only `browser_allowlist` does.
 - **Browsers installed before arming are judged like new ones** (issue #15). Samsung Internet came with the phone and ran unfiltered. An unmanaged browser in the baseline is now suspended unless it is on `browser_allowlist`. Already-armed phones apply this on update, as tightening.
 - **Managed browsers come from a table** (`Browsers.kt`, [Browsers](../guide/browsers.md)): verified, candidate or unsupported. Candidates get the configuration in every build, but are exempt from the browser rule only in dev builds until a phone test verifies them. Unknown browsers are unsupported.
-- **A release build arms once any managed browser is installed,** not only Chrome. This replaces the open item "Arming without Chrome": with only Chrome verified, nothing changes yet.
+- **A release build arms once any managed browser is installed,** not only Chrome. This replaces the open item "Arming without Chrome". Since 2026-12-05 Chrome and Vivaldi are verified.
 - **Apps disabled at arm are dormant:** enabling one later counts as a new install.
 - **Facts are kept, the verdict recomputed:** taking a browser off `browser_allowlist` later suspends it again.
 - **The adb window** (an app first installed while USB debugging was allowed is untrusted) applies on API 29 only. On API 30 and later the system records the shell as the installer whatever adb claims. On API 29 any install during the window also closes it.

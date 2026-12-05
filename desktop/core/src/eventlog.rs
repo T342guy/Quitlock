@@ -628,7 +628,7 @@ fn describe(
                     s("package"),
                     match s("reason") {
                         "blocklist" => "blocklist",
-                        "browser" => "a browser other than Chrome",
+                        "browser" => "a browser QuitLock cannot manage",
                         "untrusted_source" => "not from a trusted store",
                         "needs_approval" => "needs approval",
                         other => other,

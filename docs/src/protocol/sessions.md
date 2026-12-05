@@ -63,7 +63,7 @@ A reader treats any other reason as a plain end of the connection.
 |---|---|
 | `protocol` | Connection protocol version. `2` since 2026-12-01, when the phone began sending `BYE` with a reason and serving without a tap; the CLI refuses any other. |
 | `app_version` | The app's version name. |
-| `build` | `release`, `tester` or `dev`. |
+| `build` | `release` or `dev` (tester mode included). Older apps may say `tester`. |
 | `device_id` | 32 hex characters, or the empty string before enrolment. |
 | `state` | `not_owner` (installed, not yet device owner), `unarmed` or `armed`. |
 | `mode` | `none` (no keys), `solo` or `partner`. |

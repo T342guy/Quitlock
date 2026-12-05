@@ -9,7 +9,7 @@
 pub enum Support {
     /// Tested on a phone: honours the policy bundle. Managed in every build.
     Verified,
-    /// Expected to honour the bundle, not yet tested. Managed in dev and tester builds only.
+    /// Expected to honour the bundle, not yet tested. Managed in dev builds only.
     Candidate,
     /// Ignores Android managed configuration, or has a way around the DNS
     /// filter that no policy turns off.
@@ -29,6 +29,7 @@ const NO_POLICY: &str =
     "ignores Android managed settings, so site lists, SafeSearch and incognito settings do not apply";
 const PROXY: &str =
     "has a built-in VPN (a proxy inside the browser) that no Android setting can turn off";
+const TOR: &str = "sends all traffic through Tor, around the DNS filter";
 
 const fn b(package: &'static str, name: &'static str, support: Support) -> Browser {
     Browser {
@@ -54,8 +55,34 @@ pub const KNOWN: &[Browser] = &[
     b("com.chrome.dev", "Chrome Dev", Support::Candidate),
     b("com.chrome.canary", "Chrome Canary", Support::Candidate),
     b("com.microsoft.emmx", "Microsoft Edge", Support::Candidate),
+    b(
+        "com.microsoft.emmx.beta",
+        "Microsoft Edge Beta",
+        Support::Candidate,
+    ),
+    b(
+        "com.microsoft.emmx.dev",
+        "Microsoft Edge Dev",
+        Support::Candidate,
+    ),
+    b(
+        "com.microsoft.emmx.canary",
+        "Microsoft Edge Canary",
+        Support::Candidate,
+    ),
     b("com.brave.browser", "Brave", Support::Candidate),
+    b("com.brave.browser_beta", "Brave Beta", Support::Candidate),
+    b(
+        "com.brave.browser_nightly",
+        "Brave Nightly",
+        Support::Candidate,
+    ),
     b("com.vivaldi.browser", "Vivaldi", Support::Candidate),
+    b(
+        "com.vivaldi.browser.snapshot",
+        "Vivaldi Snapshot",
+        Support::Candidate,
+    ),
     unsupported(
         "com.sec.android.app.sbrowser",
         "Samsung Internet",
@@ -70,12 +97,11 @@ pub const KNOWN: &[Browser] = &[
     unsupported("org.mozilla.firefox_beta", "Firefox Beta", NO_POLICY),
     unsupported("org.mozilla.fenix", "Firefox Nightly", NO_POLICY),
     unsupported("org.mozilla.focus", "Firefox Focus", NO_POLICY),
-    unsupported(
-        "org.torproject.torbrowser",
-        "Tor Browser",
-        "sends all traffic through Tor, around the DNS filter",
-    ),
+    unsupported("org.mozilla.klar", "Firefox Klar", NO_POLICY),
+    unsupported("org.torproject.torbrowser", "Tor Browser", TOR),
+    unsupported("org.torproject.torbrowser_alpha", "Tor Browser Alpha", TOR),
     unsupported("com.opera.browser", "Opera", PROXY),
+    unsupported("com.opera.browser.beta", "Opera Beta", PROXY),
     unsupported("com.opera.gx", "Opera GX", PROXY),
     unsupported("com.opera.mini.native", "Opera Mini", NO_POLICY),
     unsupported("com.duckduckgo.mobile.android", "DuckDuckGo", NO_POLICY),

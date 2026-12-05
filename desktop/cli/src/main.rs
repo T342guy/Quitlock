@@ -833,20 +833,9 @@ fn check_phrase_copy(words: &[&str]) -> Result<(), AnyError> {
 /// Reach the app. It answers at once, or the error says what to do.
 fn connect(reach: &Reach) -> Result<Link, AnyError> {
     let link = link::connect(reach, &mut |w| ui::waiting(w.instruction()), &|| false)?;
-    match link.session.hello.build.as_str() {
-        "dev" => {
-            ui::warn("this phone runs a DEV build of QuitLock. It can be removed instantly and is");
-            eprintln!("         not for real use. Install the release build for that.");
-        }
-        "tester" => {
-            ui::warn(
-                "this phone runs a TESTER build of QuitLock. It works like a release, but its",
-            );
-            eprintln!(
-                "         tester code removes it at once. Install the release build for real use."
-            );
-        }
-        _ => {}
+    if link.session.hello.build == "dev" {
+        ui::warn("this phone runs a DEV build of QuitLock. It can be removed instantly and is");
+        eprintln!("         not for real use. Install the release build for that.");
     }
     Ok(link)
 }

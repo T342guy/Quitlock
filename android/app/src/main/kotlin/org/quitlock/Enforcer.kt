@@ -21,11 +21,15 @@ import org.quitlock.core.Lifecycle
  * These calls go to system services, write to disk and may wait on the
  * network for several seconds, so use a worker thread.
  *
- * [manageAdb]: whether adb is kept off while armed. A dev build leaves adb
- * on (docs/src/dev/building.md, "Dev, tester and release builds"); tests pass true to exercise the release behaviour.
+ * [adbManaged]: whether adb is kept off while armed. Left null, that
+ * follows the build: a release build, or a dev build in tester mode, keeps
+ * it off; a dev build otherwise leaves it on (docs/src/dev/building.md,
+ * "Dev and release builds"). Tests pass true to exercise the release
+ * behaviour.
  */
-class Enforcer(context: Context, private val manageAdb: Boolean = !BuildConfig.DEBUG) {
+class Enforcer(context: Context, private val adbManaged: Boolean? = null) {
     private val appContext = context.applicationContext
+    private val manageAdb: Boolean get() = adbManaged ?: TesterMode.releaseLike(appContext)
     private val dpm = appContext.getSystemService(DevicePolicyManager::class.java)
     private val admin = ComponentName(appContext, QuitLockAdminReceiver::class.java)
     val store = StateStore(appContext)
@@ -90,18 +94,19 @@ class Enforcer(context: Context, private val manageAdb: Boolean = !BuildConfig.D
     /**
      * Whether the Arm button may be used. A release build needs an owner key
      * and a config first, since those are what later authorise changes. A dev
-     * build may arm without them: it can always be removed instantly.
+     * build may arm without them, unless it is in tester mode: it can always
+     * be removed instantly.
      */
     val canArm: Boolean
-        get() = lifecycle == Lifecycle.UNARMED && (store.load().complete || BuildConfig.DEBUG)
+        get() = lifecycle == Lifecycle.UNARMED && (store.load().complete || !TesterMode.releaseLike(appContext))
 
     /**
      * Every other browser is suspended, so a release build refuses to arm
      * without a managed one, which would leave no browser at all. Test images
-     * have none; a dev build arms anyway and still stores the browsers'
-     * configuration, ready for when one is installed.
+     * have none; a dev build (outside tester mode) arms anyway and still
+     * stores the browsers' configuration, ready for when one is installed.
      */
-    private val browserRequired: Boolean get() = !BuildConfig.DEBUG
+    private val browserRequired: Boolean get() = TesterMode.releaseLike(appContext)
 
     /** UNARMED to ARMED. Nothing is recorded as armed unless every policy was applied. */
     fun arm(): Result = synchronized(POLICY_LOCK) { armLocked() }

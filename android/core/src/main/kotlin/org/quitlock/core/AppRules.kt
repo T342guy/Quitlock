@@ -38,7 +38,9 @@ object AppRules {
      *
      * The browser rule covers the baseline too: a browser that was there at
      * arming (a phone maker's own, say) is no more filtered than one
-     * installed later. The two exemption lists are separate, as the rules
+     * installed later. A package named in [Browsers.KNOWN] is a browser
+     * whatever was found when it was first seen: Tor Browser, for one, does
+     * not offer to open links from other apps. The two exemption lists are separate, as the rules
      * are: browser detection runs whatever the install policy, so only
      * `browser_allowlist` exempts a browser, and `allowlist` approves an app
      * for the install policy only.
@@ -53,7 +55,7 @@ object AppRules {
     ): Reason? {
         if (packageName == self) return null
         if (packageName in config.appBlocklist) return Reason.BLOCKLIST
-        val browser = facts?.browser ?: baselineBrowser
+        val browser = (facts?.browser ?: baselineBrowser) || Browsers.isKnown(packageName)
         if (browser && packageName !in managed && packageName !in config.browserAllowlist) return Reason.BROWSER
         if (facts == null) return null
         if (packageName in config.appAllowlist) return null

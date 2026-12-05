@@ -11,7 +11,7 @@ Report it privately through GitHub: on this repository's **Security** tab, choos
 Include what you can of:
 
 - what an attacker could do, and who the attacker is (the phone's owner trying to leave early, another app on the phone, someone with the phone in hand, someone on the computer);
-- the steps to reproduce it, with the build (release, tester or dev), the app and CLI versions, and the phone and Android version;
+- the steps to reproduce it, with the build (release, or dev and whether tester mode was on), the app and CLI versions, and the phone and Android version;
 - whether it needs adb, root, a debugging window, physical access or a particular phone maker.
 
 QuitLock is maintained by one person. You can expect an acknowledgement within a week, and a fix or a plan within 30 days for anything that defeats an armed phone. You will be credited in the release notes unless you ask not to be. Please give a reasonable time for a fix before publishing details.
@@ -24,7 +24,7 @@ QuitLock is maintained by one person. You can expect an acknowledgement within a
 | The `dev` branch | Yes: reports against it are welcome |
 | Older releases | No: update with `quitlock update` |
 
-Dev and tester builds (`org.quitlock.dev`, `org.quitlock.tester`) can be removed at once **by design**: that is not a vulnerability. Report a problem in them only if it also affects a release build.
+Dev builds (`org.quitlock.dev`), in tester mode or not, and the old tester builds (`org.quitlock.tester`) can be removed at once **by design**: that is not a vulnerability. Report a problem in them only if it also affects a release build.
 
 ## What counts
 

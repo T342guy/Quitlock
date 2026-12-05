@@ -142,7 +142,7 @@ fn every_page_draws_in_both_themes() {
             connect_to(
                 &mut h,
                 phone_state(|hello, s| {
-                    hello.build = "tester".into();
+                    hello.build = "dev".into();
                     s.state = "armed".into();
                     s.mode = "partner".into();
                     s.owner_keys = vec![owner.public_key];

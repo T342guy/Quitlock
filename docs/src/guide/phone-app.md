@@ -22,7 +22,7 @@ From the top:
 
 The state and any countdown are always on the main screen, and cannot be hidden. The ⚙ button opens Settings.
 
-If the main screen will not open, or has crashed twice in 10 minutes, QuitLock opens **Recovery** instead; long-pressing QuitLock's icon offers it too. It shows the state and the device ID, and has the ways out on a plain screen of its own: **Import bundle from file**, **Pair a new key**, **Remove now** (when not armed), the tester code in tester builds, and **Leave or recover**. It lifts no protection by itself ([Leaving](leaving.md#the-app-stops-working)).
+If the main screen will not open, or has crashed twice in 10 minutes, QuitLock opens **Recovery** instead; long-pressing QuitLock's icon offers it too. It shows the state and the device ID, and has the ways out on a plain screen of its own: **Import bundle from file**, **Pair a new key**, **Remove now** (when not armed), and **Leave or recover**. It lifts no protection by itself ([Leaving](leaving.md#the-app-stops-working)).
 
 ## Settings
 
@@ -38,13 +38,15 @@ None of these can loosen protection.
 
 **Propose a change** edits a copy of the config in force: the delay, the DNS filter, which apps may run, SafeSearch and incognito, and every list. The review at the bottom lists each change and what will happen: a change that only tightens applies at once; anything else waits out the delay, and in partner mode needs your partner first. **Approve and send** asks for your phone PIN, password or screen lock. This is exactly like `quitlock config push --draft` approved on the phone.
 
-## Dev and tester builds
+## Dev builds
 
 > [!NOTE]
 > These are for testing QuitLock, not for real use.
 
-A **dev build** shows DEV at the top, can be removed instantly even when armed, and has **Developer tools** in Settings: the app's inner state, the event log with its chain checked, and buttons to finish or shorten a countdown and to run checks.
+A **dev build** shows DEV at the top, can be removed instantly even when armed, and has **Developer tools** in Settings:
 
-A **tester build** shows TESTER at the top and otherwise behaves exactly as a release. **Leave or recover** has one extra button, **Remove with the tester code**, which removes it at once with the code made when it was built ([Building](../dev/building.md#tester-builds)).
+- **Open developer tools**: the app's inner state, the event log with its chain checked, and buttons to finish or shorten a countdown and to run checks.
+- **Tester mode**: the dev build then behaves as a release, and shows DEV · TESTER MODE ([Building](../dev/building.md#tester-mode)). It can be changed only while QuitLock is not armed.
+- **Remove now (dev build)**: removes QuitLock at once, armed or not, in tester mode too.
 
 None of this exists in a release build.

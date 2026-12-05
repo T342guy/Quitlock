@@ -145,11 +145,9 @@ pub fn parse_owners(output: &str) -> Option<Owners> {
 
 pub const RELEASE_PACKAGE: &str = "org.quitlock";
 pub const DEV_PACKAGE: &str = "org.quitlock.dev";
-/// A release build with an override code, for testing (docs/src/dev/building.md).
-pub const TESTER_PACKAGE: &str = "org.quitlock.tester";
 
 /// Every QuitLock build's package.
-pub const PACKAGES: [&str; 3] = [RELEASE_PACKAGE, DEV_PACKAGE, TESTER_PACKAGE];
+pub const PACKAGES: [&str; 2] = [RELEASE_PACKAGE, DEV_PACKAGE];
 
 /// The admin component to make device owner, for a package.
 pub fn admin_component(package: &str) -> String {

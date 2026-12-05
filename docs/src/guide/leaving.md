@@ -45,9 +45,9 @@ If QuitLock's main screen will not open, or keeps closing, it opens **Recovery**
 
 A forgotten phone PIN or password does not block an exit: the key is enough in solo mode. To replace one, see [Keys, PINs and passwords](keys.md#forgotten-phone-pin-or-password).
 
-## Dev and tester builds
+## Dev builds
 
-A dev build (package `org.quitlock.dev`, marked DEV on its screen) can always be removed at once with **Remove now**, armed or not. A tester build (`org.quitlock.tester`, marked TESTER) works like a release, but **Remove with the tester code**, under **Leave or recover**, removes it at once with the code made when it was built ([Building](../dev/building.md#tester-builds)). Both are for testing, not protection.
+A dev build (package `org.quitlock.dev`, marked DEV on its screen) can always be removed at once: with **Remove now** on the Leave screen, armed or not, or with **Remove now (dev build)** in Settings under Developer tools. In tester mode (marked DEV · TESTER MODE) the Leave screen works as in a release, and only the button in Settings removes it at once ([Building](../dev/building.md#tester-mode)). Dev builds are for testing, not protection.
 
 ## What removal undoes, and what it leaves
 

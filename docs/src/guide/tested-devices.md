@@ -1,6 +1,6 @@
 # Tested devices
 
-QuitLock relies on Android's device-owner features, and phone makers change those in small ways. This page lists the phones and emulators QuitLock has run on, what was checked and what was not. Until your phone or a close relative of it is here, treat setup on it as a first test: use a phone you can wipe, and a [tester build](../dev/building.md#tester-builds) or a dev build first.
+QuitLock relies on Android's device-owner features, and phone makers change those in small ways. This page lists the phones and emulators QuitLock has run on, what was checked and what was not. Until your phone or a close relative of it is here, treat setup on it as a first test: use a phone you can wipe, and a dev build first ([tester mode](../dev/building.md#tester-mode) to try it as a release behaves).
 
 ## Phones
 
@@ -21,7 +21,7 @@ The owner's own test phone, set up from a Linux computer over adb.
 | The policies in effect once armed | <span class="ql-tag ok">Works</span> |
 | CLI commands over adb with nothing tapped on the phone (`quitlock status` in 0.4 seconds) | <span class="ql-tag ok">Works</span> |
 | The USB accessory (Linux, adb off), with a tester build armed (2026-12-03) | <span class="ql-tag ok">Works</span>, after a fix to the program ([Changelog](../dev/changelog.md), milestone 17); the details in [Manual checks](../dev/manual-checks.md#usb-accessory-linux-computer-release-build-armed) are still to do |
-| Allow USB debugging (5 min) on an armed phone | <span class="ql-tag todo">Not yet</span>: needs a release or tester build armed |
+| Allow USB debugging (5 min) on an armed phone | <span class="ql-tag todo">Not yet</span>: needs a release build, or tester mode, armed |
 | Self-update, a delayed exit, Chrome's managed settings item by item | <span class="ql-tag todo">Not yet</span> |
 | From a Windows computer | <span class="ql-tag todo">Not yet</span> |
 
@@ -43,7 +43,7 @@ Emulators have no Chrome and no USB accessory, and they cannot show what a phone
 If you set QuitLock up on another phone, please [open an issue](https://github.com/T342guy/Quitlock/issues/new) with:
 
 - the phone's maker and model, and its Android version;
-- which build you used (release, tester or dev), and the app and CLI versions (`quitlock status` shows the app's, `quitlock --version` the CLI's);
+- which build you used (release, dev, or dev in tester mode), and the app and CLI versions (`quitlock status` shows the app's, `quitlock --version` the CLI's);
 - your computer's system (Linux or Windows);
 - which of the [manual checks](../dev/manual-checks.md) you went through, and what happened, especially anything that differed from what they expect.
 

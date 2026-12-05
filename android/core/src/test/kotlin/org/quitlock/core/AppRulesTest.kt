@@ -108,6 +108,17 @@ class AppRulesTest {
     }
 
     @Test
+    fun aKnownBrowserIsABrowserWhateverLinksItOpens() {
+        // Tor Browser does not offer to open links, so detection says "not a browser".
+        val tor = "org.torproject.torbrowser"
+        assertEquals(Reason.BROWSER, reason(tor, play, config(InstallPolicy.OPEN)))
+        assertEquals(Reason.BROWSER, AppRules.reason(tor, null, config(), self, managed, baselineBrowser = false))
+        assertNull(reason(tor, play, config(InstallPolicy.OPEN, browsers = setOf(tor))))
+        // A managed one named in the table still runs.
+        assertNull(AppRules.reason(Browsers.CHROME, null, config(), self, managed, baselineBrowser = false))
+    }
+
+    @Test
     fun candidateBrowsersAreManagedOnlyWhenTrusted() {
         val brave = "com.brave.browser"
         val browser = play.copy(browser = true)

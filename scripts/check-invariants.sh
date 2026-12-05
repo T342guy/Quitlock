@@ -26,8 +26,8 @@ done < <(find android -name AndroidManifest.xml -not -path '*/androidTest/*' -no
 #     (the session socket, reachable only through adb) and the settings and Uri
 #     classes are the only android.net names allowed.
 if hits=$(grep -rnE 'java\.net\.|javax\.net\.|java\.nio\.channels\.(Socket|Datagram|ServerSocket)|okhttp|HttpURLConnection|URLConnection|android\.webkit|android\.net\.(http|ConnectivityManager|Network|wifi|VpnService|DnsResolver|TrafficStats)|WebView|DownloadManager' \
-        android/app/src/main android/app/src/debug android/app/src/release android/app/src/qa \
-        android/app/src/noOverride android/app/src/instantRemoval android/core/src/main 2>/dev/null); then
+        android/app/src/main android/app/src/debug android/app/src/release \
+        android/core/src/main 2>/dev/null); then
     echo "FAIL: networking code found in the app:"
     echo "$hits" | sed 's/^/  /'
     fail=1
@@ -41,9 +41,9 @@ if hits=$(git ls-files | grep -E '\.(jks|keystore|p12|pem|qlkey)$|(^|/)keystore\
 fi
 
 # Invariant 5: instant removal and the developer tools live only in the
-# debug source set, and the tester override only in the tester build's
-# (src/qa). Each stub must stay a stub: a null hook, no code.
-for stub_of in release:DevRemoval release:DevTools noOverride:TesterOverride; do
+# debug source set. Each stub must stay a stub: a null hook, no code.
+# (Tester mode is a dev-build switch, so it needs no source set of its own.)
+for stub_of in release:DevRemoval release:DevTools; do
     set_dir=${stub_of%%:*} name=${stub_of##*:}
     stub=android/app/src/$set_dir/kotlin/org/quitlock/$name.kt
     if [ ! -f "$stub" ]; then
@@ -67,10 +67,9 @@ if grep -q 'DevToolsActivity' android/app/src/main/AndroidManifest.xml; then
     fail=1
 fi
 
-# If a release APK has been built, its code must not contain the debug or
-# tester implementations (an anonymous class inside each hook object), the
-# removal they share, or the tools screen. A tester APK carries its own
-# override and the removal, but never the debug build's hooks or tools.
+# If a release APK has been built, its code must not contain the debug
+# implementations (an anonymous class inside each hook object), instant
+# removal, or the tools screen.
 # The dex is read whole before it is searched: with pipefail, `unzip | grep
 # -q` fails on SIGPIPE after a match, which would hide the very match.
 dex_has() {
@@ -81,24 +80,13 @@ dex_has() {
 for apk in android/app/build/outputs/apk/release/*.apk; do
     [ -f "$apk" ] || continue
     found=0
-    dex_has "$apk" 'DevRemoval\$|DevTools\$|DevToolsActivity|TesterOverride\$|InstantRemoval' || found=$?
+    dex_has "$apk" 'DevRemoval\$|DevTools\$|DevToolsActivity|InstantRemoval' || found=$?
     case $found in
         0) echo "FAIL: $apk contains dev-only code"; fail=1 ;;
         1) ;;
         *) echo "FAIL: could not read the code in $apk"; fail=1 ;;
     esac
 done
-for apk in android/app/build/outputs/apk/qa/*.apk; do
-    [ -f "$apk" ] || continue
-    found=0
-    dex_has "$apk" 'DevRemoval\$|DevTools\$|DevToolsActivity' || found=$?
-    case $found in
-        0) echo "FAIL: $apk (tester build) contains debug-only code"; fail=1 ;;
-        1) ;;
-        *) echo "FAIL: could not read the code in $apk"; fail=1 ;;
-    esac
-done
-
 # The desktop library does the work and the programs talk to people
 # (docs/src/dev/repository.md): quitlock-core depends on no terminal or
 # window library, and never prints or reads the terminal itself.

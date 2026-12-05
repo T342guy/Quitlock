@@ -281,7 +281,7 @@ fn describe(
         "disarm" => match s("how") {
             "exit" => ("Exit finished: protection removed".to_string(), Tone::Alert),
             "tester_override" => (
-                "Removed at once with the tester code (tester build)".to_string(),
+                "Removed at once with the tester code (an old tester build)".to_string(),
                 Tone::Alert,
             ),
             _ => ("Removed instantly (dev build)".to_string(), Tone::Alert),

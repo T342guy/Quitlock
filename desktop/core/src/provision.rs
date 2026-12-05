@@ -126,7 +126,7 @@ pub fn browser_names(packages: &[String]) -> String {
         .map(|p| match crate::browsers::of(p) {
             Some(b) if b.support == crate::browsers::Support::Candidate => {
                 format!(
-                    "{} (not yet tested with QuitLock; a tester build allows it)",
+                    "{} (not yet tested with QuitLock; a dev build allows it)",
                     b.name
                 )
             }

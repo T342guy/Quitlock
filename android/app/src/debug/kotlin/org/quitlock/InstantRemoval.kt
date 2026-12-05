@@ -4,9 +4,9 @@ import android.content.Context
 import org.quitlock.core.Json
 
 /**
- * Removal without the delay, armed or not. Only dev builds (DevRemoval) and
- * tester builds (TesterOverride) compile this file; a release build does not
- * contain it (docs/src/design/invariants.md, invariant 5).
+ * Removal without the delay, armed or not (DevRemoval). In the debug source
+ * set, so a release build does not contain it (docs/src/design/invariants.md,
+ * invariant 5).
  */
 internal object InstantRemoval {
     /** Disarm and tear down at once; [how] goes in the event log. Call from a worker thread. */

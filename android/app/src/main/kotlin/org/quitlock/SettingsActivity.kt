@@ -28,6 +28,7 @@ import java.util.Locale
 class SettingsActivity : QuitLockActivity() {
     private lateinit var protection: LinearLayout
     private lateinit var about: LinearLayout
+    private var dev: LinearLayout? = null
     private val words by lazy { ConfigWords(this) }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -78,12 +79,8 @@ class SettingsActivity : QuitLockActivity() {
             save("quitlock-status-${stamp()}.txt", "text/plain") { statusReport() }
         }
 
-        DevTools.hook?.let { hook ->
-            val dev = card(column, accent = R.color.danger)
-            dev.addView(sectionTitle(R.string.dev_tools))
-            dev.addView(text(getString(R.string.dev_tools_detail), 13f, R.color.text_muted).apply { setPadding(0, dp(6), 0, 0) })
-            button(dev, R.string.dev_tools_open, Style.DANGER) { hook.open(this) }
-        }
+        // Dev builds only: filled in by show(), since what it offers depends on the state.
+        if (DevTools.hook != null) dev = card(column, accent = R.color.danger)
     }
 
     override fun onResume() {
@@ -110,14 +107,16 @@ class SettingsActivity : QuitLockActivity() {
             }
         }
 
+        dev?.let { showDev(it, loaded.lifecycle) }
+
         about.removeAllViews()
         about.addView(sectionTitle(R.string.settings_about))
         about.addView(factRow(getString(R.string.label_version), BuildConfig.VERSION_NAME + " (" + BuildConfig.VERSION_CODE + ")"))
         about.addView(factRow(getString(R.string.about_build), getString(
-                    when (BuildKind.current) {
-                        BuildKind.DEV -> R.string.about_build_dev
-                        BuildKind.TESTER -> R.string.about_build_tester
-                        BuildKind.RELEASE -> R.string.about_build_release
+                    when {
+                        BuildKind.current == BuildKind.RELEASE -> R.string.about_build_release
+                        TesterMode.on(this) -> R.string.about_build_dev_tester
+                        else -> R.string.about_build_dev
                     }
                 )))
         about.addView(factRow(getString(R.string.about_package), packageName))
@@ -129,6 +128,63 @@ class SettingsActivity : QuitLockActivity() {
             about.addView(factRow(getString(R.string.about_partner_key), enrolment.partnerKeys.joinToString("\n") { fingerprint(it) }))
         }
         about.addView(text(getString(R.string.about_text), 13f, R.color.text_muted).apply { setPadding(0, dp(8), 0, 0) })
+    }
+
+    // --- Dev builds ---------------------------------------------------------
+
+    /**
+     * The developer section: the tools screen, tester mode, and removal at
+     * once (docs/src/dev/building.md, "Tester mode"). Tester mode changes only
+     * while QuitLock is not armed. Removal is here in either mode: in tester
+     * mode the Leave screen works as in a release.
+     */
+    private fun showDev(dev: LinearLayout, lifecycle: Lifecycle) {
+        val tools = DevTools.hook ?: return
+        dev.removeAllViews()
+        dev.addView(sectionTitle(R.string.dev_tools))
+        dev.addView(text(getString(R.string.dev_tools_detail), 13f, R.color.text_muted).apply { setPadding(0, dp(6), 0, 0) })
+        button(dev, R.string.dev_tools_open, Style.DANGER) { tools.open(this) }
+
+        val tester = TesterMode.on(this)
+        val armed = lifecycle == Lifecycle.ARMED
+        dev.addView(factRow(getString(R.string.dev_tester_mode), words.onOff(tester)).apply { setPadding(0, dp(14), 0, dp(4)) })
+        dev.addView(text(getString(if (tester) R.string.dev_tester_mode_on_detail else R.string.dev_tester_mode_off_detail), 13f, R.color.text_muted))
+        if (armed) dev.addView(text(getString(R.string.dev_tester_mode_armed), 13f, R.color.text_muted).apply { setPadding(0, dp(6), 0, 0) })
+        button(dev, if (tester) R.string.dev_tester_mode_turn_off else R.string.dev_tester_mode_turn_on, Style.SECONDARY) {
+            TesterMode.set(this, !tester)
+            showDev(dev, lifecycle)
+        }.usable(!armed)
+
+        if (lifecycle != Lifecycle.NOT_OWNER) {
+            button(dev, R.string.dev_remove_now, Style.DANGER) { confirmDevRemove() }
+        }
+    }
+
+    /** Dev builds: disarm (if armed) and remove at once, without the delay. */
+    private fun confirmDevRemove() {
+        val hook = DevRemoval.hook ?: return
+        AlertDialog.Builder(this)
+            .setTitle(R.string.remove_title)
+            .setMessage(R.string.dev_remove_message)
+            .setPositiveButton(R.string.button_remove) { _, _ ->
+                background({
+                    try {
+                        if (core.enforcer.lifecycle == Lifecycle.ARMED) hook.removeNow(this) else core.teardown()
+                    } catch (e: RuntimeException) {
+                        Enforcer.Result.Failed(Enforcer.Reason.UNEXPECTED, e.message ?: e.toString())
+                    }
+                }, markBusy = true) { result ->
+                    when (result) {
+                        Enforcer.Result.Ok -> {
+                            offerUninstall()
+                            finish()
+                        }
+                        is Enforcer.Result.Failed -> message(getString(R.string.remove_failed, describe(result)))
+                    }
+                }
+            }
+            .setNegativeButton(R.string.cancel, null)
+            .show()
     }
 
     // --- Rows ---------------------------------------------------------------

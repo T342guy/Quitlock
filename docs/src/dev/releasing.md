@@ -15,7 +15,7 @@ How QuitLock releases are made, and how anyone can check one. The workflow is `.
 
 While the repository is public, each file also has a build provenance attestation on GitHub: a signed statement that the release workflow built it from the tagged commit. (GitHub does not offer these for private repositories on ordinary plans, so the workflow skips the step there.)
 
-The release CLI and desktop app carry the SHA-256 of the release signing certificate. Provisioning uses it to refuse an APK that claims to be QuitLock but is signed by anyone else. A program built without it (any local build) provisions dev and tester builds only.
+The release CLI and desktop app carry the SHA-256 of the release signing certificate. Provisioning uses it to refuse an APK that claims to be QuitLock but is signed by anyone else. A program built without it (any local build) provisions dev builds only.
 
 **Release certificate SHA-256:** not yet made. It will be written here once the key exists, and it never changes after that.
 
@@ -52,7 +52,7 @@ How reproducible the builds are has been checked locally only, not yet against a
 
 ## Making the release key (once)
 
-The release signing key never exists on a developer machine ([Building](building.md#dev-tester-and-release-builds)). It is made on a system that is not one, put into the repository's secrets, backed up offline, and the system is then shut down.
+The release signing key never exists on a developer machine ([Building](building.md#dev-and-release-builds)). It is made on a system that is not one, put into the repository's secrets, backed up offline, and the system is then shut down.
 
 **The package ID is fixed before the first release.** It is `org.quitlock` ([Decisions](decisions.md#package-id)). Android treats a different package ID as a different app, so it cannot change once phones run a release. It is under the project's domain `quitlock.org`, which must stay renewed.
 

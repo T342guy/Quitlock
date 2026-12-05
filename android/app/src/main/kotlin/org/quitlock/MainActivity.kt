@@ -153,15 +153,17 @@ class MainActivity : QuitLockActivity() {
         }
     }
 
+    /** Dev builds: says so, and whether tester mode is on (it can change in Settings). */
+    private var devPill: TextView? = null
+
     /** Set once recovery has taken over, so nothing else runs here. */
     private var rescued = false
 
     private fun build() {
         val column = screen(getString(R.string.app_name), back = false)
-        when (BuildKind.current) {
-            BuildKind.DEV -> header.addView(pill(getString(R.string.dev_pill), R.color.danger, R.color.danger_soft))
-            BuildKind.TESTER -> header.addView(pill(getString(R.string.tester_pill), R.color.danger, R.color.danger_soft))
-            BuildKind.RELEASE -> {}
+        if (BuildKind.current == BuildKind.DEV) {
+            devPill = pill(getString(R.string.dev_pill), R.color.danger, R.color.danger_soft)
+            header.addView(devPill)
         }
         header.addView(iconButton("⚙", R.string.settings_title) { startActivity(Intent(this, SettingsActivity::class.java)) })
 
@@ -290,6 +292,7 @@ class MainActivity : QuitLockActivity() {
     override fun onResume() {
         super.onResume()
         if (rescued) return
+        devPill?.text = getString(if (TesterMode.on(this)) R.string.dev_pill_tester else R.string.dev_pill)
         // The app was started again with the CLI's accessory still plugged in.
         onWorker { Links.get(this).accessory(null) }
         refresh.run()
@@ -527,7 +530,7 @@ class MainActivity : QuitLockActivity() {
 
     /** The arm dialog's line on USB debugging, true to this build. */
     private fun armAdbLine(): String =
-        if (BuildConfig.DEBUG) getString(R.string.arm_adb_dev) else getString(R.string.arm_adb, duration(DebugWindow.LIMIT_MS))
+        if (TesterMode.releaseLike(this)) getString(R.string.arm_adb, duration(DebugWindow.LIMIT_MS)) else getString(R.string.arm_adb_dev)
 
     private fun showArmDialog() {
         // A dev build may arm with nothing enrolled; it then enforces the defaults.

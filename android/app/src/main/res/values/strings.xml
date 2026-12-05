@@ -63,7 +63,7 @@
     <string name="debugging_open">USB debugging on · %1$s left</string>
     <string name="debugging_failed">Could not turn on USB debugging: %1$s</string>
     <string name="arm_adb">• USB debugging off, except when you allow it here (at most %1$s).</string>
-    <string name="arm_adb_dev">• USB debugging: not controlled, because this is a dev build.</string>
+    <string name="arm_adb_dev">• USB debugging: not controlled, because this is a dev build outside tester mode.</string>
     <string name="session_channel">Connection with your computer</string>
     <string name="link_notice_ready">Ready for your computer</string>
     <string name="link_notice_connected">Connected to your computer</string>
@@ -121,10 +121,6 @@
     <string name="checks_title">Self-check</string>
     <string name="apps_none_suspended">No apps are suspended.</string>
     <string name="battery_allow">Leave QuitLock out of battery optimization</string>
-    <string name="tester_override">Remove with the tester code</string>
-    <string name="tester_override_message">This tester build can be removed at once with the code made when it was built (in android/tester-code.txt on that computer). It removes QuitLock now, without the delay.</string>
-    <string name="tester_override_hint">Tester code</string>
-    <string name="tester_override_wrong">That is not this build\'s tester code.</string>
 
     <!-- Recovery (RescueActivity): the ways out, apart from the main screen. -->
     <string name="rescue_shortcut">Recovery</string>
@@ -154,7 +150,6 @@
     <string name="ev_arm">Armed</string>
     <string name="ev_disarm_exit">Exit finished: protection removed</string>
     <string name="ev_disarm_dev">Removed instantly (dev build)</string>
-    <string name="ev_disarm_tester">Removed at once with the tester code</string>
     <string name="ev_teardown">All QuitLock settings undone</string>
     <string name="ev_removal_abandoned">Unfinished removal dropped: a key was enrolled again</string>
     <string name="ev_state_restored">Stored settings were damaged; the backup copy was used</string>
@@ -345,7 +340,7 @@
 
     <!-- Shared -->
     <string name="dev_pill">DEV</string>
-    <string name="tester_pill">TESTER</string>
+    <string name="dev_pill_tester">DEV · TESTER MODE</string>
     <string name="back">Back</string>
     <string name="on">on</string>
     <string name="off">off</string>
@@ -405,8 +400,8 @@
     <string name="settings_about">About</string>
     <string name="about_build">Build</string>
     <string name="about_build_dev">dev (not for real use)</string>
+    <string name="about_build_dev_tester">dev, in tester mode (not for real use)</string>
     <string name="about_build_release">release</string>
-    <string name="about_build_tester">tester (a release with an override code; not for real use)</string>
     <string name="about_package">Package</string>
     <string name="about_device_id">Device ID</string>
     <string name="about_owner_keys">Owner keys</string>
@@ -415,6 +410,14 @@
     <string name="dev_tools">Developer tools</string>
     <string name="dev_tools_detail">Dev build only: look inside the app and move its clocks along.</string>
     <string name="dev_tools_open">Open developer tools</string>
+    <string name="dev_tester_mode">Tester mode</string>
+    <string name="dev_tester_mode_on_detail">This dev build behaves as a release: USB debugging is kept off while armed, arming needs a finished setup and a supported browser, and the Leave screen offers only what a release offers. Remove now below still works.</string>
+    <string name="dev_tester_mode_off_detail">Turn it on to try this build as a release behaves. Remove now below always works.</string>
+    <string name="dev_tester_mode_armed">Tester mode can be changed only while QuitLock is not armed.</string>
+    <string name="dev_tester_mode_turn_on">Turn tester mode on</string>
+    <string name="dev_tester_mode_turn_off">Turn tester mode off</string>
+    <string name="dev_remove_now">Remove now (dev build)</string>
+    <string name="dev_remove_message">QuitLock is disarmed if it is armed, and every setting is undone at once, without the delay. It stops being the device owner. A release build cannot do this.</string>
 
     <!-- Proposing a config change on the phone -->
     <string name="propose_intro">Change a copy of the settings in force, then review it. Tightening applies at once. Loosening waits out the delay, and in partner mode needs your partner too.</string>

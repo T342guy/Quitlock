@@ -2,6 +2,14 @@
 
 QuitLock was built in milestones. Each entry says what it added; the reasons for choices along the way are in [Decisions](decisions.md), and what is still unchecked in [Open items](open-items.md). The full record is in the git history.
 
+## 22. Tester mode, browsers found by name (2026-12-05)
+
+From the owner's first test of section 21 on the S20 FE (dev build), and their request to fold the tester build into the dev build.
+
+- **Tester mode replaces the tester build.** A dev build has a **Tester mode** switch in Settings, under Developer tools, which can be changed only while QuitLock is not armed. In tester mode it behaves as a release: adb is kept off while armed, arming needs a finished setup and a supported browser, and the Leave screen offers what a release offers. **Remove now (dev build)**, beside it in Settings, removes QuitLock at once in either mode. The tester build (`org.quitlock.tester`, build type `qa`), its override code, `tester-code.txt` and `scripts/build.sh apk --tester` are gone; the desktop programs no longer look for that package. Unlike the tester build, a dev build cannot update itself, so updates are tested with a release build ([Building](building.md#tester-mode)).
+- **Tor Browser is suspended.** On the phone it was left running: it does not offer to open links from other apps, so it was not found as a browser. Every package in the browser table now counts as a browser whatever links it opens, including on phones already armed.
+- **More browsers in the table:** Brave Beta and Nightly, Edge Beta, Dev and Canary, and Vivaldi Snapshot as candidates; Tor Browser Alpha, Opera Beta and Firefox Klar as unsupported. Brave Beta and Nightly were suspended in the test because they were missing from it.
+
 ## 21. Browsers (2026-12-05)
 
 Issue #15: Samsung Internet came with the phone and ran unfiltered, since browsers installed before arming were left alone and only Chrome was configured.
@@ -76,7 +84,7 @@ Asked for by the owner, for a church youth group with two leaders as partners fo
 
 ## 16. Own domain, tester builds (2026-12-02)
 
-- **Tester builds** (`scripts/build.sh apk --tester`, package `org.quitlock.tester`): a release build in every way, signed with the local debug key, plus an override code made on the computer that built it, which removes QuitLock at once. For testing what a release does without dev-build shortcuts in the way ([Building](building.md#tester-builds)).
+- **Tester builds** (`scripts/build.sh apk --tester`, package `org.quitlock.tester`): a release build in every way, signed with the local debug key, plus an override code made on the computer that built it, which removes QuitLock at once. For testing what a release does without dev-build shortcuts in the way (replaced by tester mode, section 22: [Building](building.md#tester-mode)).
 - **Package ID `org.quitlock`** (dev builds `org.quitlock.dev`), now that the project owns `quitlock.org` ([Decisions](decisions.md#package-id)). A phone with an older build must remove it first; `quitlock provision --check` says so.
 - **A security policy** (`SECURITY.md`): report privately through GitHub's vulnerability reporting; what counts, and what the documented limits leave out.
 - **CodeQL:** `quitlock status` was reported as logging sensitive data. It prints only which kind of phone lock each person has (PIN, password, screen lock), never the PIN itself; the helper was renamed to say so.

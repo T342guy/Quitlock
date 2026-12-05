@@ -4,7 +4,7 @@ Every decision the design pages do not explain on their own, with its date and r
 
 ## Package ID
 
-Settled 2026-12-02: **`org.quitlock`** (dev builds `org.quitlock.dev`, tester builds `org.quitlock.tester`), under the project's own domain `quitlock.org`. The Kotlin packages follow it (`org.quitlock`, `org.quitlock.core`).
+Settled 2026-12-02: **`org.quitlock`** (dev builds `org.quitlock.dev`; until 2026-12-05 also tester builds, `org.quitlock.tester`), under the project's own domain `quitlock.org`. The Kotlin packages follow it (`org.quitlock`, `org.quitlock.core`).
 
 It was `dev.t342.quitlock` from 2026-11-17, under the owner's domain `t342.dev`, because the earlier placeholder `org.quitlock.app` claimed `quitlock.org` before the project owned it, and someone else could have registered it first with Google or a store. Once the project held `quitlock.org`, the ID moved to it. No phone ran a release yet, so the move cost only reinstalling test phones.
 
@@ -115,7 +115,7 @@ The owner's first armed test on a real phone (Android 13) found the CLI hanging,
 
 - **`allowlist` does not exempt a browser;** only `browser_allowlist` does.
 - **Browsers installed before arming are judged like new ones** (issue #15). Samsung Internet came with the phone and ran unfiltered. An unmanaged browser in the baseline is now suspended unless it is on `browser_allowlist`. Already-armed phones apply this on update, as tightening.
-- **Managed browsers come from a table** (`Browsers.kt`, [Browsers](../guide/browsers.md)): verified, candidate or unsupported. Candidates get the configuration in every build, but are exempt from the browser rule only in dev and tester builds until a phone test verifies them. Unknown browsers are unsupported.
+- **Managed browsers come from a table** (`Browsers.kt`, [Browsers](../guide/browsers.md)): verified, candidate or unsupported. Candidates get the configuration in every build, but are exempt from the browser rule only in dev builds until a phone test verifies them. Unknown browsers are unsupported.
 - **A release build arms once any managed browser is installed,** not only Chrome. This replaces the open item "Arming without Chrome": with only Chrome verified, nothing changes yet.
 - **Apps disabled at arm are dormant:** enabling one later counts as a new install.
 - **Facts are kept, the verdict recomputed:** taking a browser off `browser_allowlist` later suspends it again.

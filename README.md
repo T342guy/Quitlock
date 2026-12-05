@@ -95,7 +95,7 @@ How QuitLock works, its protocol, building, testing and releasing are all in the
 | Protocol and test vectors | Specification, JSON | [`protocol/`](protocol) |
 | This book | mdBook | [`docs/src/`](docs/src/index.md) |
 
-To try release behaviour without a release, build a **tester build** (`scripts/build.sh apk --tester`): it is a release in every way, plus a code that removes it at once ([Building](docs/src/dev/building.md#tester-builds)).
+To try release behaviour without a release, turn on **tester mode** in a dev build's Settings: it then behaves as a release, and can still be removed at once from Settings ([Building](docs/src/dev/building.md#tester-mode)).
 
 ## Security
 

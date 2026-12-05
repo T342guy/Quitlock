@@ -19,7 +19,7 @@ Once connected it reads the phone every 5 seconds, and reconnects by itself if t
 
 ## Phone
 
-The phone's state (not set up, almost set up, not armed, armed) and what it means, its mode, delay and DNS filter, and the app's version. Dev and tester builds are marked as not for real use. Below that:
+The phone's state (not set up, almost set up, not armed, armed) and what it means, its mode, delay and DNS filter, and the app's version. Dev builds are marked as not for real use. Below that:
 
 - **A countdown,** when a change waits out the delay: what it is, a progress bar and the time left. To stop it, tap **Cancel this change** on the phone. The desktop app cannot cancel, by design: cancelling needs nothing but the phone.
 - **A change waiting for approval:** who has approved it and who still must. **Review it** opens Approvals.

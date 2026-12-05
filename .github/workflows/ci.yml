@@ -67,8 +67,8 @@ jobs:
       - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6
       - name: Unit tests (shared vectors)
         run: ./gradlew :core:test
-      - name: Build dev, tester and unsigned release APKs
-        run: ./gradlew :app:assembleDebug :app:assembleQa :app:assembleRelease
+      - name: Build dev and unsigned release APKs
+        run: ./gradlew :app:assembleDebug :app:assembleRelease
       - name: Invariant checks (source and merged manifests)
         run: ../scripts/check-invariants.sh
 

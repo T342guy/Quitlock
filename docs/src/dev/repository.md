@@ -5,10 +5,7 @@
 | `android/core/` | Plain Kotlin, no Android dependency: bundle verification, the tightening classifier, the delay engine, the event log, the connection protocol, the USB accessory link. Tested without an SDK. |
 | `android/app/src/main/` | The app: enforcement (`Enforcer`, `AppGuard`, `TamperWatch`), connecting (`Links`, `LinkService`, `DebugWindow`), storage (`StateStore`, `Events`, `Prefs`) and the screens (`MainActivity` and its sub-screens, `SettingsActivity`, `ConfigActivity`, built on `QuitLockActivity`; `RescueActivity`, the Recovery screen, apart from them; `AccessoryActivity`, which takes the USB accessory) |
 | `android/app/src/debug/` | Dev builds only: instant removal and the developer tools |
-| `android/app/src/release/` | Null stubs for the debug-only hooks (also used by tester builds) |
-| `android/app/src/qa/` | Tester builds only: the override code ([Building](building.md#tester-builds)) |
-| `android/app/src/noOverride/` | A null stub for the tester override, in dev and release builds |
-| `android/app/src/instantRemoval/` | Removal without the delay, shared by dev and tester builds |
+| `android/app/src/release/` | Null stubs for the debug-only hooks |
 | `android/app/src/androidTest/` | Device-owner tests, run on an emulator |
 | `android/testapps/` | Code-free apps the app-rules tests install |
 | `desktop/` | The Rust workspace for computers, with one `Cargo.lock` and the dependency policy `deny.toml` |

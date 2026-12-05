@@ -7,7 +7,6 @@
 #   scripts/build.sh gui              desktop app only
 #   scripts/build.sh apk              dev APK only
 #   scripts/build.sh apk --release    release APK, unsigned
-#   scripts/build.sh apk --tester     tester APK: a release with an override code
 #   scripts/build.sh all --release    CLI, desktop app and unsigned release APK
 #
 # Options:
@@ -15,10 +14,9 @@
 #                        left unsigned: the release key exists only in CI
 #                        (docs/src/dev/building.md), so this is for checking
 #                        that the release variant builds, not for installing.
-#   --tester             build the tester APK instead: it behaves as a release,
-#                        is signed with the local debug key, and can be removed
-#                        at once with the code in android/tester-code.txt
-#                        (made on the first tester build; keep it).
+#
+# To try release behaviour, install the dev APK and turn on tester mode in
+# its Settings (docs/src/dev/building.md, "Tester mode").
 #   --version-code N     override the APK versionCode (default from build.gradle.kts)
 #   --version-name X     override the APK versionName
 #   --target TRIPLE      build the CLI and desktop app for another Rust target,
@@ -35,7 +33,6 @@ DIST="$ROOT/dist"
 
 what=all
 release=false
-tester=false
 version_code=""
 version_name=""
 target=""
@@ -47,7 +44,7 @@ while [ $# -gt 0 ]; do
     case "$1" in
         cli|gui|apk|all) what="$1" ;;
         --release) release=true ;;
-        --tester) tester=true ;;
+        --tester) die "there is no tester APK any more: build the dev APK and turn on tester mode in its Settings" ;;
         --version-code) shift; version_code="${1:?--version-code needs a number}" ;;
         --version-name) shift; version_name="${1:?--version-name needs a value}" ;;
         --target) shift; target="${1:?--target needs a Rust target triple}" ;;
@@ -56,8 +53,6 @@ while [ $# -gt 0 ]; do
     esac
     shift
 done
-
-$release && $tester && die "choose --release or --tester, not both"
 
 if [ -n "$version_code" ] && ! [[ "$version_code" =~ ^[1-9][0-9]{0,8}$ ]]; then
     die "--version-code must be a positive whole number"
@@ -119,9 +114,6 @@ build_apk() {
     local variant=Debug dir=debug file=app-debug.apk name=quitlock-dev.apk
     if $release; then
         variant=Release dir=release file=app-release-unsigned.apk name=quitlock-release-unsigned.apk
-    elif $tester; then
-        # Build type "qa": Gradle refuses build type names starting with "test".
-        variant=Qa dir=qa file=app-qa.apk name=quitlock-tester.apk
     fi
     echo "==> APK ($dir)"
     local args=(--quiet ":app:assemble$variant")
@@ -156,9 +148,4 @@ echo "  SHA256SUMS"
 if $release && { [ "$what" = apk ] || [ "$what" = all ]; }; then
     echo
     echo "The release APK is unsigned and cannot be installed. Signed releases come from CI."
-fi
-if $tester && { [ "$what" = apk ] || [ "$what" = all ]; }; then
-    echo
-    echo "The tester APK's override code is in android/tester-code.txt. Keep it: without it,"
-    echo "an armed tester build can only be removed by an exit or a factory reset."
 fi

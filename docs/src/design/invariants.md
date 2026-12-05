@@ -36,10 +36,10 @@ The app never records, stores or transmits what the user browses or which apps t
 
 ### 5. Release builds contain no instant-removal code, and no developer tools
 
-That code lives only in the dev build's source set (`src/debug`), and the tester build's override code only in its own (`src/qa`), with the removal both share in `src/instantRemoval`. The release build gets stubs with null hooks.
+That code lives only in the dev build's source set (`src/debug`). The release build gets stubs with null hooks. A dev build's tester mode only makes it stricter, and is never read in a release build.
 
 - **Why:** a release build that could be removed instantly would undo invariant 1.
-- **Enforced by:** `scripts/check-invariants.sh`: the stubs must contain no functions, the dev-only and tester-only classes must not appear in the main source set or the release APK's dex, the tester code file is never tracked by git, and the developer tools screen is declared in the debug manifest only.
+- **Enforced by:** `scripts/check-invariants.sh`: the stubs must contain no functions, the dev-only classes must not appear in the main source set or the release APK's dex, the old tester build's code file is never tracked by git, and the developer tools screen is declared in the debug manifest only.
 
 ### 6. Nothing is enforced until the user arms it
 

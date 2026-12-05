@@ -8,7 +8,7 @@ use std::path::Path;
 use sha2::Digest;
 
 use crate::github::{self, checksum_for, Client};
-use crate::preflight::{DEV_PACKAGE, RELEASE_PACKAGE, TESTER_PACKAGE};
+use crate::preflight::{DEV_PACKAGE, RELEASE_PACKAGE};
 use crate::{apk, files, Error};
 
 /// An APK and where it came from, for display.
@@ -114,10 +114,9 @@ pub fn from_file(path: &Path) -> Result<ApkSource, Error> {
 pub enum Build {
     /// Signed with the release certificate.
     Release,
-    /// Removable at once; for development.
+    /// Removable at once; for development and testing (its tester mode
+    /// behaves as a release otherwise).
     Dev,
-    /// A release in every way, plus an override code; for testing.
-    Tester,
 }
 
 impl Build {
@@ -125,7 +124,6 @@ impl Build {
         match self {
             Build::Release => RELEASE_PACKAGE,
             Build::Dev => DEV_PACKAGE,
-            Build::Tester => TESTER_PACKAGE,
         }
     }
 
@@ -134,7 +132,6 @@ impl Build {
         match self {
             Build::Release => None,
             Build::Dev => Some("this is a DEV build of QuitLock. It can be removed instantly and is not for real use; use the release build from a QuitLock release for that."),
-            Build::Tester => Some("this is a TESTER build of QuitLock: it works like a release, but the code made when it was built removes it at once. It is for testing, not for real use."),
         }
     }
 }
@@ -148,11 +145,10 @@ pub fn check_apk(apk: &[u8]) -> Result<Build, Error> {
             Some(release) if release == signer => Ok(Build::Release),
             Some(_) => Err("this APK claims to be QuitLock but is NOT signed with the release certificate. Do not install it.".into()),
             None => Err("this program was built without the release certificate, so it cannot check a release APK and \
-                provisions dev and tester builds only. Use one from a QuitLock release."
+                provisions dev builds only. Use one from a QuitLock release."
                 .into()),
         },
         DEV_PACKAGE => Ok(Build::Dev),
-        TESTER_PACKAGE => Ok(Build::Tester),
         other => Err(format!("this APK is {other}, not QuitLock").into()),
     }
 }

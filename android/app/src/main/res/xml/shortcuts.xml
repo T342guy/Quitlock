@@ -2,7 +2,7 @@
 <!--
   Long-pressing QuitLock's icon offers Recovery (RescueActivity), which
   works even when the main screen does not. The package is a string the
-  build sets (package_id in build.gradle.kts), since dev, tester and release
+  build sets (package_id in build.gradle.kts), since dev and release
   builds differ.
 -->
 <shortcuts xmlns:android="http://schemas.android.com/apk/res/android">

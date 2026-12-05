@@ -15,10 +15,8 @@ use crate::session::{self, Session};
 
 pub const RELEASE_SOCKET: &str = "org.quitlock.session";
 pub const DEV_SOCKET: &str = "org.quitlock.dev.session";
-pub const TESTER_SOCKET: &str = "org.quitlock.tester.session";
 const RELEASE_PACKAGE: &str = "org.quitlock";
 const DEV_PACKAGE: &str = "org.quitlock.dev";
-const TESTER_PACKAGE: &str = "org.quitlock.tester";
 /// The broadcast that asks the app to listen for adb (android/app LinkReceiver).
 const WAKE_ACTION: &str = "org.quitlock.LISTEN";
 
@@ -357,7 +355,7 @@ fn over_adb(
 /// Ask the app to listen (every build; only an installed one hears it). The
 /// receiver accepts only the shell user, so no other app can send this.
 fn wake(adb: &Adb) -> Result<(), String> {
-    let command = [RELEASE_PACKAGE, DEV_PACKAGE, TESTER_PACKAGE]
+    let command = [RELEASE_PACKAGE, DEV_PACKAGE]
         .map(|p| {
             format!("am broadcast --include-stopped-packages -a {WAKE_ACTION} -p {p} >/dev/null")
         })
@@ -368,7 +366,7 @@ fn wake(adb: &Adb) -> Result<(), String> {
 /// One attempt over adb: forward to the app's socket and read the hello.
 /// None while the app is not listening yet.
 fn try_adb(adb: &Adb) -> Result<Option<(Session<Stream>, u16)>, session::Error> {
-    for name in [RELEASE_SOCKET, DEV_SOCKET, TESTER_SOCKET] {
+    for name in [RELEASE_SOCKET, DEV_SOCKET] {
         let Ok(port) = adb.forward_abstract(name) else {
             continue;
         };

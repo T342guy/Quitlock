@@ -8,10 +8,8 @@ import android.net.Uri
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
-import android.text.InputType
 import android.view.Gravity
 import android.widget.Button
-import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
@@ -127,9 +125,6 @@ class RescueActivity : Activity() {
         }
         if (state?.lifecycle == Lifecycle.UNARMED) {
             button(getString(R.string.button_remove)) { removeUnarmed() }
-        }
-        if (state?.lifecycle == Lifecycle.ARMED && TesterOverride.hook != null) {
-            button(getString(R.string.tester_override)) { askTesterCode() }
         }
         button(getString(R.string.rescue_leave_screen)) { open(LeaveActivity::class.java) }
         button(getString(R.string.rescue_try_main)) {
@@ -254,30 +249,9 @@ class RescueActivity : Activity() {
             .show()
     }
 
-    private fun askTesterCode() {
-        val hook = TesterOverride.hook ?: return
-        val field = EditText(this).apply {
-            hint = getString(R.string.tester_override_hint)
-            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD
-            isSingleLine = true
-        }
-        AlertDialog.Builder(this)
-            .setTitle(R.string.tester_override)
-            .setMessage(R.string.tester_override_message)
-            .setView(field)
-            .setPositiveButton(R.string.button_remove) { _, _ ->
-                val typed = field.text.toString()
-                remove { hook.removeNow(this, typed) }
-            }
-            .setNegativeButton(R.string.cancel, null)
-            .show()
-    }
-
-    /** Null from [removal]: the tester code was wrong. */
-    private fun remove(removal: () -> Enforcer.Result?) {
+    private fun remove(removal: () -> Enforcer.Result) {
         work(removal) { result ->
             when (result) {
-                null -> message(getString(R.string.tester_override_wrong))
                 Enforcer.Result.Ok -> offerUninstall()
                 is Enforcer.Result.Failed -> message(getString(R.string.remove_failed, result.detail ?: result.reason.name.lowercase()))
             }

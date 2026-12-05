@@ -3,6 +3,7 @@ package org.quitlock
 import android.os.Bundle
 import android.widget.LinearLayout
 import org.quitlock.core.AppRules
+import org.quitlock.core.Browsers
 import org.quitlock.core.Lifecycle
 
 /** What the self-check found, and the apps QuitLock has suspended, each with a way to allow it. */
@@ -52,9 +53,11 @@ class ChecksActivity : QuitLockActivity() {
         }
         for ((name, why) in suspended.entries.sortedBy { it.key }) {
             apps.addView(text(name, 14f, R.color.text, bold = true).apply { setPadding(0, dp(10), 0, 0); setTextIsSelectable(true) })
+            // A well-known unsupported browser says why it cannot be configured.
+            val known = Browsers.of(name)?.takeIf { why == AppRules.Reason.BROWSER && it.why != null }
             apps.addView(
                 text(
-                    getString(
+                    if (known != null) getString(R.string.why_app_browser_known, known.name, known.why) else getString(
                         when (why) {
                             AppRules.Reason.BLOCKLIST -> R.string.why_app_blocklist
                             AppRules.Reason.BROWSER -> R.string.why_app_browser

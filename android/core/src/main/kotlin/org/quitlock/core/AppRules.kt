@@ -4,7 +4,7 @@ package org.quitlock.core
  * App rules (docs/src/design/enforcement.md, "App rules"): which installed apps are suspended.
  *
  * Apps installed when QuitLock was armed form the baseline and are only
- * affected by the blocklist. An app that appears later is looked at once,
+ * affected by the blocklist and, if they are browsers, the browser rule. An app that appears later is looked at once,
  * when first seen, and what was found ([PackageFacts]) is kept: an update
  * to an app does not change its facts ("updates to an already approved app
  * are not re-checked"). Whether it is suspended is then worked out from
@@ -31,19 +31,31 @@ object AppRules {
 
     /**
      * Why [packageName] must be suspended under [config], or null if it may
-     * run. [facts] is null for an app in the baseline. [self] is QuitLock's
-     * own package, which is never suspended.
+     * run. [facts] is null for an app in the baseline; [baselineBrowser] says
+     * whether such an app is a browser. [managed] are the browsers QuitLock
+     * configures ([Browsers.managed]). [self] is QuitLock's own package,
+     * which is never suspended.
      *
-     * The two exemption lists are separate, as the rules are: browser
-     * detection runs whatever the install policy, so only `browser_allowlist`
-     * exempts a browser, and `allowlist` approves an app for the install
-     * policy only.
+     * The browser rule covers the baseline too: a browser that was there at
+     * arming (a phone maker's own, say) is no more filtered than one
+     * installed later. The two exemption lists are separate, as the rules
+     * are: browser detection runs whatever the install policy, so only
+     * `browser_allowlist` exempts a browser, and `allowlist` approves an app
+     * for the install policy only.
      */
-    fun reason(packageName: String, facts: PackageFacts?, config: Config, self: String): Reason? {
+    fun reason(
+        packageName: String,
+        facts: PackageFacts?,
+        config: Config,
+        self: String,
+        managed: Set<String>,
+        baselineBrowser: Boolean = false,
+    ): Reason? {
         if (packageName == self) return null
         if (packageName in config.appBlocklist) return Reason.BLOCKLIST
+        val browser = facts?.browser ?: baselineBrowser
+        if (browser && packageName !in managed && packageName !in config.browserAllowlist) return Reason.BROWSER
         if (facts == null) return null
-        if (facts.browser && packageName != CHROME && packageName !in config.browserAllowlist) return Reason.BROWSER
         if (packageName in config.appAllowlist) return null
         return when (config.installPolicy) {
             InstallPolicy.OPEN -> null
@@ -152,7 +164,6 @@ object AppRules {
         "com.google.android.packageinstaller",
     )
 
-    const val CHROME = "com.android.chrome"
     const val SHELL = "com.android.shell"
     private const val SLACK_MS = 2_000L
 }

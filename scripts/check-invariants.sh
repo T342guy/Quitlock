@@ -113,6 +113,21 @@ if hits=$(grep -rnE '\b(e?println!|e?print!|dbg!)|io::(stdin|stdout|stderr)\(' d
     fail=1
 fi
 
+# The phone's browser table and the desktop's copy (used for warnings) name
+# the same packages with the same support level (docs/src/guide/browsers.md).
+browsers_kt=$(tr '\n' ' ' < android/core/src/main/kotlin/org/quitlock/core/Browsers.kt |
+    grep -oE 'Browser\("[^"]+", *"[^"]*", *Support\.[A-Z]+' |
+    sed -E 's/Browser\("([^"]+)".*Support\.([A-Z]+)/\1 \2/' | tr 'A-Z' 'a-z' | sort)
+browsers_rs=$(tr '\n' ' ' < desktop/core/src/browsers.rs |
+    grep -oE '(b\( *"[^"]+", *"[^"]*", *Support::[A-Za-z]+|unsupported\( *"[^"]+")' |
+    sed -E 's/^b\( *"([^"]+)".*Support::([A-Za-z]+)/\1 \2/; s/^unsupported\( *"([^"]+)"/\1 unsupported/' |
+    tr 'A-Z' 'a-z' | sort)
+if [ -z "$browsers_kt" ] || [ "$browsers_kt" != "$browsers_rs" ]; then
+    echo "FAIL: the browser tables in Browsers.kt and browsers.rs differ:"
+    diff <(echo "$browsers_kt") <(echo "$browsers_rs") | sed 's/^/  /' || true
+    fail=1
+fi
+
 # Dependencies: advisories, licences, banned crates and sources
 # (desktop/deny.toml). CI always runs this; locally it needs cargo-deny.
 if command -v cargo-deny >/dev/null 2>&1; then

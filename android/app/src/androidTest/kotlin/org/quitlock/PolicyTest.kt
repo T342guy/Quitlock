@@ -12,6 +12,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.quitlock.core.Browsers
 import org.quitlock.core.CanonicalJson
 import org.quitlock.core.Enrolment
 import org.quitlock.core.Json
@@ -73,6 +74,24 @@ class PolicyTest {
         assertArrayEquals(emptyArray<String>(), chrome.getStringArray("URLBlocklist"))
         assertArrayEquals(emptyArray<String>(), chrome.getStringArray("URLAllowlist"))
         assertEquals(emptyList<String>(), enforcer.selfCheck())
+    }
+
+    /**
+     * Every verified and candidate browser gets the same bundle, installed or
+     * not, so one installed later has it before it first opens. Brave is not
+     * installed on a test image.
+     */
+    @Test
+    fun everyConfiguredBrowserGetsThePolicyInstalledOrNot() {
+        assertEquals(Enforcer.Result.Ok, enforcer.arm())
+        assertTrue("com.brave.browser" in Browsers.configured)
+        for (name in Browsers.configured) {
+            val bundle = Device.dpm.getApplicationRestrictions(Device.admin, name)
+            assertEquals(name, 1, bundle.getInt("IncognitoModeAvailability", -1))
+            assertEquals(name, "off", bundle.getString("DnsOverHttpsMode"))
+        }
+        // Unsupported browsers get nothing: they would ignore it anyway.
+        assertTrue(Device.dpm.getApplicationRestrictions(Device.admin, "com.sec.android.app.sbrowser").isEmpty)
     }
 
     @Test

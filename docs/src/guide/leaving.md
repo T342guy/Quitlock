@@ -54,7 +54,7 @@ A dev build (package `org.quitlock.dev`, marked DEV on its screen) can always be
 Teardown, in this order:
 
 1. Releases every app QuitLock suspended.
-2. Clears Chrome's managed settings (incognito, SafeSearch, DNS-over-HTTPS, site lists).
+2. Clears the browsers' managed settings (incognito, SafeSearch, DNS-over-HTTPS, site lists).
 3. Returns Private DNS to automatic.
 4. Lifts every user restriction it set: Private DNS, VPN, debugging, safe mode, factory reset, network reset, adding users and profiles, date and time.
 5. Lifts the block on uninstalling QuitLock.

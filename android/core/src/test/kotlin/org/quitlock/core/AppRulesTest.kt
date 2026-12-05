@@ -25,7 +25,9 @@ class AppRulesTest {
         browserAllowlist = browsers, trustedInstallers = trusted,
     )
 
-    private fun reason(name: String, facts: PackageFacts?, config: Config) = AppRules.reason(name, facts, config, self)
+    private val managed = Browsers.managed(trustCandidates = false)
+
+    private fun reason(name: String, facts: PackageFacts?, config: Config) = AppRules.reason(name, facts, config, self, managed)
 
     @Test
     fun baselineAppsAreTouchedOnlyByTheBlocklist() {
@@ -86,8 +88,48 @@ class AppRulesTest {
         assertNull(reason("a.b", browser, config(browsers = setOf("a.b"))))
         // Exempt from the browser rule is not exempt from the install policy.
         assertEquals(Reason.UNTRUSTED_SOURCE, reason("a.b", sideloaded.copy(browser = true), config(browsers = setOf("a.b"))))
-        // Chrome is the managed browser.
-        assertNull(reason(AppRules.CHROME, browser, config()))
+        // Chrome is a managed browser.
+        assertNull(reason(Browsers.CHROME, browser, config()))
+    }
+
+    @Test
+    fun browsersThereAtArmingAreJudgedToo() {
+        val samsung = "com.sec.android.app.sbrowser"
+        for (policy in InstallPolicy.entries) {
+            // Samsung Internet came with the phone: it is in the baseline, and still suspended.
+            assertEquals(Reason.BROWSER, AppRules.reason(samsung, null, config(policy), self, managed, baselineBrowser = true), policy.wire)
+            // Unless listed in browser_allowlist.
+            assertNull(AppRules.reason(samsung, null, config(policy, browsers = setOf(samsung)), self, managed, baselineBrowser = true))
+            // A managed browser in the baseline runs.
+            assertNull(AppRules.reason(Browsers.CHROME, null, config(policy), self, managed, baselineBrowser = true))
+            // A baseline app that is not a browser is still touched only by the blocklist.
+            assertNull(AppRules.reason("a.b", null, config(policy), self, managed, baselineBrowser = false))
+        }
+    }
+
+    @Test
+    fun candidateBrowsersAreManagedOnlyWhenTrusted() {
+        val brave = "com.brave.browser"
+        val browser = play.copy(browser = true)
+        assertEquals(Reason.BROWSER, AppRules.reason(brave, browser, config(), self, Browsers.managed(trustCandidates = false)))
+        assertNull(AppRules.reason(brave, browser, config(), self, Browsers.managed(trustCandidates = true)))
+        // Unsupported browsers are never managed, whatever the build.
+        assertEquals(
+            Reason.BROWSER,
+            AppRules.reason("com.opera.gx", browser, config(), self, Browsers.managed(trustCandidates = true)),
+        )
+    }
+
+    @Test
+    fun theBrowserTableIsConsistent() {
+        assertEquals(Browsers.KNOWN.size, Browsers.KNOWN.map { it.pkg }.toSet().size, "a package is listed twice")
+        assertTrue(Browsers.CHROME in Browsers.managed(trustCandidates = false))
+        assertEquals(Browsers.configured, Browsers.managed(trustCandidates = true))
+        for (b in Browsers.KNOWN) {
+            assertTrue(Regex("[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z][A-Za-z0-9_]*)+").matches(b.pkg), b.pkg)
+            // Every unsupported browser says why; the others need not.
+            assertEquals(b.support == Browsers.Support.UNSUPPORTED, b.why != null, b.pkg)
+        }
     }
 
     @Test

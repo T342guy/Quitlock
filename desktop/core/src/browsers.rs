@@ -1,0 +1,152 @@
+//! Known browsers and whether QuitLock can manage them
+//! (docs/src/guide/browsers.md). The phone's rule is in
+//! android/core/src/main/kotlin/org/quitlock/core/Browsers.kt; this copy is
+//! only for warnings, and scripts/check-invariants.sh keeps the two lists
+//! of packages the same.
+
+/// How far QuitLock can manage a browser.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Support {
+    /// Tested on a phone: honours the policy bundle. Managed in every build.
+    Verified,
+    /// Expected to honour the bundle, not yet tested. Managed in dev and tester builds only.
+    Candidate,
+    /// Ignores Android managed configuration, or has a way around the DNS
+    /// filter that no policy turns off.
+    Unsupported,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Browser {
+    pub package: &'static str,
+    pub name: &'static str,
+    pub support: Support,
+    /// Why an unsupported browser cannot be managed.
+    pub why: Option<&'static str>,
+}
+
+const NO_POLICY: &str =
+    "ignores Android managed settings, so site lists, SafeSearch and incognito settings do not apply";
+const PROXY: &str =
+    "has a built-in VPN (a proxy inside the browser) that no Android setting can turn off";
+
+const fn b(package: &'static str, name: &'static str, support: Support) -> Browser {
+    Browser {
+        package,
+        name,
+        support,
+        why: None,
+    }
+}
+
+const fn unsupported(package: &'static str, name: &'static str, why: &'static str) -> Browser {
+    Browser {
+        package,
+        name,
+        support: Support::Unsupported,
+        why: Some(why),
+    }
+}
+
+pub const KNOWN: &[Browser] = &[
+    b("com.android.chrome", "Chrome", Support::Verified),
+    b("com.chrome.beta", "Chrome Beta", Support::Candidate),
+    b("com.chrome.dev", "Chrome Dev", Support::Candidate),
+    b("com.chrome.canary", "Chrome Canary", Support::Candidate),
+    b("com.microsoft.emmx", "Microsoft Edge", Support::Candidate),
+    b("com.brave.browser", "Brave", Support::Candidate),
+    b("com.vivaldi.browser", "Vivaldi", Support::Candidate),
+    unsupported(
+        "com.sec.android.app.sbrowser",
+        "Samsung Internet",
+        NO_POLICY,
+    ),
+    unsupported(
+        "com.sec.android.app.sbrowser.beta",
+        "Samsung Internet Beta",
+        NO_POLICY,
+    ),
+    unsupported("org.mozilla.firefox", "Firefox", NO_POLICY),
+    unsupported("org.mozilla.firefox_beta", "Firefox Beta", NO_POLICY),
+    unsupported("org.mozilla.fenix", "Firefox Nightly", NO_POLICY),
+    unsupported("org.mozilla.focus", "Firefox Focus", NO_POLICY),
+    unsupported(
+        "org.torproject.torbrowser",
+        "Tor Browser",
+        "sends all traffic through Tor, around the DNS filter",
+    ),
+    unsupported("com.opera.browser", "Opera", PROXY),
+    unsupported("com.opera.gx", "Opera GX", PROXY),
+    unsupported("com.opera.mini.native", "Opera Mini", NO_POLICY),
+    unsupported("com.duckduckgo.mobile.android", "DuckDuckGo", NO_POLICY),
+];
+
+pub fn of(package: &str) -> Option<&'static Browser> {
+    KNOWN.iter().find(|b| b.package == package)
+}
+
+/// Warnings about `browser_allowlist` entries: a known browser that ignores
+/// QuitLock's settings (allowing it leaves only the DNS filter), and one
+/// QuitLock already manages (listing it is not needed).
+pub fn allowlist_warnings<'a>(allowlist: impl IntoIterator<Item = &'a String>) -> Vec<String> {
+    let mut warnings = Vec::new();
+    for package in allowlist {
+        let Some(browser) = of(package) else { continue };
+        match browser.support {
+            Support::Unsupported => warnings.push(format!(
+                "browser_allowlist names {} ({package}), which {}. Allowing it leaves browsing there \
+                 filtered by DNS only.",
+                browser.name,
+                browser.why.unwrap_or(NO_POLICY)
+            )),
+            Support::Verified => warnings.push(format!(
+                "browser_allowlist names {} ({package}), which QuitLock already manages; \
+                 listing it is not needed.",
+                browser.name
+            )),
+            // Given the settings, but not yet known to honour them.
+            Support::Candidate => warnings.push(format!(
+                "browser_allowlist names {} ({package}), which is given QuitLock's browser settings \
+                 but is not yet tested with them. Until it is, check that blocked sites stay \
+                 blocked there.",
+                browser.name
+            )),
+        }
+    }
+    warnings
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn every_package_once_and_unsupported_ones_say_why() {
+        for (i, a) in KNOWN.iter().enumerate() {
+            assert!(
+                KNOWN[i + 1..].iter().all(|b| b.package != a.package),
+                "{} listed twice",
+                a.package
+            );
+            assert_eq!(
+                a.support == Support::Unsupported,
+                a.why.is_some(),
+                "{}",
+                a.package
+            );
+        }
+    }
+
+    #[test]
+    fn allowlist_warnings_name_the_browser() {
+        let list = [
+            "com.sec.android.app.sbrowser".to_string(),
+            "com.android.chrome".to_string(),
+            "com.example.unknown".to_string(),
+        ];
+        let warnings = allowlist_warnings(&list);
+        assert_eq!(warnings.len(), 2);
+        assert!(warnings[0].contains("Samsung Internet"));
+        assert!(warnings[1].contains("already manages"));
+    }
+}

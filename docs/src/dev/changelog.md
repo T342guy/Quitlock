@@ -2,6 +2,16 @@
 
 QuitLock was built in milestones. Each entry says what it added; the reasons for choices along the way are in [Decisions](decisions.md), and what is still unchecked in [Open items](open-items.md). The full record is in the git history.
 
+## 21. Browsers (2026-12-05)
+
+Issue #15: Samsung Internet came with the phone and ran unfiltered, since browsers installed before arming were left alone and only Chrome was configured.
+
+- **A browser table** (`Browsers.kt`, mirrored in `desktop/core/src/browsers.rs`): Chrome verified; Chrome Beta, Dev and Canary, Edge, Brave and Vivaldi candidates; Samsung Internet, Firefox, Tor, Opera, Opera GX and others unsupported, each with the reason. A new guide page, [Browsers](../guide/browsers.md), lists what each honours and how to test one.
+- **Every verified and candidate browser gets the browser settings,** installed or not. Candidates are exempt from the browser rule in dev and tester builds only, until a phone test verifies them.
+- **Browsers in the arming baseline are judged too:** an unsupported one is suspended unless on `browser_allowlist`, on already-armed phones as well.
+- **A release build arms with any managed browser** installed, not only Chrome.
+- **The phone names why** a known browser is unsupported; the computer warns when `browser_allowlist` names one, and the change list says "browser" instead of "Chrome".
+
 ## 20. Review fixes (2026-12-04)
 
 A review of the whole repository, asked for by the owner.

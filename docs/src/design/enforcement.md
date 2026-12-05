@@ -28,16 +28,18 @@ Also: QuitLock blocks its own uninstall, and automatic time is forced on. Privat
 
 Two restrictions are deliberately not set: `DISALLOW_INSTALL_UNKNOWN_SOURCES` (it would block F-Droid; app rules replace it) and `DISALLOW_USB_FILE_TRANSFER` (the file fallback needs it).
 
-## Chrome
+## Browsers
 
-Chrome is the one managed browser. A release build refuses to arm without it. Its managed configuration (`setApplicationRestrictions`) sets:
+The browsers QuitLock can configure are listed in `Browsers.kt` ([Browsers](../guide/browsers.md)): Chrome, which is verified, and Chromium-based candidates. Every verified and candidate browser gets the same managed configuration (`setApplicationRestrictions`), installed or not, so one installed later has it before it first opens. Keys are Chromium policy names:
 
 - incognito disabled
 - SafeSearch forced
-- Chrome's own DNS over HTTPS off, so it uses the system's DNS
-- the URL blocklist and allowlist from the config
+- the browser's own DNS over HTTPS off, so it uses the system's DNS
+- the URL blocklist and allowlist from the config's `[chrome]` section, which keeps its name but applies to every configured browser
 
-Domain lists apply inside Chrome only, and an allowlist entry cannot unblock a domain the DNS provider blocks.
+Verified browsers are exempt from the browser rule below. Candidates are exempt only in dev and tester builds (`BuildConfig.TRUST_CANDIDATE_BROWSERS`) until a phone test marks them verified. A release build refuses to arm unless an exempt browser is installed, since every other browser is suspended.
+
+Domain lists apply only inside browsers that honour the configuration, and an allowlist entry cannot unblock a domain the DNS provider blocks.
 
 ## App rules
 
@@ -53,9 +55,9 @@ Checked on every package install (while QuitLock's process runs), at boot and on
 | `allowlist` | Allowed apps |
 | `browser_allowlist` | Browsers exempt from automatic suspension |
 
-- **Browsers:** any newly installed app that can open `http` or `https` links as a browser is suspended unless it is Chrome or on `browser_allowlist`, whatever the install policy.
+- **Browsers:** any app that can open `http` or `https` links as a browser is suspended unless it is a managed browser (see above) or on `browser_allowlist`, whatever the install policy. This includes browsers installed before arming, such as one that came with the phone. A browser found in the baseline is remembered, so it stays suspended even if, once suspended, it no longer answers the browser query.
 - Apps installed through adb (possible only while USB debugging is allowed) count as coming from an untrusted source.
-- Apps already installed when the phone is armed are left alone, browsers included, unless they are on the blocklist.
+- Apps already installed when the phone is armed are left alone unless they are on the blocklist or are browsers.
 - Suspension uses `setPackagesSuspended`. Some system packages cannot be suspended; failures are logged and shown in the status.
 - **What the phone needs is never suspended,** whatever the config, so the phone can always be unlocked and QuitLock reached (`AppRules.kept`):
   - core system apps: Settings, the system UI, the phone, telecom and emergency apps, the permission controller and the package installer, matched only against system apps, since another phone's system app name can be taken by a sideloaded one;
@@ -82,7 +84,7 @@ The policies above stay in force whatever happens to the app; only the app can l
 
 ## Teardown
 
-In order: unsuspend everything QuitLock suspended, clear Chrome's managed configuration, return Private DNS to automatic, clear every user restriction, lift the uninstall block, then clear device owner. Only then does the app offer to uninstall itself. Teardown is safe to re-run if it was interrupted.
+In order: unsuspend everything QuitLock suspended, clear the browsers' managed configuration, return Private DNS to automatic, clear every user restriction, lift the uninstall block, then clear device owner. Only then does the app offer to uninstall itself. Teardown is safe to re-run if it was interrupted.
 
 Nothing may hold a removal up for good (invariant 2):
 

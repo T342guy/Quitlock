@@ -9,6 +9,7 @@ import android.os.Build
 import android.os.Bundle
 import android.os.UserManager
 import android.provider.Settings
+import org.quitlock.core.Browsers
 import org.quitlock.core.Config
 import org.quitlock.core.Json
 import org.quitlock.core.Hostnames
@@ -39,7 +40,7 @@ class Enforcer(context: Context, private val manageAdb: Boolean = !BuildConfig.D
     }
 
     enum class Reason {
-        NOT_OWNER, ALREADY_ARMED, NOT_ENROLLED, NO_CHROME,
+        NOT_OWNER, ALREADY_ARMED, NOT_ENROLLED, NO_BROWSER,
         DNS_NOT_SERVING, DNS_SETTING_FAILED, DNS_INVALID_HOST, ARMED,
 
         /** Something threw; the detail says what. */
@@ -72,12 +73,18 @@ class Enforcer(context: Context, private val manageAdb: Boolean = !BuildConfig.D
         get() = if (lifecycle != Lifecycle.ARMED) emptyList()
         else store.loggedProblems.split('\n').filter { it.isNotEmpty() }
 
-    val chromeInstalled: Boolean
-        get() = try {
-            appContext.packageManager.getPackageInfo(CHROME, 0)
-            true
-        } catch (e: PackageManager.NameNotFoundException) {
-            false
+    /** The browsers QuitLock configures in this build ([Browsers.managed]). */
+    private val managedBrowsers: Set<String> = Browsers.managed(BuildConfig.TRUST_CANDIDATE_BROWSERS)
+
+    /** Whether any browser QuitLock configures is installed. */
+    val managedBrowserInstalled: Boolean
+        get() = managedBrowsers.any { name ->
+            try {
+                appContext.packageManager.getPackageInfo(name, 0)
+                true
+            } catch (e: PackageManager.NameNotFoundException) {
+                false
+            }
         }
 
     /**
@@ -89,11 +96,12 @@ class Enforcer(context: Context, private val manageAdb: Boolean = !BuildConfig.D
         get() = lifecycle == Lifecycle.UNARMED && (store.load().complete || BuildConfig.DEBUG)
 
     /**
-     * Chrome is the one managed browser, so a release build refuses to arm
-     * without it. Test images have no Chrome; a dev build arms anyway and
-     * still stores Chrome's configuration, ready for when it is installed.
+     * Every other browser is suspended, so a release build refuses to arm
+     * without a managed one, which would leave no browser at all. Test images
+     * have none; a dev build arms anyway and still stores the browsers'
+     * configuration, ready for when one is installed.
      */
-    private val chromeRequired: Boolean get() = !BuildConfig.DEBUG
+    private val browserRequired: Boolean get() = !BuildConfig.DEBUG
 
     /** UNARMED to ARMED. Nothing is recorded as armed unless every policy was applied. */
     fun arm(): Result = synchronized(POLICY_LOCK) { armLocked() }
@@ -105,7 +113,7 @@ class Enforcer(context: Context, private val manageAdb: Boolean = !BuildConfig.D
             Lifecycle.UNARMED -> Unit
         }
         if (!canArm) return Result.Failed(Reason.NOT_ENROLLED)
-        if (chromeRequired && !chromeInstalled) return Result.Failed(Reason.NO_CHROME)
+        if (browserRequired && !managedBrowserInstalled) return Result.Failed(Reason.NO_BROWSER)
 
         // DNS first: it is the one step that can fail for outside reasons
         // (no network, bad host), and at this point nothing else is applied.
@@ -116,7 +124,7 @@ class Enforcer(context: Context, private val manageAdb: Boolean = !BuildConfig.D
         }
         try {
             applyRestrictions()
-            applyChrome()
+            applyBrowsers()
             // Everything installed now is accepted; only the blocklist applies to it.
             apps.takeBaseline()
             apps.enforce()
@@ -137,7 +145,7 @@ class Enforcer(context: Context, private val manageAdb: Boolean = !BuildConfig.D
     }
 
     /**
-     * Put a newly stored config into force: the DNS host, Chrome's
+     * Put a newly stored config into force: the DNS host, the browsers'
      * configuration and app rules. The DNS host only changes through a
      * delayed action; if the new host cannot be tested right now it is set
      * anyway, which fails closed. Returns false if something did not take.
@@ -149,9 +157,9 @@ class Enforcer(context: Context, private val manageAdb: Boolean = !BuildConfig.D
     private fun applyConfigChangeLocked(): Boolean {
         if (lifecycle != Lifecycle.ARMED) return true // Nothing is enforced yet.
         val dns = dnsInPlace(config.dnsHost) || applyDns(uncheckedFallback = true) == Result.Ok
-        applyChrome()
+        applyBrowsers()
         apps.enforce()
-        return dns && chromeInPlace()
+        return dns && browsersInPlace()
     }
 
     /**
@@ -235,12 +243,12 @@ class Enforcer(context: Context, private val manageAdb: Boolean = !BuildConfig.D
             }
         }
 
-        step("Chrome") {
-            if (!chromeInPlace()) {
-                applyChrome()
-                repaired("Chrome's configuration had changed", chromeInPlace())
+        step("browsers") {
+            if (!browsersInPlace()) {
+                applyBrowsers()
+                repaired("A browser's configuration had changed", browsersInPlace())
             }
-            if (chromeRequired && !chromeInstalled) problems += "Chrome is not installed"
+            if (browserRequired && !managedBrowserInstalled) problems += "No supported browser is installed"
         }
 
         // New apps are judged here too, so this covers installs the app was not running for.
@@ -430,7 +438,9 @@ class Enforcer(context: Context, private val manageAdb: Boolean = !BuildConfig.D
             }
         }
         step("apps") { apps.releaseAll() }
-        step("chrome") { dpm.setApplicationRestrictions(admin, CHROME, Bundle.EMPTY) }
+        for (name in Browsers.configured.sorted()) {
+            step("browser $name") { dpm.setApplicationRestrictions(admin, name, Bundle.EMPTY) }
+        }
         // Private DNS is the one step that may not take (unaffiliated users
         // block both ways of setting it). It must not hold the removal up:
         // once its lock below is cleared, the user can change it in Settings.
@@ -493,32 +503,45 @@ class Enforcer(context: Context, private val manageAdb: Boolean = !BuildConfig.D
             dpm.autoTimeRequired
         }
 
-    // --- Chrome (docs/src/design/enforcement.md, "Chrome") ---
+    // --- Browsers (docs/src/design/enforcement.md, "Browsers") ---
 
-    /** Chrome's managed configuration for the current config. Keys are Chrome policy names. */
-    private fun chromePolicy(): Bundle {
+    /**
+     * The managed configuration every managed browser gets for the current
+     * config. Keys are Chromium policy names, which Chrome and the other
+     * Chromium-based browsers in [Browsers] read.
+     */
+    private fun browserPolicy(): Bundle {
         val config = config
         return Bundle().apply {
             // 1 = incognito disabled, 0 = available.
             putInt("IncognitoModeAvailability", if (config.disableIncognito) 1 else 0)
             putBoolean("ForceGoogleSafeSearch", config.forceSafeSearch)
-            // Chrome's own DNS-over-HTTPS would bypass the system resolver.
+            // The browser's own DNS-over-HTTPS would bypass the system resolver.
             putString("DnsOverHttpsMode", "off")
             putStringArray("URLBlocklist", config.urlBlocklist.sorted().toTypedArray())
             putStringArray("URLAllowlist", config.urlAllowlist.sorted().toTypedArray())
         }
     }
 
-    private fun applyChrome() = dpm.setApplicationRestrictions(admin, CHROME, chromePolicy())
+    /**
+     * Set for every browser in [Browsers.configured], installed or not: a
+     * browser installed later then has its configuration before it first
+     * opens (docs/src/dev/platform-facts.md, item 2).
+     */
+    private fun applyBrowsers() {
+        val policy = browserPolicy()
+        for (name in Browsers.configured.sorted()) dpm.setApplicationRestrictions(admin, name, policy)
+    }
 
-    private fun chromeInPlace(): Boolean {
-        val want = chromePolicy()
-        val have = dpm.getApplicationRestrictions(admin, CHROME)
-        if (have.keySet() != want.keySet()) return false
-        return want.keySet().all { key ->
-            @Suppress("DEPRECATION") // Bundle.get: the values are plain types.
-            val (a, b) = want.get(key) to have.get(key)
-            if (a is Array<*> && b is Array<*>) a.contentEquals(b) else a == b
+    private fun browsersInPlace(): Boolean {
+        val want = browserPolicy()
+        return Browsers.configured.all { name ->
+            val have = dpm.getApplicationRestrictions(admin, name)
+            have.keySet() == want.keySet() && want.keySet().all { key ->
+                @Suppress("DEPRECATION") // Bundle.get: the values are plain types.
+                val (a, b) = want.get(key) to have.get(key)
+                if (a is Array<*> && b is Array<*>) a.contentEquals(b) else a == b
+            }
         }
     }
 
@@ -636,7 +659,7 @@ class Enforcer(context: Context, private val manageAdb: Boolean = !BuildConfig.D
     }
 
     companion object {
-        const val CHROME = org.quitlock.core.AppRules.CHROME
+        const val CHROME = Browsers.CHROME
 
         /**
          * User restrictions applied at arm, besides the Private DNS lock

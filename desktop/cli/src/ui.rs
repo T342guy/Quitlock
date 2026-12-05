@@ -120,9 +120,13 @@ pub fn state(state: &str) -> String {
     }
 }
 
-/// Warn about blocklist entries the phone needs, if any.
+/// Warn about blocklist entries the phone needs, and allowed browsers that
+/// ignore QuitLock's settings, if any.
 pub fn warn_needed(config: &quitlock_core::config::Config) {
     if let Some(warning) = quitlock_core::config::needed_warning(config) {
+        warn(warning);
+    }
+    for warning in quitlock_core::config::browser_warnings(config) {
         warn(warning);
     }
 }

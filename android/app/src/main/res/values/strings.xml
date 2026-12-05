@@ -29,7 +29,8 @@
     <string name="apps_suspended_title">Suspended apps</string>
     <string name="apps_suspended">To allow one, tap Allow and approve the change, or push a config from your computer.</string>
     <string name="why_app_blocklist">on the blocklist</string>
-    <string name="why_app_browser">a browser other than Chrome; add it to browser_allowlist to allow it</string>
+    <string name="why_app_browser">a browser QuitLock cannot configure; add it to browser_allowlist to allow it</string>
+    <string name="why_app_browser_known">%1$s %2$s. Allowing it means browsing there is unfiltered except by DNS; to allow it anyway, add it to browser_allowlist</string>
     <string name="why_app_source">not installed from a trusted app store; add it to allowlist to allow it</string>
     <string name="why_app_approval">new apps need approval; add it to allowlist to allow it</string>
 
@@ -37,7 +38,7 @@
     <string name="button_remove">Remove now</string>
 
     <string name="arm_title">Arm QuitLock?</string>
-    <string name="arm_summary">This will be enforced:\n\n• DNS locked to %1$s (adult content blocked). The phone must be online now so this can be checked.\n• VPN, Private DNS and date and time settings locked\n• No new users or profiles, no factory reset from Settings, no safe mode\n• Chrome: incognito, SafeSearch and site lists as configured\n%4$s\n• Loosening any of this, or removing QuitLock, waits out the delay: %2$s\n\nOnce armed, QuitLock cannot be removed instantly.\n\nType %3$s to confirm.</string>
+    <string name="arm_summary">This will be enforced:\n\n• DNS locked to %1$s (adult content blocked). The phone must be online now so this can be checked.\n• VPN, Private DNS and date and time settings locked\n• No new users or profiles, no factory reset from Settings, no safe mode\n• Browsers: incognito, SafeSearch and site lists as configured in Chrome and the other supported browsers; other browsers are suspended\n%4$s\n• Loosening any of this, or removing QuitLock, waits out the delay: %2$s\n\nOnce armed, QuitLock cannot be removed instantly.\n\nType %3$s to confirm.</string>
     <string name="arm_word">ARM</string>
     <string name="arm_working">Arming…</string>
     <string name="arm_failed">Could not arm: %1$s</string>
@@ -49,7 +50,7 @@
 
     <string name="dns_error_not_serving">the DNS filter host did not answer, or does not offer DNS over TLS. Check the phone is online. If it is, the host is probably wrong: change it from your computer with “quitlock config edit”.</string>
     <string name="dns_error_setting">the system refused the Private DNS setting. This happens when extra users or profiles exist.</string>
-    <string name="error_no_chrome">Chrome is not installed. Chrome is the one browser QuitLock manages; install it first.</string>
+    <string name="error_no_browser">no supported browser is installed. Every other browser is suspended once armed, so install one first: %1$s.</string>
     <string name="dns_error_invalid">the DNS host name is not valid.</string>
 
     <string name="button_debugging_on">Allow USB debugging (%1$s)</string>
@@ -319,7 +320,7 @@
 
     <string name="request_exit">Request exit</string>
     <string name="request_exit_message">Remove QuitLock from this phone. It waits out the delay, %1$s, and can be cancelled until then. In partner mode your partner must approve it first.</string>
-    <string name="arm_summary_secret">This will be enforced:\n\n• DNS locked to %1$s (adult content blocked). The phone must be online now so this can be checked.\n• VPN, Private DNS and date and time settings locked\n• No new users or profiles, no factory reset from Settings, no safe mode\n• Chrome: incognito, SafeSearch and site lists as configured\n%3$s\n• Loosening any of this, or removing QuitLock, waits out the delay: %2$s\n\nOnce armed, QuitLock cannot be removed instantly. You will confirm with your phone PIN or password.</string>
+    <string name="arm_summary_secret">This will be enforced:\n\n• DNS locked to %1$s (adult content blocked). The phone must be online now so this can be checked.\n• VPN, Private DNS and date and time settings locked\n• No new users or profiles, no factory reset from Settings, no safe mode\n• Browsers: incognito, SafeSearch and site lists as configured in Chrome and the other supported browsers; other browsers are suspended\n%3$s\n• Loosening any of this, or removing QuitLock, waits out the delay: %2$s\n\nOnce armed, QuitLock cannot be removed instantly. You will confirm with your phone PIN or password.</string>
 
     <string name="ev_type_partner_remove">Partner removal</string>
     <string name="ev_type_secret_allow">PIN or password reset</string>

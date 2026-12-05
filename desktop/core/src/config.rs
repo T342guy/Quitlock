@@ -98,7 +98,7 @@ pub fn package_ok(name: &str) -> bool {
     name.len() <= 255 && name.split('.').count() >= 2 && name.split('.').all(part_ok)
 }
 
-/// Whether `pattern` can be a Chrome URL blocklist or allowlist entry.
+/// Whether `pattern` can be a browser URL blocklist or allowlist entry (Chromium URL pattern).
 pub fn url_ok(pattern: &str) -> bool {
     !pattern.chars().any(kotlin_whitespace)
 }
@@ -373,12 +373,13 @@ impl Config {
              # Package names, for example \"com.example.app\".\n\
              blocklist = {blocklist}\n\
              allowlist = {allowlist}\n\
-             # Browsers other than Chrome that may be used. They are not filtered by the lists below.\n\
+             # Other browsers that may be used. Unsupported ones (Samsung Internet, Firefox, Opera)\n\
+             # ignore the [chrome] settings below; see the Browsers page of the guide.\n\
              browser_allowlist = {browsers}\n\n\
              [chrome]\n\
              force_safesearch = {safesearch}\n\
              disable_incognito = {incognito}\n\
-             # These lists apply inside Chrome only. An allowlist entry cannot unblock a\n\
+             # These apply in Chrome and the other supported browsers. An allowlist entry cannot unblock a\n\
              # domain that the DNS provider blocks.\n\
              url_blocklist = {url_block}\n\
              url_allowlist = {url_allow}\n",
@@ -442,6 +443,12 @@ pub fn blocklisted_but_needed(config: &Config) -> Vec<&str> {
         .map(String::as_str)
         .filter(|name| NEEDED_BY_PHONE.contains(name))
         .collect()
+}
+
+/// Warnings about `browser_allowlist` entries naming a known browser
+/// ([`crate::browsers::allowlist_warnings`]).
+pub fn browser_warnings(config: &Config) -> Vec<String> {
+    crate::browsers::allowlist_warnings(&config.browser_allowlist)
 }
 
 /// A warning about [`blocklisted_but_needed`] entries, if there are any.
@@ -510,7 +517,7 @@ pub fn diff(current: &Config, proposed: &Config) -> Vec<Change> {
             true,
         ),
         (
-            "Chrome URL blocklist",
+            "browser URL blocklist",
             &current.url_blocklist,
             &proposed.url_blocklist,
             true,
@@ -534,7 +541,7 @@ pub fn diff(current: &Config, proposed: &Config) -> Vec<Change> {
             false,
         ),
         (
-            "Chrome URL allowlist",
+            "browser URL allowlist",
             &current.url_allowlist,
             &proposed.url_allowlist,
             false,
@@ -550,12 +557,12 @@ pub fn diff(current: &Config, proposed: &Config) -> Vec<Change> {
     }
     let flags = [
         (
-            "Chrome SafeSearch",
+            "browser SafeSearch",
             current.force_safesearch,
             proposed.force_safesearch,
         ),
         (
-            "Chrome incognito blocking",
+            "browser incognito blocking",
             current.disable_incognito,
             proposed.disable_incognito,
         ),

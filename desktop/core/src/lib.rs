@@ -6,6 +6,7 @@ pub mod adb;
 #[cfg(target_os = "linux")]
 pub mod aoa;
 pub mod apk;
+pub mod browsers;
 pub mod bundle;
 pub mod change;
 pub mod cjson;

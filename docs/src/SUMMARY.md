@@ -11,6 +11,7 @@
 - [Partners](guide/partner.md)
 - [The phone app](guide/phone-app.md)
 - [Leaving](guide/leaving.md)
+- [Browsers](guide/browsers.md)
 - [Known limits](guide/limits.md)
 - [Tested devices](guide/tested-devices.md)
 - [Troubleshooting](guide/troubleshooting.md)

@@ -443,7 +443,11 @@ abstract class QuitLockActivity : Activity() {
         Enforcer.Reason.DNS_NOT_SERVING -> getString(R.string.dns_error_not_serving)
         Enforcer.Reason.DNS_SETTING_FAILED -> getString(R.string.dns_error_setting) + (failure.detail?.let { " ($it)" } ?: "")
         Enforcer.Reason.DNS_INVALID_HOST -> getString(R.string.dns_error_invalid)
-        Enforcer.Reason.NO_CHROME -> getString(R.string.error_no_chrome)
+        Enforcer.Reason.NO_BROWSER -> getString(
+            R.string.error_no_browser,
+            org.quitlock.core.Browsers.managed(BuildConfig.TRUST_CANDIDATE_BROWSERS)
+                .mapNotNull { org.quitlock.core.Browsers.of(it)?.name }.sorted().joinToString(),
+        )
         Enforcer.Reason.NOT_OWNER -> getString(R.string.error_not_owner)
         Enforcer.Reason.ALREADY_ARMED -> getString(R.string.error_already_armed)
         Enforcer.Reason.NOT_ENROLLED -> getString(R.string.error_not_enrolled)

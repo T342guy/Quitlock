@@ -13,7 +13,7 @@ The main screen shows these as four stages: **Not set up** (NOT_OWNER), **Almost
 
 Before arming, the app asks once to be left out of battery optimization, so Doze cannot hold back the checks that turn adb off after a debugging window. Arming goes ahead if the user declines; the self-check then says so, and the Checks and apps screen has a button that asks again.
 
-The phone must be online to arm: setting Private DNS tests the resolver ([Enforcement](enforcement.md#dns)). A release build also refuses to arm without Chrome, the one browser QuitLock manages.
+The phone must be online to arm: setting Private DNS tests the resolver ([Enforcement](enforcement.md#dns)). A release build also refuses to arm without a browser QuitLock manages (for now Chrome; see [Browsers](../guide/browsers.md)), since every other browser is suspended.
 
 Arming is all or nothing: Private DNS is set first, since it is the step that can fail for outside reasons, and if any later step fails, everything applied so far is undone and the phone stays UNARMED.
 

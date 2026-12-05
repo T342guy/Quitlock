@@ -51,6 +51,10 @@ android {
         // The package of this build, for res/xml/shortcuts.xml, where
         // ${applicationId} is not filled in.
         resValue("string", "package_id", "org.quitlock")
+        // Browsers not yet tested on a phone (Browsers.Support.CANDIDATE) are
+        // configured and allowed only in dev and tester builds, so they can be
+        // tested there first (docs/src/guide/browsers.md).
+        buildConfigField("boolean", "TRUST_CANDIDATE_BROWSERS", "false")
     }
 
     buildFeatures {
@@ -63,6 +67,7 @@ android {
             // Dev build: separate package ID, instant removal available.
             applicationIdSuffix = ".dev"
             resValue("string", "package_id", "org.quitlock.dev")
+            buildConfigField("boolean", "TRUST_CANDIDATE_BROWSERS", "true")
         }
         release {
             // Signed only in CI. The release key never exists on a developer machine.
@@ -81,6 +86,7 @@ android {
             signingConfig = signingConfigs.getByName("debug")
             matchingFallbacks += "release"
             buildConfigField("String", "TESTER_CODE_SHA256", "\"$testerCodeSha256\"")
+            buildConfigField("boolean", "TRUST_CANDIDATE_BROWSERS", "true")
         }
     }
 

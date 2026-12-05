@@ -37,14 +37,14 @@ url_allowlist = []
 | `apps.trusted_installers` | Package names of app stores whose installs are trusted | An entry removed |
 | `apps.blocklist` | Package names always suspended | An entry added |
 | `apps.allowlist` | Package names allowed whatever the install policy | An entry removed |
-| `apps.browser_allowlist` | Browsers other than Chrome that may run | An entry removed |
+| `apps.browser_allowlist` | Browsers QuitLock cannot configure that may run anyway ([Browsers](../guide/browsers.md)) | An entry removed |
 | `chrome.force_safesearch` | `true` or `false` | Turned on |
 | `chrome.disable_incognito` | `true` or `false` | Turned on |
-| `chrome.url_blocklist` | Chrome URL patterns, blocked in Chrome | An entry added |
-| `chrome.url_allowlist` | Chrome URL patterns, allowed in Chrome | An entry removed |
+| `chrome.url_blocklist` | Chromium URL patterns, blocked in supported browsers | An entry added |
+| `chrome.url_allowlist` | Chromium URL patterns, allowed in supported browsers | An entry removed |
 
 - Package names have at least two dot-separated parts, each starting with a letter (`com.example.app`).
-- URL patterns follow Chrome's URLBlocklist format and contain no spaces. They apply inside Chrome only, and an allowlist entry cannot unblock a domain the DNS provider blocks.
+- URL patterns follow Chrome's URLBlocklist format and contain no spaces. They apply inside supported browsers only (the `[chrome]` section keeps its name but covers every one; see [Browsers](../guide/browsers.md)), and an allowlist entry cannot unblock a domain the DNS provider blocks.
 - Lists are sets: order and repetition mean nothing. Each holds at most 1000 entries.
 - A key the phone does not know is kept, but any change involving a config with one counts as loosening.
 

@@ -449,7 +449,10 @@ impl Page {
             }
             ui.add_space(6.0);
             ui.label(RichText::new(plan.outcome_text()).strong());
-            if let Some(warning) = config::needed_warning(&editor.draft) {
+            let warnings = config::needed_warning(&editor.draft)
+                .into_iter()
+                .chain(config::browser_warnings(&editor.draft));
+            for warning in warnings {
                 theme::notice(ui, p.unarmed, p.unarmed_soft, |ui| {
                     ui.label(RichText::new(warning).color(p.unarmed));
                 });

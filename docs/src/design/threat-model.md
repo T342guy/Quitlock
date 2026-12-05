@@ -18,7 +18,7 @@ Out of scope: a state-level attacker, physical attacks on the phone's hardware, 
 
 ## What it protects
 
-1. **The filter**: Private DNS set to a filtering resolver and locked; Chrome's managed settings (no incognito, SafeSearch, Chrome's own DNS-over-HTTPS off, site lists); app rules that suspend new browsers and apps from untrusted sources.
+1. **The filter**: Private DNS set to a filtering resolver and locked; managed settings for Chrome and other supported browsers (no incognito, SafeSearch, the browser's own DNS-over-HTTPS off, site lists); app rules that suspend browsers QuitLock cannot configure and apps from untrusted sources.
 2. **The locks that keep the filter in place**: the user restrictions applied at arming (VPN, Private DNS, debugging, safe mode, factory reset from Settings, network reset, new users and profiles, date and time), the uninstall block on QuitLock, and device owner status itself.
 3. **The delay**: any loosening change, an app update, an exit, a shorter delay or a key change waits out the delay tier on the phone, measured so that changing the clock or rebooting earns nothing.
 4. **The record**: a hash-chained event log on the phone of every change to QuitLock, every debugging window and everything that ended one early.
@@ -32,7 +32,7 @@ QuitLock never records browsing or app use (invariant 4). There is nothing of th
 | Uninstall, disable, force-stop, clear data | Blocked by Android for a device owner with the uninstall block ([platform facts](../dev/platform-facts.md), item 16) | None found on the emulators |
 | Remove device owner over adb | Refused for a release build: "Attempt to remove non-test admin" ([platform facts](../dev/platform-facts.md), item 16, release build on API 36) | None |
 | Change Private DNS, add a VPN | Locked by user restrictions; checked by every self-check | — |
-| Another browser | New browsers are suspended unless allowlisted; Chrome is configured | Browsers installed before arming are left alone ([known limits](../guide/limits.md)) |
+| Another browser | Browsers QuitLock cannot configure are suspended unless allowlisted, including ones there before arming; supported browsers are configured ([Browsers](../guide/browsers.md)) | An allowlisted unsupported browser is filtered by DNS only; one with its own VPN or proxy (Opera, Tor) not at all |
 | An app that shows web pages without claiming to be a browser | Not detected | [Known limit](../guide/limits.md) |
 | An app from outside the Play Store or F-Droid | Suspended under the default install policy | Up to about 15 minutes before suspension if QuitLock's process is not running ([platform facts](../dev/platform-facts.md), item 3) |
 | Safe mode, a new user, a work profile, Private Space | Blocked by user restrictions | — |

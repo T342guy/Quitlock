@@ -25,7 +25,7 @@ It needs Rust for the CLI and the desktop app, and a JDK (17 or newer) and the A
 | Instant removal | Always (Remove now), and developer tools | Only with the tester code | Never |
 | adb while armed | Left on | Off except while USB debugging is allowed on the phone (5 minutes) | Same as tester |
 | Updates itself | No (test-only apps cannot) | Yes, with APKs signed by the same computer | Yes, with release APKs |
-| Arming without Chrome or an enrolled key | Allowed | Refused | Refused |
+| Arming without a managed browser or an enrolled key | Allowed | Refused | Refused |
 | Marked on its screen | DEV | TESTER | Nothing |
 
 The release certificate's SHA-256 is compiled into the release CLI and desktop app (`QUITLOCK_RELEASE_CERT_SHA256` at build time). A program built without it provisions dev and tester builds only, and says so.

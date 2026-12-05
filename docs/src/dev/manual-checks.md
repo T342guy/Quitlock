@@ -50,7 +50,9 @@ Use a phone you can wipe. Where an item says "release build", a [tester build](b
 ## App rules
 
 - [ ] **Installs from stores** ([platform facts](platform-facts.md), item 5). After arming, install an app from the Play Store and one from F-Droid. Expected: both run. Install one from a browser download. Expected: suspended, and listed on the status screen. Also note what is recorded for F-Droid's privileged extension, if present.
-- [ ] **A new browser** from the Play Store. Expected: suspended.
+- [ ] **A new browser** from the Play Store that is not supported (Firefox, Opera GX). Expected: suspended, and the status screen says why.
+- [ ] **A browser that came with the phone** (issue #15). On a Samsung phone, arm with Samsung Internet installed and enabled. Expected: Samsung Internet is suspended, links open in Chrome, and nothing the phone needs is suspended with it (note any other app suspended as a browser). Add it to `browser_allowlist`: after the delay it runs. Also update an already-armed phone from a build before this change. Expected: Samsung Internet is suspended at the first check.
+- [ ] **Candidate browsers** ([Browsers](../guide/browsers.md), "Testing a browser"). With a dev or tester build, for each of Edge, Brave, Vivaldi and Chrome Beta: install it after arming, check each column, and record the results in the table. Then, with a release build: the browser is suspended until it is marked verified.
 - [ ] **What the phone needs is kept** (milestone 14). With a password screen lock, blocklist the keyboard in use, the home screen, the dialer and `com.android.settings`, then push the config. Expected: none of them is suspended, the status screen names them as kept, and after a reboot the password can be typed. Note which packages the maker uses for each.
 - [ ] **How late the periodic check runs** ([platform facts](platform-facts.md), item 3). With QuitLock's process stopped (reboot, don't open it), install an app from a browser download and leave the phone idle. Note how long until it is suspended, with the battery exemption allowed.
 

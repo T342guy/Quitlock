@@ -107,6 +107,26 @@ class AppRulesTest {
         )
     }
 
+    /** Issue #15: a browser that came with the phone (Samsung Internet) ran unfiltered. */
+    @Test
+    fun aBrowserPresentAtArmIsSuspendedUnlessAllowed() {
+        install("browser")
+        install("plain")
+        arm()
+        assertTrue("baseline browser not suspended", suspended(BROWSER))
+        assertFalse(suspended(PLAIN))
+        assertEquals(mapOf(BROWSER to Reason.BROWSER), enforcer.apps.suspendedApps())
+        // Still known as a browser once suspended: it stays suspended.
+        enforcer.selfCheck()
+        assertTrue(suspended(BROWSER))
+
+        // browser_allowlist releases it; being in the baseline, no install policy applies.
+        useConfig(config(browsers = setOf(BROWSER)))
+        assertFalse(suspended(BROWSER))
+        useConfig(config())
+        assertTrue(suspended(BROWSER))
+    }
+
     @Test
     fun whatThePhoneNeedsIsNeverSuspended() {
         // The keyboard and home screen in use, whichever they are on this device.

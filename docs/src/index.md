@@ -33,7 +33,7 @@ QuitLock is for someone restricting their own phone. The person it guards agains
 ## What it does, once armed
 
 - Locks Private DNS to a filtering DNS provider, and blocks VPNs, proxies and other users.
-- Keeps SafeSearch on and incognito off in Chrome, and applies domain block and allow lists there.
+- Keeps SafeSearch on and incognito off in Chrome and other supported browsers, applies domain block and allow lists there, and suspends browsers it cannot configure ([Browsers](guide/browsers.md)).
 - Suspends apps installed from outside trusted stores, and new browsers.
 - Makes every loosening change (a looser config, an update, an exit) wait out a delay of 3 to 72 hours, shown on the phone with a countdown anyone can cancel.
 - With a **partner**, needs their approval as well.

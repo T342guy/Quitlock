@@ -34,6 +34,6 @@ The user themselves, during an urge, holding both the phone and the computer. Qu
 - On-device image or screen content detection
 - A local filtering VPN, or system-wide custom domain lists
 - Hardware key attestation of the installed build
-- Managed browsers other than Chrome
+- Browsers that do not read Android managed configuration (see [Browsers](../guide/browsers.md)); Chromium-based ones that do are managed
 - iOS
 - Any network feature, except the computer's release download and DNS filter check

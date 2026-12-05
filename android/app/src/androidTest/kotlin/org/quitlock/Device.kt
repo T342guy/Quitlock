@@ -44,7 +44,7 @@ object Device {
         dpm.clearUserRestriction(admin, UserManager.DISALLOW_DEBUGGING_FEATURES)
         for (restriction in Enforcer.RESTRICTIONS) dpm.clearUserRestriction(admin, restriction)
         dpm.setUninstallBlocked(admin, context.packageName, false)
-        dpm.setApplicationRestrictions(admin, Enforcer.CHROME, android.os.Bundle.EMPTY)
+        for (name in org.quitlock.core.Browsers.configured) dpm.setApplicationRestrictions(admin, name, android.os.Bundle.EMPTY)
         dpm.setRecommendedGlobalProxy(admin, null)
         dpm.setGlobalSetting(admin, Settings.Global.ADB_ENABLED, "1")
         dpm.clearUserRestriction(admin, UserManager.DISALLOW_CONFIG_PRIVATE_DNS)

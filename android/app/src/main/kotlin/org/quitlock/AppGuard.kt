@@ -15,6 +15,7 @@ import android.telecom.TelecomManager
 import android.view.inputmethod.InputMethodManager
 import org.quitlock.core.AppRules
 import org.quitlock.core.AppRules.PackageFacts
+import org.quitlock.core.Browsers
 import org.quitlock.core.Config
 import org.quitlock.core.Json
 
@@ -35,6 +36,9 @@ import org.quitlock.core.Json
 private val APP_RULES_LOCK = Any()
 
 class AppGuard(context: Context, private val config: () -> Config) {
+    /** The browsers QuitLock configures in this build ([Browsers.managed]). */
+    private val managed = Browsers.managed(BuildConfig.TRUST_CANDIDATE_BROWSERS)
+
     private val appContext = context.applicationContext
     private val dpm = appContext.getSystemService(DevicePolicyManager::class.java)
     private val admin = ComponentName(appContext, QuitLockAdminReceiver::class.java)
@@ -55,6 +59,7 @@ class AppGuard(context: Context, private val config: () -> Config) {
                 baseline = all.map { it.packageName }.toSet(),
                 dormant = all.filter { it.applicationInfo?.enabled != true }.map { it.packageName }.toSet(),
                 facts = emptyMap(),
+                baselineBrowsers = emptySet(),
             )
         )
     }
@@ -83,11 +88,14 @@ class AppGuard(context: Context, private val config: () -> Config) {
             if (name in baseline || name in facts) continue
             facts[name] = factsOf(name, info, state.sessions, now)
         }
+        // Browsers in the baseline are remembered once found: a suspended app
+        // may not answer the browser query, and must not be released for it.
+        val baselineBrowsers = (state.baselineBrowsers + (browsers() intersect baseline)) intersect baseline
 
         val config = config()
-        val ruled = present.filter { name ->
-            AppRules.reason(name, facts[name], config, appContext.packageName) != null
-        }.toSet()
+        fun reasonFor(name: String) =
+            AppRules.reason(name, facts[name], config, appContext.packageName, managed, name in baselineBrowsers)
+        val ruled = present.filter { reasonFor(it) != null }.toSet()
         // Never what the phone needs to be unlocked and used (AppRules.kept).
         val kept = AppRules.kept(ruled, needs(packages, baseline))
         val wanted = ruled - kept.keys
@@ -99,12 +107,15 @@ class AppGuard(context: Context, private val config: () -> Config) {
 
         val suspended = (wanted - refused.toSet())
         store.save(
-            state.copy(baseline = baseline, dormant = dormant, facts = facts, suspended = suspended, failed = refused.toSet())
+            state.copy(
+                baseline = baseline, dormant = dormant, facts = facts, baselineBrowsers = baselineBrowsers,
+                suspended = suspended, failed = refused.toSet(),
+            )
         )
 
         // The event log gets what QuitLock did to which app and why; nothing about use.
         for (name in toSuspend.filter { it !in refused }.sorted()) {
-            val why = AppRules.reason(name, facts[name], config, appContext.packageName) ?: continue
+            val why = reasonFor(name) ?: continue
             val step = if (name in state.suspended) "resuspended" else "suspended"
             log.record("app", mapOf("package" to Json.Str(name), "step" to Json.Str(step), "reason" to Json.Str(why.wire)))
         }
@@ -135,7 +146,8 @@ class AppGuard(context: Context, private val config: () -> Config) {
         val state = store.load()
         val config = config()
         return state.suspended.associateWith { name ->
-            AppRules.reason(name, state.facts[name], config, appContext.packageName) ?: AppRules.Reason.BLOCKLIST
+            AppRules.reason(name, state.facts[name], config, appContext.packageName, managed, name in state.baselineBrowsers)
+                ?: AppRules.Reason.BLOCKLIST
         }
     }
 
@@ -279,18 +291,27 @@ class AppGuard(context: Context, private val config: () -> Config) {
      * links only for their own sites do not match a made-up host. MATCH_ALL,
      * because without it the system answers only with the default browser.
      */
-    private fun isBrowser(name: String): Boolean = listOf("http", "https").any { scheme ->
+    private fun isBrowser(name: String): Boolean = browserQuery(name).isNotEmpty()
+
+    /** Every app that is a browser now, in one query per scheme. A failing query answers empty. */
+    private fun browsers(): Set<String> = try {
+        browserQuery(null)
+    } catch (e: RuntimeException) {
+        emptySet()
+    }
+
+    private fun browserQuery(onlyPackage: String?): Set<String> = listOf("http", "https").flatMap { scheme ->
         val intent = Intent(Intent.ACTION_VIEW, Uri.parse("$scheme://$PROBE_HOST/"))
             .addCategory(Intent.CATEGORY_BROWSABLE)
-            .setPackage(name)
+        if (onlyPackage != null) intent.setPackage(onlyPackage)
         val matches = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             pm.queryIntentActivities(intent, PackageManager.ResolveInfoFlags.of(PackageManager.MATCH_ALL.toLong()))
         } else {
             @Suppress("DEPRECATION")
             pm.queryIntentActivities(intent, PackageManager.MATCH_ALL)
         }
-        matches.isNotEmpty()
-    }
+        matches.mapNotNull { it.activityInfo?.packageName }
+    }.toSet()
 
     private fun isSuspended(name: String): Boolean = try {
         dpm.isPackageSuspended(admin, name)
@@ -320,12 +341,13 @@ data class AppState(
     val baseline: Set<String>,
     val dormant: Set<String>,
     val facts: Map<String, PackageFacts>,
+    val baselineBrowsers: Set<String>,
     val suspended: Set<String>,
     val failed: Set<String>,
     val sessions: List<Pair<Long, Long?>>,
 ) {
     companion object {
-        val EMPTY = AppState(false, emptySet(), emptySet(), emptyMap(), emptySet(), emptySet(), emptyList())
+        val EMPTY = AppState(false, emptySet(), emptySet(), emptyMap(), emptySet(), emptySet(), emptySet(), emptyList())
     }
 }
 
@@ -345,6 +367,7 @@ private class AppStateStore(context: Context) {
                 if (parts.size != 4) return@mapNotNull null
                 parts[0] to PackageFacts(parts[1].ifEmpty { null }, parts[2] == "1", parts[3] == "1")
             }.toMap(),
+            baselineBrowsers = prefs.getStringSet(BASELINE_BROWSERS, null).orEmpty().toSet(),
             suspended = prefs.getStringSet(SUSPENDED, null).orEmpty().toSet(),
             failed = prefs.getStringSet(FAILED, null).orEmpty().toSet(),
             sessions = prefs.getString(SESSIONS, null).orEmpty().split(';').filter { it.isNotEmpty() }.mapNotNull { pair ->
@@ -364,6 +387,7 @@ private class AppStateStore(context: Context) {
             .putStringSet(BASELINE, state.baseline)
             .putStringSet(DORMANT, state.dormant)
             .putString(FACTS, facts)
+            .putStringSet(BASELINE_BROWSERS, state.baselineBrowsers)
             .putStringSet(SUSPENDED, state.suspended)
             .putStringSet(FAILED, state.failed)
             .putString(SESSIONS, state.sessions.joinToString(";") { (start, end) -> "$start-${end ?: ""}" })
@@ -381,6 +405,7 @@ private class AppStateStore(context: Context) {
         const val BASELINE = "baseline"
         const val DORMANT = "dormant"
         const val FACTS = "facts"
+        const val BASELINE_BROWSERS = "baseline_browsers"
         const val SUSPENDED = "suspended"
         const val FAILED = "failed"
         const val SESSIONS = "sessions"

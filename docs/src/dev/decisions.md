@@ -12,10 +12,6 @@ It cannot change once phones run a release: Android treats another package ID as
 
 ## Open
 
-### Arming without Chrome
-
-A release build refuses to arm without Chrome, the one managed browser. The alternative is to arm and suspend every browser until Chrome is installed, which would let people without Chrome use QuitLock, but leaves them with no browser at all. Left to the owner, since it changes who can use the app.
-
 ### Arming when the battery dialog is declined (milestone 10)
 
 Arming goes ahead; the self-check then reports it on every check, and a tap asks again. Refusing to arm would be stricter, but would also block arming on a phone whose battery settings misbehave. No better option found; kept.
@@ -111,14 +107,16 @@ The owner's first armed test on a real phone (Android 13) found the CLI hanging,
 - **A delayed action that cannot be fully enforced when it completes** is applied in the fail-closed way, and the self-check reports what is wrong.
 - **The wall-clock credit across a reboot counts from the last checkpoint,** saved whenever the countdown is looked at.
 - **Teardown leaves automatic time and adb as they are** and lifts only the locks on them.
-- **A dev build arms without Chrome and without enrolment,** since the test images have neither. It still stores Chrome's configuration.
+- **A dev build arms without a managed browser and without enrolment,** since the test images have neither. It still stores the browsers' configuration.
 - **`ForceYouTubeRestrict` is not set;** there is no config field for it.
 - **A failed update install drops the update,** because a successful one restarts the app and must not repeat. The owner sends it again.
 
 ## App rules
 
 - **`allowlist` does not exempt a browser;** only `browser_allowlist` does.
-- **Browsers installed before arming are left alone;** the guide says to uninstall or blocklist them first.
+- **Browsers installed before arming are judged like new ones** (issue #15). Samsung Internet came with the phone and ran unfiltered. An unmanaged browser in the baseline is now suspended unless it is on `browser_allowlist`. Already-armed phones apply this on update, as tightening.
+- **Managed browsers come from a table** (`Browsers.kt`, [Browsers](../guide/browsers.md)): verified, candidate or unsupported. Candidates get the configuration in every build, but are exempt from the browser rule only in dev and tester builds until a phone test verifies them. Unknown browsers are unsupported.
+- **A release build arms once any managed browser is installed,** not only Chrome. This replaces the open item "Arming without Chrome": with only Chrome verified, nothing changes yet.
 - **Apps disabled at arm are dormant:** enabling one later counts as a new install.
 - **Facts are kept, the verdict recomputed:** taking a browser off `browser_allowlist` later suspends it again.
 - **The adb window** (an app first installed while USB debugging was allowed is untrusted) applies on API 29 only. On API 30 and later the system records the shell as the installer whatever adb claims. On API 29 any install during the window also closes it.

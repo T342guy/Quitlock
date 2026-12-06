@@ -1,6 +1,14 @@
 # Security policy
 
-QuitLock is a commitment device: it exists to make leaving slow, visible and deliberate. A flaw that lets an armed phone be freed early, quietly, or by the wrong person defeats the point of it, so such reports are very welcome.
+QuitLock is a commitment tool: it exists to make leaving slow, visible and deliberate. A flaw that lets an armed phone be freed early, quietly, or by the wrong person defeats the point of it, so such reports are very welcome.
+
+<!--
+Not sure where to put this.
+> [!NOTE]
+> As a heads up, here are some simple definitions for language used in this document.\
+> A *circumvention technique* is a vulnerability where the user can get around the locks in place, but not unarm or remove the app. (eg; enabling a built-in VPN)\
+> A *circumvention vulnerability* is a serious vulnerability where the user *can* remove the app without authorisation.-->
+
 
 ## Reporting a vulnerability
 
@@ -13,6 +21,9 @@ Include what you can of:
 - what an attacker could do, and who the attacker is (the phone's owner trying to leave early, another app on the phone, someone with the phone in hand, someone on the computer);
 - the steps to reproduce it, with the build (release, or dev and whether tester mode was on), the app and CLI versions, and the phone and Android version;
 - whether it needs adb, root, a debugging window, physical access or a particular phone maker.
+- the assumed skill level in witch a user could achive the vulnerability (eg; low-level software engineer, cybersecurity expert, ect.) <!--Important, as if its a low skill level, must be patched ASAP -->
+
+*Note: If the vulnerability is outside the project's reach, either via subsystems Quitlock depends on (eg; Android device manager, android API, ect.) or via other systems, please say so clearly inside your report so the maintainers can pin the issue internally. It is recommend that you forward the vulnerability towards the correct maintainers for a proper patch, crediting Quitlock as the example.*
 
 QuitLock is maintained by one person. You can expect an acknowledgement within a week, and a fix or a plan within 30 days for anything that defeats an armed phone. You will be credited in the release notes unless you ask not to be. Please give a reasonable time for a fix before publishing details.
 
@@ -30,17 +41,17 @@ Dev builds (`org.quitlock.dev`), in tester mode or not, and the old tester build
 
 In scope, for example:
 
-- An armed release build removed, disarmed or bypassed without waiting out the delay or without the signatures the config requires: the DNS filter, Chrome's settings, app suspensions, user restrictions or device owner.
+- An armed release build removed, disarmed or bypassed without waiting out the delay or without the signatures the config requires: the DNS filter, Browser policy settings, app suspensions, user restrictions or device owner.
 - A bundle accepted that should be refused: a bad or missing signature, a replay, another phone's bundle, a loosening change without the partner.
 - adb or USB access while armed outside an allowed debugging window, or a debugging window used to change something without it being undone and recorded.
-- Event history altered or hidden without the hash chain showing it.
-- The CLI leaking a key, a recovery phrase, a PIN or a password, or the phone leaking a phone PIN or password.
+- Event history altered or hidden without the hash chain showing it. <!--not critical-->
+- The CLI leaking a key, a recovery phrase, a PIN or a password, or the phone leaking a phone PIN or password. <!--Important for partner mode; could find it and make a change without the partner-->
 - Another app on the phone reaching QuitLock's link, receivers or data.
 
 Out of scope, because they are documented limits ([Known limits](https://quitlock.t342.dev/guide/limits.html), [Threat model](https://quitlock.t342.dev/design/threat-model.html)):
 
 - A factory reset from recovery mode.
-- Content inside apps that are not suspended, and other devices.
+- Content inside apps (eg; Youtube, reddit, twitter) that are not suspended, and other devices.
 - Ways out that need root, an unlocked bootloader or a modified system image.
 - Someone who already holds the owner's key and its PIN or password, or a recovery phrase.
 

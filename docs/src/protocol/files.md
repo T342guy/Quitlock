@@ -1,4 +1,6 @@
-# Key files and partner files
+---
+title: "Key files and partner files"
+---
 
 ## CLI key file
 

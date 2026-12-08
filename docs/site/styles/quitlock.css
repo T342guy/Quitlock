@@ -1,0 +1,146 @@
+/* QuitLock's look on top of Starlight's. Colours follow the app
+   (android/app/src/main/res/values/colors.xml). */
+
+:root {
+    --ql-green: #1a8754;
+    --ql-mint: #3dd68c;
+    --ql-radius: 10px;
+    /* Dark (Starlight's default). */
+    --sl-color-accent-low: #1b2450;
+    --sl-color-accent: #5b7cf0;
+    --sl-color-accent-high: #c3d0ff;
+    --ql-card-bg: rgba(255, 255, 255, 0.04);
+    --ql-card-border: rgba(255, 255, 255, 0.12);
+    --ql-muted: #a3aab8;
+    --ql-ok: var(--ql-mint);
+    --ql-todo: #f0b45a;
+}
+
+:root[data-theme="light"] {
+    --sl-color-accent-low: #dfe6fd;
+    --sl-color-accent: #2f5bea;
+    --sl-color-accent-high: #1a2f7a;
+    --ql-card-bg: #f6f7fa;
+    --ql-card-border: #e2e5eb;
+    --ql-muted: #5a6170;
+    --ql-ok: var(--ql-green);
+    --ql-todo: #a86200;
+}
+
+/* Tables: a framed box. */
+
+.sl-markdown-content table {
+    border-collapse: separate;
+    border-spacing: 0;
+    border: 1px solid var(--ql-card-border);
+    border-radius: var(--ql-radius);
+    overflow: hidden;
+}
+
+.sl-markdown-content :is(th, td) {
+    border: none;
+    border-bottom: 1px solid var(--ql-card-border);
+}
+
+.sl-markdown-content tr:last-child td {
+    border-bottom: none;
+}
+
+/* Task lists, as in Manual checks. */
+
+.sl-markdown-content input[type="checkbox"] {
+    margin-inline-end: 0.5em;
+    accent-color: var(--ql-green);
+}
+
+/* The introduction: the logo, badges and the map of the book. */
+
+.hero > img {
+    width: min(60%, 12rem);
+    border-radius: 22%;
+    box-shadow: 0 6px 20px rgba(20, 23, 28, 0.25);
+}
+
+.ql-badges {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.ql-badges img {
+    display: block;
+    height: 20px;
+    margin: 0;
+}
+
+.ql-cards {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+}
+
+.sl-markdown-content a.ql-card {
+    display: block;
+    padding: 1em 1.1em;
+    border: 1px solid var(--ql-card-border);
+    border-radius: var(--ql-radius);
+    background: var(--ql-card-bg);
+    color: var(--sl-color-text);
+    text-decoration: none;
+    transition: border-color 0.15s, transform 0.15s;
+}
+
+.sl-markdown-content a.ql-card:hover {
+    border-color: var(--sl-color-accent);
+    transform: translateY(-1px);
+}
+
+.ql-card strong {
+    display: block;
+    margin-bottom: 0.3em;
+    color: var(--sl-color-accent-high);
+}
+
+:root[data-theme="light"] .ql-card strong {
+    color: var(--sl-color-accent);
+}
+
+.ql-card span {
+    display: block;
+    font-size: 0.92em;
+    line-height: 1.5;
+    color: var(--ql-muted);
+}
+
+/* Small labels, as in Tested devices. */
+
+.ql-tag {
+    display: inline-block;
+    padding: 0.05em 0.55em;
+    border-radius: 999px;
+    font-size: 0.82em;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.ql-tag.ok {
+    background: rgba(26, 135, 84, 0.15);
+    color: var(--ql-ok);
+}
+
+.ql-tag.todo {
+    background: rgba(168, 98, 0, 0.15);
+    color: var(--ql-todo);
+}
+
+@media (max-width: 620px) {
+    .ql-cards {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media print {
+    .ql-cards, .ql-badges {
+        display: none;
+    }
+}

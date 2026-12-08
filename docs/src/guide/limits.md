@@ -1,4 +1,6 @@
-# Known limits
+---
+title: "Known limits"
+---
 
 QuitLock makes every way out slow, visible and deliberate. It does not make them impossible. In plain words:
 

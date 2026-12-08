@@ -1,4 +1,6 @@
-# Manual checks
+---
+title: "Manual checks"
+---
 
 What the emulators cannot show ([Testing](testing.md)). Each item says how to check it and what should happen. When one is done, record the phone, its Android version and the result under the matching item in [Platform facts](platform-facts.md).
 

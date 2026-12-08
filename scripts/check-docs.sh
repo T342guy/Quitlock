@@ -1,21 +1,22 @@
 #!/usr/bin/env bash
 # Checks the book (docs/src) and the README:
-#   1. the book builds with mdbook;
+#   1. the book builds (Astro with Starlight, into docs/dist);
 #   2. every relative link in the book and the README resolves, anchors included
-#      (checked against the ids in the built HTML, so mdbook's own rules apply);
+#      (checked against the ids in the built HTML, so the builder's own rules
+#      apply), and so does every site link in the built pages;
 #   3. every book page cited in code, scripts or workflows exists, and a heading
 #      cited with it ('docs/src/x.md, "Heading"') is a heading of that page;
 #   4. nothing still points at the retired specification files;
 #   5. every page is in SUMMARY.md.
-# Needs mdbook 0.5 on PATH (or MDBOOK=/path/to/mdbook) and python3.
+# Needs Node.js (docs/.node-version), the book's packages (`npm ci` in docs/)
+# and python3.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-MDBOOK=${MDBOOK:-mdbook}
-command -v "$MDBOOK" >/dev/null || { echo "mdbook not found; install mdbook 0.5 or set MDBOOK" >&2; exit 1; }
+[ -d docs/node_modules ] || { echo "The book's packages are missing: run 'npm ci' in docs/" >&2; exit 1; }
 
-echo "== mdbook build"
-"$MDBOOK" build docs
+echo "== book build"
+npm --prefix docs run --silent build
 
 echo "== links, citations and retired files"
 python3 -I - <<'EOF'
@@ -23,7 +24,7 @@ import html.parser, pathlib, re, subprocess, sys
 
 root = pathlib.Path.cwd()
 src = root / "docs/src"
-book = root / "docs/book"
+book = root / "docs/dist"
 failures = []
 
 class Ids(html.parser.HTMLParser):
@@ -68,12 +69,50 @@ for page in pages:
             elif anchor not in ids_of(dest):
                 failures.append(f"{where}: no heading with id '{anchor}'")
 
+# Links in the built pages that stay on the site (/guide/setup#anchor): the
+# sidebar, links rewritten from .md links, and raw HTML in the pages.
+class Hrefs(html.parser.HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.hrefs = []
+    def handle_starttag(self, tag, attrs):
+        if tag == "a":
+            self.hrefs += [v for k, v in attrs if k == "href" and v and v.startswith("/") and not v.startswith("//")]
+
+def built_page(path):
+    for candidate in (book / path.strip("/"), book / (path.strip("/") + ".html"), book / path.strip("/") / "index.html"):
+        if candidate.is_file():
+            return candidate
+    return None
+
+for built in sorted(book.rglob("*.html")):
+    if built.parts[len(book.parts)] in ("_astro", "pagefind"):
+        continue
+    parser = Hrefs()
+    parser.feed(built.read_text(encoding="utf-8"))
+    for href in set(parser.hrefs):
+        path, _, anchor = href.partition("#")
+        target = built_page(path) if path else built
+        where = f"{built.relative_to(root)}: {href}"
+        if target is None:
+            failures.append(f"{where}: no such page")
+        elif anchor:
+            if target not in id_cache:
+                ids = Ids()
+                ids.feed(target.read_text(encoding="utf-8"))
+                id_cache[target] = ids.ids
+            if anchor not in id_cache[target]:
+                failures.append(f"{where}: no heading with id '{anchor}'")
+
 files = subprocess.run(["git", "ls-files", "--cached", "--others", "--exclude-standard"],
                        capture_output=True, text=True, check=True).stdout.split()
 cited = re.compile(r'(docs/src/[\w/.-]+\.md)(?:,\s*(?:(?://!|///|//|\*|#)\s*)?"([^"]+)")?')
 def headings(page):
-    return {re.sub(r"[`*]", "", h).strip().lower()
-            for h in re.findall(r"^#{1,6}\s+(.+)$", strip_code_fences(page.read_text(encoding="utf-8")), re.M)}
+    """A page's headings, its title (the frontmatter's) included."""
+    text = page.read_text(encoding="utf-8")
+    found = re.findall(r"^#{1,6}\s+(.+)$", strip_code_fences(text), re.M)
+    found += re.findall(r'^title:\s*"?(.*?)"?\s*$', text.partition("\n---")[0], re.M)
+    return {re.sub(r"[`*]", "", h).strip().lower() for h in found}
 def strip_code_fences(text):
     return re.sub(r"^```.*?^```", "", text, flags=re.S | re.M)
 
@@ -96,13 +135,13 @@ for name in files:
         if retired in text:
             failures.append(f"{name}: mentions {retired}, which the book replaced")
 
-# A page left out of SUMMARY.md is never rendered, yet links to it pass the
-# checks above, since its .md file exists.
+# A page left out of SUMMARY.md is built, but missing from the sidebar, so
+# only links reach it.
 summary = (src / "SUMMARY.md").read_text(encoding="utf-8")
 listed = {(src / t.partition("#")[0]).resolve() for t in link.findall(summary)}
 for page in sorted(src.rglob("*.md")):
     if page.name != "SUMMARY.md" and page.resolve() not in listed:
-        failures.append(f"{page.relative_to(root)}: not in docs/src/SUMMARY.md, so the book leaves it out")
+        failures.append(f"{page.relative_to(root)}: not in docs/src/SUMMARY.md, so the sidebar leaves it out")
 
 if failures:
     print("\n".join(failures))

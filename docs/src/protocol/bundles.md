@@ -1,4 +1,6 @@
-# Bundles
+---
+title: "Bundles"
+---
 
 These pages are normative for the bundle format (this page, [Verification](verification.md) and [Test vectors](vectors.md)), the [connection protocol](sessions.md) with the [event log](event-log.md) it carries, and the [files the CLI writes](files.md). The Rust CLI creates bundles and the Kotlin app verifies them; both are tested against the shared vectors in `protocol/vectors/`.
 

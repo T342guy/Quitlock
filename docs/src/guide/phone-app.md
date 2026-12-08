@@ -1,4 +1,6 @@
-# The phone app
+---
+title: "The phone app"
+---
 
 ## The main screen
 

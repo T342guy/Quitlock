@@ -1,4 +1,6 @@
-# Partners
+---
+title: "Partners"
+---
 
 A partner is someone you trust to approve loosening changes with you. Each of you can approve with a key on your own computer, a phone PIN or password, or both.
 

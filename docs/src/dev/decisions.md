@@ -1,4 +1,6 @@
-# Decisions
+---
+title: "Decisions"
+---
 
 Every decision the design pages do not explain on their own, with its date and reason. **Open** ones wait for the project owner; the rest are settled until someone reopens them. When a decision changes, its entry is updated, and the old reasoning is kept in a sentence.
 
@@ -27,6 +29,13 @@ The enrolment after a re-pair carries a config, so it replaces the config as wel
 ### `looks_like_android` matches cameras (milestone 12)
 
 The CLI looks for a phone by its MTP, PTP or adb interface. A PTP camera matches too, and is then sent AOA request 51, which it should stall. Harmless as far as is known; narrowing the match would miss phones in PTP mode.
+
+## Made for the documentation site (2026-12-08)
+
+- **The book is built with Starlight (Astro), not mdBook,** and served by Cloudflare Pages at docs.quitlock.org. The owner asked for a builder suited to Cloudflare. Starlight brings search, a preview site for each branch on Cloudflare Pages, and is maintained by Astro's team, now part of Cloudflare. mdBook was chosen on 2026-11-17 as a single Rust program with no Node.js; the book now needs Node.js to build, pinned by `docs/package-lock.json`.
+- **The pages stay in `docs/src/`,** read by a glob loader, rather than in Starlight's `src/content/docs/`: code, scripts and workflows cite pages by that path, and `scripts/check-docs.sh` checks those citations.
+- **The pages stay plain Markdown that reads well on GitHub:** links between pages are relative `.md` links, callouts are GitHub's `> [!NOTE]`, and `SUMMARY.md` gives the sidebar's order. Plugins in `docs/site/` turn them into site links, Starlight's asides and the sidebar. Only the title moved, from a `# Heading` into front matter, as Starlight needs.
+- **Old addresses keep working.** Astro's `preserve` build format writes `guide/install.html`, the mdBook address, and links to `/guide/install`, which Cloudflare Pages serves from that file; it redirects the `.html` form there.
 
 ## Made for groups (2026-12-03)
 

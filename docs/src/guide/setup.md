@@ -1,4 +1,6 @@
-# Setting up a phone
+---
+title: "Setting up a phone"
+---
 
 Android lets an app become **device owner**, which QuitLock needs, only on a phone with no accounts and no other users or profiles (a work profile, Samsung's Secure Folder, a guest). Setup removes users and profiles, after asking, and has you remove accounts by hand; you sign back in to your accounts afterwards.
 

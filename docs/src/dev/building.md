@@ -1,4 +1,6 @@
-# Building
+---
+title: "Building"
+---
 
 `scripts/build.sh` builds the CLI, the desktop app and the phone app into `dist/`, with a `SHA256SUMS` file:
 
@@ -11,7 +13,7 @@ scripts/build.sh apk --release    # release APK, unsigned (signed releases come 
 scripts/build.sh --help           # all options: --version-code, --version-name, --target
 ```
 
-It needs Rust 1.95 or newer for the CLI and the desktop app, and a JDK (17 or newer) and the Android SDK for the app. The SDK is found through `ANDROID_HOME`, `ANDROID_SDK_ROOT`, `android/local.properties` or `~/Android/Sdk`. The book needs [mdbook](https://rust-lang.github.io/mdBook/) 0.5: `mdbook serve docs` shows it while you edit.
+It needs Rust 1.95 or newer for the CLI and the desktop app, and a JDK (17 or newer) and the Android SDK for the app. The SDK is found through `ANDROID_HOME`, `ANDROID_SDK_ROOT`, `android/local.properties` or `~/Android/Sdk`. The book needs Node.js (the version in `docs/.node-version`): run `npm ci` in `docs/` once, then `npm run dev` there shows it at <http://localhost:4321> while you edit. It is built with [Starlight](https://starlight.astro.build/).
 
 ## Dev and release builds
 

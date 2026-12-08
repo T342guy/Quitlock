@@ -1,4 +1,6 @@
-# Leaving
+---
+title: "Leaving"
+---
 
 How to remove QuitLock depends on its state, which the phone's status screen always shows at the top.
 

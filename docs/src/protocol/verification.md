@@ -1,4 +1,6 @@
-# Verification
+---
+title: "Verification"
+---
 
 ## Acceptance
 

@@ -1,4 +1,6 @@
-# Repository
+---
+title: "Repository"
+---
 
 | Path | Contents |
 |---|---|
@@ -13,10 +15,10 @@
 | `desktop/cli/` | `quitlock`, the command line: `main.rs` and `setup.rs`, `provision.rs`, `partner.rs` the commands, `ui.rs` and `prompt.rs` the terminal, `tui.rs` the dashboard |
 | `desktop/gui/` | `quitlock-gui`, the desktop app (egui): `app.rs` the window and its connection, one file per page (`phone.rs`, `settings.rs`, `people.rs`, `approvals.rs`, `history.rs`, `setup.rs`), `jobs.rs` and `task.rs` the work done over the connection and in the background, `keymaker.rs` making and restoring keys, `dialogs.rs` the key and file dialogs, `theme.rs` the colours, `assets/` the icons |
 | `protocol/vectors/` | Test vectors shared by both test suites ([Test vectors](../protocol/vectors.md)) |
-| `docs/` | This book: `docs/src/` is its source, `docs/book.toml` its settings, `docs/theme/` its stylesheet and icon |
+| `docs/` | This book, built with Starlight: `docs/src/` its pages, each with a `title` in its front matter, and `SUMMARY.md` the sidebar's order; `docs/astro.config.mjs` its settings; `docs/site/` the Markdown plugins, sidebar reader and stylesheet; `docs/public/` files served as they are |
 | `SECURITY.md` | How to report a vulnerability |
 | `scripts/` | `build.sh`, `check-invariants.sh`, `check-docs.sh`, `emulator-test.sh`, `verify-release.sh` |
-| `.github/workflows/` | `ci.yml` on pushes to `main` and `dev` and on pull requests; `codeql.yml` scans the code; `release.yml` on version tags; `book.yml` publishes this book, at docs.quitlock.org |
+| `.github/workflows/` | `ci.yml` on pushes to `main` and `dev` and on pull requests; `codeql.yml` scans the code; `release.yml` on version tags; Cloudflare Pages builds this book from `main` for docs.quitlock.org, and a preview of each other branch |
 | `.github/ISSUE_TEMPLATE/` | The issue forms (phone app, desktop app, CLI, ways around a block, features, tested phones, docs); `config.yml` sends security reports to GitHub's private advisories. `pull_request_template.md` is the checklist from [Contributing](contributing.md) |
 
 The shared vectors matter: the Rust code creates bundles and the Kotlin code verifies them, so both must agree byte for byte. Every bundle type has valid and invalid vectors (bad signature, wrong device, stale sequence, expired, unknown key).

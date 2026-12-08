@@ -1,4 +1,6 @@
-# CLI reference
+---
+title: "CLI reference"
+---
 
 `quitlock --help` and `quitlock <command> --help` give the full options of each command; this page is the overview.
 

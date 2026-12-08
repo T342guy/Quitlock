@@ -1,4 +1,6 @@
-# Lifecycle
+---
+title: "Lifecycle"
+---
 
 | State | Meaning | Removal |
 |---|---|---|

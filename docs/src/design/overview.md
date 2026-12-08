@@ -1,4 +1,6 @@
-# Overview
+---
+title: "Overview"
+---
 
 QuitLock has two parts and no server.
 

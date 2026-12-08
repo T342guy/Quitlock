@@ -1,4 +1,6 @@
-# Testing
+---
+title: "Testing"
+---
 
 From the repository's root; each line can be pasted on its own or all together:
 
@@ -9,7 +11,7 @@ From the repository's root; each line can be pasted on its own or all together:
 (cd android && ./gradlew :core:test)                          # Kotlin logic; needs only a JDK
 (cd android && ./gradlew :app:assembleDebug :app:assembleRelease)
 scripts/check-invariants.sh                                   # permissions, no networking code, no dev code in release
-scripts/check-docs.sh                                         # the book builds, its links resolve, every page is listed
+scripts/check-docs.sh                                         # the book builds, its links resolve, every page is listed (after npm ci in docs/)
 ```
 
 CI runs all of these, except the two network tests, on every push to `main` and `dev` and on pull requests; the desktop tests run on Linux and Windows.

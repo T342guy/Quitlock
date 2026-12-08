@@ -1,4 +1,6 @@
-# Releasing
+---
+title: "Releasing"
+---
 
 How QuitLock releases are made, and how anyone can check one. The workflow is `.github/workflows/release.yml`.
 

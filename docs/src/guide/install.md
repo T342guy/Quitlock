@@ -1,4 +1,6 @@
-# Installing
+---
+title: "Installing"
+---
 
 Releases are on the project's GitHub releases page:
 

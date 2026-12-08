@@ -11,7 +11,7 @@
 <p align="center">
   <a href="https://github.com/T342guy/Quitlock/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/T342guy/Quitlock/actions/workflows/ci.yml/badge.svg?branch=main"></a>
   <a href="https://github.com/T342guy/Quitlock/actions/workflows/codeql.yml"><img alt="CodeQL" src="https://github.com/T342guy/Quitlock/actions/workflows/codeql.yml/badge.svg?branch=main"></a>
-  <a href="https://docs.quitlock.org/"><img alt="Documentation" src="https://github.com/T342guy/Quitlock/actions/workflows/book.yml/badge.svg?branch=main"></a>
+  <a href="https://docs.quitlock.org/"><img alt="Documentation: docs.quitlock.org" src="https://img.shields.io/badge/docs-docs.quitlock.org-2f5bea"></a>
   <a href="LICENSE"><img alt="Licence: GPLv3" src="https://img.shields.io/badge/licence-GPLv3-2f5bea"></a>
   <br>
   <a href="https://docs.quitlock.org/guide/tested-devices.html"><img alt="Android 10 and later" src="https://img.shields.io/badge/Android-10%2B-3DDC84?logo=android&logoColor=white"></a>
@@ -93,7 +93,7 @@ How QuitLock works, its protocol, building, testing and releasing are all in the
 | Phone app | Kotlin, Android 10 and later | [`android/`](android) |
 | Desktop app, CLI and their library | Rust, for Linux and Windows | [`desktop/`](desktop) |
 | Protocol and test vectors | Specification, JSON | [`protocol/`](protocol) |
-| This book | mdBook | [`docs/src/`](docs/src/index.md) |
+| The documentation | Markdown, built with Starlight | [`docs/src/`](docs/src/index.md) |
 
 To try release behaviour without a release, turn on **tester mode** in a dev build's Settings: it then behaves as a release, and can still be removed at once from Settings ([Building](docs/src/dev/building.md#tester-mode)).
 

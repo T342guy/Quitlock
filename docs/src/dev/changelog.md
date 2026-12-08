@@ -1,6 +1,14 @@
-# Changelog
+---
+title: "Changelog"
+---
 
 QuitLock was built in milestones. Each entry says what it added; the reasons for choices along the way are in [Decisions](decisions.md), and what is still unchecked in [Open items](open-items.md). The full record is in the git history.
+
+## 25. Docs site on Starlight, issue forms (2026-12-08)
+
+- **The book is built with Starlight** instead of mdBook, for Cloudflare Pages at docs.quitlock.org ([Decisions](decisions.md#made-for-the-documentation-site-2026-12-08)). The pages stay where they were; each has its title in front matter. Search, dark mode and a preview of each branch come with it. `scripts/check-docs.sh` builds it and now also checks every link in the built pages.
+- **Issue forms:** phone app, desktop app and CLI bugs, ways around a block, features, tested phones and the docs, and a pull request checklist. Security reports go to GitHub's private advisories.
+- **The book moved to docs.quitlock.org;** quitlock.t342.dev redirects there, paths kept.
 
 ## 24. Upkeep (2026-12-07)
 

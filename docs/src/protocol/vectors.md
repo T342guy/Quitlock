@@ -1,4 +1,6 @@
-# Test vectors
+---
+title: "Test vectors"
+---
 
 `vectors/bundles.json` holds the shared vectors. Each has:
 

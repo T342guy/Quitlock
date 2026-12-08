@@ -1,4 +1,6 @@
-# Connection protocol
+---
+title: "Connection protocol"
+---
 
 A connection carries bundles and read-only requests between the CLI and the app over USB: through the USB accessory, or through adb. It adds convenience, not trust: the app treats everything it receives as untrusted input and runs [Acceptance](verification.md#acceptance) on every bundle. Both transports carry the same [frames](#frames); only how a connection starts differs. Why it works this way is in [Connecting](../design/connecting.md).
 

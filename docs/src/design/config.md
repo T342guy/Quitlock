@@ -1,4 +1,6 @@
-# Config
+---
+title: "Config"
+---
 
 The config says what the phone enforces. It is not secret. The phone is the source of truth: `quitlock config pull` fetches the one in force, and the phone's Settings screen shows it.
 

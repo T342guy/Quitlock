@@ -1,4 +1,6 @@
-# Event log
+---
+title: "Event log"
+---
 
 The answer to `{"op":"log","from":<n>}` is `{"entries":[<line>,...],"next":<n>}`: entries whose `i` is at least `from`, oldest first, each the exact stored line as a JSON string. `next` is present when there is more; ask again with `from` set to it. A missing `from` means 0. A page is at most about 256 KiB.
 

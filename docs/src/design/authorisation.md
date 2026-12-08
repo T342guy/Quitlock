@@ -1,4 +1,6 @@
-# Authorisation
+---
+title: "Authorisation"
+---
 
 Who may change what, and how they show they agree.
 

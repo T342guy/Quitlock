@@ -1,19 +1,28 @@
-<div class="ql-hero">
-<img src="images/logo.svg" alt="">
-<div>
-<h1 id="quitlock">QuitLock</h1>
-<p>A commitment tool for Android that makes leaving slow, visible and deliberate.</p>
-</div>
-</div>
+---
+title: QuitLock
+description: A commitment tool for Android that makes leaving slow, visible and deliberate.
+template: splash
+hero:
+  tagline: A commitment tool for Android that makes leaving slow, visible and deliberate.
+  image:
+    file: ./images/logo.svg
+  actions:
+    - text: Install
+      link: /guide/install
+      icon: right-arrow
+    - text: Set up a phone
+      link: /guide/setup
+      variant: minimal
+---
 
 <div class="ql-badges">
 <a href="https://github.com/T342guy/Quitlock/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/T342guy/Quitlock/actions/workflows/ci.yml/badge.svg?branch=main"></a>
 <a href="https://github.com/T342guy/Quitlock/actions/workflows/codeql.yml"><img alt="CodeQL" src="https://github.com/T342guy/Quitlock/actions/workflows/codeql.yml/badge.svg?branch=main"></a>
 <a href="https://github.com/T342guy/Quitlock/blob/main/LICENSE"><img alt="Licence: GPLv3" src="https://img.shields.io/badge/licence-GPLv3-2f5bea"></a>
-<a href="guide/tested-devices.html"><img alt="Android 10 and later" src="https://img.shields.io/badge/Android-10%2B-3DDC84?logo=android&amp;logoColor=white"></a>
-<a href="guide/install.html"><img alt="Desktop app and CLI for Linux and Windows" src="https://img.shields.io/badge/desktop-Linux%20%7C%20Windows-14171C?logo=rust&amp;logoColor=white"></a>
-<a href="guide/tested-devices.html"><img alt="Tested on a Galaxy S20 FE" src="https://img.shields.io/badge/tested%20on-Galaxy%20S20%20FE-1a8754"></a>
-<a href="dev/manual-checks.html"><img alt="Status: preview" src="https://img.shields.io/badge/status-preview-a86200"></a>
+<a href="/guide/tested-devices"><img alt="Android 10 and later" src="https://img.shields.io/badge/Android-10%2B-3DDC84?logo=android&amp;logoColor=white"></a>
+<a href="/guide/install"><img alt="Desktop app and CLI for Linux and Windows" src="https://img.shields.io/badge/desktop-Linux%20%7C%20Windows-14171C?logo=rust&amp;logoColor=white"></a>
+<a href="/guide/tested-devices"><img alt="Tested on a Galaxy S20 FE" src="https://img.shields.io/badge/tested%20on-Galaxy%20S20%20FE-1a8754"></a>
+<a href="/dev/manual-checks"><img alt="Status: preview" src="https://img.shields.io/badge/status-preview-a86200"></a>
 </div>
 
 QuitLock is an open-source commitment tool for people quitting porn. An Android app, set up as **device owner**, blocks most adult content and makes its own removal slow. A desktop app and a command-line tool for Linux and Windows set it up and authorise changes over a USB cable.
@@ -41,10 +50,10 @@ QuitLock is for someone restricting their own phone. The person it guards agains
 ## This book
 
 <div class="ql-cards">
-<a class="ql-card" href="guide/install.html"><strong>User guide</strong><span>Install, set up a phone, everyday use, keys, partners, leaving and troubleshooting.</span></a>
-<a class="ql-card" href="design/overview.html"><strong>How it works</strong><span>The design, the rules it never breaks, and every way around it in the threat model.</span></a>
-<a class="ql-card" href="protocol/bundles.html"><strong>Protocol</strong><span>Bundles, signatures and the connection format, for checking this client or writing another.</span></a>
-<a class="ql-card" href="dev/contributing.html"><strong>Development</strong><span>Building, testing, releasing, platform facts and the decisions behind it.</span></a>
+<a class="ql-card" href="/guide/install"><strong>User guide</strong><span>Install, set up a phone, everyday use, keys, partners, leaving and troubleshooting.</span></a>
+<a class="ql-card" href="/design/overview"><strong>How it works</strong><span>The design, the rules it never breaks, and every way around it in the threat model.</span></a>
+<a class="ql-card" href="/protocol/bundles"><strong>Protocol</strong><span>Bundles, signatures and the connection format, for checking this client or writing another.</span></a>
+<a class="ql-card" href="/dev/contributing"><strong>Development</strong><span>Building, testing, releasing, platform facts and the decisions behind it.</span></a>
 </div>
 
 New here? Start with [Installing](guide/install.md), then [Setting up a phone](guide/setup.md). QuitLock is free software under the GPLv3; to report a security problem, see the [security policy](https://github.com/T342guy/Quitlock/security/policy).

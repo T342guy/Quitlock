@@ -1,4 +1,6 @@
-# Browsers
+---
+title: "Browsers"
+---
 
 QuitLock filters browsing in two layers:
 

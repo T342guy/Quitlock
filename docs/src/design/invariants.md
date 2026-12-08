@@ -1,4 +1,6 @@
-# Invariants
+---
+title: "Invariants"
+---
 
 These hold in every mode and every build that is not a dev build. A change that would break one is a decision for the project owner, recorded in [Decisions](../dev/decisions.md), never a workaround.
 

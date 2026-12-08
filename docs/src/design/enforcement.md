@@ -1,4 +1,6 @@
-# Enforcement
+---
+title: "Enforcement"
+---
 
 What an armed phone enforces, and how. Android 10 (API 29) is the minimum; the app targets the current SDK.
 

@@ -31,8 +31,10 @@ keystore.properties
 # Build output from scripts/build.sh
 /dist/
 
-# Built book
-docs/book/
-
 # The old tester build's override code, which may linger in a checkout
 /android/tester-code.txt
+
+# The book (docs/): Astro build output and caches
+/docs/dist/
+/docs/node_modules/
+/docs/.astro/

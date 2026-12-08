@@ -1,4 +1,6 @@
-# The desktop app
+---
+title: "The desktop app"
+---
 
 `quitlock-gui` does in a window what most people need the CLI for: connect to the phone, see its state, change its settings, approve changes and set a phone up. It is built on the same library as the CLI, so it signs and sends exactly what the CLI would, and the phone checks it the same way.
 

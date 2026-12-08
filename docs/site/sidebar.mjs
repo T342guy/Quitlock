@@ -1,0 +1,24 @@
+// The sidebar, read from docs/src/SUMMARY.md: "# Heading" starts a group and
+// "- [Label](page.md)" adds a page to it. A link before the first heading is
+// a top-level entry. scripts/check-docs.sh checks every page is listed.
+import { readFileSync } from "node:fs";
+import { pagePath } from "./markdown.mjs";
+
+export function sidebarFromSummary(file) {
+  const sidebar = [];
+  let group = null;
+  for (const line of readFileSync(file, "utf8").split("\n")) {
+    const heading = /^#\s+(.+)$/.exec(line);
+    if (heading) {
+      if (heading[1].trim() === "Summary") continue;
+      group = { label: heading[1].trim(), items: [] };
+      sidebar.push(group);
+      continue;
+    }
+    const link = /\[([^\]]+)\]\(([^)#]+\.md)\)/.exec(line);
+    if (!link) continue;
+    const item = { label: link[1], link: pagePath(link[2]) };
+    (group ? group.items : sidebar).push(item);
+  }
+  return sidebar;
+}

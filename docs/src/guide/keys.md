@@ -1,4 +1,6 @@
-# Keys, PINs and passwords
+---
+title: "Keys, PINs and passwords"
+---
 
 ## Your key
 

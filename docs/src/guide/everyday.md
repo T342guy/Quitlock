@@ -1,4 +1,6 @@
-# Everyday use
+---
+title: "Everyday use"
+---
 
 ## Reaching the phone
 

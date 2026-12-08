@@ -1,4 +1,6 @@
-# Open items
+---
+title: "Open items"
+---
 
 What has not been checked yet, and what is known to be missing. Decisions waiting for the owner are under [Decisions](decisions.md#open).
 

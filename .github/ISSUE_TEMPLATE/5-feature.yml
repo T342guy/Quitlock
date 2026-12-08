@@ -1,0 +1,47 @@
+name: Feature request
+description: An idea for QuitLock, the desktop app or the CLI.
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Ideas are welcome. QuitLock keeps a few rules that a feature cannot break: no server or account, no monitoring of what you browse or use, the app always visible, and always a way out after the delay ([Invariants](https://docs.quitlock.org/design/invariants.html)). An idea that needs one changed is still worth sending; say so, and why.
+  - type: dropdown
+    id: part
+    attributes:
+      label: Part
+      multiple: true
+      options:
+        - Phone app
+        - Desktop app
+        - CLI
+        - Blocking (DNS, browsers, app rules)
+        - Partners and approvals
+        - Setup
+        - Protocol or file formats
+        - Documentation
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: The problem
+      description: What is hard or missing today, and who it affects.
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: The idea
+      description: What you would like to happen. Mockups or examples help.
+    validations:
+      required: true
+  - type: textarea
+    id: risk
+    attributes:
+      label: Could it be used to leave early?
+      description: QuitLock guards someone against themselves during an urge. Could the feature be turned into a quicker or quieter way out, and how might that be stopped?
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Other ways you considered

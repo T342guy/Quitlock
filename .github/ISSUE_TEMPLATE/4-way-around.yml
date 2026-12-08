@@ -1,0 +1,60 @@
+name: A way around a block
+description: Content or an app gets through while QuitLock stays armed, such as a browser that ignores its settings.
+title: "blocking: "
+labels: ["Possible circumvention vulnerability"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This form is for **circumvention techniques**: QuitLock stays armed and installed, but something gets past a block. Reports here are public.
+
+        If the way around **disarms or removes QuitLock**, skips a delay, gets adb back while armed, or gets a change accepted without the signatures the config needs, it is a **vulnerability**: [report it privately](https://github.com/T342guy/Quitlock/security/advisories/new) and do not open an issue ([SECURITY.md](https://github.com/T342guy/Quitlock/blob/main/SECURITY.md)).
+
+        Please check the [known limits](https://docs.quitlock.org/guide/limits.html) and [browsers](https://docs.quitlock.org/guide/browsers.html) pages first: a factory reset, content inside allowed apps, and anything needing root are known and out of scope.
+  - type: checkboxes
+    id: scope
+    attributes:
+      label: Before you send
+      options:
+        - label: QuitLock stays armed and installed; this does not disarm or remove it, or skip a delay.
+          required: true
+        - label: It is not on the known limits page, and needs no root, unlocked bootloader or factory reset.
+          required: true
+  - type: dropdown
+    id: block
+    attributes:
+      label: Which block gets through
+      options:
+        - DNS filter (a site loads)
+        - Browser settings (incognito, SafeSearch, a browser not honouring policy)
+        - A browser or app that should be suspended is not
+        - VPN or proxy
+        - Installing apps from outside trusted stores
+        - Another
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What gets through, and how
+      description: Enough for the maintainer to reproduce it. Name the app, store or setting involved; you do not need to name any site.
+    validations:
+      required: true
+  - type: input
+    id: skill
+    attributes:
+      label: Skill it takes
+      description: For example "anyone who follows a short guide", "a software engineer", "a security expert". This sets how quickly it is fixed.
+    validations:
+      required: true
+  - type: input
+    id: phone
+    attributes:
+      label: Phone, Android version and app build
+      placeholder: Pixel 8, Android 16, release 0.1.0
+    validations:
+      required: true
+  - type: textarea
+    id: fix
+    attributes:
+      label: Ideas for a fix

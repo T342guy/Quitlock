@@ -1,0 +1,78 @@
+name: Desktop app bug
+description: Something wrong in the QuitLock desktop app (the window program).
+title: "gui: "
+labels: ["bug", "Target; GUI"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        For the command-line tool (`quitlock`), use **CLI bug** instead. A problem that lets an armed phone be freed early goes to the [private security report](https://github.com/T342guy/Quitlock/security/advisories/new).
+
+        **Never paste a recovery phrase, PIN, password or key file.** Leave out account names and your device ID.
+  - type: dropdown
+    id: page
+    attributes:
+      label: Where in the app
+      options:
+        - Connecting to the phone
+        - Phone
+        - Settings
+        - Approvals
+        - People (keys and partners)
+        - History
+        - Set up
+        - Making or restoring a key
+        - Updating
+        - Leaving
+        - The window itself (will not open, drawing, fonts, scaling)
+        - Somewhere else
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you expected, and what happened instead. Copy any message the app showed.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+  - type: input
+    id: version
+    attributes:
+      label: Desktop app version
+      description: Shown at the bottom of the side bar.
+      placeholder: "0.1.0"
+    validations:
+      required: true
+  - type: input
+    id: os
+    attributes:
+      label: Computer
+      description: The system and version; on Linux also the desktop and whether it runs Wayland or X11.
+      placeholder: Windows 11 24H2 / Fedora 45, GNOME, Wayland
+    validations:
+      required: true
+  - type: dropdown
+    id: transport
+    attributes:
+      label: How the phone was connected
+      options:
+        - USB debugging (adb)
+        - USB accessory (adb off)
+        - A file (no cable)
+        - Not connected / not relevant
+    validations:
+      required: true
+  - type: textarea
+    id: phone
+    attributes:
+      label: Phone, if it matters
+      description: The phone's maker, model and Android version, the app's build (release, dev, dev in tester mode) and version, and whether it was armed.
+  - type: textarea
+    id: more
+    attributes:
+      label: Anything else
+      description: Screenshots, or the output when started from a terminal.

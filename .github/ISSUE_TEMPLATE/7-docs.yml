@@ -1,0 +1,30 @@
+name: Documentation
+description: Something wrong, unclear or missing on docs.quitlock.org or in the README.
+title: "docs: "
+labels: ["documentation"]
+body:
+  - type: input
+    id: page
+    attributes:
+      label: Page
+      placeholder: https://docs.quitlock.org/guide/setup.html
+    validations:
+      required: true
+  - type: dropdown
+    id: kind
+    attributes:
+      label: What kind of problem
+      options:
+        - Wrong (does not match what QuitLock does)
+        - Unclear
+        - Missing
+        - Broken link or picture
+        - Typo or wording
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What is wrong, and what it should say
+    validations:
+      required: true

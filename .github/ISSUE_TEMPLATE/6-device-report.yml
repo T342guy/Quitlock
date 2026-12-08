@@ -1,0 +1,83 @@
+name: Tested on my phone
+description: Add a phone to the tested devices list, whether it worked or not.
+title: "device: "
+labels: ["documentation"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you: QuitLock has run on very few real phones, and each report helps the next person ([Tested devices](https://docs.quitlock.org/guide/tested-devices.html)). If something failed, also open a bug report for it.
+
+        Leave out account names, your device ID and anything from your history you would rather keep private.
+  - type: input
+    id: phone
+    attributes:
+      label: Phone
+      description: Maker, model and, if you know it, the model number.
+      placeholder: Google Pixel 7a (GHL1X)
+    validations:
+      required: true
+  - type: input
+    id: android
+    attributes:
+      label: Android version and maker's software
+      placeholder: Android 15, stock / One UI 7 / HyperOS 2
+    validations:
+      required: true
+  - type: dropdown
+    id: build
+    attributes:
+      label: Build
+      options:
+        - Release
+        - Dev build
+        - Dev build in tester mode
+    validations:
+      required: true
+  - type: input
+    id: versions
+    attributes:
+      label: Versions
+      description: The app's (`quitlock status`) and the CLI's or desktop app's (`quitlock --version`).
+      placeholder: app 0.1.0, CLI 0.1.0
+    validations:
+      required: true
+  - type: dropdown
+    id: os
+    attributes:
+      label: Computer
+      options:
+        - Linux
+        - Windows
+        - Both
+    validations:
+      required: true
+  - type: checkboxes
+    id: checked
+    attributes:
+      label: What worked
+      description: Tick only what you tried and saw work.
+      options:
+        - label: Setup from start to end (device owner, enrolment)
+        - label: Arming
+        - label: The DNS filter blocks once armed
+        - label: Browsers suspended or configured as the Browsers page says
+        - label: Connecting over adb with nothing tapped on the phone
+        - label: Connecting over the USB accessory with adb off
+        - label: A delayed change or exit, waited out
+        - label: Leaving (QuitLock removed itself)
+  - type: textarea
+    id: notes
+    attributes:
+      label: What failed or differed
+      description: Anything that did not match the docs or the [manual checks](https://docs.quitlock.org/dev/manual-checks.html), and anything the maker's software did differently.
+  - type: dropdown
+    id: result
+    attributes:
+      label: Overall
+      options:
+        - Works for what I checked
+        - Works with problems
+        - Does not work
+    validations:
+      required: true

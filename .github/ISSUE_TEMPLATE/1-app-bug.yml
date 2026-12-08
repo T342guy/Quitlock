@@ -1,0 +1,78 @@
+name: Phone app bug
+description: Something wrong in QuitLock on the phone.
+title: "app: "
+labels: ["bug", "Target: App"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting. If the bug lets an armed phone be freed early or without the signatures the config needs, **stop here** and [report it privately](https://github.com/T342guy/Quitlock/security/advisories/new) instead.
+
+        Leave out account names, your device ID, key fingerprints and anything from your history you would rather keep private.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you expected, and what happened instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Arm QuitLock
+        2. Open Settings
+        3. ...
+  - type: dropdown
+    id: build
+    attributes:
+      label: Build
+      description: Settings → About shows the build and version.
+      options:
+        - Release
+        - Dev build
+        - Dev build in tester mode
+        - Not sure
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: App version
+      placeholder: "0.1.0"
+    validations:
+      required: true
+  - type: dropdown
+    id: state
+    attributes:
+      label: State
+      description: What the main screen showed.
+      options:
+        - Armed
+        - Not armed
+        - A countdown was running
+        - Leaving (exit under way)
+        - Recovery screen
+        - Not set up yet
+        - Not sure
+    validations:
+      required: true
+  - type: input
+    id: phone
+    attributes:
+      label: Phone and Android version
+      placeholder: Samsung Galaxy S20 FE, Android 13 (One UI 5.1)
+    validations:
+      required: true
+  - type: textarea
+    id: crashes
+    attributes:
+      label: Crash records or self-check problems
+      description: If the app crashed, the Recovery screen (long-press QuitLock's icon) lists the last crashes. The self-check's problems show on the main screen and in `quitlock status`.
+      render: text
+  - type: textarea
+    id: more
+    attributes:
+      label: Anything else
+      description: Screenshots, the browser involved, whether it happens every time.

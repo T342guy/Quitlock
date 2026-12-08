@@ -1,0 +1,10 @@
+# The choices on GitHub's "New issue" page. Each form sits beside this
+# file; the links below come after them.
+blank_issues_enabled: false
+contact_links:
+  - name: Security vulnerability (report privately)
+    url: https://github.com/T342guy/Quitlock/security/advisories/new
+    about: A way to disarm or remove an armed QuitLock early, accept a bad bundle, or leak a key. Never as a public issue; see SECURITY.md.
+  - name: Documentation
+    url: https://docs.quitlock.org/
+    about: Setup, everyday use, leaving, known limits and troubleshooting.

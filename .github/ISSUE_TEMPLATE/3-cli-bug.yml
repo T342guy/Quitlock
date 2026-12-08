@@ -1,0 +1,67 @@
+name: CLI bug
+description: Something wrong in the `quitlock` command-line tool or `quitlock dash`.
+title: "cli: "
+labels: ["bug", "Target; CLI"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        A problem that lets an armed phone be freed early, or that prints a secret, goes to the [private security report](https://github.com/T342guy/Quitlock/security/advisories/new).
+
+        **Never paste a recovery phrase, PIN, password or key file.** Before pasting output, take out account names, your device ID and key fingerprints.
+  - type: input
+    id: command
+    attributes:
+      label: Command
+      placeholder: quitlock config edit
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you expected, and what happened instead.
+    validations:
+      required: true
+  - type: textarea
+    id: output
+    attributes:
+      label: Output
+      description: The command's output, with private details taken out.
+      render: text
+  - type: input
+    id: version
+    attributes:
+      label: CLI version
+      description: "`quitlock --version`"
+      placeholder: quitlock 0.1.0
+    validations:
+      required: true
+  - type: input
+    id: os
+    attributes:
+      label: Computer
+      description: The system and version, and the terminal.
+      placeholder: Windows 11 24H2, Windows Terminal / Debian 13, Konsole
+    validations:
+      required: true
+  - type: dropdown
+    id: transport
+    attributes:
+      label: How the phone was connected
+      options:
+        - USB debugging (adb)
+        - USB accessory (adb off)
+        - A file (no cable)
+        - Not connected / not relevant
+    validations:
+      required: true
+  - type: textarea
+    id: phone
+    attributes:
+      label: Phone, if it matters
+      description: The phone's maker, model and Android version, the app's build (release, dev, dev in tester mode) and version (`quitlock status`), and whether it was armed.
+  - type: textarea
+    id: more
+    attributes:
+      label: Anything else

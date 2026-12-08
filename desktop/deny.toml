@@ -57,6 +57,8 @@ deny = [
     { name = "openssl", reason = "TLS is rustls only" },
     { name = "openssl-sys", reason = "TLS is rustls only" },
     { name = "native-tls", reason = "TLS is rustls only" },
+    { name = "aws-lc-rs", reason = "rustls uses ring, which needs no C toolchain or CMake" },
+    { name = "aws-lc-sys", reason = "rustls uses ring, which needs no C toolchain or CMake" },
     { name = "reqwest", reason = "the one HTTP client is ureq" },
     { name = "hyper", reason = "the one HTTP client is ureq" },
     { name = "ehttp", reason = "the desktop app makes no web requests of its own" },

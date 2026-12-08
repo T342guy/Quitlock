@@ -36,7 +36,9 @@ zeroize = "1.9.1"
 toml = "1.2.1"
 # Only for downloading a release from GitHub. rustls with ring and bundled
 # web roots: no system TLS library, and it builds on Windows without extra tools.
-ureq = { version = "3.5.2", default-features = false, features = ["rustls"] }
+# Not ureq's "rustls" feature, which since 3.6 brings aws-lc-rs (a C library
+# built with CMake): ring is handed to it in core/src/github.rs instead.
+ureq = { version = "3.6.0", default-features = false, features = ["rustls-no-provider", "rustls-webpki-roots"] }
 serde_json = "1.0.154"
 # Both already come in through ureq, with the same features: used directly
 # to check a DNS filter host answers DNS over TLS (core/src/dnscheck.rs).

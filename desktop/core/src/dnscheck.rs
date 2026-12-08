@@ -53,7 +53,7 @@ pub fn check(host: &str) -> Result<(), String> {
     tcp.set_write_timeout(Some(TIMEOUT))
         .map_err(|e| e.to_string())?;
 
-    let provider = Arc::new(rustls::crypto::ring::default_provider());
+    let provider = tls_provider();
     let roots = rustls::RootCertStore::from_iter(webpki_roots::TLS_SERVER_ROOTS.iter().cloned());
     let config = rustls::ClientConfig::builder_with_provider(provider)
         .with_safe_default_protocol_versions()
@@ -104,6 +104,21 @@ fn query(id: [u8; 2], name: &str) -> Vec<u8> {
 /// A response (QR set) to the query with this ID.
 fn is_answer(reply: &[u8], id: [u8; 2]) -> bool {
     reply.len() >= 12 && reply[..2] == id && reply[2] & 0x80 != 0
+}
+
+/// The TLS crypto provider for both of the desktop's network uses, this
+/// check and the GitHub download (github.rs): ring, which builds with nothing
+/// but Rust on Windows and Linux (Cargo.toml).
+///
+/// rustls 0.23.48 deprecates ring's provider because it has no post-quantum
+/// key exchange; aws-lc-rs has it but needs a C toolchain and CMake. What
+/// these connections carry is short-lived (at most a GitHub token, which can
+/// be revoked) or checked by other means (the downloaded APK against the
+/// release certificate hash), so ring stays until the owner decides
+/// otherwise (docs/src/dev/decisions.md, "ring or aws-lc-rs for the desktop's TLS (2026-12-07)").
+#[allow(deprecated)]
+pub(crate) fn tls_provider() -> Arc<rustls::crypto::CryptoProvider> {
+    Arc::new(rustls::crypto::ring::default_provider())
 }
 
 #[cfg(test)]

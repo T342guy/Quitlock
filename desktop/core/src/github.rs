@@ -189,6 +189,14 @@ impl Client {
             .redirect_auth_headers(ureq::config::RedirectAuthHeaders::Never)
             .timeout_connect(Some(Duration::from_secs(20)))
             .timeout_global(Some(Duration::from_secs(600)))
+            // ring, as the DNS check uses (dnscheck::tls_provider says why),
+            // and the bundled web roots, which are ureq's default.
+            .tls_config(
+                ureq::tls::TlsConfig::builder()
+                    .provider(ureq::tls::TlsProvider::Rustls)
+                    .unversioned_rustls_crypto_provider(crate::dnscheck::tls_provider())
+                    .build(),
+            )
             .build()
             .into();
         Ok(Client {

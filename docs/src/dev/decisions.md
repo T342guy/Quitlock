@@ -12,6 +12,10 @@ It cannot change once phones run a release: Android treats another package ID as
 
 ## Open
 
+### ring or aws-lc-rs for the desktop's TLS (2026-12-07)
+
+The desktop programs use rustls with ring for their two connections, the GitHub download and the DNS filter check. rustls 0.23.48 deprecates ring's provider, which has no post-quantum key exchange; ureq 3.6 switched its own default to aws-lc-rs, which has it but needs a C compiler and CMake to build, also on Windows. Kept on ring for now, with the deprecation allowed in one place (`tls_provider` in `desktop/core/src/dnscheck.rs`), since neither connection carries a long-lived secret. aws-lc-rs is banned in `desktop/deny.toml` until this is decided, so it cannot come back unnoticed.
+
 ### Arming when the battery dialog is declined (milestone 10)
 
 Arming goes ahead; the self-check then reports it on every check, and a tap asks again. Refusing to arm would be stricter, but would also block arming on a phone whose battery settings misbehave. No better option found; kept.

@@ -34,5 +34,5 @@ keystore.properties
 # Built book
 docs/book/
 
-# The tester build override code (docs/src/dev/building.md)
+# The old tester build's override code, which may linger in a checkout
 /android/tester-code.txt

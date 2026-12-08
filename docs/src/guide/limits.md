@@ -13,7 +13,7 @@ QuitLock makes every way out slow, visible and deliberate. It does not make them
 - **Other devices** are unaffected.
 - **Becoming device owner** requires temporarily removing accounts, and permanently removing extra users and profiles such as Samsung Secure Folder.
 - **DNS filtering fails closed:** on a network that blocks DNS over TLS, the phone has no internet until it leaves that network. Arming checks that the DNS host works, so the phone must be online to arm.
-- **Arming needs a supported browser,** for now Chrome, since every other browser is suspended.
+- **Arming needs a supported browser,** for now Chrome or Vivaldi, since every other browser is suspended.
 - **A remote partner cannot see the phone,** so they cannot be sure the key enrolled as "partner" is theirs until they check the phone in person once.
 - **A phone PIN or password is only as private as the moment it is typed:** someone watching the screen learns it. The approval screen keeps keyboards, screenshots and accessibility services out, and hides its keys from screen readers too.
 - **Anyone with a recovery phrase can sign as that person.** It belongs on paper or in a password manager, never in a photo or a chat.

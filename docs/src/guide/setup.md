@@ -43,6 +43,6 @@ quitlock provision --github     # or: quitlock provision <apk>
 ## Afterwards
 
 - **Sign back in** to your accounts.
-- **Arm** on the phone when you are ready. The phone must be online, and a supported browser installed (Chrome; see [Browsers](browsers.md)).
+- **Arm** on the phone when you are ready. The phone must be online, and a supported browser installed (Chrome or Vivaldi; see [Browsers](browsers.md)).
 - Other browsers, including the one that came with the phone (such as Samsung Internet), are suspended once armed unless you add them to `browser_allowlist`. An allowed one is filtered by DNS only.
 - Then: [Everyday use](everyday.md).

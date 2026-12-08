@@ -30,7 +30,7 @@ Two restrictions are deliberately not set: `DISALLOW_INSTALL_UNKNOWN_SOURCES` (i
 
 ## Browsers
 
-The browsers QuitLock can configure are listed in `Browsers.kt` ([Browsers](../guide/browsers.md)): Chrome, which is verified, and Chromium-based candidates. Every verified and candidate browser gets the same managed configuration (`setApplicationRestrictions`), installed or not, so one installed later has it before it first opens. Keys are Chromium policy names:
+The browsers QuitLock can configure are listed in `Browsers.kt` ([Browsers](../guide/browsers.md)): Chrome and Vivaldi, which are verified, and Chromium-based candidates. Every verified and candidate browser gets the same managed configuration (`setApplicationRestrictions`), installed or not, so one installed later has it before it first opens. Keys are Chromium policy names:
 
 - incognito disabled
 - SafeSearch forced

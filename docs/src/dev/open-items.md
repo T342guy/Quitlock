@@ -21,4 +21,5 @@ What has not been checked yet, and what is known to be missing. Decisions waitin
 - **The self-check's problem texts are English, built in Kotlin,** and go to the event log and the CLI as text. Translating them needs stable problem codes in the log format, which is a protocol change of its own.
 - **No command lists the phone's suspended apps from the CLI;** the phone's screen shows them.
 - **Screen readers cannot read the PIN keypad,** by design: hiding its keys from accessibility services hides them from screen readers too.
+- **Device-to-device transfer is not excluded.** On Android 12 and later, `android:allowBackup="false"` stops cloud backup but not a transfer to a new phone, so QuitLock's stored state (owner public keys, phone-secret hashes, the config, the armed flag) could be copied there. A `data_extraction_rules.xml` that excludes every domain would stop it; not added yet (2026-12-07).
 - **Android 13 and later may not show the connection notification,** since QuitLock does not ask to post notifications.

@@ -2,6 +2,14 @@
 
 QuitLock was built in milestones. Each entry says what it added; the reasons for choices along the way are in [Decisions](decisions.md), and what is still unchecked in [Open items](open-items.md). The full record is in the git history.
 
+## 24. Upkeep (2026-12-07)
+
+A check of the whole repository after the move of the desktop workspace to Rust 2024, which had left CI failing.
+
+- **Rust 2024 finished:** the code is formatted in the 2024 style and passes the 2024 lints. `cargo fix --edition` found three changes in drop order, none touching a lock. The workspace declares Rust 1.95, the oldest that builds egui 0.38.
+- **Dependencies updated** within their versions, including serde_json 1.0.157 for RUSTSEC-2026-0649 (QuitLock never used the affected `RawValue`). ureq 3.6 would have brought aws-lc-rs, a C library; ring is now handed to it explicitly, and aws-lc-rs is banned in `deny.toml` (open decision in [Decisions](decisions.md#ring-or-aws-lc-rs-for-the-desktops-tls-2026-12-07)).
+- **Docs:** Vivaldi is named beside Chrome where arming needs a supported browser; the build commands no longer name the removed tester build; SECURITY.md gained a Terms section.
+
 ## 23. Dev disarm, tester mode while armed, F-Droid, Vivaldi supported (2026-12-05)
 
 From the owner's tests of section 22.

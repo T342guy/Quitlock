@@ -4,7 +4,7 @@ use std::path::{Path, PathBuf};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use crate::config::Config;
-use crate::{inspect, Error};
+use crate::{Error, inspect};
 
 /// Write `bytes` to a new file at `path`; an existing file is an error, never replaced.
 /// A write that fails part-way removes what it wrote.

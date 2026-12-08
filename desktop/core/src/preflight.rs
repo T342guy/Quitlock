@@ -412,15 +412,54 @@ pub fn interpret_dpm_error(output: &str) -> Option<&'static str> {
     }
     .to_ascii_lowercase();
     let rules: [(&[&str], &str); 9] = [
-        (&["some accounts on the device", "accounts on the device"], "Accounts are still on the phone. Remove every account (Settings > Accounts), then try again."),
-        (&["several users", "some users", "more than one user"], "There are extra users or profiles (a work profile, Secure Folder, a guest). Remove them, then try again."),
-        (&["is already set", "already has a device owner", "already a device owner"], "An app is already the device owner. Only one can be, and it cannot be taken over."),
-        (&["profile owner"], "An app is a profile owner (a work profile or similar). Remove that profile first."),
-        (&["already provisioned", "already been provisioned", "setup has been completed"], "Android refuses because setup is complete and something is still present: usually an account or an extra user. Remove them and try again."),
-        (&["unknown admin", "invalid component"], "QuitLock is not installed, or not the expected build. Install it first."),
-        (&["not active admin"], "Android had not finished cleaning up after an earlier attempt. Try again."),
-        (&["manage_profile_and_device_owners", "manage_device_admins", "not allowed to set the device owner"], "The phone does not let adb set a device owner. On Xiaomi, turn on \"USB debugging (Security settings)\" and turn off MIUI optimisation in developer options."),
-        (&["is not a test-only", "testonly"], "This build cannot be made device owner this way."),
+        (
+            &["some accounts on the device", "accounts on the device"],
+            "Accounts are still on the phone. Remove every account (Settings > Accounts), then try again.",
+        ),
+        (
+            &["several users", "some users", "more than one user"],
+            "There are extra users or profiles (a work profile, Secure Folder, a guest). Remove them, then try again.",
+        ),
+        (
+            &[
+                "is already set",
+                "already has a device owner",
+                "already a device owner",
+            ],
+            "An app is already the device owner. Only one can be, and it cannot be taken over.",
+        ),
+        (
+            &["profile owner"],
+            "An app is a profile owner (a work profile or similar). Remove that profile first.",
+        ),
+        (
+            &[
+                "already provisioned",
+                "already been provisioned",
+                "setup has been completed",
+            ],
+            "Android refuses because setup is complete and something is still present: usually an account or an extra user. Remove them and try again.",
+        ),
+        (
+            &["unknown admin", "invalid component"],
+            "QuitLock is not installed, or not the expected build. Install it first.",
+        ),
+        (
+            &["not active admin"],
+            "Android had not finished cleaning up after an earlier attempt. Try again.",
+        ),
+        (
+            &[
+                "manage_profile_and_device_owners",
+                "manage_device_admins",
+                "not allowed to set the device owner",
+            ],
+            "The phone does not let adb set a device owner. On Xiaomi, turn on \"USB debugging (Security settings)\" and turn off MIUI optimisation in developer options.",
+        ),
+        (
+            &["is not a test-only", "testonly"],
+            "This build cannot be made device owner this way.",
+        ),
     ];
     rules
         .iter()
@@ -558,9 +597,11 @@ mod tests {
             }
         )));
         assert!(found.iter().any(|f| matches!(f, Finding::Accounts(_))));
-        assert!(found
-            .iter()
-            .any(|f| matches!(f, Finding::ExtraUsers(u) if u.len() == 1)));
+        assert!(
+            found
+                .iter()
+                .any(|f| matches!(f, Finding::ExtraUsers(u) if u.len() == 1))
+        );
         assert!(found.iter().all(Finding::blocks));
 
         let mut done = clean.clone();
@@ -654,15 +695,21 @@ mod tests {
 
     #[test]
     fn notes_for_manufacturers() {
-        assert!(manufacturer_notes("samsung")
-            .iter()
-            .any(|n| n.contains("Secure Folder")));
-        assert!(manufacturer_notes("Xiaomi")
-            .iter()
-            .any(|n| n.contains("MIUI")));
-        assert!(manufacturer_notes("OnePlus")
-            .iter()
-            .any(|n| n.contains("HeyTap")));
+        assert!(
+            manufacturer_notes("samsung")
+                .iter()
+                .any(|n| n.contains("Secure Folder"))
+        );
+        assert!(
+            manufacturer_notes("Xiaomi")
+                .iter()
+                .any(|n| n.contains("MIUI"))
+        );
+        assert!(
+            manufacturer_notes("OnePlus")
+                .iter()
+                .any(|n| n.contains("HeyTap"))
+        );
         assert_eq!(manufacturer_notes("Google").len(), 1);
     }
 }

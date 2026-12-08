@@ -19,11 +19,7 @@ pub struct Rule {
 
 /// 0 means never: larger than any number.
 fn never(n: u64) -> u64 {
-    if n == 0 {
-        u64::MAX
-    } else {
-        n
-    }
+    if n == 0 { u64::MAX } else { n }
 }
 
 impl Default for Rule {

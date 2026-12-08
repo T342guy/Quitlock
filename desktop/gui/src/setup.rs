@@ -260,17 +260,17 @@ impl Page {
     }
 
     fn poll(&mut self) {
-        if let Some(task) = &self.look {
-            if let Some(result) = task.poll() {
-                self.look = None;
-                self.phone = Some(result);
-            }
+        if let Some(task) = &self.look
+            && let Some(result) = task.poll()
+        {
+            self.look = None;
+            self.phone = Some(result);
         }
-        if let Some(task) = &self.fixing {
-            if let Some(result) = task.poll() {
-                self.fixing = None;
-                self.fix_note = Some(result);
-            }
+        if let Some(task) = &self.fixing
+            && let Some(result) = task.poll()
+        {
+            self.fixing = None;
+            self.fix_note = Some(result);
         }
         if let Some((progress, task)) = &self.run {
             self.lines.extend(progress.drain());
@@ -367,15 +367,14 @@ impl Page {
             ui.add_space(8.0);
             match self.mode {
                 KeyMode::Existing if has => {
-                    if self.choose_made {
-                        if let Some(i) = shared
+                    if self.choose_made
+                        && let Some(i) = shared
                             .keys
                             .iter()
                             .position(|e| Some(e) == self.key.as_ref())
-                        {
-                            self.existing = i;
-                            self.choose_made = false;
-                        }
+                    {
+                        self.existing = i;
+                        self.choose_made = false;
                     }
                     if self.existing >= shared.keys.len() {
                         self.existing = 0;
@@ -584,7 +583,9 @@ impl Page {
             ) {
                 Some(true) => {
                     self.confirm_remove = None;
-                    self.fixing = Some(Task::spawn(ui.ctx(), move || do_fix(Fix::RemoveUser { id, name })));
+                    self.fixing = Some(Task::spawn(ui.ctx(), move || {
+                        do_fix(Fix::RemoveUser { id, name })
+                    }));
                 }
                 Some(false) => self.confirm_remove = None,
                 None => {}
@@ -832,7 +833,9 @@ fn set_up(
                 let build = release::check_apk(&source.apk)?;
                 match build.warning() {
                     Some(w) => say.send(Line::Warn(capital(w))),
-                    None => done("The APK is the QuitLock release build, signed with the release certificate."),
+                    None => done(
+                        "The APK is the QuitLock release build, signed with the release certificate.",
+                    ),
                 }
                 doing("Installing QuitLock");
                 provision::install(&adb, &source.apk, build)?;

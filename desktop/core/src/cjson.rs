@@ -120,7 +120,7 @@ impl Value {
                         '"' => out.extend_from_slice(b"\\\""),
                         '\\' => out.extend_from_slice(b"\\\\"),
                         c if (c as u32) < 0x20 => {
-                            return Err(Error::Unencodable("control character in string"))
+                            return Err(Error::Unencodable("control character in string"));
                         }
                         c => out.extend_from_slice(c.encode_utf8(&mut [0; 4]).as_bytes()),
                     }

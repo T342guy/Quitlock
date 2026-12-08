@@ -112,7 +112,7 @@ impl Page {
                 return fail(format!(
                     "{} is not a QuitLock change this app can read: {e}",
                     path.display()
-                ))
+                ));
             }
         }
         let local = keys::local_keys(store).unwrap_or_default();
@@ -256,7 +256,10 @@ impl Page {
         let p = theme::palette(ui.ctx());
         theme::card(ui, |ui| {
             theme::title(ui, "Send a change from a file");
-            theme::muted(ui, "For the owner: a change your partner approved and sent back, or one made for this phone on another computer.");
+            theme::muted(
+                ui,
+                "For the owner: a change your partner approved and sent back, or one made for this phone on another computer.",
+            );
             if theme::secondary(ui, "Open a change to send…", true) {
                 intents.push(Intent::Open(Opening::BundleToSend));
             }
@@ -299,7 +302,10 @@ impl Page {
         let p = theme::palette(ui.ctx());
         theme::card(ui, |ui| {
             theme::title(ui, "Approve a change sent as a file");
-            theme::muted(ui, "For a partner far away: the owner sends you a .qlb file; approve it here and send the file back.");
+            theme::muted(
+                ui,
+                "For a partner far away: the owner sends you a .qlb file; approve it here and send the file back.",
+            );
             if theme::secondary(ui, "Open a change…", true) {
                 intents.push(Intent::Open(Opening::BundleToSign));
             }
@@ -309,7 +315,10 @@ impl Page {
             ui.add_space(6.0);
             summary(ui, &file.summary);
             if !file.needs_partner {
-                theme::muted(ui, "This change does not need a partner's approval: the owner's alone is enough. Signing it does no harm.");
+                theme::muted(
+                    ui,
+                    "This change does not need a partner's approval: the owner's alone is enough. Signing it does no harm.",
+                );
             }
             let keys: Vec<&Entry> = shared.keys.iter().collect();
             if keys.is_empty() {

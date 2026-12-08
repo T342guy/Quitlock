@@ -207,8 +207,12 @@ impl Stage {
     /// One sentence on what comes next.
     pub fn sentence(self) -> &'static str {
         match self {
-            Stage::NotSetUp => "QuitLock is not the phone's device owner yet. Set the phone up from this computer.",
-            Stage::AlmostSetUp => "QuitLock runs the phone, but your key and settings have not reached it yet. Run setup again.",
+            Stage::NotSetUp => {
+                "QuitLock is not the phone's device owner yet. Set the phone up from this computer."
+            }
+            Stage::AlmostSetUp => {
+                "QuitLock runs the phone, but your key and settings have not reached it yet. Run setup again."
+            }
             Stage::NotArmed => "Ready. Nothing is enforced until you tap Arm on the phone.",
             Stage::Armed => "Protection is on. Loosening anything waits out the delay.",
         }

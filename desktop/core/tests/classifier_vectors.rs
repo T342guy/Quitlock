@@ -8,8 +8,8 @@
 //!     QUITLOCK_REGEN_VECTORS=1 cargo test --test classifier_vectors
 
 use quitlock_core::cjson::Value;
-use quitlock_core::config::{is_tightening, Config};
-use serde_json::{json, Value as Json};
+use quitlock_core::config::{Config, is_tightening};
+use serde_json::{Value as Json, json};
 
 fn base() -> Json {
     json!({

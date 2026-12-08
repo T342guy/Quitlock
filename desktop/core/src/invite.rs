@@ -51,7 +51,7 @@ impl Invite {
             Some(Value::Int(v)) => {
                 return Err(format!(
                     "this invite is format {v}, which this version of QuitLock does not read; update it"
-                ))
+                ));
             }
             _ => return Err("this is not a QuitLock invite file".into()),
         }
@@ -120,9 +120,11 @@ mod tests {
     #[test]
     fn refuses_what_is_not_an_invite() {
         assert!(Invite::parse(b"QLB1....").is_err());
-        assert!(Invite::parse(br#"{"quitlock_invite":2}"#)
-            .unwrap_err()
-            .contains("format 2"));
+        assert!(
+            Invite::parse(br#"{"quitlock_invite":2}"#)
+                .unwrap_err()
+                .contains("format 2")
+        );
         let no_keys = String::from_utf8(sample().encode()).unwrap().replace(
             &format!(
                 "\"{}\",\"{}\"",

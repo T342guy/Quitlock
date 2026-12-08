@@ -5,7 +5,7 @@
 
 use std::path::Path;
 
-use crate::ui::{self, paint, Paint};
+use crate::ui::{self, Paint, paint};
 use quitlock_core::adb::Adb;
 use quitlock_core::keystore::KeyStore;
 use quitlock_core::preflight::{self, Facts, Finding};
@@ -83,7 +83,9 @@ pub fn check(adb_path: Option<&Path>) -> Result<(), AnyError> {
         .iter()
         .any(|f| matches!(f, Finding::AlreadyOwner { .. }))
     {
-        ui::info("QuitLock is set up on this phone. If it has no key yet, run `quitlock setup` again, or `quitlock enrol --config quitlock.toml`.");
+        ui::info(
+            "QuitLock is set up on this phone. If it has no key yet, run `quitlock setup` again, or `quitlock enrol --config quitlock.toml`.",
+        );
     } else if blockers == 0 {
         ui::info("Ready: run `quitlock setup`, or `quitlock provision <APK>` (or --github).");
     }
@@ -230,7 +232,9 @@ pub fn run(
             let package = build.package();
             let facts = clear_blockers(&adb, facts)?;
             if facts.installed.iter().any(|p| p != package) {
-                ui::warn("another QuitLock build is installed too. It is left alone; remove it with `adb uninstall` if it is not wanted.");
+                ui::warn(
+                    "another QuitLock build is installed too. It is left alone; remove it with `adb uninstall` if it is not wanted.",
+                );
             }
             ui::waiting("Installing...");
             steps::install(&adb, &source.apk, build)?;

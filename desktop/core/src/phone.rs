@@ -15,7 +15,7 @@ use crate::keystore::Entry;
 use crate::link::Link;
 use crate::rule::Rule;
 use crate::session::{self, BundleResult, Hello};
-use crate::{files, Error};
+use crate::{Error, files};
 
 pub const DAY_MS: u64 = 24 * 60 * 60 * 1000;
 /// How long a bundle waiting for the partner's signature stays valid. The
@@ -120,7 +120,9 @@ pub fn has_keys(hello: &Hello) -> bool {
 pub fn explain(code: &str) -> &'static str {
     match code {
         "malformed" => "the phone could not read it as a QuitLock bundle",
-        "unsupported_version" | "unsupported_type" => "it was made for a different version of QuitLock",
+        "unsupported_version" | "unsupported_type" => {
+            "it was made for a different version of QuitLock"
+        }
         "missing_signature" => "it carries no signature",
         "unknown_key" => "it is signed by a key this phone does not have enrolled",
         "bad_signature" => "a signature on it is not valid",
@@ -129,7 +131,9 @@ pub fn explain(code: &str) -> &'static str {
         "stale_sequence" => {
             "it is not newer than the last change this phone accepted: something else was sent after it was made. Make it again (and, in partner mode, have it approved again)"
         }
-        "sequence_in_future" => "its date is more than a day ahead of the phone's clock; check this computer's clock",
+        "sequence_in_future" => {
+            "its date is more than a day ahead of the phone's clock; check this computer's clock"
+        }
         "wrong_state" => "the phone is not in a state where this is possible",
         "not_permitted" => {
             "this is not allowed in the phone's current mode (a re-pair while armed cannot loosen the config)"
@@ -144,7 +148,9 @@ pub fn explain(code: &str) -> &'static str {
             "the phone's config has changed since this bundle was made; make it again (and, in partner mode, have it approved again)"
         }
         "invalid_config" => "the config in it is not valid",
-        "pending_action_exists" => "another change is already counting down on the phone; cancel it or wait",
+        "pending_action_exists" => {
+            "another change is already counting down on the phone; cancel it or wait"
+        }
         "apk_mismatch" => "the APK does not match the signed update; it was damaged on the way",
         "apk_rejected" => {
             "the phone will not install this APK: it is signed by someone else, is a different app, or is an older version"
@@ -344,10 +350,10 @@ pub fn enrol_bundle(
     if partners.len() as u64 > crate::rule::MAX_PARTNERS {
         return Err("a phone has at most 10 partners".into());
     }
-    if let Some(rule) = rule {
-        if !rule.fits(partners.len() as u64) {
-            return Err("the rule asks for more partners than there are".into());
-        }
+    if let Some(rule) = rule
+        && !rule.fits(partners.len() as u64)
+    {
+        return Err("the rule asks for more partners than there are".into());
     }
     let mut body = vec![
         ("device_id", Value::string(hex::encode(device_id))),
@@ -466,7 +472,9 @@ pub fn another_partner_refusal(status: &crate::status::PhoneStatus) -> Option<&'
     if status.partner_keys.len() as u64 >= crate::rule::MAX_PARTNERS {
         Some("this phone has 10 partners, the most it can have. Remove one first.")
     } else if !status.partner_keys.is_empty() && status.partner_lock.is_some() {
-        Some("the phone's partner has a phone PIN or password, which belongs to one partner. Clear it first (People, Forgotten phone PIN or password, as the partner, then set none), and another partner can join.")
+        Some(
+            "the phone's partner has a phone PIN or password, which belongs to one partner. Clear it first (People, Forgotten phone PIN or password, as the partner, then set none), and another partner can join.",
+        )
     } else {
         None
     }

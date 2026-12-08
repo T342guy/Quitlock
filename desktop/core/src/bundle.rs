@@ -9,7 +9,7 @@ use ed25519_dalek::{Signer, SigningKey};
 use sha2::{Digest, Sha256};
 
 use crate::cjson::{self, Value};
-use crate::rule::{Rule, MAX_PARTNERS};
+use crate::rule::{MAX_PARTNERS, Rule};
 
 pub const MAGIC: [u8; 4] = *b"QLB1";
 /// Domain-separation prefix. The signed message is this followed by the payload bytes.
@@ -597,9 +597,11 @@ mod tests {
             &decoded.signatures[1]
         ));
 
-        assert!(add_signature(&both, &partner)
-            .unwrap_err()
-            .contains("already"));
+        assert!(
+            add_signature(&both, &partner)
+                .unwrap_err()
+                .contains("already")
+        );
         assert!(add_signature(b"junk", &partner).is_err());
     }
 
@@ -644,9 +646,11 @@ mod tests {
         assert_eq!(sig.key_id, key_id(&key().verifying_key().to_bytes()));
         let signature = ed25519_dalek::Signature::from_bytes(&sig.signature);
         let verifying = key().verifying_key();
-        assert!(verifying
-            .verify(&signed_message(&envelope.payload), &signature)
-            .is_ok());
+        assert!(
+            verifying
+                .verify(&signed_message(&envelope.payload), &signature)
+                .is_ok()
+        );
         assert!(verifying.verify(&envelope.payload, &signature).is_err());
     }
 

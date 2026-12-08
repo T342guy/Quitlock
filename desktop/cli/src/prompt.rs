@@ -8,8 +8,8 @@
 //! terminal back as it was.
 
 use std::io::{self, Write};
-use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 
 use ratatui::crossterm::{
@@ -20,7 +20,7 @@ use ratatui::crossterm::{
     terminal::{self, ClearType},
 };
 
-use crate::ui::{paint, paint_for, Paint, Stream};
+use crate::ui::{Paint, Stream, paint, paint_for};
 
 pub const ACTIVE: &str = "◆";
 pub const DONE: &str = "◇";
@@ -52,10 +52,10 @@ fn interrupted() -> io::Error {
 
 fn next_key() -> io::Result<KeyEvent> {
     loop {
-        if let Event::Key(key) = event::read()? {
-            if key.kind != KeyEventKind::Release {
-                return Ok(key);
-            }
+        if let Event::Key(key) = event::read()?
+            && key.kind != KeyEventKind::Release
+        {
+            return Ok(key);
         }
     }
 }
@@ -188,10 +188,11 @@ pub fn select(question: &str, options: &[&str], default: Option<usize>) -> io::R
                 KeyCode::End => at = count - 1,
                 KeyCode::Enter => break at,
                 KeyCode::Char(c) => {
-                    if let Some(n) = c.to_digit(10).map(|n| n as usize) {
-                        if (1..=count).contains(&n) && count < 10 {
-                            at = n - 1;
-                        }
+                    if let Some(n) = c.to_digit(10).map(|n| n as usize)
+                        && (1..=count).contains(&n)
+                        && count < 10
+                    {
+                        at = n - 1;
                     }
                 }
                 _ => {}

@@ -6,8 +6,8 @@
 use std::path::Path;
 use std::time::Instant;
 
-use egui_kittest::kittest::Queryable;
 use egui_kittest::Harness;
+use egui_kittest::kittest::Queryable;
 use quitlock_core::cjson::Value;
 use quitlock_core::config::Config;
 use quitlock_core::eventlog::Chain;

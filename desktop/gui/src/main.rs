@@ -70,7 +70,7 @@ fn main() -> eframe::Result {
 /// Remote Desktop or the basic display driver may lack OpenGL 2).
 #[cfg(windows)]
 fn cannot_start(error: &eframe::Error) {
-    use windows_sys::Win32::UI::WindowsAndMessaging::{MessageBoxW, MB_ICONERROR, MB_OK};
+    use windows_sys::Win32::UI::WindowsAndMessaging::{MB_ICONERROR, MB_OK, MessageBoxW};
     let wide = |text: &str| text.encode_utf16().chain(Some(0)).collect::<Vec<u16>>();
     let text = wide(&format!(
         "QuitLock's window could not open:\n\n{error}\n\nThis can happen in a virtual machine, over Remote Desktop, or without a graphics driver that offers OpenGL 2. Updating the graphics driver may help. Everything the app does can also be done with the command-line tool, quitlock.exe."

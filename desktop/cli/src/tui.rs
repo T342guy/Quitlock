@@ -9,6 +9,7 @@
 
 use std::time::Duration;
 
+use ratatui::Frame;
 use ratatui::crossterm::event::{self, Event, KeyCode, KeyEventKind, KeyModifiers};
 use ratatui::layout::{Constraint, Layout, Rect};
 use ratatui::style::{Color, Modifier, Style};
@@ -16,7 +17,6 @@ use ratatui::text::{Line, Span, Text};
 use ratatui::widgets::{
     Block, BorderType, Borders, Gauge, List, ListItem, ListState, Padding, Paragraph, Tabs, Wrap,
 };
-use ratatui::Frame;
 
 use quitlock_core::cjson::Value;
 use quitlock_core::eventlog::{self, Chain, Described, Tone};
@@ -106,7 +106,7 @@ pub fn run(reach: link::Reach) -> Result<(), String> {
             match key.code {
                 KeyCode::Char('q') | KeyCode::Esc => return Ok(()),
                 KeyCode::Char('c') if key.modifiers.contains(KeyModifiers::CONTROL) => {
-                    return Ok(())
+                    return Ok(());
                 }
                 KeyCode::Char('r') if app.linked => watch.refresh(),
                 KeyCode::Char('r') => watch.connect(),

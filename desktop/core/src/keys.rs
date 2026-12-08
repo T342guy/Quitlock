@@ -4,10 +4,10 @@
 
 use ed25519_dalek::SigningKey;
 
-use crate::inspect::{fingerprint, KnownKey};
+use crate::inspect::{KnownKey, fingerprint};
 use crate::keyfile::{self, KdfParams};
 use crate::keystore::{self, Entry, KeyStore};
-use crate::{phrase, Error};
+use crate::{Error, phrase};
 
 /// How many times a mistyped PIN or password may be typed.
 pub const TRIES: usize = 3;

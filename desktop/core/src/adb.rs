@@ -117,10 +117,8 @@ impl Adb {
             const CREATE_NO_WINDOW: u32 = 0x0800_0000;
             command.creation_flags(CREATE_NO_WINDOW);
         }
-        if scoped {
-            if let Some(serial) = &self.serial {
-                command.args(["-s", serial]);
-            }
+        if scoped && let Some(serial) = &self.serial {
+            command.args(["-s", serial]);
         }
         command
     }
@@ -451,9 +449,11 @@ mod tests {
             problem(&[device("a", Offline), device("b", Unauthorized)]),
             PhoneProblem::Unauthorized
         ));
-        assert!(problem(&[device("a", Unauthorized)])
-            .to_string()
-            .contains("Allow USB debugging"));
+        assert!(
+            problem(&[device("a", Unauthorized)])
+                .to_string()
+                .contains("Allow USB debugging")
+        );
     }
 
     #[test]

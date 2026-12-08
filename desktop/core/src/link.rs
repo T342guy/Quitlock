@@ -331,7 +331,7 @@ fn over_adb(
                     session,
                     via: Via::Adb,
                     forward: Some((adb, port)),
-                })
+                });
             }
             Ok(None) if started.elapsed() > WAKE_WAIT => {
                 return Err("QuitLock on the phone did not answer over adb. Check that it is installed and as new as this tool (`adb install -r` the APK of this tool's version, or `quitlock setup` on a phone not set up yet), then run this again.".into());
@@ -417,7 +417,7 @@ fn over_usb(
                         session,
                         via: Via::Usb,
                         forward: None,
-                    })
+                    });
                 }
                 Err(session::Error::Ended(reason)) if reason == "locked" => {
                     tell(Waiting::Unlock);
@@ -461,7 +461,9 @@ fn over_usb(
             }
         }
         if started.elapsed() > USB_WAIT {
-            let mut message = String::from("the phone did not answer over USB. Unlock it, and if Android asks which app to open for the QuitLock CLI, choose QuitLock and Always; then run this again.");
+            let mut message = String::from(
+                "the phone did not answer over USB. Unlock it, and if Android asks which app to open for the QuitLock CLI, choose QuitLock and Always; then run this again.",
+            );
             if let Some(problem) = usb.last_problem.take() {
                 message.push_str(&format!(" Last USB problem: {problem}."));
             }

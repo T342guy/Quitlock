@@ -3,7 +3,7 @@
 
 use std::path::{Path, PathBuf};
 
-use crate::ui::{self, paint, Paint};
+use crate::ui::{self, Paint, paint};
 use quitlock_core::bundle::{self, BundleType, Envelope};
 use quitlock_core::cjson::Value;
 use quitlock_core::inspect::{self, fingerprint};
@@ -15,12 +15,12 @@ use quitlock_core::status::PhoneStatus;
 use quitlock_core::files::{compact_time, now_ms, replace_file, write_new};
 use quitlock_core::keys;
 use quitlock_core::phone::{
-    self, device_id_of, enrolled_keys, phone_lock_kind, Outgoing, DAY_MS, PARTNER_DAYS,
+    self, DAY_MS, Outgoing, PARTNER_DAYS, device_id_of, enrolled_keys, phone_lock_kind,
 };
 
 use crate::{
-    confirm, connect, create_key, pick_key, report, sign_and_deliver, unlock, unlocked, with_link,
-    AnyError,
+    AnyError, confirm, connect, create_key, pick_key, report, sign_and_deliver, unlock, unlocked,
+    with_link,
 };
 
 /// `quitlock partner invite`: the owner writes an invite for a remote partner.
@@ -176,10 +176,16 @@ fn join_in_person(reach: &Reach, store: &KeyStore, key: &str) -> Result<(), AnyE
             println!(
                 "  The phone now shows a fingerprint. Check together that it is the same as the"
             );
-            println!("  one above; then the owner confirms it on the phone. If they differ, cancel it there.");
+            println!(
+                "  one above; then the owner confirms it on the phone. If they differ, cancel it there."
+            );
             if !status.partner_keys.is_empty() {
-                println!("  The phone has partners already: as its rule says, they approve you too, with");
-                println!("  `quitlock partner review` on their computer, and then it waits out the delay.");
+                println!(
+                    "  The phone has partners already: as its rule says, they approve you too, with"
+                );
+                println!(
+                    "  `quitlock partner review` on their computer, and then it waits out the delay."
+                );
             }
         }
         Ok(())
@@ -227,7 +233,10 @@ fn join_remote(
     println!("  3. Over a call, compare fingerprints: yours above, and the owner key above.");
     println!(
         "  {}",
-        paint(Paint::Dim, "You cannot see the phone from here: only checking it in person once proves it\n  is really the owner's phone and that you are its partner.")
+        paint(
+            Paint::Dim,
+            "You cannot see the phone from here: only checking it in person once proves it\n  is really the owner's phone and that you are its partner."
+        )
     );
     Ok(())
 }
@@ -301,7 +310,9 @@ pub fn list(link: &mut quitlock_core::link::Link, store: &KeyStore) -> Result<()
     let local = keys::local_keys(store)?;
     ui::heading("Partners");
     if !status.partnered() {
-        println!("  None: solo mode. To add one, see `quitlock partner invite` and `quitlock partner join`.");
+        println!(
+            "  None: solo mode. To add one, see `quitlock partner invite` and `quitlock partner join`."
+        );
         return Ok(());
     }
     for key in &status.partner_keys {
@@ -352,7 +363,9 @@ fn approve(
         return Err(why.into());
     }
     if !summary.needs_partner {
-        ui::info("This change does not need your approval: the owner's alone is enough. Signing it does no harm.");
+        ui::info(
+            "This change does not need your approval: the owner's alone is enough. Signing it does no harm.",
+        );
     }
     println!(
         "You would sign with your key '{}' (fingerprint {}).",
@@ -394,7 +407,9 @@ pub fn review(reach: &Reach, store: &KeyStore, key: Option<&str>) -> Result<(), 
             let summary = inspect::summarise(&bytes, &keys::local_keys(store)?, now_ms()?)?;
             print!("{}", summary.text);
             println!();
-            ui::info("This change does not wait for you: the owner still has to approve it on the phone.");
+            ui::info(
+                "This change does not wait for you: the owner still has to approve it on the phone.",
+            );
             return Ok(());
         }
         let signed = approve(store, &bytes, &partner, &owners)?;
@@ -480,7 +495,10 @@ pub fn allow_phone_secret(
         println!("  the next 10 minutes a new one can be set on the phone, under People.");
         println!(
             "  {}",
-            paint(Paint::Yellow, "Whoever holds the phone in those 10 minutes could set it: do this only while\n  you are with the phone.")
+            paint(
+                Paint::Yellow,
+                "Whoever holds the phone in those 10 minutes could set it: do this only while\n  you are with the phone."
+            )
         );
         sign_and_deliver(
             link,

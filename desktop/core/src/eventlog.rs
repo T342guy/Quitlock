@@ -247,14 +247,13 @@ pub fn describe_all(entries: &[Entry]) -> Vec<Described> {
             if entry.kind == "keys" {
                 had_partner = Some(partner_key_ids(&entry.data).len());
             }
-            if entry.kind == "config" {
-                if let Some(config) = entry
+            if entry.kind == "config"
+                && let Some(config) = entry
                     .data
                     .get("config")
                     .and_then(|v| Config::from_value(v).ok())
-                {
-                    last_config = Some(config);
-                }
+            {
+                last_config = Some(config);
             }
             described
         })
@@ -767,10 +766,12 @@ mod tests {
         let described = describe_all(&entries);
         assert_eq!(described[0].tone, Tone::Plain);
         assert_eq!(described[1].tone, Tone::Notice);
-        assert!(described[1]
-            .details
-            .iter()
-            .any(|d| d.starts_with("LOOSENS") && d.contains("dns.example.org")));
+        assert!(
+            described[1]
+                .details
+                .iter()
+                .any(|d| d.starts_with("LOOSENS") && d.contains("dns.example.org"))
+        );
         assert_eq!(described[2].tone, Tone::Good);
         assert_eq!(described[2].details.len(), 1);
         assert!(described[2].details[0].starts_with("tightens"));

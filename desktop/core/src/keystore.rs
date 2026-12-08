@@ -176,7 +176,7 @@ impl KeyStore {
         let reader = match fs::read_dir(&self.dir) {
             Ok(reader) => reader,
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
-                return Ok((Vec::new(), Vec::new()))
+                return Ok((Vec::new(), Vec::new()));
             }
             Err(e) => return Err(Error::Io(self.dir.clone(), e)),
         };

@@ -5,7 +5,7 @@
 use std::collections::BTreeSet;
 use std::path::PathBuf;
 
-use crate::ui::{self, paint, Paint};
+use crate::ui::{self, Paint, paint};
 use quitlock_core::config::{self, Config};
 use quitlock_core::inspect::fingerprint;
 use quitlock_core::keystore::{Entry, KeyStore};
@@ -162,7 +162,9 @@ fn partner(reach: &Reach, store: &KeyStore) -> Result<(), AnyError> {
             crate::partner::join(reach, store, Some(&file), &key, None)
         }
         _ => {
-            println!("  On their phone: People > Add a partner > With your partner's computer, in person.");
+            println!(
+                "  On their phone: People > Add a partner > With your partner's computer, in person."
+            );
             println!("  Then plug it into this computer and keep it unlocked.");
             crate::partner::join(reach, store, None, &key, None)
         }

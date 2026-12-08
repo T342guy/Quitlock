@@ -8,11 +8,11 @@ use quitlock_core::change;
 use quitlock_core::cjson::Value;
 use quitlock_core::config::Config;
 use quitlock_core::files;
-use quitlock_core::inspect::{fingerprint, KnownKey};
+use quitlock_core::inspect::{KnownKey, fingerprint};
 use quitlock_core::invite::{self, Invite};
 use quitlock_core::keys::Signer;
 use quitlock_core::link::Link;
-use quitlock_core::phone::{self, device_id_of, Effect, DAY_MS, PARTNER_DAYS};
+use quitlock_core::phone::{self, DAY_MS, Effect, PARTNER_DAYS, device_id_of};
 use quitlock_core::status::PhoneStatus;
 
 /// What a job found.

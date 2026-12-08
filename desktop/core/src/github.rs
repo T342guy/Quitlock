@@ -122,12 +122,12 @@ pub fn parse_release(json: &str) -> Result<Release, Error> {
         [] => {
             return Err(Error::BadRelease(format!(
                 "release {tag} has no app (no asset named quitlock-<version>.apk)"
-            )))
+            )));
         }
         _ => {
             return Err(Error::BadRelease(format!(
-            "release {tag} has more than one app file; expected exactly one quitlock-<version>.apk"
-        )))
+                "release {tag} has more than one app file; expected exactly one quitlock-<version>.apk"
+            )));
         }
     };
     let sums = assets
@@ -228,7 +228,7 @@ impl Client {
     pub fn release(&self, tag: Option<&str>) -> Result<Release, Error> {
         let url = match tag {
             Some(tag) if !valid_tag(tag) => {
-                return Err(Error::BadArgument(format!("not a valid tag: {tag:?}")))
+                return Err(Error::BadArgument(format!("not a valid tag: {tag:?}")));
             }
             Some(tag) => format!("{API}/repos/{}/releases/tags/{tag}", self.repo),
             None => format!("{API}/repos/{}/releases/latest", self.repo),
@@ -284,25 +284,33 @@ mod tests {
     #[test]
     fn refuses_releases_without_exactly_one_app_or_without_checksums() {
         let none = RELEASE.replace("quitlock-0.2.0.apk", "other.zip");
-        assert!(parse_release(&none)
-            .unwrap_err()
-            .to_string()
-            .contains("no app"));
+        assert!(
+            parse_release(&none)
+                .unwrap_err()
+                .to_string()
+                .contains("no app")
+        );
         let two = RELEASE.replace("quitlock-linux-x86_64", "quitlock-0.2.0-extra.apk");
-        assert!(parse_release(&two)
-            .unwrap_err()
-            .to_string()
-            .contains("more than one"));
+        assert!(
+            parse_release(&two)
+                .unwrap_err()
+                .to_string()
+                .contains("more than one")
+        );
         let no_sums = RELEASE.replace("SHA256SUMS", "README");
-        assert!(parse_release(&no_sums)
-            .unwrap_err()
-            .to_string()
-            .contains("SHA256SUMS"));
+        assert!(
+            parse_release(&no_sums)
+                .unwrap_err()
+                .to_string()
+                .contains("SHA256SUMS")
+        );
         let huge = RELEASE.replace("2048000", "999999999");
-        assert!(parse_release(&huge)
-            .unwrap_err()
-            .to_string()
-            .contains("at most"));
+        assert!(
+            parse_release(&huge)
+                .unwrap_err()
+                .to_string()
+                .contains("at most")
+        );
         assert!(parse_release("not json").is_err());
         assert!(parse_release(r#"{"tag_name":"v1"}"#).is_err());
     }

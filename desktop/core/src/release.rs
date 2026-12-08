@@ -7,9 +7,9 @@ use std::path::Path;
 
 use sha2::Digest;
 
-use crate::github::{self, checksum_for, Client};
+use crate::github::{self, Client, checksum_for};
 use crate::preflight::{DEV_PACKAGE, RELEASE_PACKAGE};
-use crate::{apk, files, Error};
+use crate::{Error, apk, files};
 
 /// An APK and where it came from, for display.
 pub struct ApkSource {
@@ -131,7 +131,9 @@ impl Build {
     pub fn warning(self) -> Option<&'static str> {
         match self {
             Build::Release => None,
-            Build::Dev => Some("this is a DEV build of QuitLock. It can be removed instantly and is not for real use; use the release build from a QuitLock release for that."),
+            Build::Dev => Some(
+                "this is a DEV build of QuitLock. It can be removed instantly and is not for real use; use the release build from a QuitLock release for that.",
+            ),
         }
     }
 }

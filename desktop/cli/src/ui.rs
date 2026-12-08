@@ -42,7 +42,7 @@ fn ansi() -> bool {
     std::env::var("TERM").map_or(true, |term| term != "dumb")
 }
 
-pub use quitlock_core::style::{change_tag, Paint};
+pub use quitlock_core::style::{Paint, change_tag};
 
 fn code(paint: Paint) -> &'static str {
     match paint {

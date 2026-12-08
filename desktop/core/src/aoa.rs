@@ -201,10 +201,11 @@ pub fn access() -> Result<Access, String> {
     }
     let mut denied: Vec<u16> = Vec::new();
     for info in &devices {
-        if let Err(e) = info.open().wait() {
-            if matches!(open_error(e), OpenError::NoAccess) && !denied.contains(&info.vendor_id()) {
-                denied.push(info.vendor_id());
-            }
+        if let Err(e) = info.open().wait()
+            && matches!(open_error(e), OpenError::NoAccess)
+            && !denied.contains(&info.vendor_id())
+        {
+            denied.push(info.vendor_id());
         }
     }
     Ok(if denied.is_empty() {
@@ -402,12 +403,12 @@ impl Opening {
     fn poll(&mut self, budget: Duration) -> Result<bool, String> {
         let deadline = Instant::now() + budget;
         loop {
-            if self.sending {
-                if let Some(done) = self.out.wait_next_complete(Duration::ZERO) {
-                    done.status.map_err(|e| format!("USB write failed: {e}"))?;
-                    self.sending = false;
-                    self.delivered_at = Some(Instant::now());
-                }
+            if self.sending
+                && let Some(done) = self.out.wait_next_complete(Duration::ZERO)
+            {
+                done.status.map_err(|e| format!("USB write failed: {e}"))?;
+                self.sending = false;
+                self.delivered_at = Some(Instant::now());
             }
 
             // Read before deciding to resend: an answer may already be waiting,

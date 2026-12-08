@@ -3,6 +3,7 @@ name = "quitlock-gui"
 description = "QuitLock desktop app: see the phone, change its settings, approve changes and set it up"
 version.workspace = true
 edition.workspace = true
+rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
 publish.workspace = true

@@ -644,25 +644,25 @@ impl App {
     }
 
     fn dialogs(&mut self, ctx: &egui::Context) {
-        if let Some((dialog, _)) = &mut self.key_dialog {
-            if let Some(answer) = dialog.show(ctx) {
-                let (_, then) = self.key_dialog.take().expect("shown above");
-                if let KeyAnswer::Unlocked(signer) = answer {
-                    self.unlocked(ctx, *signer, then);
-                }
+        if let Some((dialog, _)) = &mut self.key_dialog
+            && let Some(answer) = dialog.show(ctx)
+        {
+            let (_, then) = self.key_dialog.take().expect("shown above");
+            if let KeyAnswer::Unlocked(signer) = answer {
+                self.unlocked(ctx, *signer, then);
             }
         }
-        if let Some((name, words)) = &self.phrase {
-            if crate::dialogs::show_phrase(ctx, name, words) {
-                self.phrase = None;
-            }
+        if let Some((name, words)) = &self.phrase
+            && crate::dialogs::show_phrase(ctx, name, words)
+        {
+            self.phrase = None;
         }
-        if let Some((picker, _)) = &mut self.file_picker {
-            if let Some(answer) = picker.show(ctx) {
-                let (_, use_) = self.file_picker.take().expect("shown above");
-                if let FileAnswer::Chosen(path) = answer {
-                    self.chosen(&path, use_);
-                }
+        if let Some((picker, _)) = &mut self.file_picker
+            && let Some(answer) = picker.show(ctx)
+        {
+            let (_, use_) = self.file_picker.take().expect("shown above");
+            if let FileAnswer::Chosen(path) = answer {
+                self.chosen(&path, use_);
             }
         }
     }
@@ -685,7 +685,11 @@ impl App {
             FileUse::Export(entry) => Some(match self.store.export(&entry.name, path) {
                 Ok(()) => Banner {
                     good: true,
-                    text: format!("Saved a copy of the key '{}' to {}. It is still locked by its PIN or password. Keep it as a backup or take it to another computer; never send it to anyone.", entry.name, path.display()),
+                    text: format!(
+                        "Saved a copy of the key '{}' to {}. It is still locked by its PIN or password. Keep it as a backup or take it to another computer; never send it to anyone.",
+                        entry.name,
+                        path.display()
+                    ),
                 },
                 Err(e) => Banner {
                     good: false,
@@ -694,7 +698,9 @@ impl App {
             }),
             FileUse::Open(Opening::Config) => self.settings.load_file(path),
             FileUse::Open(Opening::BundleToSign) => self.approvals.load_file(&self.store, path),
-            FileUse::Open(Opening::BundleToSend) => self.approvals.load_send_file(&self.store, path),
+            FileUse::Open(Opening::BundleToSend) => {
+                self.approvals.load_send_file(&self.store, path)
+            }
             FileUse::Open(Opening::Apk) => {
                 self.setup.apk_chosen(path.to_path_buf());
                 None
@@ -977,7 +983,9 @@ fn unreadable_keys(store: &KeyStore) -> Option<Banner> {
         .join("; ");
     Some(Banner {
         good: false,
-        text: format!("These key files could not be read and are left out: {files}. Move them away, or restore the key from its recovery phrase under another name."),
+        text: format!(
+            "These key files could not be read and are left out: {files}. Move them away, or restore the key from its recovery phrase under another name."
+        ),
     })
 }
 

@@ -3,6 +3,7 @@ name = "quitlock"
 description = "Desktop CLI for QuitLock: provisioning, key management and signed changes over USB"
 version.workspace = true
 edition.workspace = true
+rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
 publish.workspace = true

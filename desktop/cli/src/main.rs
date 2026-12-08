@@ -11,12 +11,12 @@ use quitlock_core::keys::{self, Signer, TRIES};
 use quitlock_core::keystore::KeyStore;
 use quitlock_core::link::{self, Link, Reach, Transport};
 use quitlock_core::phone::{
-    device_id_of, enrolled_keys, phone_lock_kind, pull_config, roles, Outgoing, PARTNER_DAYS,
+    Outgoing, PARTNER_DAYS, device_id_of, enrolled_keys, phone_lock_kind, pull_config, roles,
 };
 use quitlock_core::phrase::{self, Unlock};
 use quitlock_core::release::ApkSource;
 use quitlock_core::session::BundleResult;
-use ui::{paint, Paint};
+use ui::{Paint, paint};
 use zeroize::Zeroizing;
 
 mod partner;
@@ -805,7 +805,9 @@ fn check_phrase_copy(words: &[&str]) -> Result<(), AnyError> {
         for p in positions {
             let answer = ui::ask(&format!("  Word {}:", p + 1))?;
             if answer.eq_ignore_ascii_case("skip") {
-                ui::warn("skipped the check. Make sure the phrase you wrote down is right: `quitlock key phrase <name>` shows it again.");
+                ui::warn(
+                    "skipped the check. Make sure the phrase you wrote down is right: `quitlock key phrase <name>` shows it again.",
+                );
                 return Ok(());
             }
             right &= keys::word_matches(words, p, &answer);
@@ -1000,7 +1002,9 @@ fn how_to_approve(status: &Value, needs: &[String], file: Option<&Path>) {
     if needs.iter().any(|r| r == "partner") {
         println!("  Your partner, in one of these ways:");
         if phone_lock_kind(status, "partner").is_some() {
-            println!("  • On the phone: they tap Approve as the partner and type their phone PIN or password.");
+            println!(
+                "  • On the phone: they tap Approve as the partner and type their phone PIN or password."
+            );
         }
         let partner_keys =
             matches!(status.get("partner_keys"), Some(Value::Array(keys)) if !keys.is_empty());
@@ -1017,7 +1021,12 @@ fn how_to_approve(status: &Value, needs: &[String], file: Option<&Path>) {
     }
     println!(
         "  {}",
-        paint(Paint::Dim, format!("It expires in {PARTNER_DAYS} days. Until it is approved nothing changes, and it can be\n  cancelled on the phone."))
+        paint(
+            Paint::Dim,
+            format!(
+                "It expires in {PARTNER_DAYS} days. Until it is approved nothing changes, and it can be\n  cancelled on the phone."
+            )
+        )
     );
 }
 
@@ -1031,7 +1040,7 @@ fn fetch_from_github(repo: &str, tag: Option<&str>) -> Result<ApkSource, AnyErro
 }
 
 fn status(link: &mut Link, store: &KeyStore) -> Result<(), AnyError> {
-    use quitlock_core::status::{lock_text, waiting_kind_text, PhoneStatus};
+    use quitlock_core::status::{PhoneStatus, lock_text, waiting_kind_text};
     let status = PhoneStatus::parse(&link.session.request("status")?);
     let hello = link.session.hello.clone();
     let not_reported = "(not reported)";
@@ -1184,7 +1193,9 @@ fn status(link: &mut Link, store: &KeyStore) -> Result<(), AnyError> {
     }
     if hello.partner_ready {
         println!();
-        ui::info("The phone is waiting for a partner key: the partner runs `quitlock partner join` with the phone plugged into their computer.");
+        ui::info(
+            "The phone is waiting for a partner key: the partner runs `quitlock partner join` with the phone plugged into their computer.",
+        );
     }
     println!();
     Ok(())
@@ -1238,10 +1249,10 @@ pub(crate) fn enrol(
         return Err("a phone has at most 10 partners".into());
     }
     let rule = rule.map(parse_rule).transpose()?;
-    if let Some(rule) = rule {
-        if !rule.fits(partner_keys.len() as u64) {
-            return Err(format!("--rule does not fit {} partner(s)", partner_keys.len()).into());
-        }
+    if let Some(rule) = rule
+        && !rule.fits(partner_keys.len() as u64)
+    {
+        return Err(format!("--rule does not fit {} partner(s)", partner_keys.len()).into());
     }
     // Settings given on purpose may also go to a phone that is already
     // enrolled, as a config change; the recommended ones never replace those.
@@ -1298,7 +1309,9 @@ pub(crate) fn enrol(
                 explain(true, true);
                 // Not connected, so the phone's config cannot be read here.
                 if !chosen {
-                    ui::warn("the bundle carries the recommended settings. On an armed phone, a re-pair must keep the settings in force or tighten them, so if the phone's are stricter it refuses this. Give your saved settings with --config to be sure.");
+                    ui::warn(
+                        "the bundle carries the recommended settings. On an armed phone, a re-pair must keep the settings in force or tighten them, so if the phone's are stricter it refuses this. Give your saved settings with --config to be sure.",
+                    );
                 }
                 id
             }
@@ -1309,7 +1322,9 @@ pub(crate) fn enrol(
         };
         write_new(&path, &make(device_id, &config)?)?;
         ui::ok(format!("Wrote the signed bundle to {}.", path.display()));
-        println!("  Copy it to the phone and use Import bundle from file in QuitLock. It expires in 24 hours.");
+        println!(
+            "  Copy it to the phone and use Import bundle from file in QuitLock. It expires in 24 hours."
+        );
         return Ok(());
     }
 
@@ -1658,7 +1673,7 @@ fn open_editor(path: &Path) -> Result<(), AnyError> {
                 return Ok(());
             }
             Ok(status) => {
-                return Err(format!("the editor stopped with {status}; nothing was sent").into())
+                return Err(format!("the editor stopped with {status}; nothing was sent").into());
             }
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => continue,
             Err(e) => return Err(format!("could not start an editor: {e}").into()),
@@ -1742,10 +1757,10 @@ fn push_config(
         },
         to_file,
     )?;
-    if let Some(result) = result {
-        if !matches!(result.effect.as_deref(), Some("delayed" | "waiting")) {
-            confirm_config(link, proposed)?;
-        }
+    if let Some(result) = result
+        && !matches!(result.effect.as_deref(), Some("delayed" | "waiting"))
+    {
+        confirm_config(link, proposed)?;
     }
     Ok(())
 }
@@ -1937,10 +1952,14 @@ fn key_change(
                     ui::field("Partner key", whose(&key));
                 }
                 if last {
-                    println!("This removes the partner's key and phone PIN or password, and returns the phone");
+                    println!(
+                        "This removes the partner's key and phone PIN or password, and returns the phone"
+                    );
                     println!("to solo mode, where you alone approve every change.");
                 } else {
-                    println!("That partner will no longer be able to approve anything for this phone. The");
+                    println!(
+                        "That partner will no longer be able to approve anything for this phone. The"
+                    );
                     println!("phone's rule is lowered as far as it must be for the partners left.");
                 }
                 println!(
@@ -1996,9 +2015,13 @@ fn key_change(
                     println!("  {}", paint(Paint::Bold, line));
                 }
                 if current.is_tightening_to(&proposed) {
-                    println!("It asks no less of the partners, so it takes effect at once with your approval.");
+                    println!(
+                        "It asks no less of the partners, so it takes effect at once with your approval."
+                    );
                 } else {
-                    println!("It asks less of the partners, so it needs their approval as the current rule says,");
+                    println!(
+                        "It asks less of the partners, so it needs their approval as the current rule says,"
+                    );
                     println!("and waits out the phone's delay however many approve.");
                 }
                 (
@@ -2324,7 +2347,9 @@ fn run(cli: Cli) -> Result<(), AnyError> {
         Command::Config(ConfigCommand::Pull { file }) => {
             let config = with_link(connect(reach)?, pull_config)?;
             for key in &config.unknown_keys {
-                ui::warn(format!("the phone's config has a setting this tool does not know: {key}. It is not in the output."));
+                ui::warn(format!(
+                    "the phone's config has a setting this tool does not know: {key}. It is not in the output."
+                ));
             }
             match file {
                 Some(path) => {
@@ -2489,7 +2514,9 @@ fn update(
         ),
         None => {
             ui::warn("this CLI was built without the release certificate, so it cannot tell who");
-            eprintln!("         signed the APK. The phone still refuses an APK not signed like the app it has.");
+            eprintln!(
+                "         signed the APK. The phone still refuses an APK not signed like the app it has."
+            );
         }
     }
     let body = Value::object([
@@ -2513,7 +2540,9 @@ fn update(
             eprintln!(
                 "         update itself. The phone will accept this update, but the install will"
             );
-            eprintln!("         fail when it runs. To update a dev build, use `adb install -t -r` instead.");
+            eprintln!(
+                "         fail when it runs. To update a dev build, use `adb install -t -r` instead."
+            );
         }
         let armed = hello.state == "armed";
         if armed {

@@ -25,8 +25,7 @@ pub struct Browser {
     pub why: Option<&'static str>,
 }
 
-const NO_POLICY: &str =
-    "ignores Android managed settings, so site lists, SafeSearch and incognito settings do not apply";
+const NO_POLICY: &str = "ignores Android managed settings, so site lists, SafeSearch and incognito settings do not apply";
 const PROXY: &str =
     "has a built-in VPN (a proxy inside the browser) that no Android setting can turn off";
 const TOR: &str = "sends all traffic through Tor, around the DNS filter";

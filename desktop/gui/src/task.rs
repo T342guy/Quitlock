@@ -2,7 +2,7 @@
 //! download, setting a phone up over adb) runs on its own thread, so the
 //! window keeps drawing.
 
-use std::panic::{catch_unwind, AssertUnwindSafe};
+use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::sync::mpsc::{self, Receiver, TryRecvError};
 
 use eframe::egui;

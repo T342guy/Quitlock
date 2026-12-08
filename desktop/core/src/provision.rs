@@ -6,11 +6,11 @@
 use std::path::Path;
 use std::time::Duration;
 
+use crate::Error;
 use crate::adb::{Adb, PhoneProblem};
 use crate::files::TempFile;
 use crate::preflight::{self, Facts, Finding};
 use crate::release::Build;
-use crate::Error;
 
 /// Find the one phone over adb. A phone that is not ready (not yet allowed,
 /// offline, no USB permission) is an error at once, saying what to do.
@@ -85,22 +85,38 @@ pub fn describe(finding: &Finding) -> (String, &'static str) {
             "A work profile, Secure Folder, guest or second user each stop setup. Removing one deletes \
              everything in it. This assistant can remove them after asking.",
         ),
-        Finding::OtherOwner { package, profile_of: None } if package.starts_with("dev.t342.quitlock") => (
-            format!("{package} is already the device owner: QuitLock from before its package ID changed to org.quitlock."),
+        Finding::OtherOwner {
+            package,
+            profile_of: None,
+        } if package.starts_with("dev.t342.quitlock") => (
+            format!(
+                "{package} is already the device owner: QuitLock from before its package ID changed to org.quitlock."
+            ),
             "Remove it first: in the old app, Leave or recover, then Remove now (a dev build can always be removed so; \
              an armed release build needs an exit).",
         ),
-        Finding::OtherOwner { package, profile_of: None } => (
+        Finding::OtherOwner {
+            package,
+            profile_of: None,
+        } => (
             format!("{package} is already the device owner."),
             "Only one app can be device owner, and it cannot be taken over. Usually only a factory reset removes it.",
         ),
-        Finding::OtherOwner { package, profile_of: Some(user) } => (
+        Finding::OtherOwner {
+            package,
+            profile_of: Some(user),
+        } => (
             format!("{package} manages the profile of user {user}."),
             "Remove that profile (Settings > Accounts, or the work profile's settings) first.",
         ),
-        Finding::AlreadyOwner { package } => (format!("QuitLock ({package}) is already the device owner."), ""),
+        Finding::AlreadyOwner { package } => (
+            format!("QuitLock ({package}) is already the device owner."),
+            "",
+        ),
         Finding::Unreadable(command) => (
-            format!("Could not read `{command}`: its output is not in a format this program knows."),
+            format!(
+                "Could not read `{command}`: its output is not in a format this program knows."
+            ),
             "Setup may still work: Android checks again when the device owner is set.",
         ),
         Finding::UnmanagedBrowsers(packages) => (

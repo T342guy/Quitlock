@@ -329,7 +329,7 @@ impl Config {
                     Value::Object(map)
                 }
                 toml::Value::Float(_) | toml::Value::Datetime(_) => {
-                    return Err(format!("{at}: this kind of value is not used in a config"))
+                    return Err(format!("{at}: this kind of value is not used in a config"));
                 }
             })
         }
@@ -745,9 +745,11 @@ url_allowlist = []
             .trusted_installers
             .insert("com.example.store".into());
         let changes = diff(&current, &proposed);
-        assert!(changes
-            .iter()
-            .any(|c| !c.tightening && c.text.contains("com.example.store")));
+        assert!(
+            changes
+                .iter()
+                .any(|c| !c.tightening && c.text.contains("com.example.store"))
+        );
         assert!(!is_tightening(&current, &proposed));
     }
 

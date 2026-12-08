@@ -11,9 +11,9 @@
 use std::path::PathBuf;
 
 use ed25519_dalek::SigningKey;
-use quitlock_core::bundle::{key_id, BundleType, Envelope, Payload, DEVICE_ID_LEN};
+use quitlock_core::bundle::{BundleType, DEVICE_ID_LEN, Envelope, Payload, key_id};
 use quitlock_core::cjson::Value;
-use serde_json::{json, Value as Json};
+use serde_json::{Value as Json, json};
 use sha2::{Digest, Sha256};
 
 const NOW_MS: u64 = 1_800_000_000_000;

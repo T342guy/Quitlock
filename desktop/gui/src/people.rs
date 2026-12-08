@@ -223,7 +223,10 @@ impl Page {
         let p = theme::palette(ui.ctx());
         theme::card(ui, |ui| {
             theme::title(ui, "Keys on this computer");
-            theme::muted(ui, "Each key is locked by its own PIN or password. A key signs for a phone only if the phone has it as an owner or partner key.");
+            theme::muted(
+                ui,
+                "Each key is locked by its own PIN or password. A key signs for a phone only if the phone has it as an owner or partner key.",
+            );
             ui.add_space(6.0);
             if let Some(maker) = &mut self.maker {
                 let action = if maker.restoring() {
@@ -307,7 +310,10 @@ impl Page {
         let mine = shared.owner_keys_here();
         theme::card(ui, |ui| {
             theme::title(ui, "Partners");
-            theme::muted(ui, "A partner is someone else who must approve changes that loosen protection: one person, or up to 10 (a group's leaders, say). Each uses a key of their own, on their own computer or USB stick; a single partner may use a phone PIN or password instead.");
+            theme::muted(
+                ui,
+                "A partner is someone else who must approve changes that loosen protection: one person, or up to 10 (a group's leaders, say). Each uses a key of their own, on their own computer or USB stick; a single partner may use a phone PIN or password instead.",
+            );
             ui.add_space(6.0);
             let Some(snap) = shared.snap else {
                 ui.label("To add a partner to your phone, or to join a phone in person, connect to it first.");
@@ -395,11 +401,12 @@ impl Page {
                     self.confirm = Some(Confirm::RemovePartner(None));
                 }
             }
-            if s.partnered() && !mine.is_empty() {
-                if let Some(why) = another {
-                    ui.add_space(4.0);
-                    theme::muted(ui, format!("Another partner cannot join now: {why}"));
-                }
+            if s.partnered()
+                && !mine.is_empty()
+                && let Some(why) = another
+            {
+                ui.add_space(4.0);
+                theme::muted(ui, format!("Another partner cannot join now: {why}"));
             }
             if !mine.is_empty()
                 && !snap.hello.partner_ready
@@ -582,7 +589,10 @@ impl Page {
                 }
                 None => {}
             }
-            theme::muted(ui, "You cannot see the phone from here: only comparing fingerprints with the owner, over a call or in person, proves it is really their phone.");
+            theme::muted(
+                ui,
+                "You cannot see the phone from here: only comparing fingerprints with the owner, over a call or in person, proves it is really their phone.",
+            );
         });
         if !self.invite_pick.maker.started() && theme::secondary(ui, "Close the invite", true) {
             self.invite = None;
@@ -654,7 +664,10 @@ impl Page {
         let s = &snap.status;
         theme::card(ui, |ui| {
             theme::title(ui, "Owner keys");
-            theme::muted(ui, "Every owner key can sign anything for the phone. A second one, on another computer, is a backup; removing one waits out the delay on an armed phone.");
+            theme::muted(
+                ui,
+                "Every owner key can sign anything for the phone. A second one, on another computer, is a backup; removing one waits out the delay on an armed phone.",
+            );
             for key in &s.owner_keys {
                 ui.horizontal(|ui| {
                     ui.label(whose(shared, key));
@@ -734,7 +747,9 @@ impl Page {
             .map(|c| c.delay_text())
             .unwrap_or_else(|| "its delay".into());
         let waits = if s.armed() {
-            format!(" It waits out the phone's delay ({delay}) and can be cancelled on the phone until then.")
+            format!(
+                " It waits out the phone's delay ({delay}) and can be cancelled on the phone until then."
+            )
         } else {
             String::new()
         };
@@ -756,7 +771,10 @@ impl Page {
         let (title, text, yes, keys, deliver) = match &confirm {
             Confirm::RemovePartner(key) if s.partner_keys.len() > 1 => (
                 "Remove this partner?",
-                format!("This removes the partner key {}. The other partners stay; if the phone's rule asks for more partners than are left, it is brought down to them. Your partners approve it as the rule says.{waits}{at_once_text}", key.as_ref().map(fingerprint).unwrap_or_default()),
+                format!(
+                    "This removes the partner key {}. The other partners stay; if the phone's rule asks for more partners than are left, it is brought down to them. Your partners approve it as the rule says.{waits}{at_once_text}",
+                    key.as_ref().map(fingerprint).unwrap_or_default()
+                ),
                 "Remove the partner",
                 owners,
                 Deliver {
@@ -771,7 +789,9 @@ impl Page {
             ),
             Confirm::RemovePartner(_) => (
                 "Remove the partner?",
-                format!("This removes the partner's key and phone PIN or password, and returns the phone to solo mode, where you alone approve every change. It needs your partner's approval.{waits}{at_once_text}"),
+                format!(
+                    "This removes the partner's key and phone PIN or password, and returns the phone to solo mode, where you alone approve every change. It needs your partner's approval.{waits}{at_once_text}"
+                ),
                 "Remove the partner",
                 owners,
                 Deliver {
@@ -788,7 +808,9 @@ impl Page {
                     if stricter {
                         "The new rule asks no less of your partners, so it applies as soon as the phone checks your signature.".to_string()
                     } else {
-                        format!("The new rule asks less of your partners, so they approve it as the present rule says, and it always waits out the delay.{waits}")
+                        format!(
+                            "The new rule asks less of your partners, so they approve it as the present rule says, and it always waits out the delay.{waits}"
+                        )
                     },
                     "Send the new rule",
                     owners,
@@ -802,7 +824,18 @@ impl Page {
             }
             Confirm::AddOwner(entry) => (
                 "Add an owner key?",
-                format!("The key '{}' ({}) can then sign anything your key can.{}{partner_too}", entry.name, fingerprint(&entry.public_key), if s.armed() { format!(" That counts as loosening, so it waits out the phone's delay ({delay}).") } else { String::new() }),
+                format!(
+                    "The key '{}' ({}) can then sign anything your key can.{}{partner_too}",
+                    entry.name,
+                    fingerprint(&entry.public_key),
+                    if s.armed() {
+                        format!(
+                            " That counts as loosening, so it waits out the phone's delay ({delay})."
+                        )
+                    } else {
+                        String::new()
+                    }
+                ),
                 "Add it",
                 owners,
                 Deliver {
@@ -814,7 +847,10 @@ impl Page {
             ),
             Confirm::RemoveOwner(key) => (
                 "Remove this owner key?",
-                format!("The key {} will no longer be able to sign anything for this phone.{waits}{partner_too}{at_once_text}", fingerprint(key)),
+                format!(
+                    "The key {} will no longer be able to sign anything for this phone.{waits}{partner_too}{at_once_text}",
+                    fingerprint(key)
+                ),
                 "Remove it",
                 owners,
                 Deliver {
@@ -826,9 +862,15 @@ impl Page {
             ),
             Confirm::AllowSecret(role) => (
                 "Clear the phone PIN or password?",
-                format!("The {role}'s phone PIN or password, if there is one, is cleared at once, and for the next 10 minutes a new one can be set on the phone. Be with the phone now."),
+                format!(
+                    "The {role}'s phone PIN or password, if there is one, is cleared at once, and for the next 10 minutes a new one can be set on the phone. Be with the phone now."
+                ),
                 "Clear it",
-                if *role == "owner" { owners } else { shared.partner_keys_here() },
+                if *role == "owner" {
+                    owners
+                } else {
+                    shared.partner_keys_here()
+                },
                 Deliver {
                     bundle_type: BundleType::PhoneSecretAllow,
                     body: Value::object([("role", Value::string(*role))]),

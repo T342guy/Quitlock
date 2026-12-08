@@ -5,6 +5,7 @@
 
 use ed25519_dalek::SigningKey;
 
+use crate::Error;
 use crate::bundle::BundleType;
 use crate::cjson::Value;
 use crate::config::{self, Change, Config};
@@ -12,7 +13,6 @@ use crate::link::Link;
 use crate::phone::{self, Effect, Sealed};
 use crate::rule::Rule;
 use crate::status::PhoneStatus;
-use crate::Error;
 
 /// A config change, worked out against the phone's current settings.
 #[derive(Debug, Clone)]
@@ -114,9 +114,13 @@ impl ConfigPlan {
 /// another change waits for approval, and loosening while one counts down.
 pub fn refusal(status: &PhoneStatus, plan: &ConfigPlan) -> Option<&'static str> {
     if status.waiting.is_some() {
-        Some("A change is already waiting for approval on the phone. Approve it or cancel it there first: until then, nothing else can be sent.")
+        Some(
+            "A change is already waiting for approval on the phone. Approve it or cancel it there first: until then, nothing else can be sent.",
+        )
     } else if status.pending.is_some() && status.armed() && !plan.tightening {
-        Some("This loosens protection, so the phone would refuse it while another change counts down. Cancel that one on the phone first, or keep only changes that tighten.")
+        Some(
+            "This loosens protection, so the phone would refuse it while another change counts down. Cancel that one on the phone first, or keep only changes that tighten.",
+        )
     } else {
         None
     }
@@ -250,11 +254,13 @@ mod tests {
         );
         assert!(two.at_once_possible());
         // Tightening needs no partner, and an unarmed phone applies at once anyway.
-        assert!(!plan(true, true, |c| {
-            c.app_blocklist.insert("com.example.x".into());
-        })
-        .under(&status)
-        .at_once_possible());
+        assert!(
+            !plan(true, true, |c| {
+                c.app_blocklist.insert("com.example.x".into());
+            })
+            .under(&status)
+            .at_once_possible()
+        );
         assert!(!plan(false, true, loosen).under(&status).at_once_possible());
     }
 

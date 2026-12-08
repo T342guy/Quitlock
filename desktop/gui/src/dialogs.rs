@@ -58,18 +58,18 @@ impl KeyDialog {
     }
 
     pub fn show(&mut self, ctx: &egui::Context) -> Option<KeyAnswer> {
-        if let Some(task) = &self.working {
-            if let Some(result) = task.poll() {
-                self.working = None;
-                match result {
-                    Ok(signer) => return Some(KeyAnswer::Unlocked(Box::new(signer))),
-                    Err((wrong, message)) => {
-                        self.tries += 1;
-                        if wrong && self.tries < keys::TRIES {
-                            self.error = Some("Wrong PIN or password. Try again.".into());
-                        } else {
-                            self.error = Some(message);
-                        }
+        if let Some(task) = &self.working
+            && let Some(result) = task.poll()
+        {
+            self.working = None;
+            match result {
+                Ok(signer) => return Some(KeyAnswer::Unlocked(Box::new(signer))),
+                Err((wrong, message)) => {
+                    self.tries += 1;
+                    if wrong && self.tries < keys::TRIES {
+                        self.error = Some("Wrong PIN or password. Try again.".into());
+                    } else {
+                        self.error = Some(message);
                     }
                 }
             }
@@ -240,18 +240,18 @@ impl FilePicker {
             ui.set_width(560.0);
             theme::title(ui, &self.purpose);
             ui.horizontal(|ui| {
-                if ui.button("⬆ Up").clicked() {
-                    if let Some(parent) = self.dir.parent() {
-                        self.go(parent.to_path_buf());
-                    }
+                if ui.button("⬆ Up").clicked()
+                    && let Some(parent) = self.dir.parent()
+                {
+                    self.go(parent.to_path_buf());
                 }
                 if ui.button("🏠 Home").clicked() {
                     self.go(home());
                 }
-                if let Ok(here) = std::env::current_dir() {
-                    if ui.button("Working folder").clicked() {
-                        self.go(here);
-                    }
+                if let Ok(here) = std::env::current_dir()
+                    && ui.button("Working folder").clicked()
+                {
+                    self.go(here);
                 }
                 for drive in drives() {
                     if ui.button(drive.display().to_string()).clicked() {
@@ -410,10 +410,10 @@ pub fn confirm_or(
             if theme::primary(ui, yes, true) {
                 answer = Some(Choice::Yes);
             }
-            if let Some(other) = other {
-                if theme::secondary(ui, other, true) {
-                    answer = Some(Choice::Other);
-                }
+            if let Some(other) = other
+                && theme::secondary(ui, other, true)
+            {
+                answer = Some(Choice::Other);
             }
             if theme::secondary(ui, "Cancel", true) {
                 answer = Some(Choice::No);

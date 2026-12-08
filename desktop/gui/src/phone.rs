@@ -7,7 +7,7 @@ use quitlock_core::cjson::Value;
 use quitlock_core::eventlog;
 use quitlock_core::inspect::{self, fingerprint};
 use quitlock_core::phone::roles;
-use quitlock_core::status::{self, lock_text, waiting_kind_text, Stage};
+use quitlock_core::status::{self, Stage, lock_text, waiting_kind_text};
 
 use crate::app::{Conn, Intent, Page as Nav, Shared, Then};
 use crate::dialogs::Choice;
@@ -64,7 +64,9 @@ impl Page {
         theme::card(ui, |ui| {
             theme::title(ui, "Leave QuitLock");
             let what = if s.armed() {
-                format!("QuitLock undoes all of its settings and stops being the device owner. The phone is armed, so this waits out its delay ({delay}); it can be cancelled on the phone until then, and protection stays on meanwhile.")
+                format!(
+                    "QuitLock undoes all of its settings and stops being the device owner. The phone is armed, so this waits out its delay ({delay}); it can be cancelled on the phone until then, and protection stays on meanwhile."
+                )
             } else {
                 "QuitLock undoes all of its settings and stops being the device owner. The phone is not armed, so this happens at once (Remove now, on the phone, does the same).".to_string()
             };
@@ -73,9 +75,13 @@ impl Page {
                 theme::muted(ui, "In partner mode your partner must approve it too.");
             }
             let refusal = if s.waiting.is_some() {
-                Some("A change is waiting for approval on the phone: approve or cancel it there first.")
+                Some(
+                    "A change is waiting for approval on the phone: approve or cancel it there first.",
+                )
             } else if s.pending.is_some() {
-                Some("Another change is counting down: cancel it on the phone or let it finish first.")
+                Some(
+                    "Another change is counting down: cancel it on the phone or let it finish first.",
+                )
             } else {
                 None
             };
@@ -94,14 +100,22 @@ impl Page {
                 }
             });
             if mine.is_empty() && s.owner_lock.is_none() {
-                theme::muted(ui, "None of the phone's owner keys is on this computer, and the phone has no owner PIN or password. Import your key (People), or restore it from its recovery phrase. Lost it? On the phone: Leave or recover, Pair a new key.");
+                theme::muted(
+                    ui,
+                    "None of the phone's owner keys is on this computer, and the phone has no owner PIN or password. Import your key (People), or restore it from its recovery phrase. Lost it? On the phone: Leave or recover, Pair a new key.",
+                );
             } else if mine.is_empty() {
-                theme::muted(ui, "None of the phone's owner keys is on this computer: send it to approve on the phone with your phone PIN or password, or tap Request exit on the phone itself.");
+                theme::muted(
+                    ui,
+                    "None of the phone's owner keys is on this computer: send it to approve on the phone with your phone PIN or password, or tap Request exit on the phone itself.",
+                );
             }
         });
         if let Some(draft) = self.confirm_exit {
             let mut text = if s.armed() {
-                format!("After the phone's delay ({delay}), QuitLock removes every restriction and stops being the device owner. You can cancel it on the phone until then.")
+                format!(
+                    "After the phone's delay ({delay}), QuitLock removes every restriction and stops being the device owner. You can cancel it on the phone until then."
+                )
             } else {
                 "QuitLock removes every restriction and stops being the device owner, at once."
                     .to_string()

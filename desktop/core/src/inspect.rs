@@ -14,7 +14,7 @@ use sha2::Digest;
 use crate::bundle::{self, Body, Envelope, ParsedPayload, Role};
 use crate::cjson::Value;
 use crate::config::{self, Config};
-use crate::style::{self, paint, Paint};
+use crate::style::{self, Paint, paint};
 
 /// The short form people compare: the first 8 bytes of the key ID as
 /// `A1B2 C3D4 E5F6 0718` (docs/src/design/authorisation.md). The phone shows the same.
@@ -183,8 +183,7 @@ fn key_line(out: &mut String, label: &str, key: &[u8; 32], known: &[KnownKey]) {
     );
 }
 
-const PARTNER_NOTE: &str =
-    "In partner mode it needs as many partners' approvals as the phone's rule says, as well as the owner's; with enough of them, the rule may let it apply at once.";
+const PARTNER_NOTE: &str = "In partner mode it needs as many partners' approvals as the phone's rule says, as well as the owner's; with enough of them, the rule may let it apply at once.";
 const DELAY_NOTE: &str = "On an armed phone it waits out the phone's delay, and it can be cancelled on the phone until then.";
 
 /// What the body asks for. Returns whether partner mode needs the partner's signature.
@@ -206,7 +205,11 @@ fn describe_body(
             config,
         } => {
             headline(out, "Enrol keys on a phone");
-            wrap(out, "  ", "Sets this phone's keys and its config. A phone accepts it only when it has no keys yet, or after \"Pair a new key\" was tapped on it; it then replaces every key. While armed, a re-pair cannot loosen the config.");
+            wrap(
+                out,
+                "  ",
+                "Sets this phone's keys and its config. A phone accepts it only when it has no keys yet, or after \"Pair a new key\" was tapped on it; it then replaces every key. While armed, a re-pair cannot loosen the config.",
+            );
             for key in owner_keys {
                 key_line(out, "Owner key", key, known);
             }
@@ -231,7 +234,10 @@ fn describe_body(
             headline(out, "Change the phone's config");
             let proposed = read_config(out, config, "The new config");
             let Some(replaces) = replaces else {
-                warning(out, "It does not say which config it replaces, so what changes cannot be shown. The whole new config is below. The phone decides whether it tightens or loosens; treat it as loosening.");
+                warning(
+                    out,
+                    "It does not say which config it replaces, so what changes cannot be shown. The whole new config is below. The phone decides whether it tightens or loosens; treat it as loosening.",
+                );
                 if let Some(proposed) = proposed {
                     describe_config(out, &proposed);
                 }
@@ -270,7 +276,11 @@ fn describe_body(
             }
             let tightening = changes.iter().all(|c| c.tightening);
             if tightening {
-                wrap(out, "  ", "Every change tightens protection, so it applies at once, and the owner's signature alone is enough.");
+                wrap(
+                    out,
+                    "  ",
+                    "Every change tightens protection, so it applies at once, and the owner's signature alone is enough.",
+                );
             } else {
                 wrap(
                     out,
@@ -282,7 +292,11 @@ fn describe_body(
                     ),
                 );
             }
-            wrap(out, "  ", "It is accepted only while the phone still has the config it replaces. After any other config change, it has to be made again.");
+            wrap(
+                out,
+                "  ",
+                "It is accepted only while the phone still has the config it replaces. After any other config change, it has to be made again.",
+            );
             !tightening
         }
         Body::Update {
@@ -290,7 +304,13 @@ fn describe_body(
             apk_size,
         } => {
             headline(out, "Install a new version of the QuitLock app");
-            wrap(out, "  ", &format!("An app update counts as loosening. {DELAY_NOTE} {PARTNER_NOTE} The phone installs it only if it is signed like the app it already has and is not an older version."));
+            wrap(
+                out,
+                "  ",
+                &format!(
+                    "An app update counts as loosening. {DELAY_NOTE} {PARTNER_NOTE} The phone installs it only if it is signed like the app it already has and is not an older version."
+                ),
+            );
             let _ = writeln!(
                 out,
                 "    {}  {apk_size} bytes",
@@ -310,7 +330,10 @@ fn describe_body(
             let matches = rest.len() as u64 == *apk_size && &digest == apk_sha256;
             *apk_matches = Some(matches);
             if !matches {
-                warning(out, "The APK attached to this file is not the one that was signed. The phone will refuse it.");
+                warning(
+                    out,
+                    "The APK attached to this file is not the one that was signed. The phone will refuse it.",
+                );
                 return true;
             }
             let _ = writeln!(
@@ -349,7 +372,11 @@ fn describe_body(
             role: Role::Partner,
         } => {
             headline(out, "Enrol a partner key");
-            wrap(out, "  ", "Turns on partner mode, or gives a partner who has only a phone PIN or password a key as well; then it takes effect at once. From then on, every change that loosens protection, every app update, key change and exit needs the partner's approval as well as the owner's. On a phone that has partners already, it adds another, which needs the approvals the phone's rule asks for and waits out the delay. The new key must sign this bundle itself.");
+            wrap(
+                out,
+                "  ",
+                "Turns on partner mode, or gives a partner who has only a phone PIN or password a key as well; then it takes effect at once. From then on, every change that loosens protection, every app update, key change and exit needs the partner's approval as well as the owner's. On a phone that has partners already, it adds another, which needs the approvals the phone's rule asks for and waits out the delay. The new key must sign this bundle itself.",
+            );
             key_line(out, "Partner key", public_key, known);
             // The new partner signs it in every case; on a phone with
             // partners, those the rule asks for approve it as well.
@@ -360,7 +387,13 @@ fn describe_body(
             role: Role::Owner,
         } => {
             headline(out, "Add another owner key");
-            wrap(out, "  ", &format!("The new key can sign anything the current owner key can. That counts as loosening. {DELAY_NOTE} {PARTNER_NOTE}"));
+            wrap(
+                out,
+                "  ",
+                &format!(
+                    "The new key can sign anything the current owner key can. That counts as loosening. {DELAY_NOTE} {PARTNER_NOTE}"
+                ),
+            );
             key_line(out, "New key", public_key, known);
             true
         }
@@ -369,20 +402,35 @@ fn describe_body(
             role: Role::Partner,
         } => {
             headline(out, "Remove the partner key (old form)");
-            warning(out, "The phone no longer removes the partner this way and will refuse it. Use `quitlock partner remove`.");
+            warning(
+                out,
+                "The phone no longer removes the partner this way and will refuse it. Use `quitlock partner remove`.",
+            );
             key_line(out, "Partner key", public_key, known);
             true
         }
         Body::PartnerRemove { public_key: None } => {
             headline(out, "Remove the partner");
-            wrap(out, "  ", &format!("Returns the phone to solo mode, where the owner alone can approve every change. It removes the partner's key and their phone PIN or password. {DELAY_NOTE} {PARTNER_NOTE}"));
+            wrap(
+                out,
+                "  ",
+                &format!(
+                    "Returns the phone to solo mode, where the owner alone can approve every change. It removes the partner's key and their phone PIN or password. {DELAY_NOTE} {PARTNER_NOTE}"
+                ),
+            );
             true
         }
         Body::PartnerRemove {
             public_key: Some(key),
         } => {
             headline(out, "Remove a partner");
-            wrap(out, "  ", &format!("That partner can no longer approve anything for this phone. If it is the last partner, the phone returns to solo mode; otherwise the phone's rule is lowered as far as it must be for the partners left. {DELAY_NOTE} {PARTNER_NOTE}"));
+            wrap(
+                out,
+                "  ",
+                &format!(
+                    "That partner can no longer approve anything for this phone. If it is the last partner, the phone returns to solo mode; otherwise the phone's rule is lowered as far as it must be for the partners left. {DELAY_NOTE} {PARTNER_NOTE}"
+                ),
+            );
             key_line(out, "Partner key", key, known);
             true
         }
@@ -391,7 +439,13 @@ fn describe_body(
             for line in rule.describe(None, "out the delay") {
                 wrap(out, "  ", &line);
             }
-            wrap(out, "  ", &format!("If it asks no less of the partners than the phone's rule now, it takes effect at once with the owner's approval. Otherwise it is loosening: it needs the owner and the partners the current rule asks for, and always waits out the delay, however many approve. {DELAY_NOTE}"));
+            wrap(
+                out,
+                "  ",
+                &format!(
+                    "If it asks no less of the partners than the phone's rule now, it takes effect at once with the owner's approval. Otherwise it is loosening: it needs the owner and the partners the current rule asks for, and always waits out the delay, however many approve. {DELAY_NOTE}"
+                ),
+            );
             true
         }
         Body::PhoneSecretAllow { role } => {
@@ -402,7 +456,14 @@ fn describe_body(
                     Role::Partner => "Replace the partner's phone PIN or password",
                 },
             );
-            wrap(out, "  ", &format!("Clears the {}'s phone PIN or password, if there is one, and lets a new one be set on the phone during the next 10 minutes, without the old one. Whoever holds the phone in those 10 minutes could set it, so sign this only while you are with the phone. It takes effect at once.", role.as_str()));
+            wrap(
+                out,
+                "  ",
+                &format!(
+                    "Clears the {}'s phone PIN or password, if there is one, and lets a new one be set on the phone during the next 10 minutes, without the old one. Whoever holds the phone in those 10 minutes could set it, so sign this only while you are with the phone. It takes effect at once.",
+                    role.as_str()
+                ),
+            );
             false
         }
         Body::KeyRemove {
@@ -410,13 +471,25 @@ fn describe_body(
             role: Role::Owner,
         } => {
             headline(out, "Remove an owner key");
-            wrap(out, "  ", &format!("That key can no longer sign anything for this phone. The last owner key cannot be removed. {DELAY_NOTE} {PARTNER_NOTE}"));
+            wrap(
+                out,
+                "  ",
+                &format!(
+                    "That key can no longer sign anything for this phone. The last owner key cannot be removed. {DELAY_NOTE} {PARTNER_NOTE}"
+                ),
+            );
             key_line(out, "Key", public_key, known);
             true
         }
         Body::Exit => {
             headline(out, "Remove QuitLock from the phone");
-            wrap(out, "  ", &format!("QuitLock undoes all of its settings and stops being the device owner, so the phone is no longer protected. {DELAY_NOTE} Protection stays on meanwhile. {PARTNER_NOTE}"));
+            wrap(
+                out,
+                "  ",
+                &format!(
+                    "QuitLock undoes all of its settings and stops being the device owner, so the phone is no longer protected. {DELAY_NOTE} Protection stays on meanwhile. {PARTNER_NOTE}"
+                ),
+            );
             true
         }
     }
@@ -586,9 +659,10 @@ mod tests {
     fn wraps_at_word_boundaries() {
         let mut out = String::new();
         wrap(&mut out, "  ", &"word ".repeat(40));
-        assert!(out
-            .lines()
-            .all(|l| l.len() <= 78 && l.starts_with("  word")));
+        assert!(
+            out.lines()
+                .all(|l| l.len() <= 78 && l.starts_with("  word"))
+        );
         assert_eq!(out.split_whitespace().count(), 40);
     }
 
@@ -609,9 +683,11 @@ mod tests {
             label: "owner".into(),
             public_key: key.verifying_key().to_bytes(),
         }];
-        assert!(describe(&bytes, &known, NOW)
-            .unwrap()
-            .contains("valid (owner)"));
+        assert!(
+            describe(&bytes, &known, NOW)
+                .unwrap()
+                .contains("valid (owner)")
+        );
 
         // Flip a bit in the signature: reported as invalid, never as valid.
         let mut bad = bytes.clone();
@@ -654,9 +730,11 @@ mod tests {
         config.app_blocklist.insert("com.example.game".into());
         let summary = summarise(&config_bundle(&config, None), &[], NOW).unwrap();
         assert!(summary.needs_partner);
-        assert!(summary
-            .text
-            .contains("does not say which config it replaces"));
+        assert!(
+            summary
+                .text
+                .contains("does not say which config it replaces")
+        );
         assert!(summary.text.contains("com.example.game"));
     }
 

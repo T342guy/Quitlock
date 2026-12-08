@@ -92,11 +92,11 @@ impl DnsCheck {
     }
 
     pub fn poll(&mut self) {
-        if let Some(task) = &self.running {
-            if let Some(result) = task.poll() {
-                self.result = Some(result);
-                self.running = None;
-            }
+        if let Some(task) = &self.running
+            && let Some(result) = task.poll()
+        {
+            self.result = Some(result);
+            self.running = None;
         }
     }
 
@@ -334,18 +334,17 @@ impl Page {
         ui.horizontal(|ui| {
             ui.heading("Settings");
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                if let Some(editor) = &self.editor {
-                    if theme::secondary(ui, "Save as file…", true) {
-                        intents.push(Intent::Save {
-                            purpose: "Save these settings".into(),
-                            name: "quitlock.toml".into(),
-                            bytes: editor.draft.to_toml().into_bytes(),
-                            note: Some(
-                                "Open it here later, or send it with `quitlock config push`."
-                                    .into(),
-                            ),
-                        });
-                    }
+                if let Some(editor) = &self.editor
+                    && theme::secondary(ui, "Save as file…", true)
+                {
+                    intents.push(Intent::Save {
+                        purpose: "Save these settings".into(),
+                        name: "quitlock.toml".into(),
+                        bytes: editor.draft.to_toml().into_bytes(),
+                        note: Some(
+                            "Open it here later, or send it with `quitlock config push`.".into(),
+                        ),
+                    });
                 }
                 if theme::secondary(ui, "Open file…", true) {
                     intents.push(Intent::Open(Opening::Config));
@@ -401,10 +400,10 @@ impl Page {
                 ScrollArea::vertical()
                     .id_salt("editor-scroll")
                     .show(ui, |ui| {
-                        if let Some(editor) = &mut self.editor {
-                            if editor.ui(ui) {
-                                self.dirty = true;
-                            }
+                        if let Some(editor) = &mut self.editor
+                            && editor.ui(ui)
+                        {
+                            self.dirty = true;
                         }
                         ui.add_space(12.0);
                     });
@@ -487,16 +486,16 @@ impl Page {
                 && base.unknown_keys.is_empty();
 
             // Sending waits for the DNS check, then goes on by itself.
-            if let Some(Send { draft, save }) = self.send_after_check {
-                if !editor.dns.running() {
-                    self.send_after_check = None;
-                    if !editor.dns_blocks(plan.check_dns) && ready {
-                        intents.push(Intent::SendConfig {
-                            config: editor.draft.clone(),
-                            draft,
-                            save,
-                        });
-                    }
+            if let Some(Send { draft, save }) = self.send_after_check
+                && !editor.dns.running()
+            {
+                self.send_after_check = None;
+                if !editor.dns_blocks(plan.check_dns) && ready {
+                    intents.push(Intent::SendConfig {
+                        config: editor.draft.clone(),
+                        draft,
+                        save,
+                    });
                 }
             }
             ui.add_space(8.0);

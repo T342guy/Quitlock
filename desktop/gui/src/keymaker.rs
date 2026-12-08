@@ -311,8 +311,8 @@ pub fn phrase_grid(ui: &mut egui::Ui, words: &[&str]) {
 #[cfg(test)]
 pub(crate) mod tests {
     use super::*;
-    use egui_kittest::kittest::Queryable;
     use egui_kittest::Harness;
+    use egui_kittest::kittest::Queryable;
     use std::time::{Duration, Instant};
 
     /// Step the window until `done` holds, giving background threads time.
@@ -474,10 +474,12 @@ pub(crate) mod tests {
         // The suggestion steps round it.
         assert_eq!(maker.name, "my-key-2");
         maker.name = "my-key".into();
-        assert!(maker
-            .name_problem()
-            .unwrap()
-            .contains("already a key named"));
+        assert!(
+            maker
+                .name_problem()
+                .unwrap()
+                .contains("already a key named")
+        );
         maker.name = "My Key".into();
         assert!(maker.name_problem().unwrap().contains("small letters"));
     }

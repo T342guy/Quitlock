@@ -40,7 +40,7 @@ In scope, for example:
 - The CLI leaking a key, a recovery phrase, a PIN or a password, or the phone leaking a phone PIN or password. <!--Important for partner mode; could find it and make a change without the partner-->
 - Another app on the phone reaching QuitLock's link, receivers or data.
 
-Out of scope, because they are documented limits ([Known limits](https://quitlock.t342.dev/guide/limits.html), [Threat model](https://quitlock.t342.dev/design/threat-model.html)):
+Out of scope, because they are documented limits ([Known limits](https://docs.quitlock.org/guide/limits.html), [Threat model](https://docs.quitlock.org/design/threat-model.html)):
 
 - A factory reset from recovery mode.
 - Content inside apps that are not suspended (for example YouTube, Reddit or X), and other devices.

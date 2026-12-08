@@ -1,10 +1,11 @@
 name: Book
 
-# Publishes docs/ to GitHub Pages, at https://quitlock.t342.dev/, on every push
-# to main. Set up once by the owner: Settings, Pages, Source: GitHub Actions,
-# custom domain quitlock.t342.dev; and a DNS CNAME record for
-# quitlock.t342.dev pointing at t342guy.github.io. (A deployment from Actions
-# needs no CNAME file.)
+# Publishes docs/ to GitHub Pages, at https://docs.quitlock.org/, on every
+# push to main. Set up once by the owner: Settings, Pages, Source: GitHub
+# Actions, custom domain docs.quitlock.org; and a DNS CNAME record for
+# docs.quitlock.org pointing at t342guy.github.io, proxied by Cloudflare.
+# (A deployment from Actions needs no CNAME file.) The old address,
+# quitlock.t342.dev, answers with a 301 to the same path here.
 
 on:
   push:

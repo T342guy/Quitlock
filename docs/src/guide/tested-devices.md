@@ -42,7 +42,7 @@ Emulators have no Chrome and no USB accessory, and they cannot show what a phone
 
 ## Adding your phone
 
-If you set QuitLock up on another phone, please [open an issue](https://github.com/T342guy/Quitlock/issues/new) with:
+If you set QuitLock up on another phone, please fill in [Tested on my phone](https://github.com/T342guy/Quitlock/issues/new?template=6-device-report.yml), which asks for:
 
 - the phone's maker and model, and its Android version;
 - which build you used (release, dev, or dev in tester mode), and the app and CLI versions (`quitlock status` shows the app's, `quitlock --version` the CLI's);

@@ -1,5 +1,9 @@
 # Contributing
 
+## Issues
+
+Bugs, ideas and reports of a phone QuitLock ran on go through the [issue forms](https://github.com/T342guy/Quitlock/issues/new/choose), one for each part. A way to disarm or remove an armed phone early is a vulnerability: it goes to a [private report](https://github.com/T342guy/Quitlock/security/advisories/new), never an issue ([SECURITY.md](https://github.com/T342guy/Quitlock/blob/main/SECURITY.md)).
+
 ## Rules
 
 - **The [invariants](../design/invariants.md) hold.** If a change seems to need breaking one, stop and ask the project owner. Changing one is a decision, recorded in [Decisions](decisions.md) with its date and reason.

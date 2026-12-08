@@ -16,6 +16,7 @@
 | `docs/` | This book: `docs/src/` is its source, `docs/book.toml` its settings, `docs/theme/` its stylesheet and icon |
 | `SECURITY.md` | How to report a vulnerability |
 | `scripts/` | `build.sh`, `check-invariants.sh`, `check-docs.sh`, `emulator-test.sh`, `verify-release.sh` |
-| `.github/workflows/` | `ci.yml` on pushes to `main` and `dev` and on pull requests; `codeql.yml` scans the code; `release.yml` on version tags; `book.yml` publishes this book |
+| `.github/workflows/` | `ci.yml` on pushes to `main` and `dev` and on pull requests; `codeql.yml` scans the code; `release.yml` on version tags; `book.yml` publishes this book, at docs.quitlock.org |
+| `.github/ISSUE_TEMPLATE/` | The issue forms (phone app, desktop app, CLI, ways around a block, features, tested phones, docs); `config.yml` sends security reports to GitHub's private advisories. `pull_request_template.md` is the checklist from [Contributing](contributing.md) |
 
 The shared vectors matter: the Rust code creates bundles and the Kotlin code verifies them, so both must agree byte for byte. Every bundle type has valid and invalid vectors (bad signature, wrong device, stale sequence, expired, unknown key).

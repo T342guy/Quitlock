@@ -11,20 +11,20 @@
 <p align="center">
   <a href="https://github.com/T342guy/Quitlock/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/T342guy/Quitlock/actions/workflows/ci.yml/badge.svg?branch=main"></a>
   <a href="https://github.com/T342guy/Quitlock/actions/workflows/codeql.yml"><img alt="CodeQL" src="https://github.com/T342guy/Quitlock/actions/workflows/codeql.yml/badge.svg?branch=main"></a>
-  <a href="https://quitlock.t342.dev/"><img alt="Documentation" src="https://github.com/T342guy/Quitlock/actions/workflows/book.yml/badge.svg?branch=main"></a>
+  <a href="https://docs.quitlock.org/"><img alt="Documentation" src="https://github.com/T342guy/Quitlock/actions/workflows/book.yml/badge.svg?branch=main"></a>
   <a href="LICENSE"><img alt="Licence: GPLv3" src="https://img.shields.io/badge/licence-GPLv3-2f5bea"></a>
   <br>
-  <a href="https://quitlock.t342.dev/guide/tested-devices.html"><img alt="Android 10 and later" src="https://img.shields.io/badge/Android-10%2B-3DDC84?logo=android&logoColor=white"></a>
-  <a href="https://quitlock.t342.dev/guide/install.html"><img alt="Desktop app and CLI for Linux and Windows" src="https://img.shields.io/badge/desktop-Linux%20%7C%20Windows-14171C?logo=rust&logoColor=white"></a>
-  <a href="https://quitlock.t342.dev/guide/tested-devices.html"><img alt="Tested on a Galaxy S20 FE" src="https://img.shields.io/badge/tested%20on-Galaxy%20S20%20FE-1a8754"></a>
-  <a href="https://quitlock.t342.dev/dev/manual-checks.html"><img alt="Status: preview" src="https://img.shields.io/badge/status-preview-a86200"></a>
+  <a href="https://docs.quitlock.org/guide/tested-devices.html"><img alt="Android 10 and later" src="https://img.shields.io/badge/Android-10%2B-3DDC84?logo=android&logoColor=white"></a>
+  <a href="https://docs.quitlock.org/guide/install.html"><img alt="Desktop app and CLI for Linux and Windows" src="https://img.shields.io/badge/desktop-Linux%20%7C%20Windows-14171C?logo=rust&logoColor=white"></a>
+  <a href="https://docs.quitlock.org/guide/tested-devices.html"><img alt="Tested on a Galaxy S20 FE" src="https://img.shields.io/badge/tested%20on-Galaxy%20S20%20FE-1a8754"></a>
+  <a href="https://docs.quitlock.org/dev/manual-checks.html"><img alt="Status: preview" src="https://img.shields.io/badge/status-preview-a86200"></a>
 </p>
 
 <p align="center">
-  <a href="https://quitlock.t342.dev/"><strong>Documentation</strong></a> ·
-  <a href="https://quitlock.t342.dev/guide/install.html">Install</a> ·
-  <a href="https://quitlock.t342.dev/guide/setup.html">Set up a phone</a> ·
-  <a href="https://quitlock.t342.dev/guide/tested-devices.html">Tested devices</a> ·
+  <a href="https://docs.quitlock.org/"><strong>Documentation</strong></a> ·
+  <a href="https://docs.quitlock.org/guide/install.html">Install</a> ·
+  <a href="https://docs.quitlock.org/guide/setup.html">Set up a phone</a> ·
+  <a href="https://docs.quitlock.org/guide/tested-devices.html">Tested devices</a> ·
   <a href="SECURITY.md">Security</a>
 </p>
 

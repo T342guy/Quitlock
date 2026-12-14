@@ -1,0 +1,50 @@
+# Release notes from commit messages, written by git-cliff
+# (https://git-cliff.org). Commits follow Conventional Commits
+# (docs/src/dev/contributing.md, "Commits"). The release workflow
+# (.github/workflows/release.yml) puts the notes on each draft release, and
+# CI (.github/workflows/ci.yml) shows the unreleased ones on every push.
+#
+# Try it locally: npx git-cliff@2.14.2 --unreleased
+
+[changelog]
+header = ""
+# Groups are sorted by the hidden number in front of their name.
+body = """
+{% if version %}\
+## {{ version | trim_start_matches(pat="v") }} ({{ timestamp | date(format="%Y-%m-%d") }})
+{% else %}\
+## Unreleased
+{% endif %}\
+{% for group, commits in commits | group_by(attribute="group") %}
+### {{ group | striptags | trim }}
+{% for commit in commits %}
+- {% if commit.breaking %}**Breaking:** {% endif %}\
+{% if commit.scope %}**{{ commit.scope }}:** {% endif %}\
+{{ commit.message | split(pat="\n") | first | trim }} \
+({{ commit.id | truncate(length=7, end="") }})\
+{% endfor %}
+{% endfor %}
+"""
+footer = ""
+trim = true
+
+[git]
+conventional_commits = true
+# Commits from before the format was adopted are kept, under "Other".
+filter_unconventional = false
+protect_breaking_commits = true
+tag_pattern = "v[0-9]+\\.[0-9]+\\.[0-9]+"
+sort_commits = "oldest"
+commit_parsers = [
+    { message = "^Merge ", skip = true },
+    { message = "^feat", group = "<!-- 0 -->Features" },
+    { message = "^fix", group = "<!-- 1 -->Fixes" },
+    { message = "^perf", group = "<!-- 2 -->Performance" },
+    { message = "^docs", group = "<!-- 3 -->Documentation" },
+    { message = "^refactor", group = "<!-- 4 -->Code clean-up" },
+    { message = "^test", group = "<!-- 5 -->Tests" },
+    { message = "^(build|ci)", group = "<!-- 6 -->Build and CI" },
+    { message = "^(chore|style)", group = "<!-- 7 -->Upkeep" },
+    { message = "^revert", group = "<!-- 8 -->Reverted" },
+    { message = ".*", group = "<!-- 9 -->Other" },
+]

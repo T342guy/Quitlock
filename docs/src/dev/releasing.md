@@ -102,7 +102,7 @@ The release signing key never exists on a developer machine ([Building](building
 
 ## Making a release
 
-1. Check that `main` is green in CI.
+1. Check that `main` is green in CI. Its run's summary shows the release notes so far and the next version the commits call for: a `fix` raises the patch number, a `feat` the minor one, and a breaking change the major one (the minor one while the version is 0.x).
 2. Tag the commit and push the tag. The version is `MAJOR.MINOR.PATCH`, each from 0 to 999. The app's `versionCode` follows from it (1.2.3 becomes 1002003), and Android refuses to update to a lower one.
    ```
    git tag -s v0.1.0 -m "QuitLock 0.1.0"
@@ -113,8 +113,9 @@ The release signing key never exists on a developer machine ([Building](building
    - builds the release APK and checks that it is the release package, at that version, not test-only;
    - signs it, and checks the signature against `QUITLOCK_RELEASE_CERT_SHA256`;
    - builds the CLI and the desktop app for Linux and Windows with the hash compiled in, and checks it is there;
+   - writes the release notes from the commit subjects since the last tag ([Contributing](contributing.md#release-notes));
    - writes `SHA256SUMS`, attests every file, and creates a **draft** release.
-4. Read the draft. Download the files and check them as in "Checking a release", at least steps 1, 3 and 4.
+4. Read the draft, and tidy its notes if a commit subject reads poorly. Download the files and check them as in "Checking a release", at least steps 1, 3 and 4.
 5. Publish it. Only then does `quitlock update --github` see it.
 
 A tag that is not `vMAJOR.MINOR.PATCH`, or a repository without the variable or the secrets, fails in the first job, before anything is built or signed.

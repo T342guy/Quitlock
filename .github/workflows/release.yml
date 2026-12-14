@@ -249,9 +249,28 @@ jobs:
           path: quitlock-gui-${{ needs.version.outputs.name }}-${{ matrix.name }}*
           if-no-files-found: error
 
+  # The changes since the last release, from the commit messages
+  # (cliff.toml). A job of its own, with read access only, since git-cliff
+  # comes from npm.
+  notes:
+    name: Release notes
+    needs: version
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # every tag, to find the previous release
+      - name: Write the changes since the last release
+        run: npx --yes git-cliff@2.14.2 --current --output changes.md
+      - uses: actions/upload-artifact@v7
+        with:
+          name: notes
+          path: changes.md
+          if-no-files-found: error
+
   publish:
     name: Draft release
-    needs: [version, apk, cli, gui]
+    needs: [version, apk, cli, gui, notes]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -266,6 +285,8 @@ jobs:
         with:
           path: dist
           merge-multiple: true
+      - name: Keep the notes out of the release files
+        run: mv dist/changes.md changes.md
       - name: Checksums
         working-directory: dist
         run: |
@@ -289,6 +310,8 @@ jobs:
               echo "    $QUITLOCK_RELEASE_CERT_SHA256"
               echo
               echo "See docs/src/dev/releasing.md for how to confirm that these files match the source."
+              echo
+              cat changes.md
           } > notes.md
           gh release create "$GITHUB_REF_NAME" --draft --verify-tag \
               --title "QuitLock $VERSION" --notes-file notes.md dist/*

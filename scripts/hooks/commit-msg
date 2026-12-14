@@ -1,0 +1,4 @@
+#!/usr/bin/env sh
+# Checks each new commit message before the commit is made.
+# Turn it on once per clone: git config core.hooksPath scripts/hooks
+exec "$(git rev-parse --show-toplevel)/scripts/check-commits.sh" --file "$1"

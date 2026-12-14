@@ -17,9 +17,45 @@ Bugs, ideas and reports of a phone QuitLock ran on go through the [issue forms](
 
 ## Commits
 
-- One concern per commit, small where possible.
-- Subject: a lowercase area prefix and a plain summary, for example `cli: quitlock setup` or `core, app: sessions over the USB accessory`. Areas: `cli`, `gui`, `desktop` (the Rust library), `core`, `app`, `docs`, `scripts`, `ci`.
-- The body says why, and what a reader would not see in the diff.
+Commit subjects follow [Conventional Commits](https://www.conventionalcommits.org/): a **type**, the **area** it touches in brackets, and a plain summary.
+
+```
+feat(gui): show the time left on a waiting change
+fix(core, app): refuse a bundle signed for another phone
+docs(guide): a plain-language Getting started page
+```
+
+| Type | For | In the release notes |
+|---|---|---|
+| `feat` | Something new a user or contributor can do | Features |
+| `fix` | A bug fixed | Fixes |
+| `docs` | The book, README, SECURITY.md, comments only | Documentation |
+| `refactor` | Code changed, behaviour not | Code clean-up |
+| `perf` | Faster or smaller, behaviour not changed | Performance |
+| `test` | Tests only | Tests |
+| `build`, `ci` | Build scripts, Gradle, Cargo, workflows | Build and CI |
+| `chore`, `style` | Upkeep: dependency bumps, formatting | Upkeep |
+| `revert` | Undoing an earlier commit | Reverted |
+
+- **Areas:** `app` (the Android app), `core` (`android/core`), `cli`, `gui`, `desktop` (the Rust library, `quitlock-core`), `protocol`, `browsers` (the browser table), `docs`, `guide` (the user guide pages), `scripts`, `ci`, `deps`, `release`. Several are separated by a comma: `fix(core, app): …`. The area may be left out when none fits.
+- **Breaking changes** get a `!` after the area, `feat(protocol)!: …`, and a `BREAKING CHANGE:` line in the body saying what breaks. Anything that changes the bundle format, the connection protocol or the key files is breaking.
+- The subject is at most 72 characters, in the imperative or a plain description, with no full stop.
+- **One concern per commit,** small where possible. A change that fixes a bug and adds a feature is two commits.
+- **The body says why,** and what a reader would not see in the diff.
+
+`scripts/check-commits.sh` checks this, and CI runs it on every pull request and push. To have it check each commit as you make it, turn on the project's hook once in your clone:
+
+```
+git config core.hooksPath scripts/hooks
+```
+
+Commits from before 2026-12-14 used an area prefix only (`cli: …`) and are not checked.
+
+## Release notes
+
+The release workflow writes each release's notes from the commit subjects since the last version tag, grouped by type ([`cliff.toml`](https://github.com/T342guy/Quitlock/blob/main/cliff.toml), read by [git-cliff](https://git-cliff.org)). Each CI run on `main` and `dev` shows the notes so far, and the next version the commits call for, in its summary. To see them locally: `npx git-cliff@2.14.2 --unreleased`.
+
+The [Changelog](changelog.md) in this book stays written by hand: it tells the story of each milestone, where the release notes list commits.
 
 ## Before sending a change
 

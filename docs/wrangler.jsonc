@@ -1,0 +1,19 @@
+// Cloudflare's settings for the book (https://docs.quitlock.org): a static
+// site, served from what `npm run build` writes to dist/. Without this file,
+// builds of branches other than main (preview versions, uploaded with
+// `wrangler versions upload`) stop with "missing config"; production deploys
+// worked only because `wrangler deploy` guesses the settings for Astro.
+{
+  // Must match the name of the Worker in the Cloudflare dashboard.
+  "name": "quitlock-docs",
+  "compatibility_date": "2026-12-14",
+  "assets": {
+    "directory": "./dist",
+    // /guide/install is served from guide/install.html, and the .html
+    // address redirects there, so old mdBook links keep working.
+    "html_handling": "auto-trailing-slash",
+    "not_found_handling": "404-page"
+  },
+  // A preview address for each branch, as well as the production site.
+  "preview_urls": true
+}

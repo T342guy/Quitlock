@@ -7,11 +7,11 @@ hero:
   image:
     file: ./images/logo.svg
   actions:
+    - text: Get started
+      link: /guide/getting-started
+      icon: right-arrow
     - text: Install
       link: /guide/install
-      icon: right-arrow
-    - text: Set up a phone
-      link: /guide/setup
       variant: minimal
 ---
 
@@ -47,13 +47,20 @@ QuitLock is for someone restricting their own phone. The person it guards agains
 - Makes every loosening change (a looser config, an update, an exit) wait out a delay of 3 to 72 hours, shown on the phone with a countdown anyone can cancel.
 - With a **partner**, needs their approval as well.
 
+## Where to start
+
+<div class="ql-cards">
+<a class="ql-card" href="/guide/getting-started"><strong>New to QuitLock? Start here</strong><span>What it does, whether it suits you, and how to set it up with the desktop app, in plain words. No terminal needed.</span></a>
+<a class="ql-card" href="/guide/cli-reference"><strong>Comfortable with a terminal?</strong><span>The <code>quitlock</code> command does everything the desktop app does, and a little more.</span></a>
+</div>
+
 ## This book
 
 <div class="ql-cards">
-<a class="ql-card" href="/guide/install"><strong>User guide</strong><span>Install, set up a phone, everyday use, keys, partners, leaving and troubleshooting.</span></a>
-<a class="ql-card" href="/design/overview"><strong>How it works</strong><span>The design, the rules it never breaks, and every way around it in the threat model.</span></a>
-<a class="ql-card" href="/protocol/bundles"><strong>Protocol</strong><span>Bundles, signatures and the connection format, for checking this client or writing another.</span></a>
-<a class="ql-card" href="/dev/contributing"><strong>Development</strong><span>Building, testing, releasing, platform facts and the decisions behind it.</span></a>
+<a class="ql-card" href="/guide/glossary"><strong>Words explained</strong><span>Device owner, adb, armed, keys, recovery phrases and the rest, in plain language.</span></a>
+<a class="ql-card" href="/design/overview"><strong>How it works <em>(technical)</em></strong><span>The design, the rules it never breaks, and every way around it in the threat model.</span></a>
+<a class="ql-card" href="/protocol/bundles"><strong>Protocol <em>(technical)</em></strong><span>Bundles, signatures and the connection format, for checking this client or writing another.</span></a>
+<a class="ql-card" href="/dev/contributing"><strong>Development <em>(technical)</em></strong><span>Building, testing, releasing, platform facts and the decisions behind it.</span></a>
 </div>
 
-New here? Start with [Installing](guide/install.md), then [Setting up a phone](guide/setup.md). QuitLock is free software under the GPLv3; to report a security problem, see the [security policy](https://github.com/T342guy/Quitlock/security/policy).
+QuitLock is free software under the GPLv3; to report a security problem, see the [security policy](https://github.com/T342guy/Quitlock/security/policy).

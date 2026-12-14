@@ -2,7 +2,10 @@
 title: "Setting up a phone"
 ---
 
-Android lets an app become **device owner**, which QuitLock needs, only on a phone with no accounts and no other users or profiles (a work profile, Samsung's Secure Folder, a guest). Setup removes users and profiles, after asking, and has you remove accounts by hand; you sign back in to your accounts afterwards.
+> [!TIP]
+> **In short:** plug the phone into your computer, follow the desktop app's **Set up** page, write down your recovery phrase, sign back in to your accounts, then tap **Arm** on the phone.
+
+Android lets an app become **device owner** ([what is that?](glossary.md#android-and-the-computer)), which QuitLock needs, only on a phone with no accounts and no other users or profiles (a work profile, Samsung's Secure Folder, a guest). Setup removes users and profiles, after asking, and has you remove accounts by hand; you sign back in to your accounts afterwards.
 
 > [!IMPORTANT]
 > **Before you start,** make sure you can sign back in to every account on the phone: its password, and a backup code or a second device for two-step verification. The contents of extra users and profiles are lost.
@@ -11,9 +14,22 @@ Android lets an app become **device owner**, which QuitLock needs, only on a pho
 
 ## In the desktop app
 
-Open the [desktop app](desktop-app.md#set-up) and choose **Set up**: the same steps as below, one page each. The rest of this page describes `quitlock setup`; what it says about the phone applies to both.
+Open the [desktop app](desktop-app.md) and choose **Set up**. It takes you through five pages, one step each, and says what it is about to do before doing it.
 
-## With `quitlock setup`
+1. **Your key.** Changes to the phone are signed with a key kept on this computer and locked with a PIN or password you choose (a password of 10 characters or more is safer). Choose **Make a new key**. It then shows your 24-word **recovery phrase**: write it on paper, and keep it somewhere safe. The app asks for three of the words to check your copy.
+2. **The phone.** Turn on USB debugging:
+   1. On the phone, open **Settings**, then **About phone** (on some phones, **About phone**, **Software information**), and tap **Build number** seven times. The phone says you are now a developer.
+   2. Go back to **Settings**, open **Developer options** (often under **System**), and turn on **USB debugging**.
+   3. Plug the phone into the computer. When the phone asks "Allow USB debugging?", tick **Always allow from this computer** and tap **Allow**.
+
+   Then press **Look for the phone**. The app lists anything that stops setup. It can remove extra users and profiles for you, after asking. For accounts, it opens the accounts screen on the phone: remove each one there, then press **Look again**.
+3. **The app:** leave it on the latest release from GitHub.
+4. **Settings:** the recommended ones are a good start. You can change them later.
+5. **Set up:** the app installs QuitLock on the phone, makes it the device owner and sends your key and settings. Each step is listed as it happens.
+
+When it is done, see [Afterwards](#afterwards). If something goes wrong, [Troubleshooting](troubleshooting.md#setup-refuses-to-make-quitlock-the-device-owner) explains Android's messages.
+
+## With the command line
 
 ```
 quitlock setup
@@ -45,6 +61,6 @@ quitlock provision --github     # or: quitlock provision <apk>
 ## Afterwards
 
 - **Sign back in** to your accounts.
-- **Arm** on the phone when you are ready. The phone must be online, and a supported browser installed (Chrome or Vivaldi; see [Browsers](browsers.md)).
+- **Arm** on the phone when you are ready: open QuitLock and tap **Arm**. The phone must be online, and a supported browser installed (Chrome or Vivaldi; see [Browsers](browsers.md)). When it asks whether QuitLock may ignore battery optimization, allow it.
 - Other browsers, including the one that came with the phone (such as Samsung Internet), are suspended once armed unless you add them to `browser_allowlist`. An allowed one is filtered by DNS only.
 - Then: [Everyday use](everyday.md).

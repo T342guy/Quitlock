@@ -2,23 +2,28 @@
 
 [Introduction](index.md)
 
-# User guide
+# Start here
 
+- [Getting started](guide/getting-started.md)
 - [Installing](guide/install.md)
 - [Setting up a phone](guide/setup.md)
 - [Everyday use](guide/everyday.md)
-- [Keys, PINs and passwords](guide/keys.md)
-- [Partners](guide/partner.md)
-- [The phone app](guide/phone-app.md)
 - [Leaving](guide/leaving.md)
+- [Troubleshooting](guide/troubleshooting.md)
+- [Words explained](guide/glossary.md)
+
+# Using QuitLock
+
+- [The desktop app](guide/desktop-app.md)
+- [The phone app](guide/phone-app.md)
+- [Partners](guide/partner.md)
+- [Keys, PINs and passwords](guide/keys.md)
 - [Browsers](guide/browsers.md)
 - [Known limits](guide/limits.md)
 - [Tested devices](guide/tested-devices.md)
-- [Troubleshooting](guide/troubleshooting.md)
-- [The desktop app](guide/desktop-app.md)
 - [CLI reference](guide/cli-reference.md)
 
-# How it works
+# How it works (technical) <!-- collapsed -->
 
 - [Overview](design/overview.md)
 - [Invariants](design/invariants.md)
@@ -30,7 +35,7 @@
 - [Connecting](design/connecting.md)
 - [Threat model](design/threat-model.md)
 
-# Protocol
+# Protocol (technical) <!-- collapsed -->
 
 - [Bundles](protocol/bundles.md)
 - [Verification](protocol/verification.md)
@@ -39,7 +44,7 @@
 - [Files](protocol/files.md)
 - [Test vectors](protocol/vectors.md)
 
-# Development
+# Development (technical) <!-- collapsed -->
 
 - [Contributing](dev/contributing.md)
 - [Repository](dev/repository.md)

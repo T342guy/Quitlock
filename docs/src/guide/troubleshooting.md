@@ -2,12 +2,19 @@
 title: "Troubleshooting"
 ---
 
+Most problems come down to the connection between the computer and the phone. Try these first:
+
+1. **Unlock the phone.** QuitLock does not answer while it is locked.
+2. **Use a data cable.** Many cheap cables only charge; with one of those, the computer sees nothing at all.
+3. **Unplug the phone and plug it in again,** and watch the phone for a question to answer (allow USB debugging, or which app to open: choose QuitLock and tick **Always**).
+4. **Read what the desktop app or the CLI says.** Both explain in words what they are waiting for.
+
+If that does not help, find your problem below.
+
 ## A command cannot reach the phone
 
-The CLI says what is wrong. The usual fixes:
+The desktop app and the CLI say what is wrong. Besides the checks above:
 
-- **Unlock the phone.** QuitLock does not answer while it is locked.
-- Is the cable a data cable? Charging-only cables show nothing at all.
 - **"did not answer over adb":** QuitLock on the phone is missing or older than the CLI. `quitlock update` cannot help, since it needs the app to answer. On a phone not set up yet, `quitlock setup` installs the matching app. On a phone where QuitLock is already the device owner, install the APK of the same version as the CLI over adb: `adb install -r quitlock-<version>.apk` (`adb install -t -r` for a dev build). It must be signed by the same key as the app on the phone.
 - **Linux:** if the CLI says this computer may not open the phone over USB, run `quitlock setup --udev`, then unplug and replug.
 - The first time over the USB accessory, Android asks which app to open for the QuitLock CLI. Choose QuitLock and tick **Always**. If you dismissed it, unplug and plug in again.

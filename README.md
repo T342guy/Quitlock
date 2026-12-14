@@ -22,6 +22,7 @@
 
 <p align="center">
   <a href="https://docs.quitlock.org/"><strong>Documentation</strong></a> ·
+  <a href="https://docs.quitlock.org/guide/getting-started.html">Getting started</a> ·
   <a href="https://docs.quitlock.org/guide/install.html">Install</a> ·
   <a href="https://docs.quitlock.org/guide/setup.html">Set up a phone</a> ·
   <a href="https://docs.quitlock.org/guide/tested-devices.html">Tested devices</a> ·
@@ -49,6 +50,8 @@ QuitLock guards you against yourself, during an urge, holding both the phone and
 > It cannot stop a factory reset, and it does not filter content inside apps it allows. See the [known limits](docs/src/guide/limits.md).
 
 ## Install
+
+Not technical? [Getting started](docs/src/guide/getting-started.md) explains QuitLock in plain words and walks you through setup with the desktop app, no terminal needed.
 
 1. Download the desktop app or the CLI for your system (or both), and `SHA256SUMS`, from the [releases page](https://github.com/T342guy/Quitlock/releases), and check them: `sha256sum -c SHA256SUMS --ignore-missing`. Setup installs the phone app itself.
 2. Put the CLI on your path as `quitlock` (`quitlock.exe` on Windows).

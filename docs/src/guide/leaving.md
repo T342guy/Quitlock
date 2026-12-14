@@ -2,6 +2,9 @@
 title: "Leaving"
 ---
 
+> [!TIP]
+> **In short:** you can always leave. If QuitLock is not armed, tap **Remove now** on the phone. If it is armed, request an exit (in the desktop app: **Phone**, then **Request exit…**), wait out your delay, and confirm the uninstall. Lost your key? Tap **Pair a new key** on the phone and make a new one.
+
 How to remove QuitLock depends on its state, which the phone's status screen always shows at the top.
 
 | State on the phone | How to remove it | Wait |
@@ -21,8 +24,9 @@ Nothing is enforced yet, so removal is instant. Open QuitLock, go to **Leave or 
 
 An exit is a loosening change, so it waits out the delay tier of the config in force (3, 12, 24 or 72 hours). Shortening the tier first does not help: that is itself a loosening change and waits out the old delay.
 
-1. Start the exit, one of two ways:
-   - **From your computer.** Connect the phone with a USB cable, unlock it, and run:
+1. Start the exit, one of three ways:
+   - **From the desktop app.** Connect the phone, then on the **Phone** page, under **Leave QuitLock**, press **Request exit…** and type your key's PIN or password ([The desktop app](desktop-app.md#phone)).
+   - **From the command line.** Connect the phone with a USB cable, unlock it, and run:
      ```
      quitlock exit request
      ```

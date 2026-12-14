@@ -2,6 +2,11 @@
 title: "Keys, PINs and passwords"
 ---
 
+> [!TIP]
+> **In short:** your **key** lives on your computer and proves changes come from you. Lock it with a good password, and write its 24-word **recovery phrase** on paper. With the phrase, you can rebuild the key on any computer. Without either, you can still pair a new key on the phone, which takes longer.
+
+In the desktop app, keys are on the **People** page: make, restore, back up and import them there ([The desktop app](desktop-app.md#people)). The commands below do the same from the command line.
+
 ## Your key
 
 Your key lives on your computer, in a file encrypted under a **password** of at least 10 characters or a **PIN** of at least 8 digits. A password is better: anyone who copies the file can try every PIN on their own computer.

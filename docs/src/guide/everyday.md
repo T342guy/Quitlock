@@ -2,17 +2,24 @@
 title: "Everyday use"
 ---
 
+> [!TIP]
+> **In short:** once armed, QuitLock needs nothing from you day to day. To look at it or change a setting, plug the phone into your computer, unlock it, and press **Connect to phone** in the desktop app. Any change that weakens protection waits out your delay, and can be cancelled on the phone.
+
 ## Reaching the phone
 
 Plug the phone in, unlock it, and run the command, or press **Connect to phone** in the [desktop app](desktop-app.md), which shows the phone, changes its settings and approves changes in a window. How the phone is reached applies to both. There is nothing to tap: QuitLock answers any command while the phone is unlocked, and the command answers at once or says what to do. A locked phone is refused; the command asks you to unlock it and waits a minute.
 
-- **Not armed (or a dev build):** USB debugging is on, and the CLI uses adb.
-- **Armed, on Linux:** QuitLock keeps USB debugging off, so the CLI uses the USB accessory. The first time, Android asks which app to open for the QuitLock CLI: choose QuitLock and tick Always. While the cable stays in, file transfer is off; unplug to get it back.
-- **Armed, on Windows:** Windows' own driver for the phone blocks the accessory, so the CLI needs adb. In QuitLock on the phone, tap **Allow USB debugging (5 min)** first; it turns off by itself after 5 minutes, or when you tap **Turn off USB debugging**.
-- `--transport usb` or `--transport adb` picks one way.
+- **Not armed (or a dev build):** USB debugging is on, and the computer uses adb.
+- **Armed, on Linux:** QuitLock keeps USB debugging off, so the computer uses the USB accessory. The first time, Android asks which app to open for the QuitLock CLI: choose QuitLock and tick Always. While the cable stays in, file transfer is off; unplug to get it back.
+- **Armed, on Windows:** Windows' own driver for the phone blocks the accessory, so the computer needs adb. In QuitLock on the phone, tap **Allow USB debugging (5 min)** first; it turns off by itself after 5 minutes, or when you tap **Turn off USB debugging**.
+- **Command line:** `--transport usb` or `--transport adb` picks one way.
 - **No working connection?** `exit request`, `config push`, `update` and `enrol` take `--to-file <path> --device-id <ID>`, with the device ID QuitLock shows under **Leave or recover**, and write the signed file without connecting. Copy the file to the phone and tap **Import bundle from file**.
 
 ## Looking
+
+In the desktop app, the **Phone** page shows the state, any countdown and the self-check, and **History** lists recent changes. On the phone, the main screen shows the state and any countdown; **History** lists recent changes, and Settings shows the protection in force.
+
+From the command line:
 
 ```
 quitlock status     # state, mode, countdown, self-check
@@ -20,11 +27,11 @@ quitlock dash       # a live view: overview, history, config; q quits
 quitlock log pull   # the full history of changes, with its hash chain checked
 ```
 
-On the phone, the main screen shows the state and any countdown; **History** lists recent changes, and Settings shows the protection in force.
-
 ## Changing a setting
 
-From the computer:
+In the desktop app, open **Settings**, make your changes, and read the **Review** panel: it says which changes tighten protection (they apply at once) and which loosen it (they wait out the delay). Then press **Sign and send** and type your key's PIN or password ([The desktop app](desktop-app.md#settings)).
+
+From the command line:
 
 ```
 quitlock config edit

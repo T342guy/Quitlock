@@ -10,6 +10,7 @@ QuitLock was built in milestones. Each entry says what it added; the reasons for
 - **Conventional Commits** for commit subjects, checked by `scripts/check-commits.sh` in CI and by an optional commit-msg hook ([Contributing](contributing.md#commits)).
 - **Generated release notes:** the release workflow writes them from the commits with git-cliff (`cliff.toml`); CI shows the unreleased ones on each push.
 - **`CLAUDE.md`:** guidance for AI coding agents.
+- **The book moved to quitlock.org,** from docs.quitlock.org; links in the repository point there.
 
 ## 25. Docs site on Starlight, issue forms (2026-12-08)
 

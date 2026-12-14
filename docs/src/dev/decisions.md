@@ -53,6 +53,7 @@ The CLI looks for a phone by its MTP, PTP or adb interface. A PTP camera matches
 - **The pages stay in `docs/src/`,** read by a glob loader, rather than in Starlight's `src/content/docs/`: code, scripts and workflows cite pages by that path, and `scripts/check-docs.sh` checks those citations.
 - **The pages stay plain Markdown that reads well on GitHub:** links between pages are relative `.md` links, callouts are GitHub's `> [!NOTE]`, and `SUMMARY.md` gives the sidebar's order. Plugins in `docs/site/` turn them into site links, Starlight's asides and the sidebar. Only the title moved, from a `# Heading` into front matter, as Starlight needs.
 - **Old addresses keep working.** Astro's `preserve` build format writes `guide/install.html`, the mdBook address, and links to `/guide/install`, which Cloudflare Pages serves from that file; it redirects the `.html` form there.
+- **The book is served at quitlock.org (2026-12-14),** the bare domain, instead of docs.quitlock.org, at the owner's request. Paths stay the same.
 
 ## Made for groups (2026-12-03)
 

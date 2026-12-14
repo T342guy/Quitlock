@@ -1,5 +1,5 @@
 // The QuitLock book: docs/src, built with Starlight into docs/dist and
-// served by Cloudflare at https://docs.quitlock.org/.
+// served by Cloudflare at https://quitlock.org/.
 import { defineConfig } from "astro/config";
 import { satteri } from "@astrojs/markdown-satteri";
 import starlight from "@astrojs/starlight";
@@ -7,7 +7,7 @@ import { githubAlerts, pageLinks } from "./site/markdown.mjs";
 import { sidebarFromSummary } from "./site/sidebar.mjs";
 
 export default defineConfig({
-  site: "https://docs.quitlock.org",
+  site: "https://quitlock.org",
   srcDir: "./site",
   outDir: "./dist",
   // guide/install.md is built as /guide/install.html, the address the

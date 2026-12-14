@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-Guidance for AI coding agents (and a quick start for anyone) working in this repository. The full documentation is the book in `docs/src/` (https://docs.quitlock.org). This file points into it rather than repeating it. When the two disagree, the book wins; fix this file.
+Guidance for AI coding agents (and a quick start for anyone) working in this repository. The full documentation is the book in `docs/src/` (https://quitlock.org). This file points into it rather than repeating it. When the two disagree, the book wins; fix this file.
 
 ## What QuitLock is
 

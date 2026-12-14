@@ -1,5 +1,5 @@
 name: Documentation
-description: Something wrong, unclear or missing on docs.quitlock.org or in the README.
+description: Something wrong, unclear or missing on quitlock.org or in the README.
 title: "docs: "
 labels: ["documentation"]
 body:
@@ -7,7 +7,7 @@ body:
     id: page
     attributes:
       label: Page
-      placeholder: https://docs.quitlock.org/guide/setup.html
+      placeholder: https://quitlock.org/guide/setup.html
     validations:
       required: true
   - type: dropdown

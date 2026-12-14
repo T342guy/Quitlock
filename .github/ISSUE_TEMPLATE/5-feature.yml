@@ -5,7 +5,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        Ideas are welcome. QuitLock keeps a few rules that a feature cannot break: no server or account, no monitoring of what you browse or use, the app always visible, and always a way out after the delay ([Invariants](https://docs.quitlock.org/design/invariants.html)). An idea that needs one changed is still worth sending; say so, and why.
+        Ideas are welcome. QuitLock keeps a few rules that a feature cannot break: no server or account, no monitoring of what you browse or use, the app always visible, and always a way out after the delay ([Invariants](https://quitlock.org/design/invariants.html)). An idea that needs one changed is still worth sending; say so, and why.
   - type: dropdown
     id: part
     attributes:

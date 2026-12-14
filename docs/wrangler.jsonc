@@ -1,4 +1,4 @@
-// Cloudflare's settings for the book (https://docs.quitlock.org): a static
+// Cloudflare's settings for the book (https://quitlock.org): a static
 // site, served from what `npm run build` writes to dist/. Without this file,
 // builds of branches other than main stop with "missing config"; production
 // deploys worked only because `wrangler deploy` guesses the settings for Astro.

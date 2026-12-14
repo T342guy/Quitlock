@@ -6,7 +6,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        Thank you: QuitLock has run on very few real phones, and each report helps the next person ([Tested devices](https://docs.quitlock.org/guide/tested-devices.html)). If something failed, also open a bug report for it.
+        Thank you: QuitLock has run on very few real phones, and each report helps the next person ([Tested devices](https://quitlock.org/guide/tested-devices.html)). If something failed, also open a bug report for it.
 
         Leave out account names, your device ID and anything from your history you would rather keep private.
   - type: input
@@ -70,7 +70,7 @@ body:
     id: notes
     attributes:
       label: What failed or differed
-      description: Anything that did not match the docs or the [manual checks](https://docs.quitlock.org/dev/manual-checks.html), and anything the maker's software did differently.
+      description: Anything that did not match the docs or the [manual checks](https://quitlock.org/dev/manual-checks.html), and anything the maker's software did differently.
   - type: dropdown
     id: result
     attributes:

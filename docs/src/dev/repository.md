@@ -20,7 +20,7 @@ title: "Repository"
 | `scripts/` | `build.sh`, `check-invariants.sh`, `check-docs.sh`, `check-commits.sh` (commit subjects), `emulator-test.sh`, `verify-release.sh`; `hooks/` the optional commit-msg hook ([Contributing](contributing.md#commits)) |
 | `cliff.toml` | How git-cliff writes release notes from commit subjects ([Contributing](contributing.md#release-notes)) |
 | `CLAUDE.md` | Guidance for AI coding agents working in this repository |
-| `.github/workflows/` | `ci.yml` on pushes to `main` and `dev` and on pull requests, including the commit-message check and a preview of the release notes; `codeql.yml` scans the code; `release.yml` on version tags; Cloudflare Pages builds this book from `main` for docs.quitlock.org, and a preview of each other branch |
+| `.github/workflows/` | `ci.yml` on pushes to `main` and `dev` and on pull requests, including the commit-message check and a preview of the release notes; `codeql.yml` scans the code; `release.yml` on version tags; Cloudflare Pages builds this book from `main` for quitlock.org, and a preview of each other branch |
 | `.github/ISSUE_TEMPLATE/` | The issue forms (phone app, desktop app, CLI, ways around a block, features, tested phones, docs); `config.yml` sends security reports to GitHub's private advisories. `pull_request_template.md` is the checklist from [Contributing](contributing.md) |
 
 The shared vectors matter: the Rust code creates bundles and the Kotlin code verifies them, so both must agree byte for byte. Every bundle type has valid and invalid vectors (bad signature, wrong device, stale sequence, expired, unknown key).

@@ -10,7 +10,7 @@ body:
 
         If the way around **disarms or removes QuitLock**, skips a delay, gets adb back while armed, or gets a change accepted without the signatures the config needs, it is a **vulnerability**: [report it privately](https://github.com/T342guy/Quitlock/security/advisories/new) and do not open an issue ([SECURITY.md](https://github.com/T342guy/Quitlock/blob/main/SECURITY.md)).
 
-        Please check the [known limits](https://docs.quitlock.org/guide/limits.html) and [browsers](https://docs.quitlock.org/guide/browsers.html) pages first: a factory reset, content inside allowed apps, and anything needing root are known and out of scope.
+        Please check the [known limits](https://quitlock.org/guide/limits.html) and [browsers](https://quitlock.org/guide/browsers.html) pages first: a factory reset, content inside allowed apps, and anything needing root are known and out of scope.
   - type: checkboxes
     id: scope
     attributes:

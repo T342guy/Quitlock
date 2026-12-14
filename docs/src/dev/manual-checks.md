@@ -37,6 +37,7 @@ Use a phone you can wipe. Where an item says "release build", a dev build in [te
 ## The debugging window (release build, armed)
 
 - [ ] **adb switched by the device owner** ([platform facts](platform-facts.md), item 13). Arm. Expected: the computer loses adb; `quitlock status --transport adb` says to tap Allow USB debugging. Tap it. Expected: adb comes back, with no developer-options step; several commands work in a row; the screen counts down from 5:00; at 0:00 adb goes, and the history shows it opened and closed.
+- [ ] **Developer options while armed** ([platform facts](platform-facts.md), item 13). With no window open, open Settings, Developer options, and try to turn on USB debugging and wireless debugging. Expected: the switches are blocked ("Blocked by your admin" or greyed out), or turn themselves off at once; adb stays off.
 - [ ] **Turn off.** Allow USB debugging, then tap Turn off USB debugging, on the screen and in the notification. Expected: adb goes at once.
 - [ ] **adb authorisation survives** ([platform facts](platform-facts.md), item 14). Open a second window. Expected: no new "Allow USB debugging?" prompt on the phone.
 - [ ] **Wireless debugging** ([platform facts](platform-facts.md), item 16). If the phone offers it: try to turn it on during a window. Expected: the window closes, and wireless debugging is off afterwards.

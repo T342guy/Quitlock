@@ -14,6 +14,15 @@ It cannot change once phones run a release: Android treats another package ID as
 
 ## Open
 
+### Crediting time spent switched off (2026-12-14)
+
+Across a reboot, the countdown credits the wall-clock time between its last checkpoint and the boot ([Delays](../design/delays.md)), so time spent switched off counts. That trusts the wall clock at boot. A clock set forward from spoofed network time just before a power-off is credited too; the planned fix in [Open items](open-items.md#to-do) closes most of that, but not a jump during boot itself.
+
+- **Keep crediting it** (as now): someone whose phone was off waits no longer than the delay; the remaining risk is a narrow race needing a spoofed time server.
+- **Credit nothing while switched off:** the countdown runs only while the phone is on, which closes the gap entirely. Phones are rarely off, so most waits would not change; a phone left off for a day waits a day longer. A cap on the credit instead would not help: rebooting again gains the cap again.
+
+Waiting for the owner.
+
 ### ring or aws-lc-rs for the desktop's TLS (2026-12-07)
 
 The desktop programs use rustls with ring for their two connections, the GitHub download and the DNS filter check. rustls 0.23.48 deprecates ring's provider, which has no post-quantum key exchange; ureq 3.6 switched its own default to aws-lc-rs, which has it but needs a C compiler and CMake to build, also on Windows. Kept on ring for now, with the deprecation allowed in one place (`tls_provider` in `desktop/core/src/dnscheck.rs`), since neither connection carries a long-lived secret. aws-lc-rs is banned in `desktop/deny.toml` until this is decided, so it cannot come back unnoticed.

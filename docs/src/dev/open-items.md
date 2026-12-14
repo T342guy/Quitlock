@@ -4,6 +4,22 @@ title: "Open items"
 
 What has not been checked yet, and what is known to be missing. Decisions waiting for the owner are under [Decisions](decisions.md#open).
 
+## To do
+
+Fixes and checks found in the review of 2026-12-14, not yet made. Each gives the problem, the proposed fix and what it needs.
+
+- [ ] **Save the countdown when the clock changes.** The countdown's checkpoint is saved only when something reads it: the main screen, a computer, or the periodic job every 15 minutes. QuitLock does not listen for `ACTION_TIME_CHANGED`. So a forward jump of the wall clock, followed by a power-off before the next checkpoint, is credited at the next boot as time spent switched off, and can end a countdown early. Settings and adb cannot set the time, but automatic time comes from unauthenticated network time (NTP), which a router the user controls can answer with a future time; the locked DNS filter does not prevent this, since redirecting NTP needs no DNS. Not tried on a device.
+  - **Fix:** a manifest receiver for `ACTION_TIME_CHANGED` that brings the countdown up to date (`DelayEngine.current()`), so a jump is absorbed as it happens, as `DelayTest` already requires within a boot. No new permission, no protocol change.
+  - **Needs:** a check on an emulator that the broadcast reaches a stopped app (record it in [Platform facts](platform-facts.md)); a test; then [Delays](../design/delays.md) and the [threat model](../design/threat-model.md) updated.
+  - **Left open after it:** a jump during boot, before the boot receiver's checkpoint; and the decision [Crediting time spent switched off](decisions.md#crediting-time-spent-switched-off-2026-12-14).
+- [ ] **A second fallback that closes the debugging window.** If QuitLock's process dies during a window (a crash, or memory pressure), a one-off job closes it about a minute after the 5-minute limit. An adb shell in that window can cancel QuitLock's jobs (`cmd jobscheduler cancel`), and if the process also dies, adb then stays on until the next boot or until QuitLock is opened. Unlikely, since `am force-stop` is ignored and `am kill` leaves the foreground service alone, but it is the one way a window could outlast its limit.
+  - **Fix:** also set an inexact alarm (`AlarmManager.set`, no new permission) for the end of each window, in `DebugWindow`, that runs the same close. `cmd jobscheduler cancel` does not touch alarms.
+  - **Needs:** a test beside `AdbLockTest`; a check that the shell cannot cancel another app's alarm; [Platform facts](platform-facts.md), item 16, and the [threat model](../design/threat-model.md) updated.
+- [ ] **Make a system proxy useless in browsers.** A global proxy is the one change an adb shell can make that gets around the DNS filter, and Android turns a stored `http_proxy` back into a global proxy at every boot, before QuitLock's boot check clears it ([Platform facts](platform-facts.md), item 16).
+  - **Fix:** add Chromium's `ProxyMode` policy, set to `direct`, to the managed configuration every configured browser gets, so it ignores a system proxy.
+  - **Needs:** first, confirm in Chrome's policy list that `ProxyMode` applies on Android (not yet confirmed: the policy pages could not be read when this was written). Then a phone test as in [Testing a browser](../guide/browsers.md#testing-a-browser): `chrome://policy` and `vivaldi://policy` show it, and with a proxy set the browser still loads pages directly.
+- [ ] **Check that the USB debugging switch is blocked on a real phone.** See the manual check [Developer options while armed](manual-checks.md#the-debugging-window-release-build-armed).
+
 ## Not yet checked
 
 - **Real phones.** One so far: a Samsung Galaxy S20 FE on Android 13 (2026-12-01, dev build): setup, arming, the policies and connecting over adb worked; on 2026-12-03, with a tester build armed, the USB accessory worked. Other makers, a release build, and the rest of [Manual checks](manual-checks.md) are still to do.

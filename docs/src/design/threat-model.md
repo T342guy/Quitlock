@@ -40,7 +40,7 @@ QuitLock never records browsing or app use (invariant 4). There is nothing of th
 | Safe mode, a new user, a work profile, Private Space | Blocked by user restrictions | — |
 | Factory reset from Settings | Blocked | — |
 | **Factory reset from recovery mode** | **Not preventable.** It wipes the phone, which makes it slow and costly | Stated in [Known limits](../guide/limits.md) and [Leaving](../guide/leaving.md) |
-| Change the clock to end a countdown | Within a boot only the monotonic clock counts; across a reboot the wall-clock difference, never less than zero; date and time settings are locked and automatic time forced on ([Delays](delays.md)) | — |
+| Change the clock to end a countdown | Within a boot only the monotonic clock counts; across a reboot the wall-clock difference, never less than zero; date and time settings are locked and automatic time forced on ([Delays](delays.md)) | A forward jump from spoofed network time, followed by a power-off before the next checkpoint, is credited at boot; a fix is planned ([Open items](../dev/open-items.md#to-do)) |
 | Shorten the delay first | Shortening is itself loosening and waits out the old delay (invariant 7) | — |
 | Send a crafted or replayed bundle | Ed25519 over the exact bytes received; device binding, sequence number and expiry (invariants 8 and 9); shared test vectors | — |
 | Install a modified QuitLock | An update must be signed with the installed app's certificate, is a loosening change, and waits out the delay (invariant 10) | — |

@@ -30,6 +30,14 @@ The enrolment after a re-pair carries a config, so it replaces the config as wel
 
 The CLI looks for a phone by its MTP, PTP or adb interface. A PTP camera matches too, and is then sent AOA request 51, which it should stall. Harmless as far as is known; narrowing the match would miss phones in PTP mode.
 
+## Made for contributors (2026-12-14)
+
+- **Commit subjects follow Conventional Commits,** with the old area prefixes as scopes (`fix(gui): …`). The owner asked for it. The type lets release notes and the next version number come from the history (git-cliff, `cliff.toml`), and makes the history searchable by kind. `scripts/check-commits.sh` checks it in CI and, optionally, as a commit-msg hook. Earlier commits are left as they are.
+- **Release notes are generated; the book's changelog is not.** The notes list commits, grouped by type, on each draft release. The [Changelog](changelog.md) keeps telling each milestone's story by hand.
+- **git-cliff runs from npm at a pinned version, in a job with read access only,** so a compromised package could not touch the release or its signing secrets.
+- **The user guide is split for two readers:** "Start here" pages in plain words, with the desktop app first, and the technical groups (How it works, Protocol, Development) marked and collapsed in the sidebar.
+- **`CLAUDE.md`** at the root gives AI coding agents the project's rules, checks and limits, pointing into this book rather than repeating it.
+
 ## Made for the documentation site (2026-12-08)
 
 - **The book is built with Starlight (Astro), not mdBook,** and served by Cloudflare Pages at docs.quitlock.org. The owner asked for a builder suited to Cloudflare. Starlight brings search, a preview site for each branch on Cloudflare Pages, and is maintained by Astro's team, now part of Cloudflare. mdBook was chosen on 2026-11-17 as a single Rust program with no Node.js; the book now needs Node.js to build, pinned by `docs/package-lock.json`.

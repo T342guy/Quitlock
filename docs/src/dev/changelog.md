@@ -4,6 +4,13 @@ title: "Changelog"
 
 QuitLock was built in milestones. Each entry says what it added; the reasons for choices along the way are in [Decisions](decisions.md), and what is still unchecked in [Open items](open-items.md). The full record is in the git history.
 
+## 26. A guide for everyone, Conventional Commits (2026-12-14)
+
+- **The user guide is split for two readers.** New pages: [Getting started](../guide/getting-started.md), in plain words, and [Words explained](../guide/glossary.md). The sidebar starts with "Start here"; the technical groups are marked and start collapsed. Installing, Setting up, Everyday use, Leaving, Partners and Keys open with a short summary and give the desktop app's way before the commands, and Setting up walks through the desktop app step by step.
+- **Conventional Commits** for commit subjects, checked by `scripts/check-commits.sh` in CI and by an optional commit-msg hook ([Contributing](contributing.md#commits)).
+- **Generated release notes:** the release workflow writes them from the commits with git-cliff (`cliff.toml`); CI shows the unreleased ones on each push.
+- **`CLAUDE.md`:** guidance for AI coding agents.
+
 ## 25. Docs site on Starlight, issue forms (2026-12-08)
 
 - **The book is built with Starlight** instead of mdBook, for Cloudflare Pages at docs.quitlock.org ([Decisions](decisions.md#made-for-the-documentation-site-2026-12-08)). The pages stay where they were; each has its title in front matter. Search, dark mode and a preview of each branch come with it. `scripts/check-docs.sh` builds it and now also checks every link in the built pages.

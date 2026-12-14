@@ -1,8 +1,7 @@
 // Cloudflare's settings for the book (https://docs.quitlock.org): a static
 // site, served from what `npm run build` writes to dist/. Without this file,
-// builds of branches other than main (preview versions, uploaded with
-// `wrangler versions upload`) stop with "missing config"; production deploys
-// worked only because `wrangler deploy` guesses the settings for Astro.
+// builds of branches other than main stop with "missing config"; production
+// deploys worked only because `wrangler deploy` guesses the settings for Astro.
 {
   // Must match the name of the Worker in the Cloudflare dashboard.
   "name": "quitlock-docs",
@@ -15,5 +14,11 @@
     "not_found_handling": "404-page"
   },
   // A preview address for each branch, as well as the production site.
-  "preview_urls": true
+  "preview_urls": true,
+  // Branch builds run `wrangler preview`, which refuses to start without this
+  // block. Previews do not inherit production settings, but the book has no
+  // bindings or variables, so it stays empty: assets and the compatibility
+  // date apply from the top level.
+  // https://developers.cloudflare.com/workers/previews/configuration/
+  "previews": {}
 }

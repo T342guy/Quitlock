@@ -13,5 +13,10 @@ class QuitLockApp : Application() {
         super.onCreate()
         Crashes.install(this)
         Logs.install(this)
+        // Dev builds: resume a live log stream the developer had started.
+        try {
+            DevTools.hook?.onAppStart(this)
+        } catch (ignored: Throwable) {
+        }
     }
 }

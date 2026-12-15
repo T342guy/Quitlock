@@ -1,6 +1,7 @@
 package org.quitlock
 
 import android.app.Activity
+import android.content.Context
 import android.content.Intent
 
 /**
@@ -11,6 +12,10 @@ object DevTools {
     val hook: DevToolsHook? = object : DevToolsHook {
         override fun open(activity: Activity) {
             activity.startActivity(Intent(activity, DevToolsActivity::class.java))
+        }
+
+        override fun onAppStart(context: Context) {
+            LogStream.restore(context)
         }
     }
 }

@@ -1,6 +1,7 @@
 package org.quitlock
 
 import android.app.Activity
+import android.content.Context
 
 /**
  * Developer tools: a screen for looking inside the app and moving its
@@ -9,4 +10,7 @@ import android.app.Activity
  */
 interface DevToolsHook {
     fun open(activity: Activity)
+
+    /** Called once as the process starts, after logging is set up: resumes the live log stream a developer started. */
+    fun onAppStart(context: Context)
 }

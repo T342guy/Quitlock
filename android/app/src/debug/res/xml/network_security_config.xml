@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Dev builds only: tracemark-server on a developer's computer speaks plain
+     HTTP, which Android refuses by default. Release builds have no such file
+     and no network code (scripts/check-invariants.sh). -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true" />
+</network-security-config>

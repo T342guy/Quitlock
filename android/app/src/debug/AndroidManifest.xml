@@ -1,7 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Dev build only: marked testOnly so it cannot be mistaken for a real install. -->
+<!-- Dev build only: marked testOnly so it cannot be mistaken for a real install.
+     The network security config lets the live log stream (LogStream) reach
+     tracemark-server over plain HTTP on the local network. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-    <application android:testOnly="true">
+    <application
+        android:networkSecurityConfig="@xml/network_security_config"
+        android:testOnly="true">
         <!-- The developer tools; opened from Settings. Not in a release build. -->
         <activity
             android:name=".DevToolsActivity"

@@ -33,6 +33,31 @@ if hits=$(grep -rnE 'java\.net\.|javax\.net\.|java\.nio\.channels\.(Socket|Datag
     fail=1
 fi
 
+# (c) One exception, for dev builds only (an owner decision of 2026-12-14):
+#     the live log stream (LogStream) sends the log to a developer's computer
+#     with tracemark-otlp. The networking is in that library, so grep (b)
+#     cannot see it; these checks keep it to the debug build. The release
+#     APK's dex is checked for it further down.
+while IFS= read -r line; do
+    case "$line" in
+        *:*debugImplementation*) ;;
+        *) echo "FAIL: tracemark-otlp must be debugImplementation only: $line"; fail=1 ;;
+    esac
+done < <(grep -rn --include='*.gradle.kts' 'tracemark-otlp' android | grep -v '^[^:]*:[0-9]*: *//' || true)
+if grep -q 'tracemark-otlp' android/core/build.gradle.kts; then
+    echo "FAIL: tracemark-otlp must not be a dependency of android/core"
+    fail=1
+fi
+if hits=$(grep -rnE 'tracemark\.otlp|LogStream\b' android/app/src/main android/app/src/release android/core/src/main 2>/dev/null); then
+    echo "FAIL: the log stream must stay in the debug source set:"
+    echo "$hits" | sed 's/^/  /'
+    fail=1
+fi
+if grep -qE 'networkSecurityConfig|usesCleartextTraffic' android/app/src/main/AndroidManifest.xml; then
+    echo "FAIL: cleartext traffic may be allowed only in the debug manifest"
+    fail=1
+fi
+
 # Section 0: no keys or keystores in the repository.
 if hits=$(git ls-files | grep -E '\.(jks|keystore|p12|pem|qlkey)$|(^|/)keystore\.properties$|(^|/)tester-code\.txt$'); then
     echo "FAIL: key material is tracked by git:"
@@ -69,7 +94,7 @@ fi
 
 # If a release APK has been built, its code must not contain the debug
 # implementations (an anonymous class inside each hook object), instant
-# removal, or the tools screen.
+# removal, the tools screen, or the live log stream and its library.
 # The dex is read whole before it is searched: with pipefail, `unzip | grep
 # -q` fails on SIGPIPE after a match, which would hide the very match.
 dex_has() {
@@ -80,7 +105,7 @@ dex_has() {
 for apk in android/app/build/outputs/apk/release/*.apk; do
     [ -f "$apk" ] || continue
     found=0
-    dex_has "$apk" 'DevRemoval\$|DevTools\$|DevToolsActivity|InstantRemoval' || found=$?
+    dex_has "$apk" 'DevRemoval\$|DevTools\$|DevToolsActivity|InstantRemoval|LogStream|tracemark/otlp' || found=$?
     case $found in
         0) echo "FAIL: $apk contains dev-only code"; fail=1 ;;
         1) ;;

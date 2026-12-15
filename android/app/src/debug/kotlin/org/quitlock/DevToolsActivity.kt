@@ -5,6 +5,8 @@ import android.content.Intent
 import android.graphics.Typeface
 import android.os.Bundle
 import android.os.SystemClock
+import android.text.InputType
+import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.TextView
 import org.quitlock.core.Config
@@ -100,6 +102,13 @@ class DevToolsActivity : QuitLockActivity() {
             "Cleared."
         }
         action(actions, "Show the hello a computer gets") { pretty(links.helloForInspection()) }
+        button(actions, "Crash the app now (tests the crash dump)", Style.DANGER) {
+            // Off the main thread, so it does not count towards the main
+            // screen's crash loop (Crashes.mainScreenLooping) and open recovery.
+            Thread({ throw IllegalStateException("crash requested from the developer tools") }, "dev-crash").start()
+        }
+
+        liveLogs(column)
 
         val log = card(column)
         log.addView(sectionTitle("Event log"))
@@ -120,6 +129,26 @@ class DevToolsActivity : QuitLockActivity() {
         super.onResume()
         refreshState()
         refreshLog()
+    }
+
+    /** Send the log to tracemark-server on a computer ([LogStream]). */
+    private fun liveLogs(column: LinearLayout) {
+        val card = card(column)
+        card.addView(sectionTitle("Live logs"))
+        card.addView(text("Sends the log to tracemark-server on your computer, on the same network: tracemark-server --host 0.0.0.0 --token <token>. Over USB instead: adb reverse tcp:4318 tcp:4318, then http://127.0.0.1:4318.", 13f, R.color.text_muted))
+        val endpoint = field("http://192.168.1.20:4318", InputType.TYPE_TEXT_VARIATION_URI)
+        val token = field("Token (optional)", InputType.TYPE_TEXT_VARIATION_PASSWORD)
+        card.addView(endpoint)
+        card.addView(token)
+        action(card, "Start") { LogStream.start(this, endpoint.text.toString(), token.text.toString()) }
+        action(card, "Stop") { LogStream.stop(this) }
+        action(card, "Status") { LogStream.status(this) }
+    }
+
+    private fun field(hint: String, variation: Int) = EditText(this).apply {
+        this.hint = hint
+        isSingleLine = true
+        inputType = InputType.TYPE_CLASS_TEXT or variation
     }
 
     private fun mono() = text("", 12f, R.color.text).apply {

@@ -18,9 +18,9 @@ There are two roles, **owner** and **partner**. Either can approve in two ways, 
 | Way | What it is | Where it is used |
 |---|---|---|
 | **Key** | An Ed25519 key kept by the CLI on that person's own computer, in a file unlocked by a PIN or a password | Signs bundles on the computer |
-| **Phone secret** | A PIN or password set on the phone, stored there only as a slow hash | Typed on the phone to approve a change waiting there |
+| **Phone secret** | The PIN or password of that person's key, sent from their computer and stored on the phone only as a slow hash | Typed on the phone to approve a change waiting there |
 
-- The owner always has at least one owner key (enrolment needs one) and may add one owner phone secret.
+- The owner always has at least one owner key (enrolment needs one), and one owner phone secret once setup or `quitlock phone-secret send` has sent it.
 - A **partner exists** while there is a partner key, a partner phone secret, or both. Up to ten partners, each with a key of their own; a partner phone secret only while there is at most one partner key, since it would not say whose it is.
 - The phone knows whose phone secret is whose. An owner phone secret never counts as the partner's approval, and the reverse.
 - "Owner approval" below means a valid owner signature, or the owner phone secret typed on the phone; "partner approval" likewise. With several partners, "owner and partner" below means the owner and as many partners as the phone's rule asks ([The partners' rule](../protocol/verification.md#the-partners-rule)). Approvals never shorten a delay, except that the rule may let the owner and a set number of partners apply a change at once; that is off unless the owner turns it on.

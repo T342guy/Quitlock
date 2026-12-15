@@ -5,7 +5,7 @@ title: "Repository"
 | Path | Contents |
 |---|---|
 | `android/core/` | Plain Kotlin, no Android dependency: bundle verification, the tightening classifier, the delay engine, the event log, the connection protocol, the USB accessory link. Tested without an SDK. |
-| `android/app/src/main/` | The app: enforcement (`Enforcer`, `AppGuard`, `TamperWatch`), connecting (`Links`, `LinkService`, `DebugWindow`), storage (`StateStore`, `Events`, `Prefs`) and the screens (`MainActivity` and its sub-screens, `SettingsActivity`, `ConfigActivity`, built on `QuitLockActivity`; `RescueActivity`, the Recovery screen, apart from them; `AccessoryActivity`, which takes the USB accessory) |
+| `android/app/src/main/` | The app: enforcement (`Enforcer`, `AppGuard`, `TamperWatch`), connecting (`Links`, `LinkService`, `DebugWindow`), storage (`StateStore`, `Events`, `Prefs`), logging and crash records (`Logs`, `Crashes`) and the screens (`MainActivity` and its sub-screens, `SettingsActivity`, `ConfigActivity`, built on `QuitLockActivity`; `RescueActivity`, the Recovery screen, apart from them; `AccessoryActivity`, which takes the USB accessory) |
 | `android/app/src/debug/` | Dev builds only: instant removal and the developer tools |
 | `android/app/src/release/` | Null stubs for the debug-only hooks |
 | `android/app/src/androidTest/` | Device-owner tests, run on an emulator |

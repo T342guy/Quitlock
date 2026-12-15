@@ -38,6 +38,7 @@ The browsers QuitLock can configure are listed in `Browsers.kt` ([Browsers](../g
 
 - incognito disabled
 - SafeSearch forced
+- Chrome's own adult-site filter (`SafeSitesFilterBehavior`), when `chrome.safe_sites` is on
 - the browser's own DNS over HTTPS off, so it uses the system's DNS
 - the URL blocklist and allowlist from the config's `[chrome]` section, which keeps its name but applies to every configured browser
 

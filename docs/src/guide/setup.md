@@ -16,7 +16,7 @@ Android lets an app become **device owner** ([what is that?](glossary.md#android
 
 Open the [desktop app](desktop-app.md) and choose **Set up**. It takes you through five pages, one step each, and says what it is about to do before doing it.
 
-1. **Your key.** Changes to the phone are signed with a key kept on this computer and locked with a PIN or password you choose (a password of 10 characters or more is safer). Choose **Make a new key**. It then shows your 24-word **recovery phrase**: write it on paper, and keep it somewhere safe. The app asks for three of the words to check your copy.
+1. **Your key.** Changes to the phone are signed with a key kept on this computer and locked with a PIN or password you choose (a password of 10 characters or more is safer). It also becomes your phone PIN or password, for approving things on the phone. Choose **Make a new key**. It then shows your 24-word **recovery phrase**: write it on paper, and keep it somewhere safe. The app asks for three of the words to check your copy.
 2. **The phone.** Turn on USB debugging:
    1. On the phone, open **Settings**, then **About phone** (on some phones, **About phone**, **Software information**), and tap **Build number** seven times. The phone says you are now a developer.
    2. Go back to **Settings**, open **Developer options** (often under **System**), and turn on **USB debugging**.
@@ -38,7 +38,7 @@ quitlock setup
 It asks one question at a time and says what it is about to do before doing it. Menus are answered with the arrow keys and Enter (or the option's number), yes-or-no questions with `y` or `n`; Ctrl-C or Esc stops at any question. With `NO_COLOR` set, or when the CLI is not in a terminal, every command asks plainly instead: numbered menus and typed answers.
 
 1. **What to do:** set up your phone, join as someone's partner, or only check a phone (which changes nothing).
-2. **Your key.** Changes to the phone are signed with a key kept on your computer, locked by a PIN or a password. Choose a key you have, create one, or restore one from its recovery phrase. A new key shows its 24-word **recovery phrase** once; write it down. Setup then asks for three of the words to check your copy.
+2. **Your key.** Changes to the phone are signed with a key kept on your computer, locked by a PIN or a password, which also becomes your phone PIN or password. Choose a key you have, create one, or restore one from its recovery phrase. A new key shows its 24-word **recovery phrase** once; write it down. Setup then asks for three of the words to check your copy.
 3. **The phone.** Turn on USB debugging (Settings, About phone: tap Build number seven times; then Settings, System, Developer options: USB debugging) and plug the phone in. When it asks "Allow USB debugging?", tick "Always allow from this computer". On Linux, setup checks that you may open the phone over USB and offers the udev rule if not.
 4. **The app:** the latest release from GitHub, or an APK you downloaded.
 5. **Settings:** the recommended ones, or adjust the delay, the DNS filter, which new apps may run and the block lists. Setup checks that the DNS filter answers DNS over TLS, since arming fails if it does not. They are saved as `quitlock.toml` before anything is done to the phone, so they are not lost if setup stops. See [Config](../design/config.md) for what each one means.

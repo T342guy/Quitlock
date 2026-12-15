@@ -26,8 +26,18 @@ Loggers are declared with `logger("core.BundleProcessor")` (or `logger<T>()`). N
 | `StateStore` | Damaged state, restores from the backup copy, failed writes |
 | `Screens` | Screens opened and closed and buttons tapped (Debug), messages shown to the user, work started from a screen that failed |
 | `Logs` | Contained failures, with their stack trace |
+| `LogStream` (dev builds) | Live logs started, stopped and restored at start, with the address but never the token |
 
 In a dev build all of it shows. A release build logs from Info up, so screens and buttons are left out.
+
+Work that has parts is logged inside a **span** (Tracemark 0.2.0), so every line it writes carries the span's name and fields, and the span's close line says how long it took:
+
+- `bundle`: one bundle being processed, with `type`, `via` and `bytes` (`apk_bytes` for an update).
+- `request`: one request in a connection, with `op` (Debug).
+- `connection`: one connection from a computer, numbered `n` since the app started.
+- `upkeep step` and `self-check step`, `release step`: each step of upkeep, the self-check and teardown is an **attempt**. A step that throws logs the exception at Warn, with `then` saying what happens next (the other steps still run), and the run goes on.
+
+Repeated warnings that could flood the log, such as Android refusing the foreground service, are written at most once a minute.
 
 ## Reading the log live
 
@@ -71,7 +81,7 @@ A dev build can send its log to [tracemark-server](https://github.com/T342guy/tr
 
 To stay off the network, use USB: run `adb reverse tcp:4318 tcp:4318` and enter `http://127.0.0.1:4318`.
 
-The address is kept, so the stream comes back after a crash or restart until you tap **Stop**. Sending never blocks the app: when the computer can't be reached, records are dropped and counted. Dev builds allow plain HTTP for this through `src/debug/res/xml/network_security_config.xml`.
+While it streams, a notification says "Sending the developer log to your computer": it keeps the app in the foreground, since Android freezes an app in the background and the stream with it ([platform facts](platform-facts.md), item 23). The app also sends a heartbeat every 5 seconds, so a quiet stream still shows it is alive. The address is kept, so the stream comes back after a crash or restart until you tap **Stop**. Sending never blocks the app: when the computer can't be reached, records are dropped and counted. Dev builds allow plain HTTP for this through `src/debug/res/xml/network_security_config.xml`.
 
 ### How it is kept out of release builds
 

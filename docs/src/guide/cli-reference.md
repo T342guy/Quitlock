@@ -62,7 +62,7 @@ title: "CLI reference"
 | `quitlock partner list` | Show the phone's partners and its rule, in words |
 | `quitlock partner rule [--delayed N] [--at-once N] [--tighten N]` | Owner: change how many partners changes need ([Several partners](partner.md#several-partners)) |
 | `quitlock partner remove [--partner <hex or name>]` | Owner: remove a partner (needs your partners as the rule says); name which when there are several |
-| `quitlock phone-secret allow [--partner]` | Replace a forgotten phone PIN or password |
+| `quitlock phone-secret send [--partner] [--key <name>]` | Make your key's PIN or password your phone PIN or password (the partner's with `--partner`). Enrolling sends the owner's by itself |
 
 ## Options most commands take
 

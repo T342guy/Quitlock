@@ -53,7 +53,7 @@ Source: the policy definitions in the Chromium repository (`components/policy/re
 | `SafeSitesFilterBehavior` | integer enum 0, 1 | from Chrome 116 | `1` (filter adult sites) when `chrome.safe_sites` is on, else `0` |
 | `ForceYouTubeRestrict` | integer enum 0, 1, 2 | from Chrome 55 | not set; it is not among the [browser settings](../design/enforcement.md#browsers) and there is no config field for it |
 
-`SafeSitesFilterBehavior` (checked 2026-12-14, `Miscellaneous/SafeSitesFilterBehavior.yaml`): only two values, `0` (do not filter) and `1` (filter adult sites, by Google's classification); there is no stricter level. Supported on Android from Chrome 116, with dynamic refresh, and `URLAllowlist` takes precedence over it. The definition names no feature flag, though an older version of Chromium's code gated the Android path behind one (`kSafeSitesFilterBehaviorPolicyAndroid`). The owner found it listed in `chrome://policy` in Chrome on a Galaxy S20 FE (Android 13). **Not checked: that Chrome then blocks adult sites** ([manual check](manual-checks.md)).
+`SafeSitesFilterBehavior` (checked 2026-12-14, `Miscellaneous/SafeSitesFilterBehavior.yaml`): only two values, `0` (do not filter) and `1` (filter adult sites, by Google's classification); there is no stricter level. Supported on Android from Chrome 116, with dynamic refresh, and `URLAllowlist` takes precedence over it. The definition names no feature flag, though an older version of Chromium's code gated the Android path behind one (`kSafeSitesFilterBehaviorPolicyAndroid`). The owner found it listed in `chrome://policy` in Chrome on a Galaxy S20 FE (Android 13). Checked by the owner on 2026-12-14, on that phone with a dev build: with `chrome.safe_sites` on, Chrome blocks adult sites that the DNS filter let through. Vivaldi is not checked yet ([manual check](manual-checks.md)).
 
 The app passes these to `setApplicationRestrictions` for `com.android.chrome`, and since issue #15 for every verified and candidate browser in [Browsers](../guide/browsers.md), as an int, a boolean, a string and two string arrays, which are among the value types that method documents. Checked by test: the stored restrictions read back with these keys and values (`PolicyTest`). **Not checked: that Chrome, or any other browser, obeys them.** The AOSP emulator images have no Chrome; this is on the manual checklist, and the results go in the [Browsers](../guide/browsers.md) table. Setting restrictions for a package that is not installed works (`PolicyTest.everyConfiguredBrowserGetsThePolicyInstalledOrNot`). Not checked: that a browser installed later reads them on first launch.
 
@@ -240,6 +240,8 @@ A file pushed with `adb push <file> /sdcard/Download/` appears under Downloads i
 
 ### 20. Confirming the phone's screen lock (checked 2026-11-15)
 
+No longer used: since 2026-12-14 the owner approves with their key's PIN or password, not the screen lock ([Decisions](decisions.md)). Kept as a record.
+
 API 29 emulator, with a PIN set by `locksettings set-pin`: once the phone had a screen lock, "This phone's screen lock" was offered for the owner. `KeyguardManager.createConfirmDeviceCredentialIntent` opened Android's `ConfirmLockPassword` from the device owner app. A wrong PIN kept that screen up; the right one returned `RESULT_OK` and the draft waiting for the owner was approved. Back returned without `RESULT_OK` and the change kept waiting. Not checked on API 36, or with a pattern or biometrics.
 
 A side effect seen on the way: after a restart with a screen lock set, the app's activity "does not exist" until the user unlocks, because the app is not direct-boot aware. Enforcement does not depend on the activity.
@@ -265,6 +267,10 @@ What rests on documentation and kernel source, to be checked on phones ([Manual 
 - A read shorter than a packet loses data, and a zero-length read reaches Java as the end of the stream. This is why the app reads 16384 bytes at a time and neither side sends a zero-length packet.
 - Turning adb on while in accessory mode re-enumerates USB; the app reopens the accessory after a second.
 - The "Always" choice in Android's attach dialog grants the accessory permission for later sessions.
+
+### 23. A cached app's process is frozen (seen 2026-12-14)
+
+On a Galaxy S20 FE (Android 13), a dev build streaming its log stopped sending once QuitLock was in the background, and started again as soon as the app was opened. That matches Android's cached apps freezer (Android 11 and later), which stops the threads of a process with nothing in the foreground: the stream's sending thread and its timer were frozen, not killed. LinkService now stays in the foreground, with a notification, while the stream is on, which keeps the process out of the cached state. **Not checked yet that this keeps it sending** ([manual check](manual-checks.md)). Enforcement does not depend on it: policies are set in Android, and the periodic check runs from WorkManager.
 
 ## Other findings
 

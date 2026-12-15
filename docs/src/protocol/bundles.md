@@ -61,7 +61,7 @@ The payload is an object with exactly these six keys:
 | Key | Type | Meaning |
 |---|---|---|
 | `v` | integer | Format version. `1`. |
-| `type` | string | One of `enrol`, `config`, `update`, `key_add`, `key_remove`, `partner_remove`, `phone_secret_allow`, `rule`, `exit`. |
+| `type` | string | One of `enrol`, `config`, `update`, `key_add`, `key_remove`, `partner_remove`, `phone_secret`, `rule`, `exit`. |
 | `device_id` | string | 32 hex characters (16 bytes). The device this bundle is for. |
 | `seq` | integer | Sequence number: the creation time in Unix milliseconds. |
 | `expires` | integer | Expiry time in Unix milliseconds. MUST be greater than `seq`. |
@@ -175,10 +175,15 @@ Removing the last partner returns the phone to solo mode: the partner phone secr
 
 A rule that breaks these is malformed. One that asks for more partners than the phone has is `not_permitted`. A phone in solo mode has no rule.
 
-### `phone_secret_allow`
+### `phone_secret`
 
 | Key | Type | Meaning |
 |---|---|---|
 | `role` | string | `owner` or `partner`. |
+| `kind` | string | `pin` or `password`. |
+| `salt` | string | 16 random bytes, hex. |
+| `hash` | string | 32 bytes, hex: Argon2id (version 0x13, parallelism 1) of the PIN or password's UTF-8 bytes with `salt`. |
+| `memory_kib` | integer | Argon2id memory, 65536 to 262144 KiB. QuitLock uses 65536. |
+| `iterations` | integer | Argon2id passes, 3 to 16. QuitLock uses 3. |
 
-It clears that role's phone secret, if any, and for 10 minutes lets a new one be set on the phone without the old one. It needs that role's approval ([Who may do what](verification.md#who-may-do-what)), which in practice is a signature by that role's key.
+Exactly these keys. It makes that role's phone secret the PIN or password of the key that signs it, replacing any they had, and clears that role's wrong tries ([Phone secrets](../design/authorisation.md#phone-secrets)). It must be signed by a key of that role: it never waits for an approval on the phone. Parameters outside the ranges are malformed, since a weaker hash would make the phone the easier place to guess from. The shared vectors `phone_secret_*` use the password `correct horse 42`, so each side can check the other's hash.

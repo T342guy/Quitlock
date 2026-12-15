@@ -43,7 +43,7 @@ A new DNS filter host is checked from the computer first: the phone only finds o
 
 Either way, the CLI shows every change and whether it tightens or loosens. A change that only tightens applies at once. Anything else waits out the delay on the phone (3 to 72 hours, as set in the config), shown with a countdown that can be cancelled with one tap; before sending one, the CLI asks "Send it?" (skip that with `--yes`). Only one such change can count down at a time. Shortening the delay is itself loosening, and waits out the old delay.
 
-On the phone: Settings, then **Propose a change**. Edit, review, then **Approve and send** with your phone PIN, password or screen lock. The same rules apply. The first time, the phone asks you to set a phone PIN or password.
+On the phone: Settings, then **Propose a change**. Edit, review, then **Approve and send** with your phone PIN or password, the same as your key's. The same rules apply.
 
 ## Apps that were suspended
 

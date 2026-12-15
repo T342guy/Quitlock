@@ -72,20 +72,21 @@ The phone keeps at most one **waiting change**: the envelope exactly as received
 | `key_add`, role `partner` | Owner (a tap, while [ready for a partner](#who-may-do-what)) | With no partner key yet, the partner (by phone secret). With partner keys, owner and D partners; `not_permitted` with ten, or beside a partner phone secret | Immediate when it is the first partner key; otherwise as `config`, loosening |
 | `key_remove` (owner keys) | Owner | Owner and D partners | As `config`, loosening |
 | `partner_remove` | `not_permitted` | Owner and D partners | As `config`, loosening |
-| `phone_secret_allow`, role `owner` | Owner | Owner | Immediate |
-| `phone_secret_allow`, role `partner` | `not_permitted` | The partner's key; `not_permitted` unless the phone has exactly one partner key (with none, clearing the secret would remove the partner) | Immediate |
+| `phone_secret`, role `owner` | An owner key | An owner key | Immediate |
+| `phone_secret`, role `partner` | `not_permitted` | The partner's key; `not_permitted` unless the phone has exactly one partner key | Immediate |
 | `rule`, asking no less of the partners | `not_permitted` | Owner | Immediate |
 | `rule`, asking less | `not_permitted` | Owner and D partners | Delayed, always |
 | `exit` | Owner | Owner and D partners | As `config`, loosening |
 
 Further rules:
 
+- `phone_secret` counts only signatures by that role's keys, never a phone secret typed on the phone: otherwise a phone secret could replace itself. Without such a signature it is `insufficient_signatures`, and it never waits.
 - `key_add` is `not_permitted` if the key is already enrolled in either role. `key_remove` is `not_permitted` if the role is `partner`, if the key is not an enrolled owner key, or if it is the last owner key.
 - A `key_add` with role `partner` MUST carry the signature of the key it adds (step 7c) in every case.
 - "Delayed" means the action waits out the config delay tier in force when its approvals become complete. Whether a `config` bundle is tightening or loosening is decided by the [classifier](../design/authorisation.md#what-counts-as-tightening); when in doubt it is loosening.
 - While UNARMED nothing is enforced, so every accepted bundle applies immediately once its approvals are complete.
 - **Ready for a partner.** On the phone, **Add a partner** (or **Add another partner**), then **With your partner's computer, in person**, makes the phone ready for a partner key for 10 minutes, or until the user stops it. It is offered while the phone can take another partner key: fewer than ten, and no partner phone secret. A `key_add` with role `partner` that arrives then, signed only by the key it adds, waits for the owner to confirm on the phone ([Waiting changes](#waiting-changes)), and for the partners the rule asks for when there are partners already.
-- The actions started on the phone (pair a new key, cancel a pending action, cancel a waiting change, allow USB debugging, add a partner with a phone secret, set or change a phone secret) involve no bundle. Pairing a new key is immediate in solo mode; in partner mode it is a pending action (`key_replacement`) that waits the longer of the tier and 72 hours.
+- The actions started on the phone (pair a new key, cancel a pending action, cancel a waiting change, allow USB debugging, remove a phone secret) involve no bundle. Pairing a new key is immediate in solo mode; in partner mode it is a pending action (`key_replacement`) that waits the longer of the tier and 72 hours.
 - A re-pair `enrol` on an ARMED device must carry the config in force or a tightening of it; otherwise `not_permitted` (step 7b). Before arming nothing is enforced, so any valid config is accepted.
 
 ### The partners' rule

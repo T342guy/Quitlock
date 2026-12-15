@@ -31,7 +31,7 @@ An exit is a loosening change, so it waits out the delay tier of the config in f
      quitlock exit request
      ```
      If no connection works on this computer, `quitlock exit request --to-file exit.qlb --device-id <ID>`, with the device ID QuitLock shows under **Leave or recover**, writes the exit to a file without connecting. Copy it to the phone and use **Import bundle from file**.
-   - **On the phone**, if you set an owner phone PIN or password (on the People screen): under **Leave or recover**, tap **Request exit** and type it.
+   - **On the phone**, under **Leave or recover**, tap **Request exit** and type your phone PIN or password (your key's).
 2. **In partner mode**, your partner must approve it before the countdown starts: on the phone with their phone PIN or password, with `quitlock partner review` on their computer while the phone is plugged in, or remotely with `quitlock partner sign` on the file the CLI wrote (send it back and run `quitlock send <file>`). See [Partners](partner.md).
 3. **Wait.** The phone shows "Removing QuitLock" with a countdown. It survives reboots, and changing the clock does not shorten it. **Cancel this change** stops it at once if you change your mind.
 4. When the countdown ends, QuitLock tears itself down: at once if the app is open, otherwise at its next periodic check (within about 15 minutes) or when you open it. Android's uninstall prompt then appears; confirm it.

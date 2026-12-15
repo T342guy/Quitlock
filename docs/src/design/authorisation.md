@@ -33,15 +33,15 @@ There are two roles, **owner** and **partner**. Either can approve in two ways, 
 | Add another owner key | Owner | Owner and partner | Config tier |
 | Remove an owner key (not the last) | Owner | Owner and partner | Config tier |
 | Add a partner (no partner yet) | Owner, or a tap on the phone (see [Becoming a partner](#becoming-a-partner)) | n/a | None |
-| Give the partner a second way (a key, or a phone secret) | n/a | Partner | None |
+| Give a partner known only by a phone secret a key | n/a | Partner | None |
 | Add another partner key | n/a | Owner and partner, and the new key's own signature | Config tier |
 | Remove a partner | n/a | Owner and partner | Config tier |
 | Change the partners' rule to ask no less of them | n/a | Owner | None |
 | Change the partners' rule to ask less of them | n/a | Owner and partner | Config tier, always |
 | Exit | Owner | Owner and partner | Config tier |
-| Set the owner phone secret, when there is none | On the phone, no approval | Same | None |
-| Change or remove a phone secret | That person's current phone secret | Same | None |
-| Replace a forgotten phone secret | A key of that role (`phone_secret_allow`) | Same; for the partner, only the one partner's key (a partner known only by a phone secret is removed instead) | None |
+| Set or replace the owner phone secret (`phone_secret`) | An owner key, never on the phone | Same | None |
+| Set or replace the partner phone secret (`phone_secret`) | n/a | The partner's key, never on the phone; only with exactly one partner key | None |
+| Remove a phone secret | That person's current phone secret, on the phone | Same; not for a partner who has no key | None |
 | Pair a new key (on the phone) | Nothing | Nothing | None in solo mode; partner mode: the [re-pair delay](delays.md) |
 | Cancel a pending action or a waiting change (on the phone) | Nothing | Nothing | Instant |
 | Allow USB debugging for 5 minutes (on the phone) | Nothing | Nothing | Instant |
@@ -50,12 +50,13 @@ The rules in full, as the phone checks them: [Who may do what](../protocol/verif
 
 ## Phone secrets
 
-- A **PIN** is at least 6 digits; a **password** at least 8 characters.
-- The phone stores only an Argon2id hash with its salt and parameters, in the app's private storage. Nothing else on the phone, and nothing sent to a computer, contains the secret or the hash.
+- **A phone secret is the PIN or password of that person's key.** Their computer hashes it with Argon2id (64 MiB, 3 passes) and sends only the hash, its salt and parameters, in a `phone_secret` bundle signed by that same key. Setting up the phone sends the owner's; `quitlock phone-secret send` (or People, Send, in the desktop app) sends it again, and is how a partner sends theirs. One PIN or password to remember per person, and nobody holding the phone can choose one for someone else.
+- **The phone never sets one.** It only checks one, or removes one with that one. A bundle that sets a phone secret must be signed by that role's key: it never waits for an approval on the phone, so a phone secret cannot replace itself. Owner decision of 2026-12-14 ([decisions](../dev/decisions.md)).
+- So that every key's PIN or password can be typed on the phone too, a key file's is a PIN of 8 to 32 digits or a password of 10 to 128 printable ASCII characters. The phone itself accepts a PIN of at least 6 digits or a password of at least 8 characters, and a hash made with at least 64 MiB and 3 passes.
+- The phone stores only that hash with its salt and parameters, in the app's private storage. Nothing else on the phone, and nothing sent to a computer, contains the secret or the hash. The hash is as hard to guess from as the key file itself, since both use the same Argon2id settings.
 - **Wrong guesses slow down, never wipe.** Five wrong tries are free; after that each try waits 30 seconds, doubling each time, at most one hour. The count survives a restart and a reboot, and the wait follows the [countdown clock rules](delays.md), so changing the clock earns nothing. A right answer resets the count. Wiping on failure is ruled out: guessing wrong on purpose would then remove the partner.
 - **The screen that asks for one** uses QuitLock's own keypad and keyboard, never the system's input method, so a keyboard app cannot record it. It blocks screenshots and screen recording, ignores touches while another app draws over it, and hides its keys from accessibility services. That hides them from screen readers too, a known limit.
-- **The owner may use the phone's own screen lock instead**, where the phone has one: QuitLock asks Android to confirm it. The partner cannot, because the owner knows that screen lock.
-- On the computer, a key file is unlocked by a PIN of at least 8 digits or a password of at least 10 characters. Choosing a PIN shows a plain warning: anyone who copies the file can try every PIN offline, which a password resists far better.
+- Choosing a PIN for a key shows a plain warning: anyone who copies the key file, or the phone's stored hash, can try every PIN offline, which a password resists far better.
 
 ## Waiting changes
 
@@ -70,12 +71,12 @@ A change that still lacks an approval waits on the phone instead of being refuse
 
 ## Changes made on the phone
 
-The owner can start two kinds of change on the phone itself, each approved there with the owner phone secret (a PIN, password or the screen lock):
+The owner can start two kinds of change on the phone itself, each approved there with the owner phone secret:
 
 - **Request exit**.
 - **Propose a change** to the config (Settings, then Propose a change; or Allow next to a suspended app). The phone makes a config draft that names the config in force as the one it replaces.
 
-Either is exactly the change the CLI would make with `--draft`, approved on the phone: it goes through the same acceptance steps. A tightening config applies at once; anything else waits out the delay in solo mode, and in partner mode first waits for the partner. With no owner phone secret, the phone asks for one to be set first, so that nobody else holding the phone can make changes.
+Either is exactly the change the CLI would make with `--draft`, approved on the phone: it goes through the same acceptance steps. A tightening config applies at once; anything else waits out the delay in solo mode, and in partner mode first waits for the partner. With no owner phone secret, the phone says to send one from the computer first, so that nobody else holding the phone can make changes.
 
 ## Becoming a partner
 
@@ -83,13 +84,14 @@ Each way gives the phone a partner at once, since adding a partner tightens prot
 
 | How | Steps |
 |---|---|
-| **PIN or password on the phone** | On the phone: Add a partner, then With a PIN or password on this phone. The partner types it there in private. |
 | **CLI, in person** | On the phone: Add a partner, then With your partner's computer, in person. The phone waits 10 minutes for a partner key. It is plugged into the partner's computer, unlocked, and the partner runs `quitlock partner join`. Their CLI creates the key and sends it. The phone and the partner's CLI show the same fingerprint, and the owner confirms on the phone: with the owner phone secret if there is one, otherwise with a tap. |
 | **CLI, remote** | The owner runs `quitlock partner invite`, which writes an invite file naming the phone, and sends it. The partner runs `quitlock partner join <invite>`, which creates their key and writes a reply file to send back. The owner runs `quitlock partner accept <reply>`, which adds the owner's signature and sends it. Both then compare fingerprints over a call. |
 
 A remote partner cannot see the phone. The owner could enrol a second key of their own as the "partner" and read out its fingerprint. Checking the phone in person once is the only proof the partner has.
 
-A partner who already exists can add a second way in person: a key, with `quitlock partner join` approved by their phone secret on the phone; or a phone secret, after signing `quitlock phone-secret allow --partner` with their key, which lets them set one on the phone within 10 minutes. They sign that only while they are with the phone, since whoever holds it in those 10 minutes could set it.
+Once they have joined, a partner sends their key's PIN or password to the phone as their phone secret, with `quitlock phone-secret send --partner` (or People, Send the partner's, in the desktop app). On a phone with more than one partner key, partners approve with their keys only: a phone secret would not say whose it is.
+
+A partner known only by a phone secret can still add a key in person, with `quitlock partner join` approved by that phone secret on the phone. No new partner can be added that way any more; the phone still honours one that was.
 
 ## Partner approvals, three ways
 
@@ -103,8 +105,8 @@ A partner who already exists can add a second way in person: a key, with `quitlo
 
 ## Lost keys and forgotten secrets
 
-- A forgotten phone secret, with a key of the same role: `quitlock phone-secret allow` signed by that key clears it and lets a new one be set on the phone within 10 minutes. A partner who has a phone secret but no key cannot clear it this way: that would remove the partner, which needs the owner, the partner and the delay (Remove a partner).
-- A forgotten owner phone secret, with no other way: the owner still has their key; nothing is lost.
+- A forgotten PIN or password is forgotten for the key and the phone alike. `quitlock key restore` rebuilds the key from its recovery phrase under a new one, and `quitlock phone-secret send` makes that the phone secret too.
+- A partner who has a phone secret but no key cannot replace it: removing it would remove the partner, which needs the owner, the partner and the delay (Remove a partner).
 - A partner with no way left (lost key, forgotten phone secret): "Pair a new key", which in partner mode waits the re-pair delay.
 - A key whose recovery phrase is kept: `quitlock key restore` rebuilds it, and nothing on the phone changes.
 

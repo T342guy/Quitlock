@@ -4,6 +4,12 @@ title: "Changelog"
 
 QuitLock was built in milestones. Each entry says what it added; the reasons for choices along the way are in [Decisions](decisions.md), and what is still unchecked in [Open items](open-items.md). The full record is in the git history.
 
+## 27. Logging, Chrome's filter, one PIN or password per person (2026-12-14)
+
+- **Logging with Tracemark:** a log in every build, dumps on a crash, on a contained failure and from Settings, and in dev builds a live stream to a computer ([Debugging](debugging.md)). From Tracemark 0.2.0, bundles, requests and connections are logged in spans, upkeep and self-check steps as attempts, and the live stream sends heartbeats and keeps the app in the foreground so Android does not freeze it.
+- **Chrome's adult-site filter,** `chrome.safe_sites`, on in a new config. Checked working in Chrome on a Galaxy S20 FE.
+- **Breaking: a phone PIN or password is the PIN or password of that person's key.** The computer sends its hash in a new bundle, `phone_secret`, signed by that key; setting up the phone sends the owner's, and `quitlock phone-secret send` (or People, Send, in the desktop app) sends it again or sends a partner's. The phone no longer sets one, the owner can no longer approve with the phone's screen lock, and a partner can no longer be added with only a phone PIN. `phone_secret_allow` and `quitlock phone-secret allow` are gone. A key's PIN or password must now be one the phone can type: 8 to 32 digits, or 10 to 128 printable ASCII characters.
+
 ## 26. A guide for everyone, Conventional Commits (2026-12-14)
 
 - **The user guide is split for two readers.** New pages: [Getting started](../guide/getting-started.md), in plain words, and [Words explained](../guide/glossary.md). The sidebar starts with "Start here"; the technical groups are marked and start collapsed. Installing, Setting up, Everyday use, Leaving, Partners and Keys open with a short summary and give the desktop app's way before the commands, and Setting up walks through the desktop app step by step.

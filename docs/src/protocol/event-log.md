@@ -41,7 +41,7 @@ A reader checks that each line's `prev` is the SHA-256 of the line before it and
 | `keys` | `reason` (`enrolment`, `re_pair`, `key_add`, `key_remove`, `partner_remove`), `owner_key_ids`, `partner_key_ids` if any. Logs written before 2026-12-03 have `partner_key_id`, a single key ID; readers still show it. |
 | `rule` | `rule`: the partners' rule now in force ([The partners' rule](verification.md#the-partners-rule)), written when it is set at enrolment or changed |
 | `waiting` | `step` (`started`, `approved`, `completed`, `cancelled`, `expired`, `dropped`), `type`; `role` and `via` (`phone`, `tap` or `signature`) for `approved`, and `key_id` for a partner's signature; `code` for `dropped`: a result code, or `re_pair` when a new key was paired |
-| `phone_secret` | `role`, `step` (`set`, `changed`, `removed`, `allowed`, `cleared`), `kind` (`pin`, `password`, `screen_lock`) for `set` and `changed`. Never the secret. |
+| `phone_secret` | `role`, `step` (`set` or `changed`, from a `phone_secret` bundle; `removed` on the phone), `kind` (`pin` or `password`) for `set` and `changed`. Never the secret or its hash. Older phones also wrote `allowed` and `cleared`, and the kind `screen_lock`. |
 | `phone_secret_wrong` | `role`, `failures` (the count so far), `wait_ms` before the next try |
 | `partner_ready` | `step` (`ready`, `stopped`, `expired`) |
 | `re_pair` | `step`: `ready` or `cancelled` |

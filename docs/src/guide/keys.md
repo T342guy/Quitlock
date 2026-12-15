@@ -38,7 +38,11 @@ Both are loosening changes: they wait out the delay, and in partner mode need yo
 
 ## Phone PINs and passwords
 
-On the phone, each person can also have a **phone PIN or password** (the **People** screen, from the main screen). It is typed on QuitLock's own keypad, which no keyboard app sees, in a window that screenshots show as black. Five wrong tries are free; after that each try waits longer, up to an hour, and nothing is ever wiped. The owner may use the phone's own screen lock instead.
+Your key's PIN or password is also your **phone PIN or password**: the one you type on the phone to approve things there. There is only one to remember. Setting up the phone sends it, as a scrambled copy (a hash) that cannot be turned back into the PIN or password. It is typed on QuitLock's own keypad, which no keyboard app sees, in a window that screenshots show as black. Five wrong tries are free; after that each try waits longer, up to an hour, and nothing is ever wiped.
+
+The phone never lets anyone choose one on the phone itself, so nobody who picks up the phone can set one for you. A partner's comes from their own key the same way, once they have joined: in the desktop app, People, **Send the partner's…** (or `quitlock phone-secret send --partner`).
+
+So that it can be typed on the phone too, a key's PIN is 8 to 32 digits, and a password 10 to 128 characters using only the letters, digits, spaces and symbols on an English keyboard.
 
 With one, the owner can:
 
@@ -49,9 +53,9 @@ With one, the owner can:
 
 ## Forgotten phone PIN or password
 
-`quitlock phone-secret allow` (or `--partner`), signed by that person's key, clears it: for the next 10 minutes a new one can be set on the phone. Sign it only while you are with the phone, since whoever holds it in those 10 minutes could set one.
+It is the same as your key's, so it is forgotten for both. Rebuild the key from its recovery phrase under a new PIN or password (`quitlock key restore`, or **Restore from a recovery phrase** in People, in the desktop app), then send the new one to the phone: in the desktop app, People, **Send the owner's…** (or **Send the partner's…**), or `quitlock phone-secret send` (add `--partner` for a partner). Nothing else on the phone changes.
 
-A partner needs a key of their own for this. A partner who has only a phone PIN or password and forgot it is removed as a partner (`quitlock partner remove`: the owner, the partner's approval and the delay) and added again.
+A key made before December 2026 may have a PIN or password the phone cannot type, such as one with an accented letter. QuitLock says so when it would send it; rebuild the key under a new one the same way.
 
 ## Lost key
 

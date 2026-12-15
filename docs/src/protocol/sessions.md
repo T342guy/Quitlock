@@ -90,7 +90,7 @@ The answer to `{"op":"status"}`:
 | `dns_host`, `delay_tier` | From the enrolled config. Absent until a config has been enrolled; never defaults. |
 | `self_check` | A list of strings, one per problem the last self-check found while armed; empty if every policy was in place. Reading status runs no check. |
 | `pending` | Present only while an action is counting down: `kind` (`config`, `key_add`, `key_remove`, `partner_remove`, `rule`, `exit`, `key_replacement` or `update`), `remaining_ms`, and `deadline` (Unix milliseconds, an estimate). |
-| `phone_secrets` | `owner` and `partner`, each present only when set: `pin`, `password` or (owner only) `screen_lock`. Added 2026-11-15, milestone 9. |
+| `phone_secrets` | `owner` and `partner`, each present only when set: `pin` or `password`. Added 2026-11-15, milestone 9; `screen_lock` dropped 2026-12-14. |
 | `waiting` | Present only while a change waits ([Waiting changes](verification.md#waiting-changes)): `type`, `approved` and `needs` (lists of roles), `expires` (Unix milliseconds), `approved_partners` (the partner public keys that signed it) and `partners_needed` (how many more partners must). Added 2026-11-15, milestone 9; the partner fields 2026-12-03. |
 
 ## Waiting change

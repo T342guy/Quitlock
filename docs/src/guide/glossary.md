@@ -20,7 +20,7 @@ The words you will meet in this guide, in plain language. Technical readers will
 
 - **Key**: A small file on your computer that proves a change really comes from you. It is locked with a PIN or password you choose. The phone accepts a change only if it was signed with your key. See [Keys, PINs and passwords](keys.md).
 - **Recovery phrase**: 24 words, shown once when a key is made, that can rebuild the key on any computer. Write them on paper and keep them safe: anyone with them can act as you.
-- **Phone PIN or password**: An optional PIN or password set inside QuitLock on the phone, so that you (or a partner) can approve some things on the phone without a computer. It is separate from the phone's own screen lock.
+- **Phone PIN or password**: The PIN or password of your key, which your computer also gives the phone, so that you (or a partner) can approve some things on the phone without a computer. It is separate from the phone's own screen lock.
 - **Fingerprint**: A short code such as `266B 5A11 059C 338D` that identifies a key. Comparing fingerprints on the phone and the computer proves you have the right key.
 
 ## Android and the computer

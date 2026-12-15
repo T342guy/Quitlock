@@ -59,7 +59,7 @@ The **Review** panel compares your edits with the phone's settings as you go: ea
   - **Remove…** beside each partner key, for the owner. It needs partners' approval, as the rule says, and waits out the delay on an armed phone. A partner with only a phone PIN or password has **Remove the partner…** instead.
   - **What your partners decide:** the rule in words. **Change this…** edits it: how many partners a loosening change needs, how many make one apply at once, and how many may tighten without the owner. **Send the new rule…** sends it; a weaker rule waits out the delay.
 - **Owner keys:** add another of your keys as an owner key (a backup on another computer), or remove one. On an armed phone both wait out the delay.
-- **A forgotten phone PIN or password:** a key clears its person's phone PIN or password, so a new one can be set on the phone within 10 minutes. Do it only while you are with the phone.
+- **Phone PIN or password:** each person's is the PIN or password of their key, and setting up the phone sends the owner's. **Send the owner's…** sends it again, for example after rebuilding your key under a new one; a partner, with the phone plugged into their computer, presses **Send the partner's…**.
 
 ## History
 

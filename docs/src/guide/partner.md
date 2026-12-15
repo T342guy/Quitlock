@@ -5,16 +5,15 @@ title: "Partners"
 > [!TIP]
 > **In short:** a partner is someone you trust, such as a friend, sponsor or group leader. Once you add one, anything that weakens protection, including leaving, needs their approval as well as yours. They can approve on your phone with their own PIN, or from their own computer. Adding a partner is optional.
 
-A partner is someone you trust to approve loosening changes with you. Each of you can approve with a key on your own computer, a phone PIN or password, or both.
+A partner is someone you trust to approve loosening changes with you. Each partner has a key on their own computer, and can approve with it, or on the phone with the key's PIN or password.
 
 A phone can have up to ten partners: two group leaders, say. With more than one, each partner approves with their own key (a phone PIN or password would not say whose it is), and the phone's **rule** says how many of them a change needs. See [Several partners](#several-partners).
 
 ## Adding a partner
 
-On the phone: People, **Add a partner**. There are three ways:
+On the phone: People, **Add a partner**. There are two ways:
 
-- **A PIN or password on this phone.** Hand the phone to your partner; they choose one there in private. No computer needed.
-- **Their computer, in person.** The phone waits 10 minutes for a key. Plug it into your partner's computer, unlock it, and they run `quitlock partner join` (or `quitlock setup`, then "Be someone's partner"; or, in the desktop app, People, then **Join as the partner**). It makes their key, with its recovery phrase, and sends it. The phone and their computer show the same fingerprint, such as `266B 5A11 059C 338D`; you check them and confirm on the phone.
+- **Their computer, in person.** The phone waits 10 minutes for a key. Plug it into your partner's computer, unlock it, and they run `quitlock partner join` (or `quitlock setup`, then "Be someone's partner"; or, in the desktop app, People, then **Join as the partner**). It makes their key, with its recovery phrase, and sends it. The phone and their computer show the same fingerprint, such as `266B 5A11 059C 338D`; you check them and confirm on the phone. While the phone is still plugged in, they can press **Send the partner's…** in People (or run `quitlock phone-secret send --partner`), so that they can also approve on the phone with their key's PIN or password.
 - **Their computer, far away.** You run `quitlock partner invite` and send them the file it writes. They run `quitlock partner join <invite>`, which makes their key and writes a reply file to send back. You run `quitlock partner accept <reply>`. Then compare fingerprints over a call. The desktop app does each step in People: **Write an invite…**, **Join from an invite…**, **Open their reply…** ([The desktop app](desktop-app.md#people)).
 
 Your partner cannot see the phone from far away. Only checking it in person once proves that it is really your phone and that they are its partner: you could otherwise have enrolled a second key of your own and read out its fingerprint.
@@ -35,7 +34,7 @@ The phone holds one waiting change at a time, and it expires after 7 days. Appro
 
 ## Several partners
 
-To add another partner, do as for the first: in person (the phone offers **Add another partner**) or with an invite. The partners you have already approve the new one too, and it waits out the delay. Further partners need keys of their own; if your one partner has a phone PIN or password, clear it first.
+To add another partner, do as for the first: in person (the phone offers **Add another partner**) or with an invite. The partners you have already approve the new one too, and it waits out the delay. With more than one partner, partners approve with their keys only. If your one partner has a phone PIN or password, they remove it first, on the phone (People).
 
 The **rule** has three numbers. `quitlock partner list` and the desktop app's People page say them in words, for example:
 

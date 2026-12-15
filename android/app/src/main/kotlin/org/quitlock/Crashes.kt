@@ -48,6 +48,7 @@ object Crashes {
             note(thread, error, contained = true)
         } catch (ignored: Throwable) {
         }
+        Logs.contained(thread, error)
     }
 
     @Synchronized

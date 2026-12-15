@@ -39,6 +39,10 @@ The enrolment after a re-pair carries a config, so it replaces the config as wel
 
 The CLI looks for a phone by its MTP, PTP or adb interface. A PTP camera matches too, and is then sent AOA request 51, which it should stall. Harmless as far as is known; narrowing the match would miss phones in PTP mode.
 
+## Not blocking safe mode or a factory reset (2026-12-15)
+
+From milestone 4 the phone set `DISALLOW_SAFE_BOOT` and `DISALLOW_FACTORY_RESET` at arming, and the book and the arming screen said an armed phone blocked safe mode and the factory reset in Settings. The owner decided QuitLock blocks neither: it was never meant to, and the README already said it cannot stop a factory reset. Both restrictions are no longer set. A reset from Settings wipes the phone just as one from recovery mode does, which could never be blocked. No phone ran QuitLock yet, so nothing migrates. Whether the filter stays in force in safe mode is a [manual check](manual-checks.md#filtering).
+
 ## Made for contributors (2026-12-14)
 
 - **Commit subjects follow Conventional Commits,** with the old area prefixes as scopes (`fix(gui): …`). The owner asked for it. The type lets release notes and the next version number come from the history (git-cliff, `cliff.toml`), and makes the history searchable by kind. `scripts/check-commits.sh` checks it in CI and, optionally, as a commit-msg hook. Earlier commits are left as they are.

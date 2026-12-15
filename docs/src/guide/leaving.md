@@ -62,7 +62,7 @@ Teardown, in this order:
 1. Releases every app QuitLock suspended.
 2. Clears the browsers' managed settings (incognito, SafeSearch, the adult-site filter, DNS-over-HTTPS, site lists).
 3. Returns Private DNS to automatic.
-4. Lifts every user restriction it set: Private DNS, VPN, debugging, safe mode, factory reset, network reset, adding users and profiles, date and time.
+4. Lifts every user restriction it set: Private DNS, VPN, debugging, network reset, adding users and profiles, date and time.
 5. Lifts the block on uninstalling QuitLock.
 6. Stops being the device owner.
 
@@ -78,11 +78,10 @@ If the countdown ended while QuitLock was closed, it shows **Uninstall QuitLock*
 
 - **Uninstalling from Settings or the launcher** while QuitLock is the device owner. Android blocks it.
 - **`adb uninstall`**, or removing the device owner over adb (`dpm remove-active-admin`). Android refuses both for a release build that is the device owner ([platform facts](../dev/platform-facts.md), item 16).
-- **Safe mode.** It is turned off while armed.
 
 ## The last resort: factory reset
 
-A factory reset from **recovery mode** (started with the phone's buttons) removes QuitLock along with everything else on the phone. The Settings menu's reset is blocked while armed, but recovery mode cannot be. QuitLock does not try to stop this; it is the documented way out when nothing else is possible.
+A factory reset removes QuitLock along with everything else on the phone, whether it is started from Settings or from **recovery mode** (with the phone's buttons). QuitLock does not try to stop it; it is the way out when nothing else is possible.
 
 > [!CAUTION]
 > A factory reset wipes the phone. Back up what you need first, and know your account passwords: after a reset Android may ask for the Google account that was on the phone (factory reset protection).

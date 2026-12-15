@@ -19,8 +19,6 @@ What an armed phone enforces, and how. Android 10 (API 29) is the minimum; the a
 | `DISALLOW_CONFIG_PRIVATE_DNS` | Lock DNS |
 | `DISALLOW_CONFIG_VPN` | Stop a VPN bypass |
 | `DISALLOW_DEBUGGING_FEATURES` | Keep adb off outside a debugging window ([Connecting](connecting.md)) |
-| `DISALLOW_SAFE_BOOT` | Stop a safe-mode bypass |
-| `DISALLOW_FACTORY_RESET` | Close the Settings reset path |
 | `DISALLOW_NETWORK_RESET` | Stop a network settings reset |
 | `DISALLOW_ADD_USER` | Stop a clean secondary user |
 | `DISALLOW_ADD_MANAGED_PROFILE` | Stop a work profile |
@@ -28,7 +26,11 @@ What an armed phone enforces, and how. Android 10 (API 29) is the minimum; the a
 
 Also: QuitLock blocks its own uninstall, and automatic time is forced on. Private Space (`DISALLOW_ADD_PRIVATE_PROFILE`, API 35 and later) needs nothing from QuitLock: Android already enforces it on any phone with a device owner, and a device owner cannot change it.
 
-Two restrictions are deliberately not set: `DISALLOW_INSTALL_UNKNOWN_SOURCES` (it would block F-Droid; app rules replace it) and `DISALLOW_USB_FILE_TRANSFER` (the file fallback needs it).
+Deliberately not set:
+
+- `DISALLOW_INSTALL_UNKNOWN_SOURCES`: it would block F-Droid; app rules replace it.
+- `DISALLOW_USB_FILE_TRANSFER`: the file fallback needs it.
+- `DISALLOW_SAFE_BOOT` and `DISALLOW_FACTORY_RESET`: QuitLock does not block safe mode or a factory reset, whether from Settings or recovery mode ([Decisions](../dev/decisions.md#not-blocking-safe-mode-or-a-factory-reset-2026-12-15)).
 
 ## Browsers
 
@@ -77,7 +79,7 @@ Runs at boot, when the app opens, on the periodic job and at the end of every de
 
 ## When the app fails
 
-The policies above stay in force whatever happens to the app; only the app can lift them. So a fault in the app must never take away the ways out. A factory reset from recovery mode always remains, but it erases the phone.
+The policies above stay in force whatever happens to the app; only the app can lift them. So a fault in the app must never take away the ways out. A factory reset always remains, but it erases the phone.
 
 - **A fault in a connection ends that connection, not the app.** Every connection, wake-up, upkeep and boot thread runs under a guard (`Crashes.thread`) that catches anything thrown, records it and lets that thread's work end. The USB accessory's reader and session catch everything too, and the session answers a fault on its side with a BYE, `error`.
 - **Garbage from a computer is only refused.** Unit tests feed every parser (canonical JSON, payloads, envelopes, frames, the sync scanner, a whole connection) random and damaged input, and the bundle processor every shared vector cut short, flipped and padded. None may throw.

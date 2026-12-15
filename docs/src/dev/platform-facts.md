@@ -190,7 +190,7 @@ Checked on the API 36 and API 29 AOSP emulators, with the dev build armed as dev
 | `pm hide` | Needs `MANAGE_USERS` |
 | `pm uninstall [-k] --user 0` | `DELETE_FAILED_DEVICE_POLICY_MANAGER` (36), `DELETE_FAILED_OWNER_BLOCKED` (29) |
 | `pm create-user` | Refused: `no_add_user` |
-| `setprop persist.sys.safemode 1` | Refused |
+| `setprop persist.sys.safemode 1` | Refused, while QuitLock still set `DISALLOW_SAFE_BOOT`; it no longer does (2026-12-15), so this may now be allowed |
 | `pm revoke` of `QUERY_ALL_PACKAGES` | Not a changeable permission |
 | `am set-standby-bucket` | Ignored: a device owner stays `EXEMPTED` (36) or `ACTIVE` (29) |
 | `am crash` (API 36) | No effect |

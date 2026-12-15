@@ -4,7 +4,8 @@ title: "Known limits"
 
 QuitLock makes every way out slow, visible and deliberate. It does not make them impossible. In plain words:
 
-- **A factory reset from recovery mode** removes QuitLock and wipes the phone.
+- **A factory reset**, from Settings or from recovery mode, removes QuitLock and wipes the phone.
+- **Safe mode** is not blocked. It turns off the apps you installed until the phone restarts. Whether the filter stays in force there has not been checked on a phone yet.
 - **Allow USB debugging** turns adb on for at most 5 minutes. It is opened only on the phone, logged and followed by a self-check, but it is a window. On Linux the CLI uses the USB accessory and adb stays off; on Windows, for now, USB debugging is needed.
 - **Content inside apps that are not suspended** (social and messaging apps) is not filtered.
 - **Browser detection** finds apps that declare they open web links. An app that shows web pages without declaring that is not recognised as a browser.

@@ -21,7 +21,7 @@ Out of scope: a state-level attacker, physical attacks on the phone's hardware, 
 ## What it protects
 
 1. **The filter**: Private DNS set to a filtering resolver and locked; managed settings for Chrome and other supported browsers (no incognito, SafeSearch, the browser's own DNS-over-HTTPS off, site lists); app rules that suspend browsers QuitLock cannot configure and apps from untrusted sources.
-2. **The locks that keep the filter in place**: the user restrictions applied at arming (VPN, Private DNS, debugging, safe mode, factory reset from Settings, network reset, new users and profiles, date and time), the uninstall block on QuitLock, and device owner status itself.
+2. **The locks that keep the filter in place**: the user restrictions applied at arming (VPN, Private DNS, debugging, network reset, new users and profiles, date and time), the uninstall block on QuitLock, and device owner status itself.
 3. **The delay**: any loosening change, an app update, an exit, a shorter delay or a key change waits out the delay tier on the phone, measured so that changing the clock or rebooting earns nothing.
 4. **The record**: a hash-chained event log on the phone of every change to QuitLock, every debugging window and everything that ended one early.
 
@@ -37,9 +37,9 @@ QuitLock never records browsing or app use (invariant 4). There is nothing of th
 | Another browser | Browsers QuitLock cannot configure are suspended unless allowlisted, including ones there before arming; supported browsers are configured ([Browsers](../guide/browsers.md)) | An allowlisted unsupported browser is filtered by DNS only; one with its own VPN or proxy (Opera, Tor) not at all |
 | An app that shows web pages without claiming to be a browser | Not detected | [Known limit](../guide/limits.md) |
 | An app from outside the Play Store or F-Droid | Suspended under the default install policy | Up to about 15 minutes before suspension if QuitLock's process is not running ([platform facts](../dev/platform-facts.md), item 3) |
-| Safe mode, a new user, a work profile, Private Space | Blocked by user restrictions | — |
-| Factory reset from Settings | Blocked | — |
-| **Factory reset from recovery mode** | **Not preventable.** It wipes the phone, which makes it slow and costly | Stated in [Known limits](../guide/limits.md) and [Leaving](../guide/leaving.md) |
+| A new user, a work profile, Private Space | Blocked by user restrictions | — |
+| Safe mode | **Not blocked** ([Decisions](../dev/decisions.md#not-blocking-safe-mode-or-a-factory-reset-2026-12-15)). Safe mode turns off the apps the user installed until the next restart | Whether the DNS lock, suspensions and browser settings stay in force in safe mode has not been checked on a phone ([Manual checks](../dev/manual-checks.md)) |
+| **Factory reset, from Settings or from recovery mode** | **Not blocked.** It wipes the phone, which makes it slow and costly | Stated in [Known limits](../guide/limits.md) and [Leaving](../guide/leaving.md) |
 | Change the clock to end a countdown | Within a boot only the monotonic clock counts; across a reboot the wall-clock difference, never less than zero; date and time settings are locked and automatic time forced on ([Delays](delays.md)) | A forward jump from spoofed network time, followed by a power-off before the next checkpoint, is credited at boot; a fix is planned ([Open items](../dev/open-items.md#to-do)) |
 | Shorten the delay first | Shortening is itself loosening and waits out the old delay (invariant 7) | — |
 | Send a crafted or replayed bundle | Ed25519 over the exact bytes received; device binding, sequence number and expiry (invariants 8 and 9); shared test vectors | — |
@@ -58,7 +58,7 @@ An armed phone is reached over the USB accessory ([Connecting](connecting.md)). 
 **Allow USB debugging** gives the computer an adb shell for at most five minutes. It exists for computers that cannot use the accessory (Windows, for now). It is the main window an urge could use, and one tap away, so it is limited by:
 
 - **Who opens it.** Only a tap on the phone opens one, never the computer. While armed, adb is off at every other time (invariant 13), and the event log records every window.
-- **What the shell can do.** Android refuses most of what matters to a shell facing a device owner: changing Private DNS or automatic time, force-stopping, clearing, disabling, suspending, hiding or uninstalling QuitLock, unsuspending what it suspended, new users, safe mode ([platform facts](../dev/platform-facts.md), item 16, has the full table).
+- **What the shell can do.** Android refuses most of what matters to a shell facing a device owner: changing Private DNS or automatic time, force-stopping, clearing, disabling, suspending, hiding or uninstalling QuitLock, unsuspending what it suspended, new users ([platform facts](../dev/platform-facts.md), item 16, has the full table).
 - **The tamper watch.** The shell can still change a few things: set a global proxy, cancel QuitLock's jobs, restrict it in the background, take it off the battery allowlist, install an app, release an app from suspension. The watch looks every second, and at once on any global setting change, install, unsuspension or restriction change. The first change it finds closes the window and turns adb off, and the change is logged. In the release build tested on the API 36 emulator, adb was gone 222 ms after a proxy was set. The closing self-check then undoes what it can.
 - **What cannot be undone is reported.** A background restriction and a lost battery exemption cannot be reversed by QuitLock. The self-check reports them on the status screen until they are fixed, and the log shows when they happened.
 - **Apps installed over adb** are never trusted and are suspended.
@@ -97,4 +97,4 @@ Not covered: someone watching the screen while a phone PIN is typed; an accessib
 
 ## Known limits
 
-[Known limits](../guide/limits.md) is the plain-language list. In short: recovery-mode factory reset; the debugging window; content inside apps that are not suspended; other devices; the accounts and profiles that setup requires removing; no internet on networks that block DNS over TLS; the remote partner's fingerprint check; phone PINs typed in view of others; recovery phrases kept carelessly.
+[Known limits](../guide/limits.md) is the plain-language list. In short: a factory reset; safe mode; the debugging window; content inside apps that are not suspended; other devices; the accounts and profiles that setup requires removing; no internet on networks that block DNS over TLS; the remote partner's fingerprint check; phone PINs typed in view of others; recovery phrases kept carelessly.

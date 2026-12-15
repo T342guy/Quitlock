@@ -44,7 +44,7 @@ Be honest with yourself about these before you start. The full list is in [Known
 
 - **Other devices are not protected.** Computers, tablets, consoles and other phones need their own protection.
 - **Content inside allowed apps is not filtered.** Social media and messaging apps still show what they show.
-- **A factory reset removes it.** Wiping the phone from its recovery menu is always possible; it is the last-resort way out.
+- **A factory reset removes it.** Wiping the phone, from Settings or its recovery menu, is always possible; it is the last-resort way out.
 - **It is not unbreakable.** It makes every way out slow and deliberate, so that you have time to choose.
 
 ## What you need

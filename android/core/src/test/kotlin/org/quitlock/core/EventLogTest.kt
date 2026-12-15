@@ -1,6 +1,7 @@
 package org.quitlock.core
 
 import dev.t342.tracemark.Level
+import dev.t342.tracemark.assertLogged
 import dev.t342.tracemark.captureLogs
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -116,14 +117,11 @@ class EventLogTest {
             log.record("tamper", mapOf("what" to Json.Arr(listOf(Json.Str("proxy")))))
             log.record("config", mapOf("config" to config))
         }
-        val bundle = records.single { it.message == "history: bundle" }
+        val bundle = records.assertLogged(Level.Info, "history: bundle")
         assertEquals(mapOf("i" to 0L, "type" to "config", "code" to "ok"), bundle.fields.toMap())
-        assertEquals(Level.Info, bundle.level)
-        val tamper = records.single { it.message == "history: tamper" }
-        assertEquals(Level.Warn, tamper.level)
-        assertEquals("[\"proxy\"]", tamper.fields.toMap()["what"])
+        records.assertLogged(Level.Warn, "history: tamper", "what" to "[\"proxy\"]")
         // A whole config only at Debug, not in the Info line.
-        assertEquals(mapOf<String, Any?>("i" to 2L), records.single { it.message == "history: config" }.fields.toMap())
-        assertEquals(Level.Debug, records.single { it.message == "history: config in force" }.level)
+        assertEquals(mapOf<String, Any?>("i" to 2L), records.assertLogged(Level.Info, "history: config").fields.toMap())
+        records.assertLogged(Level.Debug, "history: config in force")
     }
 }

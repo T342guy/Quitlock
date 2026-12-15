@@ -9,6 +9,8 @@ import android.os.Build
 import android.os.Bundle
 import android.os.UserManager
 import android.provider.Settings
+import dev.t342.tracemark.Level
+import dev.t342.tracemark.attempt
 import dev.t342.tracemark.logger
 import org.quitlock.core.Browsers
 import org.quitlock.core.Config
@@ -252,11 +254,11 @@ class Enforcer(context: Context, private val adbManaged: Boolean? = null, browse
         }
         // Each check on its own: one that throws must not skip the rest,
         // above all turning adb off and rescheduling the periodic job.
-        fun step(what: String, block: () -> Unit) {
+        fun step(what: String, block: () -> Unit) = trace.attempt("self-check step", "step" to what, level = Level.Debug) { span ->
             try {
                 block()
             } catch (e: RuntimeException) {
-                trace.error("self-check step threw", "step" to what, cause = e)
+                span.recovered(e, "then" to "reported as a problem; the other checks still run")
                 problems += "Could not check $what: " + (e.message ?: e.javaClass.simpleName)
             }
         }
@@ -501,11 +503,11 @@ class Enforcer(context: Context, private val adbManaged: Boolean? = null, browse
      */
     private fun releasePolicies(): Pair<List<String>, String?> {
         val failed = mutableListOf<String>()
-        fun step(what: String, block: () -> Unit) {
+        fun step(what: String, block: () -> Unit) = trace.attempt("release step", "step" to what, level = Level.Debug) { span ->
             try {
                 block()
             } catch (e: RuntimeException) {
-                trace.warn("release step failed", "step" to what, cause = e)
+                span.recovered(e, "then" to "the other steps still run, so as much as possible is undone")
                 failed += what + ": " + (e.message ?: e.javaClass.simpleName)
             }
         }

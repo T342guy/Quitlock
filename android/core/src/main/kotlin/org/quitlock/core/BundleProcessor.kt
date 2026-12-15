@@ -141,8 +141,17 @@ class BundleProcessor(
     @Synchronized
     fun process(received: ByteArray, apk: ByteArray? = null, via: Via = Via.FILE): BundleResult {
         lateinit var result: BundleResult
-        val caused = buffered { result = accept(received, apk) }
         val type = typeOf(received)
+        // A span, so every line logged while checking and applying it says which bundle it is about.
+        val caused = trace.span("bundle", "type" to type, "via" to via.wire, "bytes" to received.size, "apk_bytes" to apk?.size) {
+            buffered { result = accept(received, apk) }.also {
+                trace.info(
+                    "bundle processed",
+                    "type" to type, "via" to via.wire, "code" to result.code.wire,
+                    "effect" to result.effect.takeIf { result.code == ResultCode.OK }, "at_once" to result.atOnce,
+                )
+            }
+        }
         val fields = linkedMapOf<String, Json>(
             "type" to Json.Str(type),
             "via" to Json.Str(via.wire),
@@ -150,11 +159,6 @@ class BundleProcessor(
         )
         if (result.code == ResultCode.OK) fields["effect"] = Json.Str(result.effect)
         if (result.atOnce) fields["at_once"] = Json.Bool(true)
-        trace.info(
-            "bundle processed",
-            "type" to type, "via" to via.wire, "code" to result.code.wire,
-            "effect" to result.effect.takeIf { result.code == ResultCode.OK }, "at_once" to result.atOnce,
-        )
         log.record("bundle", fields)
         caused.forEach { (kind, data) -> log.record(kind, data) }
         return result

@@ -1,6 +1,7 @@
 package org.quitlock.core
 
 import dev.t342.tracemark.Level
+import dev.t342.tracemark.assertLogged
 import dev.t342.tracemark.captureLogs
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
@@ -86,8 +87,10 @@ class SessionServerTest {
     @Test
     fun aPhoneSideFaultIsInTheDeveloperLogWithItsCause() {
         val records = captureLogs { SessionServer(Backend(failing = true)).serve(computer(request("status")), ByteArrayOutputStream()) }
-        assertEquals("status", records.single { it.message == "request" }.fields.toMap()["op"])
-        val fault = records.single { it.level == Level.Error }
+        // The request is a span, closed even though it threw.
+        val request = records.first { r -> r.message == "close" && r.spans.any { it.name == "request" } }
+        assertEquals("status", request.spans.single { it.name == "request" }.fields.toMap()["op"])
+        val fault = records.assertLogged(Level.Error, "fault on the phone's side")
         assertEquals("boom", fault.cause?.message)
     }
 }

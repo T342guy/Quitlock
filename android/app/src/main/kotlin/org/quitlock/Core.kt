@@ -3,6 +3,8 @@ package org.quitlock
 import android.content.Context
 import android.os.SystemClock
 import android.provider.Settings
+import dev.t342.tracemark.Level
+import dev.t342.tracemark.attempt
 import dev.t342.tracemark.logger
 import org.quitlock.core.BundleProcessor
 import org.quitlock.core.Bytes
@@ -98,12 +100,19 @@ class Core internal constructor(
         // re-suspends apps. A due action that fails stays pending and is
         // tried again next time; it can still be cancelled on the phone.
         val errors = mutableListOf<String>()
-        fun <T> step(name: String, block: () -> T): T? = try {
-            block()
-        } catch (e: Exception) {
-            trace.error("upkeep step threw; the other steps still run", "step" to name, "reason" to reason, cause = e)
-            errors += "$name: " + (e.message ?: e.javaClass.simpleName)
-            null
+        // An attempt, so the developer log shows each step's outcome, and
+        // what a step logs carries its name. A step that throws is reported
+        // as RECOVERED: the others still run. Only exceptions are caught, as
+        // before; an Error still ends the process.
+        val log = trace.withFields("reason" to reason)
+        fun <T> step(name: String, block: () -> T): T? = log.attempt("upkeep step", "step" to name, level = Level.Debug) { span ->
+            try {
+                block()
+            } catch (e: Exception) {
+                span.recovered(e, "then" to "the other steps still run")
+                errors += "$name: " + (e.message ?: e.javaClass.simpleName)
+                null
+            }
         }
         val applied = step("due") { processor.runDue() }
         // A removal that did not finish (a failed step, or the process died part-way).

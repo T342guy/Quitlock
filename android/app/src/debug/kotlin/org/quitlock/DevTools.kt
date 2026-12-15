@@ -17,5 +17,8 @@ object DevTools {
         override fun onAppStart(context: Context) {
             LogStream.restore(context)
         }
+
+        override val liveLogNotice: String?
+            get() = if (LogStream.on) "Sending the developer log to your computer" else null
     }
 }

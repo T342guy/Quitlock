@@ -12,16 +12,20 @@ import android.os.Build
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
+import dev.t342.tracemark.atMostEvery
 import dev.t342.tracemark.logger
+import kotlin.time.Duration.Companion.minutes
 
 /** The developer log (docs/src/dev/debugging.md). */
 private val trace = logger("LinkService")
 
 /**
- * Keeps the app's process running while it serves a computer ([Links]) or
- * holds a [DebugWindow] open. A cached process can be frozen or killed,
- * which would leave the CLI without an answer or, during a window, adb on
- * (docs/src/dev/platform-facts.md, item 16). It does no work of its own.
+ * Keeps the app's process running while it serves a computer ([Links]),
+ * holds a [DebugWindow] open, or, in a dev build, sends the live log
+ * ([DevToolsHook.liveLogNotice]). A cached process can be frozen or killed,
+ * which would leave the CLI without an answer, during a window adb on, or
+ * the developer without a log (docs/src/dev/platform-facts.md, item 16).
+ * It does no work of its own.
  *
  * Its notification says what is going on. On Android 13 and later the app
  * does not ask for permission to post notifications, so it may not show;
@@ -36,7 +40,10 @@ class LinkService : Service() {
         createChannel(this)
         show()
         running = this
-        trace.debug("service start", "action" to intent?.action, "window_open" to DebugWindow.isOpen, "links_busy" to Links.peek()?.busy)
+        trace.debug(
+            "service start", "action" to intent?.action, "window_open" to DebugWindow.isOpen, "links_busy" to Links.peek()?.busy,
+            "live_log" to (liveLog() != null),
+        )
         if (intent?.action == ACTION_TURN_OFF) {
             trace.info("Turn off debugging tapped in the notification")
             // From the notification. Closing takes locks and waits on the
@@ -91,7 +98,10 @@ class LinkService : Service() {
         /** A start was asked for and has not arrived yet. Main thread only. */
         private var requested = false
 
-        private fun needed() = DebugWindow.isOpen || Links.peek()?.busy == true
+        private fun needed() = DebugWindow.isOpen || Links.peek()?.busy == true || liveLog() != null
+
+        /** Dev builds: the notice while the live log stream is on. Always null in a release build. */
+        private fun liveLog(): String? = DevTools.hook?.liveLogNotice
 
         /** The notification channel; Settings links to its system settings. */
         fun createChannel(context: Context) {
@@ -101,8 +111,8 @@ class LinkService : Service() {
         }
 
         /**
-         * Start, refresh or stop the service to match [Links] and
-         * [DebugWindow]. Call after any change to either; safe from any thread.
+         * Start, refresh or stop the service to match [Links], [DebugWindow]
+         * and the live log stream. Call after any change to one; safe from any thread.
          */
         fun update(context: Context) {
             val app = context.applicationContext
@@ -113,10 +123,14 @@ class LinkService : Service() {
                     needed() && !requested -> {
                         requested = true
                         try {
-                            trace.info("starting the foreground service", "window_open" to DebugWindow.isOpen, "links_busy" to Links.peek()?.busy)
+                            trace.info(
+                                "starting the foreground service", "window_open" to DebugWindow.isOpen,
+                                "links_busy" to Links.peek()?.busy, "live_log" to (liveLog() != null),
+                            )
                             app.startForegroundService(Intent(app, LinkService::class.java))
                         } catch (e: IllegalStateException) {
-                            trace.warn("foreground service start refused from the background; the process is less protected", cause = e)
+                            trace.atMostEvery(1.minutes, "fgs-refused")
+                                ?.warn("foreground service start refused from the background; the process is less protected", cause = e)
                             // Not allowed from the background on this phone. A device
                             // owner is exempt, so this is a test or an unusual build;
                             // the work goes on, only less protected from being killed.
@@ -129,17 +143,17 @@ class LinkService : Service() {
 
         private fun notification(context: Context): Notification {
             val window = DebugWindow.isOpen
+            val links = Links.peek()
+            val liveLog = liveLog()
+            val title = when {
+                window -> context.getString(R.string.link_notice_debugging)
+                links?.connected == true -> context.getString(R.string.link_notice_connected)
+                links?.busy != true && liveLog != null -> liveLog
+                else -> context.getString(R.string.link_notice_ready)
+            }
             val builder = Notification.Builder(context, CHANNEL)
                 .setSmallIcon(R.drawable.ic_session)
-                .setContentTitle(
-                    context.getString(
-                        when {
-                            window -> R.string.link_notice_debugging
-                            Links.peek()?.connected == true -> R.string.link_notice_connected
-                            else -> R.string.link_notice_ready
-                        }
-                    )
-                )
+                .setContentTitle(title)
                 .setOngoing(true)
                 .setContentIntent(
                     PendingIntent.getActivity(

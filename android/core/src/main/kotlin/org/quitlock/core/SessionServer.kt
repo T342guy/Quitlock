@@ -1,5 +1,6 @@
 package org.quitlock.core
 
+import dev.t342.tracemark.Level
 import dev.t342.tracemark.logger
 import java.io.InputStream
 import java.io.OutputStream
@@ -106,8 +107,9 @@ class SessionServer(private val backend: SessionBackend) {
                     FrameType.REQUEST -> {
                         val request = CanonicalJson.parse(frame.body) as? Json.Obj ?: return SessionEnd.PROTOCOL_ERROR
                         val op = (request["op"] as? Json.Str)?.value ?: return SessionEnd.PROTOCOL_ERROR
-                        trace.debug("request", "op" to op.take(32))
-                        val answer = backend.request(op, request) ?: return SessionEnd.PROTOCOL_ERROR
+                        // A span, so what the request logs says which one it was, and how long it took.
+                        val answer = trace.span("request", "op" to op.take(32), level = Level.Debug) { backend.request(op, request) }
+                            ?: return SessionEnd.PROTOCOL_ERROR
                         Frame.write(output, FrameType.RESPONSE, CanonicalJson.encode(answer))
                     }
                     FrameType.BUNDLE -> {

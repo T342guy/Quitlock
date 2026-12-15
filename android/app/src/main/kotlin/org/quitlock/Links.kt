@@ -61,6 +61,9 @@ class Links private constructor(context: Context, private val core: Core) {
     /** Connections being served right now. */
     private val live = AtomicInteger(0)
 
+    /** Connections served since the process started, to number them in the developer log. */
+    private val connections = AtomicInteger(0)
+
     /** When a connection last ended (elapsedRealtime), for the screen. */
     @Volatile
     private var lastEnded = 0L
@@ -258,12 +261,15 @@ class Links private constructor(context: Context, private val core: Core) {
 
     private inline fun serve(block: () -> Unit) {
         val started = SystemClock.elapsedRealtime()
+        // Numbered, and a span, so the lines of two connections at once can be told apart.
+        val span = trace.startSpan("connection", "n" to connections.incrementAndGet())
         trace.info("connection started", "live" to live.incrementAndGet(), "lifecycle" to enforcer.lifecycle)
         LinkService.update(appContext)
         try {
             block()
         } finally {
             trace.info("connection ended", "took_ms" to SystemClock.elapsedRealtime() - started, "live" to live.get() - 1)
+            span.close()
             live.decrementAndGet()
             lastEnded = SystemClock.elapsedRealtime()
             synchronized(lock) { if (server != null) scheduleIdleLocked() }

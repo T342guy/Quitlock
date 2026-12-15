@@ -1,5 +1,7 @@
 package org.quitlock.core
 
+import dev.t342.tracemark.Level
+import dev.t342.tracemark.assertLogged
 import dev.t342.tracemark.captureLogs
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -190,6 +192,6 @@ class DelayTest {
             listOf("countdown started", "countdown carried across a reboot (wall-clock credit)", "countdown cancelled"),
             records.map { it.message },
         )
-        assertEquals(8L, records[1].fields.toMap()["boot_now"])
+        records.assertLogged(Level.Info, "carried across a reboot", "boot_now" to 8L)
     }
 }

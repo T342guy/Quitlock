@@ -1,5 +1,7 @@
 package org.quitlock.core
 
+import dev.t342.tracemark.Level
+import dev.t342.tracemark.assertLogged
 import dev.t342.tracemark.captureLogs
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -777,9 +779,11 @@ class SessionAndProcessorTest {
     fun theDeveloperLogGetsResultCodesAndNoKeys() {
         val v = vector("config_loosening_solo_valid")
         val records = captureLogs { Rig(v).processor.process(v.bytes, via = BundleProcessor.Via.SESSION) }
-        val fields = records.single { it.message == "bundle processed" }.fields.toMap()
-        assertEquals(mapOf("type" to "config", "via" to "session", "code" to "ok", "effect" to "delayed", "at_once" to false), fields)
-        val text = records.joinToString("\n") { "${it.message} ${it.fields}" }
+        val processed = records.assertLogged(Level.Info, "bundle processed", "code" to "ok", "effect" to "delayed")
+        assertEquals(mapOf("type" to "config", "via" to "session", "code" to "ok", "effect" to "delayed", "at_once" to false), processed.fields.toMap())
+        // Inside the bundle's span, so every line says which bundle it is about.
+        assertEquals("config", processed.spans.single { it.name == "bundle" }.fields.toMap()["type"])
+        val text = records.joinToString("\n") { "${it.message} ${it.fields} ${it.spans.map { s -> s.fields }}" }
         v.enrolment.ownerKeys.forEach { assertFalse(text.contains(it.toHex()), "an owner key is in the log") }
     }
 

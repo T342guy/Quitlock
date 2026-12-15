@@ -20,6 +20,7 @@ use ui::{Paint, paint};
 use zeroize::Zeroizing;
 
 mod partner;
+mod phone_secret;
 mod prompt;
 mod provision;
 mod setup;
@@ -175,7 +176,7 @@ enum Command {
     /// Add a partner, approve as one, or remove one
     #[command(subcommand)]
     Partner(PartnerCommand),
-    /// Replace a forgotten phone PIN or password, signed with a key of that person
+    /// Make your key's PIN or password your phone PIN or password too
     #[command(subcommand)]
     PhoneSecret(PhoneSecretCommand),
     /// Send an already signed bundle to the phone
@@ -482,21 +483,19 @@ enum PartnerCommand {
 
 #[derive(Subcommand)]
 enum PhoneSecretCommand {
-    /// Clear a forgotten phone PIN or password, so a new one can be set on the phone
+    /// Send your key's PIN or password to the phone, as your phone PIN or password
     ///
-    /// Signed by a key of that person: the owner's by default, or with
-    /// --partner the partner's. For the next 10 minutes a new PIN or password
-    /// can be set on the phone, so do this only while you are with the phone.
-    Allow {
-        /// For the partner's phone PIN or password, signed with the partner key
+    /// The phone gets only a hash of it, in a bundle signed by the same key:
+    /// the owner's by default, or with --partner the partner's (only on a
+    /// phone with one partner). Enrolling sends the owner's by itself; use
+    /// this after restoring a key with a new PIN or password, or as a partner.
+    Send {
+        /// For the partner's phone PIN or password, sent with the partner key
         #[arg(long)]
         partner: bool,
-        /// Name of the key to sign with (default: your only key)
+        /// Name of the key (default: your only key)
         #[arg(long, value_name = "NAME")]
         key: Option<String>,
-        /// Write the signed bundle to a file instead of sending it
-        #[arg(long, value_name = "PATH", visible_alias = "out")]
-        to_file: Option<PathBuf>,
     },
 }
 
@@ -656,6 +655,14 @@ fn new_secret() -> Result<Zeroizing<String>, AnyError> {
 
 /// Unlock the key `name`, asking for its PIN or password; a wrong one is asked again.
 fn unlock(store: &KeyStore, name: &str) -> Result<ed25519_dalek::SigningKey, AnyError> {
+    Ok(unlock_with_secret(store, name)?.0)
+}
+
+/// [unlock], keeping the PIN or password that worked, for the phone secret.
+fn unlock_with_secret(
+    store: &KeyStore,
+    name: &str,
+) -> Result<(ed25519_dalek::SigningKey, Zeroizing<String>), AnyError> {
     let scripted = std::env::var("QUITLOCK_PASSPHRASE").is_ok();
     let mut attempt = 0;
     loop {
@@ -667,7 +674,7 @@ fn unlock(store: &KeyStore, name: &str) -> Result<ed25519_dalek::SigningKey, Any
             Err(e) if keys::is_wrong_secret(&e) && !scripted && attempt < TRIES => {
                 ui::warn("wrong PIN or password; try again")
             }
-            other => return Ok(other?),
+            other => return Ok((other?, secret)),
         }
     }
 }
@@ -1262,7 +1269,15 @@ pub(crate) fn enrol(
         "Enrolling with your key '{}'.",
         paint(Paint::Bold, &owner.name)
     );
-    let signing_key = unlock(store, &owner.name)?;
+    // The PIN or password is kept: it becomes the owner's phone PIN or password.
+    let (signing_key, secret) = unlock_with_secret(store, &owner.name)?;
+    // A key made before the phone's keypad rules may have one it cannot type.
+    let phone_ok = quitlock_core::phone_secret::kind_of(&secret);
+    if let Err(why) = &phone_ok {
+        ui::warn(format!(
+            "{why}. So it cannot be your phone PIN or password, and none is sent. Rebuild the key from its recovery phrase under a new one (`quitlock key restore`), then run `quitlock phone-secret send`."
+        ));
+    }
 
     let make = |device_id: [u8; bundle::DEVICE_ID_LEN],
                 config: &quitlock_core::config::Config|
@@ -1325,6 +1340,9 @@ pub(crate) fn enrol(
         println!(
             "  Copy it to the phone and use Import bundle from file in QuitLock. It expires in 24 hours."
         );
+        println!(
+            "  Then connect the phone and run `quitlock phone-secret send`, so your key's PIN or password works on the phone too."
+        );
         return Ok(());
     }
 
@@ -1370,6 +1388,15 @@ pub(crate) fn enrol(
         report(&link.session.send_bundle(&make(device_id, &config)?, None)?)?;
         // Read the settings back: proof that the phone has what was chosen.
         confirm_config(link, &config)?;
+        // An enrolment clears the phone secrets: the key's PIN or password
+        // becomes the owner's at once, so the phone never lacks one.
+        if phone_ok.is_ok() {
+            let signer = Signer {
+                entry: owner.clone(),
+                key: signing_key.clone(),
+            };
+            phone_secret::deliver(link, &signer, device_id, bundle::Role::Owner, &secret)?;
+        }
         Ok((armed, re_pair))
     })?;
     if !armed && !re_pair {
@@ -2271,11 +2298,9 @@ fn run(cli: Cli) -> Result<(), AnyError> {
         Command::Partner(PartnerCommand::List) => {
             with_link(connect(reach)?, |link| partner::list(link, &store))?
         }
-        Command::PhoneSecret(PhoneSecretCommand::Allow {
-            partner,
-            key,
-            to_file,
-        }) => partner::allow_phone_secret(reach, &store, partner, key.as_deref(), to_file)?,
+        Command::PhoneSecret(PhoneSecretCommand::Send { partner, key }) => {
+            phone_secret::send(reach, &store, partner, key.as_deref())?
+        }
         Command::Setup { udev: true } => setup::udev()?,
         Command::Setup { udev: false } => setup::run(reach, &store)?,
         Command::Provision { check: true, .. } => provision::check(reach.adb.as_deref())?,

@@ -209,7 +209,7 @@ fn bundle_type(kind: &str) -> &str {
         "key_remove" => "Key removal",
         "exit" => "Exit request",
         "partner_remove" => "Partner removal",
-        "phone_secret_allow" => "Phone PIN or password reset",
+        "phone_secret" => "Phone PIN or password from a key",
         "rule" => "Partners' rule change",
         "unreadable" => "Unreadable bundle",
         _ => "Bundle",
@@ -541,16 +541,14 @@ fn describe(
             let kind = match s("kind") {
                 "pin" => " (PIN)",
                 "password" => " (password)",
-                "screen_lock" => " (the phone's screen lock)",
                 _ => "",
             };
             let text = match s("step") {
-                "set" => format!("Phone PIN or password set for {who}{kind}"),
-                "changed" => format!("Phone PIN or password changed for {who}{kind}"),
-                "removed" => format!("Phone PIN or password removed for {who}"),
-                "allowed" => {
-                    format!("A new phone PIN or password may be set for {who} for 10 minutes")
+                "set" => format!("Phone PIN or password set for {who} from their key{kind}"),
+                "changed" => {
+                    format!("Phone PIN or password changed for {who} from their key{kind}")
                 }
+                "removed" => format!("Phone PIN or password removed for {who}"),
                 _ => format!("Phone PIN or password cleared for {who}"),
             };
             (text, Tone::Notice)
@@ -868,7 +866,7 @@ mod tests {
             [
                 "Config change waiting on the phone for approval",
                 "Config change approved by the partner with their phone PIN or password",
-                "Phone PIN or password set for the owner (PIN)",
+                "Phone PIN or password set for the owner from their key (PIN)",
                 "Wrong phone PIN or password for the partner (6 in a row; next try in 30 s)",
                 "Ready for a partner key for 10 minutes (started on the phone)",
             ]

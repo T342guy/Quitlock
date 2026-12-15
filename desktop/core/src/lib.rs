@@ -22,6 +22,7 @@ pub mod keys;
 pub mod keystore;
 pub mod link;
 pub mod phone;
+pub mod phone_secret;
 pub mod phrase;
 pub mod preflight;
 pub mod provision;

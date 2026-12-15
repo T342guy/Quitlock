@@ -5,14 +5,14 @@ import org.bouncycastle.crypto.params.Argon2Parameters
 import java.security.MessageDigest
 import java.security.SecureRandom
 
-/** How a person proves who they are on the phone (docs/src/design/authorisation.md,
- * "Phone secrets"). */
+/**
+ * How a person proves who they are on the phone (docs/src/design/authorisation.md,
+ * "Phone secrets"): the PIN or password of their key on the computer, which
+ * sends its hash in a `phone_secret` bundle.
+ */
 enum class SecretKind(val wire: String) {
     PIN("pin"),
-    PASSWORD("password"),
-
-    /** The phone's own screen lock, confirmed by Android. Owner only; nothing is stored. */
-    SCREEN_LOCK("screen_lock");
+    PASSWORD("password");
 
     companion object {
         fun of(wire: String): SecretKind? = entries.firstOrNull { it.wire == wire }
@@ -21,15 +21,25 @@ enum class SecretKind(val wire: String) {
 
 /**
  * A phone secret as stored: never the secret, only an Argon2id hash with its
- * salt and parameters. A [SecretKind.SCREEN_LOCK] has no hash.
+ * salt and parameters, as the computer made it (`phone_secret`).
  */
 data class PhoneSecret(
     val kind: SecretKind,
-    val salt: Bytes? = null,
-    val hash: Bytes? = null,
-    val memoryKib: Int = 0,
-    val iterations: Int = 0,
-)
+    val salt: Bytes,
+    val hash: Bytes,
+    val memoryKib: Int,
+    val iterations: Int,
+) {
+    companion object {
+        /**
+         * The parameters a `phone_secret` may carry. At least what the
+         * computer's key files use, so the phone is never the weaker copy;
+         * at most what a phone can check in a few seconds.
+         */
+        val MEMORY_KIB = 64 * 1024..256 * 1024
+        val ITERATIONS = 3..16
+    }
+}
 
 /** Wrong guesses for one role, and the wait before the next try. */
 data class Lockout(val failures: Int = 0, val wait: Countdown? = null)
@@ -74,13 +84,16 @@ object SecretRules {
         // Printable ASCII only: QuitLock's own keyboard types nothing else, and
         // it leaves no question of Unicode normalisation.
         SecretKind.PASSWORD -> secret.length in PASSWORD_MIN..PASSWORD_MAX && secret.all { it in ' '..'~' }
-        SecretKind.SCREEN_LOCK -> secret.isEmpty()
     }
 }
 
 /**
- * Argon2id over a phone secret. The parameters are stored with each hash, so
- * they can be raised later; tests pass small ones to stay fast.
+ * Argon2id over a phone secret, the same as the computer computes it
+ * (desktop/core/src/phone_secret.rs). The `phone_secret_*` vectors in
+ * protocol/vectors/bundles.json are made from a known password, which
+ * SessionAndProcessorTest checks against. The phone only checks: the hash comes from
+ * the computer. [create] makes one the same way, for tests; tests pass small
+ * parameters to stay fast.
  */
 class SecretHasher(
     private val memoryKib: Int = 64 * 1024,
@@ -89,22 +102,19 @@ class SecretHasher(
 ) {
     fun create(kind: SecretKind, secret: String): PhoneSecret {
         require(SecretRules.valid(kind, secret)) { "not a valid ${kind.wire}" }
-        if (kind == SecretKind.SCREEN_LOCK) return PhoneSecret(kind)
         val salt = ByteArray(16).also(random::nextBytes)
         return PhoneSecret(kind, Bytes(salt), derive(secret, salt, memoryKib, iterations), memoryKib, iterations)
     }
 
-    /** Whether [secret] matches [stored]. Always false for a screen lock, which Android checks. */
+    /** Whether [secret] matches [stored]. */
     fun matches(stored: PhoneSecret, secret: String): Boolean {
-        val salt = stored.salt ?: return false
-        val hash = stored.hash ?: return false
         // A corrupt record must not turn into a huge allocation.
         if (stored.memoryKib !in 8..(1 shl 20) || stored.iterations !in 1..64) return false
-        val derived = derive(secret, salt.toByteArray(), stored.memoryKib, stored.iterations)
-        return MessageDigest.isEqual(derived.toByteArray(), hash.toByteArray())
+        val derived = derive(secret, stored.salt.toByteArray(), stored.memoryKib, stored.iterations)
+        return MessageDigest.isEqual(derived.toByteArray(), stored.hash.toByteArray())
     }
 
-    private fun derive(secret: String, salt: ByteArray, memoryKib: Int, iterations: Int): Bytes {
+    fun derive(secret: String, salt: ByteArray, memoryKib: Int, iterations: Int): Bytes {
         val params = Argon2Parameters.Builder(Argon2Parameters.ARGON2_id)
             .withVersion(Argon2Parameters.ARGON2_VERSION_13)
             .withSalt(salt)
@@ -145,24 +155,27 @@ object PeopleCodec {
         return Countdown(n("remaining_ms") ?: return null, n("wall_ms") ?: return null, n("elapsed_ms") ?: return null, n("boot_count") ?: return null)
     }
 
-    private fun secret(s: PhoneSecret): Json.Obj {
-        val f = linkedMapOf<String, Json>("kind" to Json.Str(s.kind.wire))
-        s.salt?.let { f["salt"] = Json.Str(it.toHex()) }
-        s.hash?.let { f["hash"] = Json.Str(it.toHex()) }
-        f["memory_kib"] = Json.Num(s.memoryKib.toLong())
-        f["iterations"] = Json.Num(s.iterations.toLong())
-        return Json.Obj(f)
-    }
+    /** The same fields as a `phone_secret` body has, without the role. */
+    fun secret(s: PhoneSecret): Json.Obj = Json.Obj(
+        linkedMapOf(
+            "kind" to Json.Str(s.kind.wire),
+            "salt" to Json.Str(s.salt.toHex()),
+            "hash" to Json.Str(s.hash.toHex()),
+            "memory_kib" to Json.Num(s.memoryKib.toLong()),
+            "iterations" to Json.Num(s.iterations.toLong()),
+        )
+    )
 
-    private fun secret(j: Json?): PhoneSecret? {
+    /** A stored secret; null if any part is missing or unreadable (the screen lock some earlier dev builds stored, say). */
+    fun secret(j: Json?): PhoneSecret? {
         val o = j as? Json.Obj ?: return null
         val kind = SecretKind.of((o["kind"] as? Json.Str)?.value ?: return null) ?: return null
         return PhoneSecret(
             kind,
-            (o["salt"] as? Json.Str)?.let { Bytes.fromHex(it.value, 16) },
-            (o["hash"] as? Json.Str)?.let { Bytes.fromHex(it.value, 32) },
-            ((o["memory_kib"] as? Json.Num)?.value ?: 0).toInt(),
-            ((o["iterations"] as? Json.Num)?.value ?: 0).toInt(),
+            (o["salt"] as? Json.Str)?.let { Bytes.fromHex(it.value, 16) } ?: return null,
+            (o["hash"] as? Json.Str)?.let { Bytes.fromHex(it.value, 32) } ?: return null,
+            ((o["memory_kib"] as? Json.Num)?.value ?: return null).toInt(),
+            ((o["iterations"] as? Json.Num)?.value ?: return null).toInt(),
         )
     }
 
@@ -189,7 +202,6 @@ object PeopleCodec {
             f["waiting"] = Json.Obj(wf)
         }
         e.partnerReady?.let { f["partner_ready"] = countdown(it) }
-        if (e.secretAllow.isNotEmpty()) f["secret_allow"] = byRole(e.secretAllow, ::countdown)
         if (e.lockouts.isNotEmpty()) {
             f["lockouts"] = byRole(e.lockouts) { l ->
                 val lf = linkedMapOf<String, Json>("failures" to Json.Num(l.failures.toLong()))
@@ -216,7 +228,6 @@ object PeopleCodec {
             partnerSecret = secret(j["partner_secret"]),
             waiting = waiting,
             partnerReady = countdown(j["partner_ready"]),
-            secretAllow = byRole(j["secret_allow"], ::countdown),
             lockouts = byRole(j["lockouts"]) { l ->
                 val o = l as? Json.Obj ?: return@byRole null
                 Lockout(((o["failures"] as? Json.Num)?.value ?: 0).toInt(), countdown(o["wait"]))

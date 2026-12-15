@@ -194,7 +194,6 @@ class DevToolsActivity : QuitLockActivity() {
         line("owner secret", e.ownerSecret?.kind?.wire)
         line("partner secret", e.partnerSecret?.kind?.wire)
         line("lockouts", e.lockouts.entries.joinToString { "${it.key.wire}: ${it.value.failures}" })
-        line("secret allow", e.secretAllow.keys.joinToString { it.wire })
         line("partner ready", e.partnerReady?.remainingMs?.let { "${it / 1000} s" })
         appendLine()
         val pending = core.engine.current()

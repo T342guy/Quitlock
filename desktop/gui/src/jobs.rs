@@ -3,7 +3,7 @@
 
 use std::path::PathBuf;
 
-use quitlock_core::bundle::{self, Body, BundleType, Envelope};
+use quitlock_core::bundle::{self, Body, BundleType, Envelope, Role};
 use quitlock_core::change;
 use quitlock_core::cjson::Value;
 use quitlock_core::config::Config;
@@ -13,6 +13,7 @@ use quitlock_core::invite::{self, Invite};
 use quitlock_core::keys::Signer;
 use quitlock_core::link::Link;
 use quitlock_core::phone::{self, DAY_MS, Effect, PARTNER_DAYS, device_id_of};
+use quitlock_core::phone_secret::Hashed;
 use quitlock_core::status::PhoneStatus;
 
 /// What a job found.
@@ -232,6 +233,24 @@ pub fn deliver(link: &mut Link, signer: Option<Signer>, deliver: Deliver) -> Ans
                 _ => None,
             };
             Ok::<_, quitlock_core::Error>(Sent { text, partner_copy })
+        })()
+        .map_err(|e| e.to_string()),
+    )
+}
+
+/// Make `signer`'s PIN or password, already `hashed`, `role`'s phone PIN or password.
+pub fn phone_secret(link: &mut Link, signer: Signer, role: Role, hashed: Hashed) -> Answer {
+    Answer::Sent(
+        (|| {
+            let device_id = device_id_of(&link.session.hello)?;
+            phone::send_phone_secret(link, &signer.key, device_id, role, &hashed)?;
+            Ok::<_, quitlock_core::Error>(Sent {
+                text: format!(
+                    "The {}'s phone PIN or password is now the same as the key's.",
+                    role.as_str()
+                ),
+                partner_copy: None,
+            })
         })()
         .map_err(|e| e.to_string()),
     )

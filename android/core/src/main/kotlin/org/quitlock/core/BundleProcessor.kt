@@ -28,8 +28,6 @@ data class Enrolment(
     val waiting: Waiting? = null,
     /** While running, the phone is ready for a partner key (docs/src/design/authorisation.md). */
     val partnerReady: Countdown? = null,
-    /** Per role: while running, a new phone secret may be set without the old one (`phone_secret_allow`). */
-    val secretAllow: Map<Role, Countdown> = emptyMap(),
     val lockouts: Map<Role, Lockout> = emptyMap(),
     /**
      * True when the stored state could not be read in full and was salvaged
@@ -281,9 +279,16 @@ class BundleProcessor(
             }
             is Body.SetRule -> PendingKind.RULE to Json.Obj(mapOf("rule" to body.rule.toJson()))
             Body.Exit -> PendingKind.EXIT to Json.Obj(emptyMap())
-            is Body.PhoneSecretAllow -> {
-                store.save(base.copy(lastSeq = seq))
-                allowSecret(body.role)
+            is Body.PhoneSecret -> {
+                val had = base.secretOf(body.role) != null
+                store.save(base.withSecret(body.role, body.secret).copy(lastSeq = seq, lockouts = base.lockouts - body.role))
+                emit(
+                    "phone_secret",
+                    mapOf(
+                        "role" to Json.Str(body.role.wire), "step" to Json.Str(if (had) "changed" else "set"),
+                        "kind" to Json.Str(body.secret.kind.wire),
+                    ),
+                )
                 return BundleResult(ResultCode.OK)
             }
             is Body.Update -> return update(body, accepted, received, apk, base, seq, enrolment.waiting?.updateVersion)
@@ -483,8 +488,6 @@ class BundleProcessor(
             store.save(enrolment)
             emit("partner_ready", mapOf("step" to Json.Str("expired")))
         }
-        val allow = enrolment.secretAllow.filterValues(::running)
-        if (allow != enrolment.secretAllow) store.save(enrolment.copy(secretAllow = allow))
     }
 
     /** Cancel the pending action, from the phone: instant, no key. Returns whether there was one. */
@@ -565,7 +568,6 @@ class BundleProcessor(
     fun checkSecret(role: Role, secret: String): SecretCheck {
         val enrolment = store.load()
         val stored = enrolment.secretOf(role) ?: return SecretCheck.NotSet
-        if (stored.kind == SecretKind.SCREEN_LOCK) return SecretCheck.NotSet
         val lockout = enrolment.lockouts[role] ?: Lockout()
         val wait = lockout.wait?.advancedTo(clock)
         if (wait != null && !wait.done) {
@@ -593,21 +595,14 @@ class BundleProcessor(
         /** A PIN or password, checked here. */
         data class Secret(val secret: String) : Proof
 
-        /** The owner's screen lock, already confirmed by Android. */
-        data object ScreenLock : Proof
-
         /** A tap: accepted only to confirm a new partner key while ready for one (5.1). */
         data object Tap : Proof
     }
 
     /** Check [proof] for [role]; null when it holds. */
-    private fun prove(role: Role, proof: Proof): SecretCheck? {
-        val stored = store.load().secretOf(role)
-        return when (proof) {
-            is Proof.Secret -> checkSecret(role, proof.secret).takeIf { it != SecretCheck.Right }
-            Proof.ScreenLock -> if (role == Role.OWNER && stored?.kind == SecretKind.SCREEN_LOCK) null else SecretCheck.NotSet
-            Proof.Tap -> SecretCheck.NotSet
-        }
+    private fun prove(role: Role, proof: Proof): SecretCheck? = when (proof) {
+        is Proof.Secret -> checkSecret(role, proof.secret).takeIf { it != SecretCheck.Right }
+        Proof.Tap -> SecretCheck.NotSet
     }
 
     /** What the waiting change is, who approved it and who still has to, or null. */
@@ -719,46 +714,6 @@ class BundleProcessor(
     }
 
     /**
-     * Set [role]'s phone secret to [secret] of [kind]. Who may (docs/src/design/authorisation.md):
-     * the owner's, freely when there is none; a partner's, freely when there is
-     * no partner (this adds one); otherwise with [current] proving the old one,
-     * or while `phone_secret_allow` lets that role set one.
-     */
-    @Synchronized
-    fun setSecret(role: Role, kind: SecretKind, secret: String, current: Proof?): SecretChange {
-        val enrolment = store.load()
-        if (enrolment.ownerKeys.isEmpty() || lifecycle() == Lifecycle.NOT_OWNER) return SecretChange.NotNow
-        if (kind == SecretKind.SCREEN_LOCK && role != Role.OWNER) return SecretChange.Invalid
-        // A phone secret belongs to one partner: not with several.
-        if (role == Role.PARTNER && enrolment.partnerKeys.size > 1) return SecretChange.SeveralPartners
-        if (!SecretRules.valid(kind, secret)) return SecretChange.Invalid
-        val old = enrolment.secretOf(role)
-        val allowed = running(enrolment.secretAllow[role])
-        val free = when (role) {
-            Role.OWNER -> old == null
-            Role.PARTNER -> !enrolment.hasPartner
-        }
-        if (!free && !allowed) {
-            if (old == null || current == null) return SecretChange.NeedsApproval
-            prove(role, current)?.let { return SecretChange.Refused(it) }
-        }
-        val made = hasher.create(kind, secret)
-        val after = store.load()
-        store.save(
-            after.withSecret(role, made).copy(
-                secretAllow = after.secretAllow - role,
-                lockouts = after.lockouts - role,
-                partnerReady = if (role == Role.PARTNER) null else after.partnerReady,
-            )
-        )
-        emit(
-            "phone_secret",
-            mapOf("role" to Json.Str(role.wire), "step" to Json.Str(if (old == null) "set" else "changed"), "kind" to Json.Str(kind.wire)),
-        )
-        return SecretChange.Done
-    }
-
-    /**
      * Remove [role]'s phone secret, proving it with [current]. The partner's
      * only while they also have a key: otherwise it would remove the partner,
      * which needs both people and the delay.
@@ -773,20 +728,6 @@ class BundleProcessor(
         store.save(after.withSecret(role, null).copy(lockouts = after.lockouts - role))
         emit("phone_secret", mapOf("role" to Json.Str(role.wire), "step" to Json.Str("removed")))
         return SecretChange.Done
-    }
-
-    /** `phone_secret_allow`: clear [role]'s phone secret and let a new one be set for a while. */
-    private fun allowSecret(role: Role) {
-        val enrolment = store.load()
-        val had = enrolment.secretOf(role) != null
-        store.save(
-            enrolment.withSecret(role, null).copy(
-                secretAllow = enrolment.secretAllow + (role to Countdown.starting(WINDOW_MS, clock)),
-                lockouts = enrolment.lockouts - role,
-            )
-        )
-        if (had) emit("phone_secret", mapOf("role" to Json.Str(role.wire), "step" to Json.Str("cleared")))
-        emit("phone_secret", mapOf("role" to Json.Str(role.wire), "step" to Json.Str("allowed")))
     }
 
     /**
@@ -823,7 +764,6 @@ class BundleProcessor(
             rule = e.ruleInForce,
             canAddPartnerKey = canAddPartnerKey(e),
             partnerReadyMs = remaining(e.partnerReady),
-            allowMs = e.secretAllow.mapNotNull { (role, c) -> remaining(c)?.let { role to it } }.toMap(),
             lockedMs = e.lockouts.mapNotNull { (role, l) -> remaining(l.wait)?.let { role to it } }.toMap(),
         )
     }
@@ -944,14 +884,13 @@ class BundleProcessor(
                 partnerSecret = null,
                 rule = null,
                 lockouts = e.lockouts - Role.PARTNER,
-                secretAllow = e.secretAllow - Role.PARTNER,
             )
         }
         return e.copy(partnerKeys = left, rule = e.rule?.clampedTo(left.size))
     }
 
     companion object {
-        /** How long "ready for a partner" and a `phone_secret_allow` last. */
+        /** How long "ready for a partner" lasts. */
         const val WINDOW_MS = 10L * 60 * 1000
 
         /** How long a draft made on the phone (Request exit, Propose a change) may wait. */
@@ -981,7 +920,7 @@ sealed interface SecretCheck {
     /** Too many wrong tries: wait [waitMs] first. Nothing was checked. */
     data class Locked(val waitMs: Long) : SecretCheck
 
-    /** That role has no phone secret (or uses the screen lock, which Android checks). */
+    /** That role has no phone secret: it is sent from their key, and none has been. */
     data object NotSet : SecretCheck
 }
 
@@ -999,18 +938,12 @@ sealed interface Approval {
 sealed interface SecretChange {
     data object Done : SecretChange
 
-    /** Not a valid PIN or password, or nothing to remove. */
+    /** Nothing to remove. */
     data object Invalid : SecretChange
 
-    /** Needs the old secret, or `phone_secret_allow`, first. */
+    /** Removing it would remove the partner, which needs both people and the delay. */
     data object NeedsApproval : SecretChange
     data class Refused(val why: SecretCheck) : SecretChange
-
-    /** No keys enrolled yet. */
-    data object NotNow : SecretChange
-
-    /** A partner phone secret, with more than one partner key: it would not say whose it is. */
-    data object SeveralPartners : SecretChange
 }
 
 /** The waiting change as the screen shows it. */
@@ -1042,7 +975,6 @@ data class People(
     val partnerSecret: SecretKind?,
     /** Time left while ready for a partner key, else null. */
     val partnerReadyMs: Long?,
-    val allowMs: Map<Role, Long>,
     val lockedMs: Map<Role, Long>,
     /** The rule in force; null in solo mode. */
     val rule: Rule? = null,

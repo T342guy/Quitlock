@@ -125,7 +125,11 @@ sealed interface Body {
 
     /** A new [Rule] for the phone's partners. */
     data class SetRule(val rule: Rule) : Body
-    data class PhoneSecretAllow(val role: Role) : Body
+    /**
+     * [role]'s phone secret, as the computer hashed it from that person's key
+     * password (docs/src/protocol/bundles.md). Replaces any secret that role had.
+     */
+    data class PhoneSecret(val role: Role, val secret: org.quitlock.core.PhoneSecret) : Body
     data object Exit : Body
 }
 
@@ -138,7 +142,7 @@ val Body.wireType: String get() = when (this) {
     is Body.KeyRemove -> "key_remove"
     is Body.PartnerRemove -> "partner_remove"
     is Body.SetRule -> "rule"
-    is Body.PhoneSecretAllow -> "phone_secret_allow"
+    is Body.PhoneSecret -> "phone_secret"
     Body.Exit -> "exit"
 }
 
@@ -185,14 +189,23 @@ data class Payload(val deviceId: Bytes, val seq: Long, val expires: Long, val bo
                     else -> null
                 }
                 "rule" -> if (body.fields.keys == setOf("rule")) Rule.parse(body["rule"])?.let(Body::SetRule) else null
-                "phone_secret_allow" -> if (body.fields.keys == setOf("role")) {
-                    Role.entries.firstOrNull { it.wire == (body["role"] as? Json.Str)?.value }?.let(Body::PhoneSecretAllow)
-                } else null
+                "phone_secret" -> phoneSecret(body)
                 "exit" -> if (body.fields.isEmpty()) Body.Exit else null
                 else -> return Parsed.Failed(ResultCode.UNSUPPORTED_TYPE)
             } ?: return malformed
 
             return Parsed.Ok(Payload(deviceId, seq.value, expires.value, parsedBody))
+        }
+
+        private val PHONE_SECRET_KEYS = setOf("role", "kind", "salt", "hash", "memory_kib", "iterations")
+
+        /** A `phone_secret` body: every field present and well formed, and parameters in range. */
+        private fun phoneSecret(body: Json.Obj): Body? {
+            if (body.fields.keys != PHONE_SECRET_KEYS) return null
+            val role = Role.entries.firstOrNull { it.wire == (body["role"] as? Json.Str)?.value } ?: return null
+            val secret = PeopleCodec.secret(Json.Obj(body.fields - "role")) ?: return null
+            if (secret.memoryKib !in PhoneSecret.MEMORY_KIB || secret.iterations !in PhoneSecret.ITERATIONS) return null
+            return Body.PhoneSecret(role, secret)
         }
 
         private fun config(body: Json.Obj): Body? {

@@ -1,11 +1,10 @@
 //! Becoming a partner and approving as one (docs/src/design/authorisation.md): `partner invite`,
-//! `join`, `accept`, `review` and `sign`, and `phone-secret allow`.
+//! `join`, `accept`, `review` and `sign`.
 
 use std::path::{Path, PathBuf};
 
 use crate::ui::{self, Paint, paint};
-use quitlock_core::bundle::{self, BundleType, Envelope};
-use quitlock_core::cjson::Value;
+use quitlock_core::bundle::{self, Envelope};
 use quitlock_core::inspect::{self, fingerprint};
 use quitlock_core::invite::{self, Invite};
 use quitlock_core::keystore::{Entry, KeyStore};
@@ -15,13 +14,10 @@ use quitlock_core::status::PhoneStatus;
 use quitlock_core::files::{compact_time, now_ms, replace_file, write_new};
 use quitlock_core::keys;
 use quitlock_core::phone::{
-    self, DAY_MS, Outgoing, PARTNER_DAYS, device_id_of, enrolled_keys, phone_lock_kind,
+    self, DAY_MS, PARTNER_DAYS, device_id_of, enrolled_keys, phone_lock_kind,
 };
 
-use crate::{
-    AnyError, confirm, connect, create_key, pick_key, report, sign_and_deliver, unlock, unlocked,
-    with_link,
-};
+use crate::{AnyError, confirm, connect, create_key, pick_key, report, unlock, with_link};
 
 /// `quitlock partner invite`: the owner writes an invite for a remote partner.
 pub fn invite(
@@ -296,7 +292,7 @@ fn another_partner_possible(status: &PhoneStatus) -> Result<(), AnyError> {
         return Err("this phone has 10 partners, the most it can have. Remove one first with `quitlock partner remove`.".into());
     }
     if !status.partner_keys.is_empty() && status.partner_lock.is_some() {
-        return Err("the phone's partner has a phone PIN or password. A phone PIN or password belongs to one partner, so it must be cleared before another partner joins: `quitlock phone-secret allow --partner` clears it; then leave it unset.".into());
+        return Err("the phone's partner has a phone PIN or password. A phone PIN or password belongs to one partner, so it must go before another partner joins: the partner removes it on the phone (People, Remove the partner's phone PIN or password).".into());
     }
     Ok(())
 }
@@ -459,59 +455,4 @@ pub fn sign(
         target.display()
     );
     Ok(())
-}
-
-/// `quitlock phone-secret allow`: a key of a role clears that role's phone
-/// secret, so a new one can be set on the phone within 10 minutes.
-pub fn allow_phone_secret(
-    reach: &Reach,
-    store: &KeyStore,
-    partner: bool,
-    key: Option<&str>,
-    to_file: Option<PathBuf>,
-) -> Result<(), AnyError> {
-    let signer = unlocked(store, key)?;
-    let role = if partner { "partner" } else { "owner" };
-    with_link(connect(reach)?, |link| {
-        let hello = link.session.hello.clone();
-        if hello.state == "not_owner" || hello.mode == "none" {
-            return Err("this phone has no keys enrolled yet".into());
-        }
-        let (owners, partner_key) = enrolled_keys(link)?;
-        let holds = if partner {
-            partner_key.contains(&signer.entry.public_key)
-        } else {
-            owners.contains(&signer.entry.public_key)
-        };
-        if !holds {
-            return Err(format!(
-                "your key '{}' is not the {role} key on this phone; this must be signed by a {role} key",
-                signer.entry.name
-            )
-            .into());
-        }
-        ui::heading("Replace a forgotten phone PIN or password");
-        println!("  This clears the {role}'s phone PIN or password, if there is one, at once. For");
-        println!("  the next 10 minutes a new one can be set on the phone, under People.");
-        println!(
-            "  {}",
-            paint(
-                Paint::Yellow,
-                "Whoever holds the phone in those 10 minutes could set it: do this only while\n  you are with the phone."
-            )
-        );
-        sign_and_deliver(
-            link,
-            Some(&signer),
-            Outgoing {
-                bundle_type: BundleType::PhoneSecretAllow,
-                body: Value::object([("role", Value::string(role))]),
-                apk: None,
-                needs_partner: false,
-                ask_first: false,
-            },
-            to_file.as_deref(),
-        )?;
-        Ok(())
-    })
 }

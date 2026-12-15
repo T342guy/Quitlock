@@ -449,20 +449,24 @@ fn describe_body(
             );
             true
         }
-        Body::PhoneSecretAllow { role } => {
+        Body::PhoneSecret { role, kind, .. } => {
             headline(
                 out,
                 match role {
-                    Role::Owner => "Replace the owner's phone PIN or password",
-                    Role::Partner => "Replace the partner's phone PIN or password",
+                    Role::Owner => "Set the owner's phone PIN or password",
+                    Role::Partner => "Set the partner's phone PIN or password",
                 },
             );
             wrap(
                 out,
                 "  ",
                 &format!(
-                    "Clears the {}'s phone PIN or password, if there is one, and lets a new one be set on the phone during the next 10 minutes, without the old one. Whoever holds the phone in those 10 minutes could set it, so sign this only while you are with the phone. It takes effect at once.",
-                    role.as_str()
+                    "Makes the {} key's {} the {}'s phone {} too, replacing any they had. The bundle holds only a hash of it, never the {} itself. It takes effect at once.",
+                    role.as_str(),
+                    kind.words(),
+                    role.as_str(),
+                    kind.words(),
+                    kind.words(),
                 ),
             );
             false
@@ -780,17 +784,19 @@ mod tests {
         )
         .unwrap();
         assert!(old_remove.text.contains("partner remove"));
-        let allow = summarise(
+        let secret = summarise(
             &bundle_of(
-                BundleType::PhoneSecretAllow,
-                Value::object([("role", Value::string("partner"))]),
+                BundleType::PhoneSecret,
+                crate::phone_secret::Hashed::with_salt("1234567890", &[1; 16])
+                    .unwrap()
+                    .body(Role::Partner),
                 &owner,
             ),
             &[],
             NOW,
         )
         .unwrap();
-        assert!(!allow.needs_partner && allow.text.contains("10 minutes"));
+        assert!(!secret.needs_partner && secret.text.contains("partner's phone PIN too"));
         let add_owner = summarise(
             &bundle_of(BundleType::KeyAdd, body("owner"), &owner),
             &[],
@@ -872,6 +878,7 @@ mod tests {
                         | "enrol_rule_does_not_fit"
                         | "enrol_duplicate_partner_key"
                         | "rule_malformed"
+                        | "phone_secret_weak_parameters"
                         | "group_seventeen_signatures",
                     _
                 ) | (_, Some("unsupported_version" | "unsupported_type"))

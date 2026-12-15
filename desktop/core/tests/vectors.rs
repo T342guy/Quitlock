@@ -11,8 +11,9 @@
 use std::path::PathBuf;
 
 use ed25519_dalek::SigningKey;
-use quitlock_core::bundle::{BundleType, DEVICE_ID_LEN, Envelope, Payload, key_id};
+use quitlock_core::bundle::{BundleType, DEVICE_ID_LEN, Envelope, Payload, Role, key_id};
 use quitlock_core::cjson::Value;
+use quitlock_core::phone_secret::Hashed;
 use serde_json::{Value as Json, json};
 use sha2::{Digest, Sha256};
 
@@ -22,6 +23,9 @@ const DAY_MS: u64 = 24 * 60 * MINUTE_MS;
 const DEVICE_ID: [u8; DEVICE_ID_LEN] = [
     0x51, 0x4c, 0x00, 0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08, 0x09, 0x0a, 0x0b, 0x0c, 0x0d,
 ];
+/// The password behind the `phone_secret` vectors. The phone's tests
+/// (SessionAndProcessorTest) check it against the hash in `phone_secret_owner`.
+const PHONE_SECRET_PASSWORD: &str = "correct horse 42";
 const OTHER_DEVICE_ID: [u8; DEVICE_ID_LEN] = [0xee; DEVICE_ID_LEN];
 
 fn test_key(name: &str) -> SigningKey {
@@ -903,46 +907,58 @@ fn build() -> (Json, Json) {
         signed(&partner_remove, &[&keys.owner]).encode(),
         "not_permitted",
     ));
-    let allow = |role: &str| {
-        payload(
-            BundleType::PhoneSecretAllow,
-            Value::object([("role", Value::string(role))]),
-        )
+    // A phone secret from a known password, so the phone's tests can check
+    // that its Argon2id gives the same hash (PHONE_SECRET_PASSWORD).
+    let hashed = Hashed::with_salt(PHONE_SECRET_PASSWORD, &[0x5a; 16]).unwrap();
+    let phone_secret = |role: Role| payload(BundleType::PhoneSecret, hashed.body(role));
+    vectors.push(vector(
+        "phone_secret_owner",
+        "Solo mode. The owner's key sets the owner's phone password, from the key's own: immediate. The password is PHONE_SECRET_PASSWORD in desktop/core/tests/vectors.rs.",
+        solo(),
+        signed(&phone_secret(Role::Owner), &[&keys.owner]).encode(),
+        "accept:immediate",
+    ));
+    vectors.push(vector(
+        "phone_secret_partner",
+        "Partner mode. The partner's key sets the partner's phone password: immediate.",
+        partnered(),
+        signed(&phone_secret(Role::Partner), &[&keys.partner]).encode(),
+        "accept:immediate",
+    ));
+    vectors.push(vector(
+        "phone_secret_partner_by_owner",
+        "Partner mode. The owner's key cannot set the partner's, and it never waits for an approval on the phone: only the partner's key can.",
+        partnered(),
+        signed(&phone_secret(Role::Partner), &[&keys.owner]).encode(),
+        "insufficient_signatures",
+    ));
+    vectors.push(vector(
+        "phone_secret_partner_solo",
+        "Solo mode: there is no partner to set one for.",
+        solo(),
+        signed(&phone_secret(Role::Partner), &[&keys.owner]).encode(),
+        "not_permitted",
+    ));
+    vectors.push(vector(
+        "phone_secret_unsigned",
+        "Solo mode. Unsigned, as a draft: refused, never left to be approved on the phone, or the phone password could replace itself.",
+        solo(),
+        Envelope::new(phone_secret(Role::Owner).encode().unwrap()).encode(),
+        "insufficient_signatures",
+    ));
+    let weak = {
+        let mut body = hashed.body(Role::Owner);
+        if let Value::Object(map) = &mut body {
+            map.insert("memory_kib".into(), Value::Int(1024));
+        }
+        payload(BundleType::PhoneSecret, body)
     };
     vectors.push(vector(
-        "phone_secret_allow_owner",
-        "Solo mode. The owner's key lets a new owner phone PIN be set: immediate.",
+        "phone_secret_weak_parameters",
+        "Solo mode. A hash made with less memory than key files use would make the phone the weaker copy: malformed.",
         solo(),
-        signed(&allow("owner"), &[&keys.owner]).encode(),
-        "accept:immediate",
-    ));
-    vectors.push(vector(
-        "phone_secret_allow_partner",
-        "Partner mode. The partner's key lets a new partner phone PIN be set: immediate.",
-        partnered(),
-        signed(&allow("partner"), &[&keys.partner]).encode(),
-        "accept:immediate",
-    ));
-    vectors.push(vector(
-        "phone_secret_allow_partner_by_owner",
-        "Partner mode. The owner's key cannot stand in for the partner: it waits for the partner's own approval.",
-        partnered(),
-        signed(&allow("partner"), &[&keys.owner]).encode(),
-        "accept:waiting",
-    ));
-    vectors.push(vector(
-        "phone_secret_allow_partner_solo",
-        "Solo mode: there is no partner whose phone PIN could be replaced.",
-        solo(),
-        signed(&allow("partner"), &[&keys.owner]).encode(),
-        "not_permitted",
-    ));
-    vectors.push(vector(
-        "phone_secret_allow_partner_pin_only",
-        "Partner mode through a partner phone PIN alone. Clearing that PIN would remove the partner, which needs the owner, the partner and the delay, so it is not allowed this way.",
-        phone_partner.clone(),
-        Envelope::new(allow("partner").encode().unwrap()).encode(),
-        "not_permitted",
+        signed(&weak, &[&keys.owner]).encode(),
+        "malformed",
     ));
 
     // --- waiting changes (protocol 5.1) ------------------------------------
@@ -1295,13 +1311,15 @@ fn build() -> (Json, Json) {
         "not_permitted",
     ));
     vectors.push(vector(
-        "phone_secret_allow_partner_group",
-        "Two partner keys. A partner phone PIN belongs to one partner, so it cannot be allowed.",
+        "phone_secret_partner_group",
+        "Two partner keys. A partner phone password belongs to one partner, so it cannot be set.",
         two(),
         signed(
             &payload(
-                BundleType::PhoneSecretAllow,
-                Value::object([("role", Value::string("partner"))]),
+                BundleType::PhoneSecret,
+                Hashed::with_salt(PHONE_SECRET_PASSWORD, &[0x5a; 16])
+                    .unwrap()
+                    .body(Role::Partner),
             ),
             &[&keys.partner],
         )

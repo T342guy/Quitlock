@@ -16,6 +16,7 @@ use quitlock_core::provision::{self, Preflight};
 use quitlock_core::release::{self, Build};
 
 use crate::app::{Intent, Opening, Page as Nav, Shared, Then};
+use crate::dialogs::PhoneHash;
 use crate::keymaker::KeyMaker;
 use crate::settings::Editor;
 use crate::task::{Progress, Reporter, Task};
@@ -158,6 +159,9 @@ pub struct Page {
     /// The key chosen; unlocked when made here.
     key: Option<Entry>,
     signer: Option<Signer>,
+    /// The key's PIN or password hashed for the phone: sent as the owner's
+    /// phone PIN or password right after enrolling.
+    phone_secret: Option<PhoneHash>,
     // Step 2
     holding: bool,
     look: Option<Task<Result<PhoneView, String>>>,
@@ -195,6 +199,7 @@ impl Page {
             choose_made: false,
             key: None,
             signer: None,
+            phone_secret: None,
             holding: false,
             look: None,
             phone: None,
@@ -220,8 +225,14 @@ impl Page {
     }
 
     /// The key was unlocked in the window's dialog: go.
-    pub fn unlocked(&mut self, ctx: &egui::Context, signer: Signer) {
+    pub fn unlocked(
+        &mut self,
+        ctx: &egui::Context,
+        signer: Signer,
+        phone_secret: Option<PhoneHash>,
+    ) {
         self.signer = Some(signer);
+        self.phone_secret = phone_secret;
         self.start(ctx);
     }
 
@@ -280,6 +291,7 @@ impl Page {
                 self.run = None;
                 // The key is no longer needed in memory.
                 self.signer = None;
+                self.phone_secret = None;
             }
         }
     }
@@ -338,6 +350,7 @@ impl Page {
                 // Making the key, or checking its recovery phrase.
                 let made = self.maker.ui(ui, "Next");
                 if let Some(signer) = made {
+                    self.phone_secret = self.maker.take_phone_secret();
                     self.keys_changed = true;
                     self.key = Some(signer.entry.clone());
                     self.signer = Some(signer);
@@ -387,6 +400,7 @@ impl Page {
                         let entry = shared.keys[self.existing].clone();
                         if self.key.as_ref() != Some(&entry) {
                             self.signer = None;
+                            self.phone_secret = None;
                         }
                         self.key = Some(entry);
                         self.step = Step::Phone;
@@ -400,6 +414,7 @@ impl Page {
                         self.maker = KeyMaker::new(&self.store, restore, &name);
                     }
                     if let Some(signer) = self.maker.ui(ui, "Next") {
+                        self.phone_secret = self.maker.take_phone_secret();
                         // Restored: no phrase to check.
                         self.keys_changed = true;
                         self.key = Some(signer.entry.clone());
@@ -784,12 +799,15 @@ impl Page {
         let Some(signer) = self.signer.take() else {
             return;
         };
+        let phone_secret = self.phone_secret.take();
         let (reporter, progress) = Progress::channel(ctx);
         let config = self.editor.draft.clone();
         let apk = self.apk.clone();
         self.lines.clear();
         self.outcome = None;
-        let task = Task::spawn(ctx, move || set_up(&reporter, signer, apk, config));
+        let task = Task::spawn(ctx, move || {
+            set_up(&reporter, signer, phone_secret, apk, config)
+        });
         self.run = Some((progress, task));
     }
 }
@@ -798,6 +816,7 @@ impl Page {
 fn set_up(
     say: &Reporter<Line>,
     signer: Signer,
+    phone_secret: Option<PhoneHash>,
     apk: ApkFrom,
     config: Config,
 ) -> Result<String, String> {
@@ -863,16 +882,32 @@ fn set_up(
             &mut |w| say.send(Line::Doing(w.instruction())),
             &|| false,
         )?;
+        let hashed = match phone_secret {
+            Some(Ok(hashed)) => Some(hashed),
+            Some(Err(why)) => {
+                say.send(Line::Warn(format!(
+                    "Your key's PIN or password cannot be your phone PIN or password: {why}. Rebuild the key from its recovery phrase under a new one, then send it from People."
+                )));
+                None
+            }
+            None => None,
+        };
         doing("Sending your key and settings");
-        let enrolled = phone::enrol(&mut link, &signer, &[], None, &config);
+        let enrolled = phone::enrol(&mut link, &signer, &[], None, &config, hashed.as_ref());
         link.finish();
         Ok(match enrolled? {
             Enrolled::Fresh { .. } => {
                 done("Your key and settings are on the phone, and read back the same.");
+                if hashed.is_some() {
+                    done("Your key's PIN or password is your phone PIN or password too.");
+                }
                 "QuitLock is set up with your key and settings.".into()
             }
             Enrolled::RePaired { .. } => {
                 done("Your key replaced the phone's old keys; the phone kept its settings.");
+                if hashed.is_some() {
+                    done("Your key's PIN or password is your phone PIN or password too.");
+                }
                 "Your new key is paired.".into()
             }
             Enrolled::Updated(sent) => {

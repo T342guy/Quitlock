@@ -629,7 +629,6 @@ class SessionAndProcessorTest {
     @Test
     fun aPartnerPhoneSecretBelongsToOnePartner() {
         val two = Rig(vector("group_loosening_one_partner"))
-        assertEquals(SecretChange.SeveralPartners, two.processor.setSecret(Role.PARTNER, SecretKind.PIN, PARTNER_PIN, null))
         // With partners already, another may still be added in person...
         assertTrue(two.processor.startPartnerReady())
         two.processor.stopPartnerReady()
@@ -838,8 +837,22 @@ class SessionAndProcessorTest {
 
     // --- People: phone secrets, waiting changes, approvals on the phone ---
 
-    private fun Rig.addPartnerPin(): SecretChange =
-        processor.setSecret(Role.PARTNER, SecretKind.PIN, PARTNER_PIN, null)
+    /**
+     * A partner with a key, whose phone PIN their computer has sent
+     * (`phone_secret`). Set straight in the store: the bundle itself is
+     * tested with the shared vectors.
+     */
+    private fun Rig.addPartnerPin() {
+        store.value = store.value.copy(
+            partnerKeys = store.value.partnerKeys + PARTNER_KEY,
+            partnerSecret = FAST_HASHER.create(SecretKind.PIN, PARTNER_PIN),
+        )
+    }
+
+    /** The owner's phone PIN, as their computer would send it. */
+    private fun Rig.giveOwnerPin() {
+        store.value = store.value.copy(ownerSecret = FAST_HASHER.create(SecretKind.PIN, OWNER_PIN))
+    }
 
     @Test
     fun aPinRuleAndTheWaitAfterWrongTries() {
@@ -853,7 +866,6 @@ class SessionAndProcessorTest {
         assertEquals(HOUR, SecretRules.waitAfter(100))
 
         val stored = FAST_HASHER.create(SecretKind.PIN, "246810")
-        assertNotEquals(null, stored.hash)
         assertTrue(FAST_HASHER.matches(stored, "246810"))
         assertFalse(FAST_HASHER.matches(stored, "246811"))
         // A different salt each time: the same PIN never gives the same record.
@@ -861,13 +873,11 @@ class SessionAndProcessorTest {
     }
 
     @Test
-    fun aPartnerWithOnlyAPinApprovesOnThePhone() {
+    fun aPartnerApprovesOnThePhoneWithTheirPin() {
         val v = vector("config_loosening_solo_valid")
         val rig = Rig(v)
-        // Solo: no partner, so setting a partner PIN adds one, at once.
-        assertEquals(SecretChange.Done, rig.addPartnerPin())
+        rig.addPartnerPin()
         assertEquals("partner", rig.store.value.mode)
-        assertTrue(rig.events.any { (kind, data) -> kind == "phone_secret" && data["step"] == Json.Str("set") })
         // The owner's loosening change now waits for the partner.
         val result = rig.processor.process(v.bytes)
         assertEquals("waiting", result.effect)
@@ -926,30 +936,49 @@ class SessionAndProcessorTest {
     }
 
     @Test
-    fun changingOrRemovingAPhoneSecretNeedsTheOldOne() {
+    fun removingAPhoneSecretNeedsIt() {
         val rig = Rig(vector("config_loosening_solo_valid"))
-        assertEquals(SecretChange.Done, rig.processor.setSecret(Role.OWNER, SecretKind.PIN, OWNER_PIN, null))
-        assertEquals(SecretChange.NeedsApproval, rig.processor.setSecret(Role.OWNER, SecretKind.PASSWORD, "a longer password", null))
-        assertTrue(rig.processor.setSecret(Role.OWNER, SecretKind.PASSWORD, "a longer password", BundleProcessor.Proof.Secret("999999")) is SecretChange.Refused)
-        assertEquals(SecretChange.Done, rig.processor.setSecret(Role.OWNER, SecretKind.PASSWORD, "a longer password", BundleProcessor.Proof.Secret(OWNER_PIN)))
-        assertEquals(SecretKind.PASSWORD, rig.store.value.ownerSecret?.kind)
-        assertEquals(SecretChange.Invalid, rig.processor.setSecret(Role.PARTNER, SecretKind.SCREEN_LOCK, "", null))
-
-        // A partner with only a PIN cannot drop it: that would remove the partner.
+        rig.giveOwnerPin()
         rig.addPartnerPin()
-        assertEquals(SecretChange.NeedsApproval, rig.processor.removeSecret(Role.PARTNER, BundleProcessor.Proof.Secret(PARTNER_PIN)))
-        assertNotNull(rig.store.value.partnerSecret)
-        // A second partner PIN cannot be set over it without the first.
-        assertEquals(SecretChange.NeedsApproval, rig.processor.setSecret(Role.PARTNER, SecretKind.PIN, "111111", null))
-        assertEquals(SecretChange.Done, rig.processor.removeSecret(Role.OWNER, BundleProcessor.Proof.Secret("a longer password")))
+        assertTrue(rig.processor.removeSecret(Role.OWNER, BundleProcessor.Proof.Secret("999999")) is SecretChange.Refused)
+        assertNotNull(rig.store.value.ownerSecret)
+        assertEquals(SecretChange.Done, rig.processor.removeSecret(Role.OWNER, BundleProcessor.Proof.Secret(OWNER_PIN)))
         assertNull(rig.store.value.ownerSecret)
+        // The partner keeps their key, so dropping the PIN does not remove them.
+        assertEquals(SecretChange.Done, rig.processor.removeSecret(Role.PARTNER, BundleProcessor.Proof.Secret(PARTNER_PIN)))
+        assertEquals("partner", rig.store.value.mode)
+        assertEquals(SecretChange.Invalid, rig.processor.removeSecret(Role.PARTNER, BundleProcessor.Proof.Secret(PARTNER_PIN)))
+    }
+
+    /** The computer's hash, from the shared vector, is the phone's: the same password opens it. */
+    @Test
+    fun aPhoneSecretFromTheComputerIsTheKeysPassword() {
+        val v = vector("phone_secret_owner")
+        val rig = Rig(v)
+        rig.store.value = rig.store.value.copy(lockouts = mapOf(Role.OWNER to Lockout(3)))
+        assertEquals(BundleResult(ResultCode.OK), rig.processor.process(v.bytes))
+        val stored = assertNotNull(rig.store.value.ownerSecret)
+        assertEquals(SecretKind.PASSWORD, stored.kind)
+        assertEquals(64 * 1024, stored.memoryKib)
+        assertTrue(rig.store.value.lockouts.isEmpty(), "a new secret starts with no wrong tries")
+        // The real parameters, as the computer used them: Rust and Kotlin agree.
+        assertTrue(SecretHasher().matches(stored, VECTOR_PASSWORD))
+        assertEquals(SecretCheck.Right, rig.processor.checkSecret(Role.OWNER, VECTOR_PASSWORD))
+        assertEquals(SecretCheck.Wrong(0), rig.processor.checkSecret(Role.OWNER, "correct horse 43"))
+        assertTrue(rig.events.any { (kind, data) -> kind == "phone_secret" && data["step"] == Json.Str("set") && data["kind"] == Json.Str("password") })
+
+        // The partner's, from their own key.
+        val partner = vector("phone_secret_partner")
+        val partnered = Rig(partner)
+        assertEquals(BundleResult(ResultCode.OK), partnered.processor.process(partner.bytes))
+        assertNotNull(partnered.store.value.partnerSecret)
     }
 
     @Test
     fun requestExitOnThePhoneNeedsTheOwnerSecretAndThenThePartner() {
         val rig = Rig(vector("config_loosening_solo_valid"))
         assertEquals(Approval.Refused(SecretCheck.NotSet), rig.processor.requestExitOnPhone(BundleProcessor.Proof.Secret(OWNER_PIN)))
-        rig.processor.setSecret(Role.OWNER, SecretKind.PIN, OWNER_PIN, null)
+        rig.giveOwnerPin()
 
         // Solo mode: approved by the owner, so it counts down at once.
         val solo = rig.processor.requestExitOnPhone(BundleProcessor.Proof.Secret(OWNER_PIN))
@@ -959,7 +988,7 @@ class SessionAndProcessorTest {
 
         // Partner mode: it waits for the partner, who approves on the phone too.
         val partnered = Rig(vector("config_loosening_solo_valid"))
-        partnered.processor.setSecret(Role.OWNER, SecretKind.PIN, OWNER_PIN, null)
+        partnered.giveOwnerPin()
         partnered.addPartnerPin()
         val waiting = partnered.processor.requestExitOnPhone(BundleProcessor.Proof.Secret(OWNER_PIN))
         assertTrue(waiting is Approval.Done && waiting.result.waiting, "$waiting")
@@ -986,7 +1015,7 @@ class SessionAndProcessorTest {
 
         // Only with the owner phone secret, and only the right one.
         assertEquals(Approval.Refused(SecretCheck.NotSet), rig.processor.proposeConfigOnPhone(tighter, proof))
-        rig.processor.setSecret(Role.OWNER, SecretKind.PIN, OWNER_PIN, null)
+        rig.giveOwnerPin()
         assertTrue(rig.processor.proposeConfigOnPhone(tighter, BundleProcessor.Proof.Secret("999999")) is Approval.Refused)
         assertEquals(current, rig.store.value.config)
 
@@ -1011,7 +1040,7 @@ class SessionAndProcessorTest {
 
         // Partner mode: it waits for the partner, and nothing else can start meanwhile.
         val partnered = Rig(vector("config_loosening_solo_valid"))
-        partnered.processor.setSecret(Role.OWNER, SecretKind.PIN, OWNER_PIN, null)
+        partnered.giveOwnerPin()
         partnered.addPartnerPin()
         val waiting = partnered.processor.proposeConfigOnPhone(looser, proof)
         assertTrue(waiting is Approval.Done && waiting.result.waiting, "$waiting")
@@ -1050,26 +1079,6 @@ class SessionAndProcessorTest {
         val other = Rig(vector("config_loosening_partner_mode_owner_only"))
         other.processor.process(other.let { vector("config_loosening_partner_mode_owner_only").bytes })
         assertEquals(Approval.Refused(SecretCheck.NotSet), other.processor.approveWaiting(Role.PARTNER, BundleProcessor.Proof.Tap))
-    }
-
-    @Test
-    fun aKeyOnlyPartnerSetsAPinOnlyAfterSigningTheAllowance() {
-        val allow = vector("phone_secret_allow_partner")
-        val rig = Rig(allow)
-        assertEquals(SecretChange.NeedsApproval, rig.addPartnerPin())
-        assertEquals(ResultCode.OK, rig.processor.process(allow.bytes).code)
-        assertTrue(rig.processor.people().allowMs.containsKey(Role.PARTNER))
-        assertEquals(SecretChange.Done, rig.addPartnerPin())
-        assertNotNull(rig.store.value.partnerSecret)
-        // The allowance is used up.
-        assertEquals(SecretChange.NeedsApproval, rig.processor.setSecret(Role.PARTNER, SecretKind.PIN, "111111", null))
-
-        // And it lapses after 10 minutes.
-        val late = Rig(allow)
-        late.processor.process(allow.bytes)
-        late.clock.advance(BundleProcessor.WINDOW_MS)
-        late.processor.runDue()
-        assertEquals(SecretChange.NeedsApproval, late.addPartnerPin())
     }
 
     @Test
@@ -1114,7 +1123,7 @@ class SessionAndProcessorTest {
     fun aDraftIsApprovedByTheOwnerOnThePhone() {
         val v = vector("config_unsigned")
         val rig = Rig(v)
-        rig.processor.setSecret(Role.OWNER, SecretKind.PIN, OWNER_PIN, null)
+        rig.giveOwnerPin()
         val result = rig.processor.process(v.bytes)
         assertEquals("waiting", result.effect)
         assertEquals(setOf(Role.OWNER), result.needs)
@@ -1128,7 +1137,7 @@ class SessionAndProcessorTest {
     fun aRePairClearsPhoneSecretsAndTheWaitingChange() {
         val v = vector("enrol_after_re_pair_valid")
         val rig = Rig(v)
-        rig.processor.setSecret(Role.OWNER, SecretKind.PIN, OWNER_PIN, null)
+        rig.giveOwnerPin()
         rig.store.value = rig.store.value.copy(
             partnerSecret = FAST_HASHER.create(SecretKind.PIN, PARTNER_PIN),
             waiting = Waiting(Bytes(vector("exit_partner_mode_owner_only").bytes)),
@@ -1159,7 +1168,6 @@ class SessionAndProcessorTest {
             partnerSecret = FAST_HASHER.create(SecretKind.PIN, PARTNER_PIN),
             waiting = Waiting(Bytes(vector("exit_partner_mode_owner_only").bytes), mapOf(Role.PARTNER to PhoneApproval.TAP), "0.2.0"),
             partnerReady = countdown,
-            secretAllow = mapOf(Role.OWNER to countdown),
             lockouts = mapOf(Role.PARTNER to Lockout(6, countdown)),
         )
         val text = CanonicalJson.encode(PeopleCodec.encode(e))
@@ -1176,5 +1184,11 @@ class SessionAndProcessorTest {
         val FAST_HASHER = SecretHasher(memoryKib = 8, iterations = 1)
         const val OWNER_PIN = "246810"
         const val PARTNER_PIN = "135799"
+
+        /** PHONE_SECRET_PASSWORD in desktop/core/tests/vectors.rs: the password behind the `phone_secret` vectors. */
+        const val VECTOR_PASSWORD = "correct horse 42"
+
+        /** A partner key for tests that need one, not in any vector. */
+        val PARTNER_KEY = Bytes(ByteArray(32) { 0x50 })
     }
 }

@@ -23,7 +23,8 @@ import org.quitlock.core.SecretRules
 
 /**
  * Asks for a PIN or a password on QuitLock's own keypad and keyboard (docs/src/design/authorisation.md,
- * "Phone secrets"). Never the system input method, so a keyboard
+ * "Phone secrets"). Only to check one: they are set from the person's key on
+ * their computer, never here. Never the system input method, so a keyboard
  * app cannot record what is typed. The dialog blocks screenshots and screen
  * recording, ignores touches while another app draws over it, and hides its
  * keys from accessibility services.
@@ -72,50 +73,11 @@ class SecretPad(private val activity: Activity) {
      * on the main thread; nothing is called on Cancel.
      */
     fun ask(title: String, message: String?, kind: SecretKind, onEntered: (String) -> Unit) {
-        show(title, message, kind, confirm = false) { onEntered(it) }
+        show(title, message, kind) { onEntered(it) }
     }
 
-    /**
-     * Choose a new secret: PIN or password (and, if [screenLock] is offered,
-     * the phone's own screen lock), typed twice. [onChosen] gets the kind and
-     * the secret (empty for the screen lock).
-     */
-    fun choose(title: String, screenLock: Boolean, onChosen: (SecretKind, String) -> Unit) {
-        val kinds = buildList {
-            add(SecretKind.PIN)
-            add(SecretKind.PASSWORD)
-            if (screenLock) add(SecretKind.SCREEN_LOCK)
-        }
-        val labels = kinds.map {
-            activity.getString(
-                when (it) {
-                    SecretKind.PIN -> R.string.secret_choice_pin
-                    SecretKind.PASSWORD -> R.string.secret_choice_password
-                    SecretKind.SCREEN_LOCK -> R.string.secret_choice_screen_lock
-                }
-            )
-        }.toTypedArray()
-        AlertDialog.Builder(activity)
-            .setTitle(title)
-            .setItems(labels) { _, which ->
-                val kind = kinds[which]
-                if (kind == SecretKind.SCREEN_LOCK) {
-                    onChosen(kind, "")
-                    return@setItems
-                }
-                val rule = activity.getString(
-                    if (kind == SecretKind.PIN) R.string.secret_rule_pin else R.string.secret_rule_password,
-                    if (kind == SecretKind.PIN) SecretRules.PIN_MIN else SecretRules.PASSWORD_MIN,
-                )
-                show(title, rule, kind, confirm = true) { onChosen(kind, it) }
-            }
-            .setNegativeButton(R.string.cancel, null)
-            .show()
-    }
-
-    private fun show(title: String, message: String?, kind: SecretKind, confirm: Boolean, done: (String) -> Unit) {
+    private fun show(title: String, message: String?, kind: SecretKind, done: (String) -> Unit) {
         val typed = StringBuilder()
-        var first: String? = null
         var shifted = false
         var symbols = false
 
@@ -167,7 +129,7 @@ class SecretPad(private val activity: Activity) {
         val dialog = AlertDialog.Builder(activity)
             .setTitle(title)
             .setView(root)
-            .setPositiveButton(if (confirm) R.string.secret_next else android.R.string.ok, null)
+            .setPositiveButton(android.R.string.ok, null)
             .setNegativeButton(R.string.cancel, null)
             .create()
         dialog.window?.setFlags(WindowManager.LayoutParams.FLAG_SECURE, WindowManager.LayoutParams.FLAG_SECURE)
@@ -256,11 +218,6 @@ class SecretPad(private val activity: Activity) {
         dialog.setOnShowListener {
             dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
                 val value = typed.toString()
-                if (confirm && !SecretRules.valid(kind, value)) {
-                    note.text = prompt.text
-                    note.visibility = View.VISIBLE
-                    return@setOnClickListener
-                }
                 if (value.isEmpty()) {
                     note.text = activity.getString(if (kind == SecretKind.PIN) R.string.secret_empty_pin else R.string.secret_empty_password)
                     note.visibility = View.VISIBLE
@@ -269,31 +226,8 @@ class SecretPad(private val activity: Activity) {
                     }.start()
                     return@setOnClickListener
                 }
-                if (!confirm) {
-                    dialog.dismiss()
-                    done(value)
-                    return@setOnClickListener
-                }
-                val earlier = first
-                if (earlier == null) {
-                    first = value
-                    typed.setLength(0)
-                    prompt.text = activity.getString(R.string.secret_again)
-                    prompt.visibility = View.VISIBLE
-                    dialog.getButton(AlertDialog.BUTTON_POSITIVE).setText(android.R.string.ok)
-                    refresh()
-                } else if (earlier != value) {
-                    first = null
-                    typed.setLength(0)
-                    note.text = activity.getString(R.string.secret_mismatch)
-                    note.visibility = View.VISIBLE
-                    prompt.text = message.orEmpty()
-                    dialog.getButton(AlertDialog.BUTTON_POSITIVE).setText(R.string.secret_next)
-                    refresh()
-                } else {
-                    dialog.dismiss()
-                    done(value)
-                }
+                dialog.dismiss()
+                done(value)
             }
         }
         dialog.show()

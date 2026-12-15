@@ -274,9 +274,9 @@ pub fn run(
     println!(
         "  1. Sign back in to your accounts on the phone (Settings > Accounts). That is fine now."
     );
-    println!("  2. Set your phone PIN or password in QuitLock (People). It lets you request exit");
-    println!("     on the phone itself, so leaving never depends on this computer, its key or");
-    println!("     the cable.");
+    println!("  2. Your key's PIN or password is now your phone PIN or password too. It lets you");
+    println!("     request exit on the phone itself, so leaving never depends on this computer");
+    println!("     or the cable.");
     println!("  3. Tap Arm when you are ready. From then on, loosening anything waits out the");
     println!("     phone's delay.");
     println!();

@@ -5,6 +5,7 @@ use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 
 use eframe::egui::{self, Color32, CornerRadius, Frame, Margin, RichText, Stroke, Vec2};
+use quitlock_core::bundle::Role;
 use quitlock_core::config::Config;
 use quitlock_core::invite::Invite;
 use quitlock_core::keys::{self, Signer};
@@ -14,7 +15,7 @@ use quitlock_core::phrase;
 use quitlock_core::watch::{Snapshot, Update, Watch};
 use zeroize::Zeroizing;
 
-use crate::dialogs::{FileAnswer, FilePicker, KeyAnswer, KeyDialog};
+use crate::dialogs::{FileAnswer, FilePicker, KeyAnswer, KeyDialog, PhoneHash};
 use crate::jobs::{self, Answer, Deliver, FileOut};
 use crate::{approvals, history, people, phone, settings, setup, theme};
 
@@ -72,6 +73,8 @@ pub enum Then {
     JoinFromInvite(Box<Invite>),
     /// Show the key's recovery phrase.
     ShowPhrase,
+    /// Make the key's PIN or password this role's phone PIN or password.
+    PhoneSecret(Role),
 }
 
 impl Then {
@@ -81,6 +84,7 @@ impl Then {
             Then::Setup => "Unlock",
             Then::JoinInPerson => "Unlock and join",
             Then::JoinFromInvite(_) => "Unlock and write the reply",
+            Then::PhoneSecret(_) => "Unlock and send",
             _ => "Unlock and sign",
         }
     }
@@ -473,7 +477,7 @@ impl App {
                 explain,
                 then,
             } => self.unlock(keys, &title, &explain, then),
-            Intent::Signed { signer, then } => self.unlocked(ctx, *signer, then),
+            Intent::Signed { signer, then } => self.unlocked(ctx, *signer, then, None),
             Intent::Draft(deliver) => self.run(move |link| jobs::deliver(link, None, deliver)),
             Intent::Invite(owner) => self.run(move |link| jobs::invite(link, owner)),
             Intent::SendFile(bytes) => self.run(move |link| jobs::send_file(link, bytes)),
@@ -537,12 +541,23 @@ impl App {
         if keys.is_empty() {
             return;
         }
-        let dialog = KeyDialog::new(&self.store, keys, title, explain.into()).verb(then.verb());
+        let mut dialog = KeyDialog::new(&self.store, keys, title, explain.into()).verb(then.verb());
+        // Setup sends the owner's phone PIN or password right after enrolling.
+        if matches!(then, Then::PhoneSecret(_) | Then::Setup) {
+            dialog = dialog.hashing_for_phone();
+        }
         self.key_dialog = Some((dialog, then));
     }
 
     /// A key is unlocked: use it as asked. It is dropped (and wiped) after.
-    fn unlocked(&mut self, ctx: &egui::Context, signer: Signer, then: Then) {
+    /// [hashed] is its PIN or password hashed for the phone, when asked for.
+    fn unlocked(
+        &mut self,
+        ctx: &egui::Context,
+        signer: Signer,
+        then: Then,
+        hashed: Option<PhoneHash>,
+    ) {
         match then {
             Then::SendConfig(config, false) => {
                 self.run(move |link| jobs::send_config(link, Some(signer), config));
@@ -573,7 +588,21 @@ impl App {
                     }
                 }
             }
-            Then::Setup => self.setup.unlocked(ctx, signer),
+            Then::Setup => self.setup.unlocked(ctx, signer, hashed),
+            Then::PhoneSecret(role) => match hashed {
+                Some(Ok(hashed)) => {
+                    self.run(move |link| jobs::phone_secret(link, signer, role, hashed))
+                }
+                Some(Err(why)) => {
+                    self.banner = Some(Banner {
+                        good: false,
+                        text: format!(
+                            "Not sent: {why}. Rebuild the key from its recovery phrase under a new PIN or password (People, Restore from a recovery phrase), then send it again."
+                        ),
+                    })
+                }
+                None => {}
+            },
             Then::Deliver(deliver) => {
                 self.run(move |link| jobs::deliver(link, Some(signer), deliver));
             }
@@ -648,8 +677,8 @@ impl App {
             && let Some(answer) = dialog.show(ctx)
         {
             let (_, then) = self.key_dialog.take().expect("shown above");
-            if let KeyAnswer::Unlocked(signer) = answer {
-                self.unlocked(ctx, *signer, then);
+            if let KeyAnswer::Unlocked(signer, hashed) = answer {
+                self.unlocked(ctx, *signer, then, hashed);
             }
         }
         if let Some((name, words)) = &self.phrase

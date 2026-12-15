@@ -1,7 +1,6 @@
 package org.quitlock
 
 import android.app.AlertDialog
-import android.app.KeyguardManager
 import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.TextView
@@ -89,9 +88,9 @@ class PeopleViews(
         peopleCard.addView(partnerRow)
         readyText = host.text("", 14f, R.color.accent).apply { setPadding(0, host.dp(8), 0, 0) }
         peopleCard.addView(readyText)
-        ownerSecretButton = host.button(peopleCard, R.string.owner_secret_set, QuitLockActivity.Style.SECONDARY) { ownerSecret() }
+        ownerSecretButton = host.button(peopleCard, R.string.owner_secret_how, QuitLockActivity.Style.SECONDARY) { ownerSecret() }
         addPartnerButton = host.button(peopleCard, R.string.add_partner, QuitLockActivity.Style.SECONDARY) { addPartner() }
-        partnerSecretButton = host.button(peopleCard, R.string.partner_secret_change, QuitLockActivity.Style.SECONDARY) { partnerSecret() }
+        partnerSecretButton = host.button(peopleCard, R.string.partner_secret_how, QuitLockActivity.Style.SECONDARY) { partnerSecret() }
         stopReadyButton = host.button(peopleCard, R.string.stop_partner_ready, QuitLockActivity.Style.SECONDARY) {
             work({ processor.stopPartnerReady() }) {}
         }
@@ -136,13 +135,13 @@ class PeopleViews(
         if (ready != null) readyText.text = host.getString(R.string.partner_ready_text, host.duration(ready))
         stopReadyButton.shown(ready != null)
 
-        ownerSecretButton.setText(if (p.ownerSecret == null) R.string.owner_secret_set else R.string.owner_secret_change)
+        ownerSecretButton.setText(if (p.ownerSecret == null) R.string.owner_secret_how else R.string.owner_secret_remove)
         // Another partner may join while there is room and no partner phone PIN.
         addPartnerButton.shown((!p.hasPartner || p.canAddPartnerKey) && ready == null)
         addPartnerButton.setText(if (p.hasPartner) R.string.add_another_partner else R.string.add_partner)
-        val partnerAllowed = Role.PARTNER in p.allowMs
-        partnerSecretButton.shown(p.hasPartner && p.partnerKeys.size <= 1 && (p.partnerSecret != null || partnerAllowed))
-        partnerSecretButton.setText(if (p.partnerSecret == null || partnerAllowed) R.string.partner_secret_set else R.string.partner_secret_change)
+        // A partner phone PIN or password belongs to the one partner there is.
+        partnerSecretButton.shown(p.partnerKeys.size == 1 || p.partnerSecret != null && p.partnerKeys.isNotEmpty())
+        partnerSecretButton.setText(if (p.partnerSecret == null) R.string.partner_secret_how else R.string.partner_secret_remove)
         requestExitButton?.shown(p.ownerSecret != null && lifecycle == Lifecycle.ARMED)
         listOfNotNull(ownerSecretButton, addPartnerButton, partnerSecretButton, stopReadyButton, requestExitButton).forEach { it.usable(!busy) }
     }
@@ -152,7 +151,6 @@ class PeopleViews(
             null -> R.string.secret_none
             SecretKind.PIN -> R.string.secret_kind_pin
             SecretKind.PASSWORD -> R.string.secret_kind_password
-            SecretKind.SCREEN_LOCK -> R.string.secret_kind_screen_lock
         }
     )
 
@@ -211,7 +209,7 @@ class PeopleViews(
             else R.string.pending_partner_remove
         )
         is Body.SetRule -> host.getString(R.string.waiting_rule)
-        is Body.PhoneSecretAllow -> host.getString(R.string.waiting_secret_allow, roleName(body.role))
+        is Body.PhoneSecret -> host.getString(R.string.waiting_phone_secret, roleName(body.role))
         Body.Exit -> host.getString(R.string.pending_exit)
         is Body.Enrol -> host.getString(R.string.ev_type_enrol)
     }
@@ -290,10 +288,6 @@ class PeopleViews(
             then()
             return
         }
-        if (kind == SecretKind.SCREEN_LOCK) {
-            host.confirmScreenLock(title, then)
-            return
-        }
         pad.ask(title, host.getString(R.string.secret_prompt, roleName(Role.OWNER)), kind) { secret ->
             work({ processor.checkSecret(Role.OWNER, secret) }) { result ->
                 if (result == SecretCheck.Right) then() else approvals.report(Approval.Refused(result as SecretCheck))
@@ -301,89 +295,48 @@ class PeopleViews(
         }
     }
 
-    // --- Changing phone secrets and adding a partner ---
+    // --- Phone secrets and adding a partner ---
 
-    private fun hasScreenLock(): Boolean = host.getSystemService(KeyguardManager::class.java)?.isDeviceSecure == true
-
-    private fun ownerSecret() {
+    /**
+     * A phone PIN or password is the one on that person's key, sent from
+     * their computer (`phone_secret`): this phone never sets one, so a person
+     * holding it cannot choose one for someone else. It can only remove one,
+     * with that one.
+     */
+    private fun secretOf(role: Role) {
         val p = people ?: return
-        if (p.ownerSecret == null) {
-            pad.choose(host.getString(R.string.owner_secret_set), hasScreenLock()) { kind, secret ->
-                work({ processor.setSecret(Role.OWNER, kind, secret, null) }, approvals::report)
-            }
+        val secret = if (role == Role.OWNER) p.ownerSecret else p.partnerSecret
+        if (secret == null) {
+            host.message(host.getString(if (role == Role.OWNER) R.string.owner_secret_how_message else R.string.partner_secret_how_message))
             return
         }
-        val options = arrayOf(host.getString(R.string.secret_change), host.getString(R.string.secret_remove))
+        val title = host.getString(if (role == Role.OWNER) R.string.owner_secret_remove else R.string.partner_secret_remove)
         AlertDialog.Builder(host)
-            .setTitle(R.string.owner_secret_change)
-            .setItems(options) { _, which ->
-                prove(Role.OWNER, host.getString(R.string.owner_secret_change)) { proof ->
-                    if (which == 1) processor.removeSecret(Role.OWNER, proof) else checkFirst(Role.OWNER, proof)
-                }
+            .setTitle(title)
+            .setMessage(R.string.secret_remove_message)
+            .setPositiveButton(R.string.secret_remove) { _, _ ->
+                prove(role, title) { proof -> processor.removeSecret(role, proof) }
             }
             .setNegativeButton(R.string.cancel, null)
             .show()
     }
 
-    /** The old secret was right; ask for the new one, on the main thread. */
-    private class ChangeAfter(val role: Role, val proof: Proof)
+    private fun ownerSecret() = secretOf(Role.OWNER)
 
-    /** Check the old secret before asking for a new one, so a wrong one is said at once. */
-    private fun checkFirst(role: Role, proof: Proof): Any {
-        val secret = (proof as? Proof.Secret)?.secret ?: return ChangeAfter(role, proof)
-        val check = processor.checkSecret(role, secret)
-        return if (check == SecretCheck.Right) ChangeAfter(role, proof) else Approval.Refused(check)
-    }
-
-    private fun partnerSecret() {
-        val p = people ?: return
-        val allowed = Role.PARTNER in p.allowMs
-        if (p.partnerSecret == null || allowed) {
-            pad.choose(host.getString(R.string.partner_secret_set), false) { kind, secret ->
-                work({ processor.setSecret(Role.PARTNER, kind, secret, null) }, approvals::report)
-            }
-            return
-        }
-        val options = buildList {
-            add(host.getString(R.string.secret_change))
-            if (p.partnerKeys.isNotEmpty()) add(host.getString(R.string.secret_remove))
-        }.toTypedArray()
-        AlertDialog.Builder(host)
-            .setTitle(R.string.partner_secret_change)
-            .setItems(options) { _, which ->
-                prove(Role.PARTNER, host.getString(R.string.partner_secret_change)) { proof ->
-                    if (which == 1) processor.removeSecret(Role.PARTNER, proof) else checkFirst(Role.PARTNER, proof)
-                }
-            }
-            .setNegativeButton(R.string.cancel, null)
-            .show()
-    }
+    private fun partnerSecret() = secretOf(Role.PARTNER)
 
     private fun addPartner() {
-        // A phone PIN or password belongs to one partner: only for the first.
         val another = people?.hasPartner == true
-        val options = listOfNotNull(
-            host.getString(R.string.add_partner_pin).takeUnless { another },
+        val options = arrayOf(
             host.getString(R.string.add_partner_computer),
             host.getString(R.string.add_partner_remote),
-        ).toTypedArray()
+        )
         AlertDialog.Builder(host)
             .setTitle(if (another) R.string.add_another_partner else R.string.add_partner)
             .apply { if (another) setMessage(R.string.add_another_partner_message) }
-            .setItems(options) { _, picked ->
-                val which = if (another) picked + 1 else picked
+            .setItems(options) { _, which ->
                 when (which) {
-                    0 -> AlertDialog.Builder(host)
-                        .setTitle(R.string.add_partner)
-                        .setMessage(R.string.add_partner_pin_message)
-                        .setPositiveButton(R.string.secret_next) { _, _ ->
-                            pad.choose(host.getString(R.string.partner_secret_set), false) { kind, secret ->
-                                work({ processor.setSecret(Role.PARTNER, kind, secret, null) }, approvals::report)
-                            }
-                        }
-                        .setNegativeButton(R.string.cancel, null)
-                        .show()
-                    1 -> work({ processor.startPartnerReady() }) { ok ->
+                    0 -> work({ processor.startPartnerReady() }) { ok ->
                         if (ok == true) host.message(host.getString(R.string.add_partner_computer_message))
                     }
                     else -> host.message(host.getString(R.string.add_partner_remote_message))
@@ -397,17 +350,7 @@ class PeopleViews(
 
     /** Slow work (a phone secret is hashed slowly on purpose); the screen is busy meanwhile, so nothing is sent twice. */
     private fun work(action: () -> Any?, after: (Any?) -> Unit) {
-        host.background(action, markBusy = true) { result ->
-            if (result is ChangeAfter) {
-                // Ask for the new secret now; the old one was right, and is proved again on save.
-                val title = host.getString(if (result.role == Role.OWNER) R.string.owner_secret_change else R.string.partner_secret_change)
-                pad.choose(title, result.role == Role.OWNER && hasScreenLock()) { kind, secret ->
-                    work({ processor.setSecret(result.role, kind, secret, result.proof) }, approvals::report)
-                }
-                return@background
-            }
-            after(result)
-        }
+        host.background(action, markBusy = true, after = after)
     }
 
     private fun android.view.View.shown(visible: Boolean) = with(host) { this@shown.shown(visible) }

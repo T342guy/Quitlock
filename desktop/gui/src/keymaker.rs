@@ -6,14 +6,17 @@
 use eframe::egui::{self, RichText, TextEdit};
 use quitlock_core::keys::{self, Signer};
 use quitlock_core::keystore::KeyStore;
+use quitlock_core::phone_secret::Hashed;
 use quitlock_core::phrase;
 use zeroize::Zeroizing;
 
+use crate::dialogs::PhoneHash;
 use crate::task::Task;
 use crate::theme;
 
-/// A key made or restored, and a new key's recovery phrase.
-type MadeKey = Result<(Signer, Option<Zeroizing<String>>), String>;
+/// A key made or restored, a new key's recovery phrase, and its PIN or
+/// password hashed for the phone.
+type MadeKey = Result<(Signer, Option<Zeroizing<String>>, PhoneHash), String>;
 
 pub struct KeyMaker {
     store: KeyStore,
@@ -28,6 +31,8 @@ pub struct KeyMaker {
     made: Option<Signer>,
     /// A new key's recovery phrase, until its copy is checked.
     phrase: Option<Zeroizing<String>>,
+    /// The PIN or password hashed for the phone, until it is taken.
+    phone_secret: Option<PhoneHash>,
     positions: Vec<usize>,
     answers: [Zeroizing<String>; 3],
     wrong: bool,
@@ -47,10 +52,17 @@ impl KeyMaker {
             error: None,
             made: None,
             phrase: None,
+            phone_secret: None,
             positions: Vec::new(),
             answers: Default::default(),
             wrong: false,
         }
+    }
+
+    /// The new key's PIN or password hashed for the phone, once made: setup
+    /// sends it as the owner's phone PIN or password after enrolling.
+    pub fn take_phone_secret(&mut self) -> Option<PhoneHash> {
+        self.phone_secret.take()
     }
 
     pub fn restoring(&self) -> bool {
@@ -179,7 +191,8 @@ impl KeyMaker {
         let Some(result) = task.poll() else { return };
         self.task = None;
         match result {
-            Ok((signer, phrase)) => {
+            Ok((signer, phrase, phone_secret)) => {
+                self.phone_secret = Some(phone_secret);
                 if let Some(words) = phrase {
                     let count = words.split(' ').count();
                     self.positions = keys::check_positions(count).unwrap_or_default();
@@ -201,16 +214,17 @@ impl KeyMaker {
         let restore = self.restore;
         self.error = None;
         self.task = Some(Task::spawn(ctx, move || {
-            (|| -> Result<(Signer, Option<Zeroizing<String>>), quitlock_core::Error> {
-                if restore {
+            (|| -> Result<(Signer, Option<Zeroizing<String>>, PhoneHash), quitlock_core::Error> {
+                let (signer, words) = if restore {
                     let key = keys::from_phrase(&words)?;
                     let entry = keys::restore(&store, &name, &key, secret.as_bytes())?;
-                    Ok((Signer { entry, key }, None))
+                    (Signer { entry, key }, None)
                 } else {
                     let (entry, key) = keys::create(&store, &name, secret.as_bytes())?;
                     let words = phrase::of(&key);
-                    Ok((Signer { entry, key }, Some(words)))
-                }
+                    (Signer { entry, key }, Some(words))
+                };
+                Ok((signer, words, Hashed::of(&secret)))
             })()
             .map_err(|e| e.to_string())
         }));

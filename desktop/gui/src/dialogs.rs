@@ -5,14 +5,23 @@ use std::path::{Path, PathBuf};
 use eframe::egui::{self, Id, Key, Modal, RichText, ScrollArea, TextEdit};
 use quitlock_core::keys::{self, Signer};
 use quitlock_core::keystore::{Entry, KeyStore};
+use quitlock_core::phone_secret::Hashed;
 use zeroize::Zeroizing;
+
+/// A PIN or password hashed for the phone, or why the phone could not take it.
+pub type PhoneHash = Result<Hashed, String>;
+
+/// What unlocking gives: the key and, when asked, its PIN or password hashed
+/// for the phone; or whether the PIN or password was wrong, and the error.
+type Unlocking = Result<(Signer, Option<PhoneHash>), (bool, String)>;
 
 use crate::task::Task;
 use crate::theme;
 
 /// What happened to the key dialog this frame.
 pub enum KeyAnswer {
-    Unlocked(Box<Signer>),
+    /// With the PIN or password hashed for the phone, when [KeyDialog::hashing_for_phone] asked.
+    Unlocked(Box<Signer>, Option<PhoneHash>),
     Cancelled,
 }
 
@@ -29,9 +38,11 @@ pub struct KeyDialog {
     chosen: usize,
     secret: Zeroizing<String>,
     store: KeyStore,
-    working: Option<Task<Result<Signer, (bool, String)>>>,
+    working: Option<Task<Unlocking>>,
     error: Option<String>,
     tries: usize,
+    /// Also hash the PIN or password for the phone, while it is at hand.
+    for_phone: bool,
 }
 
 impl KeyDialog {
@@ -48,7 +59,15 @@ impl KeyDialog {
             working: None,
             error: None,
             tries: 0,
+            for_phone: false,
         }
+    }
+
+    /// Also hash the PIN or password that unlocks the key, as the phone PIN
+    /// or password (`phone_secret`), before it is wiped.
+    pub fn hashing_for_phone(mut self) -> KeyDialog {
+        self.for_phone = true;
+        self
     }
 
     /// The button says this instead of "Unlock and sign".
@@ -63,7 +82,7 @@ impl KeyDialog {
         {
             self.working = None;
             match result {
-                Ok(signer) => return Some(KeyAnswer::Unlocked(Box::new(signer))),
+                Ok((signer, hashed)) => return Some(KeyAnswer::Unlocked(Box::new(signer), hashed)),
                 Err((wrong, message)) => {
                     self.tries += 1;
                     if wrong && self.tries < keys::TRIES {
@@ -143,9 +162,13 @@ impl KeyDialog {
         let secret = std::mem::replace(&mut self.secret, Zeroizing::new(String::new()));
         let store = KeyStore::at(self.store.dir());
         self.error = None;
+        let for_phone = self.for_phone;
         self.working = Some(Task::spawn(ctx, move || {
             match keys::unlock(&store, &entry.name, secret.as_bytes()) {
-                Ok(key) => Ok(Signer { entry, key }),
+                Ok(key) => Ok((
+                    Signer { entry, key },
+                    for_phone.then(|| Hashed::of(&secret)),
+                )),
                 Err(e) => Err((keys::is_wrong_secret(&e), e.to_string())),
             }
         }));

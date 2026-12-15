@@ -6,7 +6,7 @@
 use std::path::Path;
 
 use eframe::egui::{self, RichText, ScrollArea};
-use quitlock_core::bundle::{BundleType, ParsedPayload};
+use quitlock_core::bundle::{BundleType, ParsedPayload, Role};
 use quitlock_core::cjson::Value;
 use quitlock_core::files;
 use quitlock_core::inspect::{self, fingerprint};
@@ -102,7 +102,6 @@ enum Confirm {
     SetRule(Rule),
     AddOwner(Entry),
     RemoveOwner([u8; 32]),
-    AllowSecret(&'static str),
 }
 
 pub struct Page {
@@ -210,7 +209,7 @@ impl Page {
                 if shared.connected() && (connected_owner || !shared.partner_keys_here().is_empty())
                 {
                     ui.add_space(14.0);
-                    self.secret_card(ui, shared);
+                    self.secret_card(ui, shared, &mut intents);
                 }
             });
         self.confirm_dialog(ui, shared, &mut intents);
@@ -711,22 +710,34 @@ impl Page {
         });
     }
 
-    fn secret_card(&mut self, ui: &mut egui::Ui, shared: &Shared) {
-        let p = theme::palette(ui.ctx());
+    /// The phone PIN or password is the key's own (docs/src/design/authorisation.md):
+    /// sending it again is how it is set after a key is rebuilt under a new one.
+    fn secret_card(&mut self, ui: &mut egui::Ui, shared: &Shared, intents: &mut Vec<Intent>) {
+        let one_partner = shared
+            .snap
+            .is_some_and(|s| s.status.partner_keys.len() == 1);
         theme::card(ui, |ui| {
-            theme::title(ui, "A forgotten phone PIN or password");
-            ui.label("A key can clear its person's phone PIN or password, so a new one can be set on the phone, under People, within 10 minutes.");
-            ui.label(RichText::new("Whoever holds the phone in those 10 minutes could set it: do this only while you are with the phone.").color(p.unarmed));
+            theme::title(ui, "Phone PIN or password");
+            ui.label("On the phone, each person approves with the same PIN or password that unlocks their key here. Setting up the phone sends the owner's. Send it again after rebuilding a key under a new PIN or password; a partner sends theirs once they have joined.");
+            let mut send = |role: Role, keys: Vec<Entry>| {
+                intents.push(Intent::Unlock {
+                    keys,
+                    title: format!("Send the {}'s phone PIN or password", role.as_str()),
+                    explain: "Type the key's PIN or password. The phone gets only a hash of it, signed by the key, and from then on accepts the same PIN or password.".into(),
+                    then: Then::PhoneSecret(role),
+                });
+            };
             ui.horizontal(|ui| {
-                if !shared.owner_keys_here().is_empty()
-                    && theme::secondary(ui, "Clear the owner's…", !shared.busy)
-                {
-                    self.confirm = Some(Confirm::AllowSecret("owner"));
+                let owners = shared.owner_keys_here();
+                if !owners.is_empty() && theme::secondary(ui, "Send the owner's…", !shared.busy) {
+                    send(Role::Owner, owners);
                 }
-                if !shared.partner_keys_here().is_empty()
-                    && theme::secondary(ui, "Clear the partner's…", !shared.busy)
+                let partners = shared.partner_keys_here();
+                if one_partner
+                    && !partners.is_empty()
+                    && theme::secondary(ui, "Send the partner's…", !shared.busy)
                 {
-                    self.confirm = Some(Confirm::AllowSecret("partner"));
+                    send(Role::Partner, partners);
                 }
             });
         });
@@ -860,29 +871,10 @@ impl Page {
                     save: false,
                 },
             ),
-            Confirm::AllowSecret(role) => (
-                "Clear the phone PIN or password?",
-                format!(
-                    "The {role}'s phone PIN or password, if there is one, is cleared at once, and for the next 10 minutes a new one can be set on the phone. Be with the phone now."
-                ),
-                "Clear it",
-                if *role == "owner" {
-                    owners
-                } else {
-                    shared.partner_keys_here()
-                },
-                Deliver {
-                    bundle_type: BundleType::PhoneSecretAllow,
-                    body: Value::object([("role", Value::string(*role))]),
-                    needs_partner: false,
-                    save: false,
-                },
-            ),
         };
-        // A weaker rule never applies at once, and clearing a phone secret needs no partner.
-        let offer_save = at_once
-            && deliver.needs_partner
-            && !matches!(confirm, Confirm::SetRule(_) | Confirm::AllowSecret(_));
+        // A weaker rule never applies at once.
+        let offer_save =
+            at_once && deliver.needs_partner && !matches!(confirm, Confirm::SetRule(_));
         let other = offer_save.then_some(crate::dialogs::SAVE_FOR_PARTNERS);
         match crate::dialogs::confirm_or(ui.ctx(), "people-confirm", title, &text, yes, other) {
             Some(choice @ (Choice::Yes | Choice::Other)) => {

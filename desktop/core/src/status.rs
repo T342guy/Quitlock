@@ -49,7 +49,7 @@ pub struct PhoneStatus {
     /// The last self-check's problems; None when not reported.
     pub self_check: Option<Vec<String>>,
     pub pending: Option<Pending>,
-    /// The kind of phone lock each role has (`pin`, `password`, `screen_lock`).
+    /// The kind of phone lock each role has (`pin` or `password`).
     pub owner_lock: Option<String>,
     pub partner_lock: Option<String>,
     pub waiting: Option<Waiting>,
@@ -228,7 +228,7 @@ pub fn waiting_kind_text(kind: &str) -> &str {
         "key_remove" => "removing an owner key",
         "partner_remove" => "removing a partner",
         "rule" => "a change to the partners' rule",
-        "phone_secret_allow" => "a phone PIN or password reset",
+        "phone_secret" => "setting a phone PIN or password",
         "exit" => "removing QuitLock",
         other => other,
     }
@@ -239,7 +239,6 @@ pub fn lock_text(kind: Option<&str>) -> Option<String> {
     Some(match kind? {
         "pin" => "PIN".to_string(),
         "password" => "password".to_string(),
-        "screen_lock" => "the phone's screen lock".to_string(),
         other => other.to_string(),
     })
 }

@@ -122,11 +122,16 @@ class Verifier(private val rules: ConfigRules = ConfigRulesV1) {
         if (provingKey != null && keyId(provingKey) !in known) known[keyId(provingKey)] = provingKey to null
 
         var ownerApproved = false
+        /** An owner key signed: [ownerApproved] may also come from the owner phone secret. */
+        var ownerSigned = false
         val partnerSigners = HashSet<Bytes>()
         var proved = false
         val verified = ArrayList<SignatureEntry>()
         fun count(key: Bytes, role: Role?) {
-            if (role == Role.OWNER) ownerApproved = true
+            if (role == Role.OWNER) {
+                ownerApproved = true
+                ownerSigned = true
+            }
             if (role == Role.PARTNER) partnerSigners += key
             if (key == provingKey) proved = true
         }
@@ -252,16 +257,19 @@ class Verifier(private val rules: ConfigRules = ConfigRulesV1) {
                         if (!permitted) return reject(ResultCode.NOT_PERMITTED)
                         loosens()
                     }
-                    is Body.PhoneSecretAllow -> {
+                    is Body.PhoneSecret -> {
                         if (body.role == Role.PARTNER) {
-                            // Only for one partner who has a key: a partner known
-                            // by a phone PIN alone would be removed by clearing it,
-                            // which needs the owner, the partner and the delay
-                            // (partner_remove). Several partners: whose PIN?
+                            // Only the one partner's own key may set theirs:
+                            // with several partners, whose would it be?
                             if (device.partnerKeys.size != 1) return reject(ResultCode.NOT_PERMITTED)
                             needOwner = false
                             needPartners = 1
                         }
+                        // That person's key itself, never an approval on the
+                        // phone: the phone secret is the key's PIN or password,
+                        // so a phone secret must not be able to replace itself.
+                        val signed = if (body.role == Role.OWNER) ownerSigned else partnerSigners.isNotEmpty()
+                        if (!signed) return reject(ResultCode.INSUFFICIENT_SIGNATURES)
                     }
                     is Body.SetRule -> {
                         if (rule == null || !body.rule.fits(device.partnerCount)) return reject(ResultCode.NOT_PERMITTED)

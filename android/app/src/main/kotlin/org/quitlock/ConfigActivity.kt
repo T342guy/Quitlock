@@ -1,7 +1,6 @@
 package org.quitlock
 
 import android.app.AlertDialog
-import android.app.KeyguardManager
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
@@ -28,8 +27,8 @@ import org.quitlock.core.Setting
 /**
  * Propose a config change on the phone (docs/src/guide/phone-app.md,
  * "Changing a setting on the phone"). The owner edits a copy of the config
- * in force, reviews every change, and approves it with their phone PIN,
- * password or screen lock. From there it is handled exactly like a change
+ * in force, reviews every change, and approves it with their phone PIN
+ * or password. From there it is handled exactly like a change
  * from the computer: tightening applies at once; loosening waits out the
  * delay, and in partner mode needs the partner too.
  */
@@ -313,8 +312,7 @@ class ConfigActivity : QuitLockActivity() {
             AlertDialog.Builder(this)
                 .setTitle(R.string.propose_change)
                 .setMessage(R.string.propose_needs_secret)
-                .setPositiveButton(R.string.owner_secret_set) { _, _ -> setOwnerSecret() }
-                .setNegativeButton(R.string.cancel, null)
+                .setPositiveButton(android.R.string.ok, null)
                 .show()
             return
         }
@@ -334,16 +332,6 @@ class ConfigActivity : QuitLockActivity() {
                     result == Approval.NotNeeded -> message(getString(R.string.waiting_no_changes))
                     else -> approvals.report(result)
                 }
-            }
-        }
-    }
-
-    private fun setOwnerSecret() {
-        val screenLock = getSystemService(KeyguardManager::class.java)?.isDeviceSecure == true
-        approvals.pad.choose(getString(R.string.owner_secret_set), screenLock) { kind, secret ->
-            background({ core.processor.setSecret(Role.OWNER, kind, secret, null) }, markBusy = true) { result ->
-                approvals.report(result)
-                load()
             }
         }
     }

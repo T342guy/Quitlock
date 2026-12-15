@@ -398,16 +398,6 @@ abstract class QuitLockActivity : Activity() {
         results.remove(requestCode)?.invoke(resultCode, data)
     }
 
-    /** Ask Android to confirm the phone's screen lock, then run [then]. */
-    internal fun confirmScreenLock(title: String, then: () -> Unit) {
-        val keyguard = getSystemService(android.app.KeyguardManager::class.java)
-        @Suppress("DEPRECATION") // The platform API, available from API 21; avoids a biometric library.
-        val intent = keyguard?.createConfirmDeviceCredentialIntent(title, null)
-        if (intent == null || !startForResult(intent) { code, _ -> if (code == RESULT_OK) then() }) {
-            message(getString(R.string.secret_no_screen_lock))
-        }
-    }
-
     // --- Words --------------------------------------------------------------
 
     /** "2 d 3 h", "23 h 59 min", "4 min 10 s": two units, rounded up so it never shows zero early. */

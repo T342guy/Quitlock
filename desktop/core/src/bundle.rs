@@ -159,7 +159,7 @@ pub enum BundleType {
     KeyAdd,
     KeyRemove,
     PartnerRemove,
-    PhoneSecretAllow,
+    PhoneSecret,
     Exit,
     Rule,
 }
@@ -173,7 +173,7 @@ impl BundleType {
             BundleType::KeyAdd => "key_add",
             BundleType::KeyRemove => "key_remove",
             BundleType::PartnerRemove => "partner_remove",
-            BundleType::PhoneSecretAllow => "phone_secret_allow",
+            BundleType::PhoneSecret => "phone_secret",
             BundleType::Exit => "exit",
             BundleType::Rule => "rule",
         }
@@ -286,9 +286,15 @@ pub enum Body {
     SetRule {
         rule: Rule,
     },
-    /// Clears that role's phone secret and lets a new one be set on the phone (4.7).
-    PhoneSecretAllow {
+    /// That role's phone PIN or password, as an Argon2id hash of their key's
+    /// PIN or password ([`crate::phone_secret`]; protocol 4.7).
+    PhoneSecret {
         role: Role,
+        kind: crate::phone_secret::SecretKind,
+        salt: [u8; 16],
+        hash: [u8; 32],
+        memory_kib: u32,
+        iterations: u32,
     },
     Exit,
 }
@@ -303,7 +309,7 @@ impl Body {
             Body::KeyRemove { .. } => BundleType::KeyRemove,
             Body::PartnerRemove { .. } => BundleType::PartnerRemove,
             Body::SetRule { .. } => BundleType::Rule,
-            Body::PhoneSecretAllow { .. } => BundleType::PhoneSecretAllow,
+            Body::PhoneSecret { .. } => BundleType::PhoneSecret,
             Body::Exit => BundleType::Exit,
         }
     }
@@ -518,12 +524,30 @@ pub fn parse_payload(bytes: &[u8]) -> Result<ParsedPayload, PayloadError> {
                 .ok_or(Malformed("bad rule"))?;
             Body::SetRule { rule }
         }
-        "phone_secret_allow" => {
-            if !exact_keys(body, &["role"], &[]) {
-                return Err(Malformed("wrong keys in phone_secret_allow body"));
+        "phone_secret" => {
+            use crate::phone_secret::{ITERATIONS_RANGE, MEMORY_KIB_RANGE, SecretKind};
+            let keys = ["role", "kind", "salt", "hash", "memory_kib", "iterations"];
+            if !exact_keys(body, &keys, &[]) {
+                return Err(Malformed("wrong keys in phone_secret body"));
             }
-            Body::PhoneSecretAllow {
+            let kind = match body.get("kind") {
+                Some(Value::String(k)) => SecretKind::parse(k),
+                _ => None,
+            }
+            .ok_or(Malformed("bad kind"))?;
+            let number = |key: &str, range: std::ops::RangeInclusive<u32>| match body.get(key) {
+                Some(Value::Int(n)) => u32::try_from(*n).ok().filter(|n| range.contains(n)),
+                _ => None,
+            };
+            Body::PhoneSecret {
                 role: role_of(body)?,
+                kind,
+                salt: fixed_hex(body.get("salt")).ok_or(Malformed("bad salt"))?,
+                hash: fixed_hex(body.get("hash")).ok_or(Malformed("bad hash"))?,
+                memory_kib: number("memory_kib", MEMORY_KIB_RANGE)
+                    .ok_or(Malformed("memory_kib out of range"))?,
+                iterations: number("iterations", ITERATIONS_RANGE)
+                    .ok_or(Malformed("iterations out of range"))?,
             }
         }
         "exit" => {

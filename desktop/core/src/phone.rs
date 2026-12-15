@@ -22,7 +22,7 @@ pub const DAY_MS: u64 = 24 * 60 * 60 * 1000;
 /// partner needs time to answer; an approval cannot outlive this.
 pub const PARTNER_DAYS: u64 = 7;
 
-/// Which kind of phone lock a role has set (`pin`, `password`, `screen_lock`),
+/// Which kind of phone lock a role has (`pin` or `password`),
 /// from a status answer. Only the kind: the phone never sends the PIN or
 /// password itself.
 pub fn phone_lock_kind(status: &Value, role: &str) -> Option<String> {
@@ -276,7 +276,7 @@ impl Sealed {
 /// an error when the phone has none.
 pub fn check_draft_allowed(status: &Value) -> Result<(), Error> {
     if phone_lock_kind(status, "owner").is_none() {
-        return Err("a draft is approved on the phone with your phone PIN or password, and this phone has none. Set one on the phone under People, or sign with your key instead (leave out --draft).".into());
+        return Err("a draft is approved on the phone with your phone PIN or password, and this phone has none. Send your key's PIN or password to the phone with `quitlock phone-secret send` (People in the desktop app), or sign with your key instead (leave out --draft).".into());
     }
     Ok(())
 }
@@ -327,6 +327,28 @@ pub fn bundle_file_name(bundle_type: BundleType, created: u64) -> PathBuf {
 /// Send a sealed bundle (and an update's APK) and read what happened.
 pub fn send(link: &mut Link, sealed: &Sealed, apk: Option<&[u8]>) -> Result<BundleResult, Error> {
     Ok(link.session.send_bundle(&sealed.bytes, apk)?)
+}
+
+/// Send [hashed] as [role]'s phone PIN or password, signed by [key], to the
+/// phone with [device_id] ([`crate::phone_secret`]). The device ID is given,
+/// not read from the hello: right after an enrolment the hello still shows
+/// the phone as it was before.
+pub fn send_phone_secret(
+    link: &mut Link,
+    key: &SigningKey,
+    device_id: [u8; bundle::DEVICE_ID_LEN],
+    role: crate::bundle::Role,
+    hashed: &crate::phone_secret::Hashed,
+) -> Result<(), Error> {
+    let sealed = seal(
+        device_id,
+        Some(key),
+        BundleType::PhoneSecret,
+        hashed.body(role),
+        false,
+    )?;
+    effect(&send(link, &sealed, None)?)?;
+    Ok(())
 }
 
 /// The body of `key_add` and `key_remove`.
@@ -473,7 +495,7 @@ pub fn another_partner_refusal(status: &crate::status::PhoneStatus) -> Option<&'
         Some("this phone has 10 partners, the most it can have. Remove one first.")
     } else if !status.partner_keys.is_empty() && status.partner_lock.is_some() {
         Some(
-            "the phone's partner has a phone PIN or password, which belongs to one partner. Clear it first (People, Forgotten phone PIN or password, as the partner, then set none), and another partner can join.",
+            "the phone's partner has a phone PIN or password, which belongs to one partner. The partner removes it first, on the phone (People, Remove the partner's phone PIN or password), and then another partner can join.",
         )
     } else {
         None
@@ -522,12 +544,16 @@ pub enum Enrolled {
 /// Enrol `signer` as the owner key with `config` (and a partner key), on a
 /// phone that is device owner. A phone that already has this key gets the
 /// settings as a config change; one with other keys is refused.
+///
+/// [phone_secret], the key's PIN or password hashed, becomes the owner's phone
+/// PIN or password right after a fresh enrolment or re-pair, which clear it.
 pub fn enrol(
     link: &mut Link,
     signer: &crate::keys::Signer,
     partners: &[[u8; 32]],
     rule: Option<Rule>,
     config: &Config,
+    phone_secret: Option<&crate::phone_secret::Hashed>,
 ) -> Result<Enrolled, Error> {
     let hello = link.session.hello.clone();
     if hello.state == "not_owner" {
@@ -562,6 +588,15 @@ pub fn enrol(
     let bytes = enrol_bundle(&signer.key, partners, rule, device_id, &config)?;
     effect(&link.session.send_bundle(&bytes, None)?)?;
     verify_config(link, &config)?;
+    if let Some(hashed) = phone_secret {
+        send_phone_secret(
+            link,
+            &signer.key,
+            device_id,
+            crate::bundle::Role::Owner,
+            hashed,
+        )?;
+    }
     Ok(if hello.pairing {
         Enrolled::RePaired { armed }
     } else {

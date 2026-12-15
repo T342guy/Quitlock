@@ -75,7 +75,7 @@ class EventWords(private val host: QuitLockActivity) {
                         "key_add" -> R.string.ev_type_key_add
                         "key_remove" -> R.string.ev_type_key_remove
                         "partner_remove" -> R.string.ev_type_partner_remove
-                        "phone_secret_allow" -> R.string.ev_type_secret_allow
+                        "phone_secret" -> R.string.ev_type_phone_secret
                         "exit" -> R.string.ev_type_exit
                         "rule" -> R.string.ev_type_rule
                         else -> R.string.ev_type_other
@@ -128,7 +128,6 @@ class EventWords(private val host: QuitLockActivity) {
                         "set" -> R.string.ev_secret_set
                         "changed" -> R.string.ev_secret_changed
                         "removed" -> R.string.ev_secret_removed
-                        "allowed" -> R.string.ev_secret_allowed
                         else -> R.string.ev_secret_cleared
                     },
                     role,

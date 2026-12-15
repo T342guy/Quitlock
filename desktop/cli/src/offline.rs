@@ -1,6 +1,6 @@
 //! Writing a bundle for a phone this computer cannot reach, from its device
-//! ID (`--to-file` with `--device-id`; docs/src/design/connecting.md, "File
-//! fallback").
+//! ID (`--to-file` with `--device-id`).
+//! See docs/src/design/connecting.md, "File fallback".
 
 use std::path::{Path, PathBuf};
 

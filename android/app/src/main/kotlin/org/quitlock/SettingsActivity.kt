@@ -180,7 +180,7 @@ class SettingsActivity : QuitLockActivity() {
     }
 
     /**
-     * Dev builds: switch tester mode, and bring adb in line at once if armed.
+     * Dev builds: switch tester mode, and bring adb and browsers in line at once if armed.
      * Turning it off closes an open debugging window first, while adb is
      * still managed, so the window's own close does not lock adb again.
      */
@@ -188,7 +188,7 @@ class SettingsActivity : QuitLockActivity() {
         background({
             if (!on) DebugWindow.peek()?.close()
             TesterMode.set(this, on)
-            core.enforcer.adbRuleChanged()
+            core.enforcer.testerModeChanged()
             Events.get(this).record("tester_mode", mapOf("step" to org.quitlock.core.Json.Str(if (on) "on" else "off")))
         }, markBusy = true) { reload() }
     }

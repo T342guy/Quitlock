@@ -29,9 +29,10 @@ private val trace = logger("Enforcer")
  * follows the build: a release build, or a dev build in tester mode, keeps
  * it off; a dev build otherwise leaves it on (docs/src/dev/building.md,
  * "Dev and release builds"). Tests pass true to exercise the release
- * behaviour.
+ * behaviour. [browsersSuspended] is the same for suspending browsers
+ * QuitLock cannot configure ([AppGuard]).
  */
-class Enforcer(context: Context, private val adbManaged: Boolean? = null) {
+class Enforcer(context: Context, private val adbManaged: Boolean? = null, browsersSuspended: Boolean? = null) {
     private val appContext = context.applicationContext
     private val manageAdb: Boolean get() = adbManaged ?: TesterMode.releaseLike(appContext)
     private val dpm = appContext.getSystemService(DevicePolicyManager::class.java)
@@ -40,7 +41,7 @@ class Enforcer(context: Context, private val adbManaged: Boolean? = null) {
     private val log = Events.get(appContext)
 
     /** App rules (docs/src/design/enforcement.md, "App rules"), applied while armed. */
-    val apps = AppGuard(appContext) { config }
+    val apps = AppGuard(appContext, browsersSuspended) { config }
 
     sealed interface Result {
         data object Ok : Result
@@ -624,19 +625,22 @@ class Enforcer(context: Context, private val adbManaged: Boolean? = null) {
     // --- adb (docs/src/design/connecting.md) ---
 
     /**
-     * Tester mode was switched ([TesterMode]): bring adb in line with the
-     * rule that applies now. Only an armed phone has anything to change.
+     * Tester mode was switched ([TesterMode]): bring adb, and the browsers
+     * QuitLock cannot configure, in line with the rules that apply now. Only
+     * an armed phone has anything to change.
      * Turning it off while a debugging window is open is the caller's to
      * handle: close the window first, while adb is still managed.
      */
-    fun adbRuleChanged() = synchronized(POLICY_LOCK) {
+    fun testerModeChanged() = synchronized(POLICY_LOCK) {
         if (lifecycle != Lifecycle.ARMED) return@synchronized
-        trace.info("adb rule changed", "manage_adb" to manageAdb, "window_open" to DebugWindow.isOpen)
+        trace.info("tester mode changed", "manage_adb" to manageAdb, "window_open" to DebugWindow.isOpen)
         if (manageAdb) {
             if (!DebugWindow.isOpen) lockAdb()
         } else {
             dpm.clearUserRestriction(admin, UserManager.DISALLOW_DEBUGGING_FEATURES)
         }
+        // Browsers QuitLock cannot configure run in a dev build outside tester mode only.
+        apps.enforce()
     }
 
     /** Whether adb is off outside a debugging window: armed, in a release build. Otherwise QuitLock leaves it alone. */

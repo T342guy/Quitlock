@@ -29,18 +29,20 @@ It needs Rust 1.95 or newer for the CLI and the desktop app, and a JDK (17 or ne
 | Updates itself | No (test-only apps cannot) | No | Yes, with release APKs |
 | Arming without a managed browser or an enrolled key | Allowed | Refused | Refused |
 | Candidate browsers ([Browsers](../guide/browsers.md)) | Allowed | Allowed | Suspended unless in `browser_allowlist` |
+| Other browsers QuitLock cannot configure | Allowed | Suspended unless in `browser_allowlist` | Suspended unless in `browser_allowlist` |
 | Marked on its screen | DEV | DEV · TESTER MODE | Nothing |
 
 The release certificate's SHA-256 is compiled into the release CLI and desktop app (`QUITLOCK_RELEASE_CERT_SHA256` at build time). A program built without it provisions dev builds only, and says so.
 
 ## Tester mode
 
-A dev build hides what a release does: adb stays on, arming needs nothing, and removal is always on the Leave screen. To check the real thing on a phone you can wipe, turn on **tester mode**: in the dev build's **Settings**, under **Developer tools**, **Turn tester mode on**. It can be switched at any time, armed or not; USB debugging follows at once (turned off when tester mode goes on while armed, allowed again when it goes off). The history records each switch. The main screen then shows DEV · TESTER MODE.
+A dev build hides what a release does: adb stays on, arming needs nothing, and removal is always on the Leave screen. To check the real thing on a phone you can wipe, turn on **tester mode**: in the dev build's **Settings**, under **Developer tools**, **Turn tester mode on**. It can be switched at any time, armed or not; USB debugging and browser suspension follow at once (turned off when tester mode goes on while armed, allowed again when it goes off). The history records each switch. The main screen then shows DEV · TESTER MODE.
 
 In tester mode the dev build behaves as a release:
 
 - adb is kept off while armed, except while USB debugging is allowed on the phone;
 - arming needs a finished setup (an owner key and a config) and a supported browser;
+- browsers QuitLock cannot configure are suspended (a plain dev build lets them run);
 - the Leave screen offers what a release offers: Request exit, Pair a new key, and Remove now only while not armed.
 
 Two buttons in Settings under Developer tools work in either mode:

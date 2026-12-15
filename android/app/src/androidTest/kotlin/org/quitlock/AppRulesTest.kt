@@ -63,7 +63,8 @@ class AppRulesTest {
     fun setUp() {
         Device.resetToUnarmed()
         ALL.forEach(::uninstall)
-        enforcer = Enforcer(Device.context)
+        // The browser rule as in tester mode and release builds; a plain dev build suspends no browser.
+        enforcer = Enforcer(Device.context, browsersSuspended = true)
     }
 
     @After

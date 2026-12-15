@@ -127,6 +127,20 @@ class AppRulesTest {
         assertTrue(Stores.KNOWN.values.all { Regex("[0-9a-f]{64}").matches(it) })
     }
 
+    /** A dev build outside tester mode lets every browser run; the other rules still hold. */
+    @Test
+    fun aDevBuildOutsideTesterModeSuspendsNoBrowser() {
+        val tor = "org.torproject.torbrowser"
+        val browser = PackageFacts(installer = "com.android.vending", duringSession = false, browser = true)
+        fun dev(name: String, facts: PackageFacts?, config: Config, baseline: Boolean = false) =
+            AppRules.reason(name, facts, config, self, managed, baselineBrowser = baseline, suspendBrowsers = false)
+        assertNull(dev(tor, null, config()))
+        assertNull(dev("com.example.browser", browser, config(InstallPolicy.OPEN)))
+        assertNull(dev("com.sec.android.app.sbrowser", null, config(), baseline = true))
+        assertEquals(Reason.BLOCKLIST, dev(tor, null, config(blocklist = setOf(tor))))
+        assertEquals(Reason.NEEDS_APPROVAL, dev("com.example.browser", browser, config(InstallPolicy.APPROVAL_REQUIRED)))
+    }
+
     @Test
     fun aKnownBrowserIsABrowserWhateverLinksItOpens() {
         // Tor Browser does not offer to open links, so detection says "not a browser".

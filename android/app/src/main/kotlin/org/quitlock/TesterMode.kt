@@ -11,8 +11,9 @@ import android.content.Context
  *
  * A release build has no tester mode: there [on] is always false and
  * [releaseLike] always true, and nothing is read. It can be switched while
- * armed: Settings then calls [Enforcer.adbRuleChanged], which turns adb off
- * or lets it be at once. The other differences matter only when arming or on
+ * armed: Settings then calls [Enforcer.testerModeChanged], which turns adb
+ * off or lets it be, and suspends or releases browsers QuitLock cannot
+ * configure, at once. The other differences matter only when arming or on
  * the Leave screen, which read it each time. It is kept in device-protected
  * storage, like [StateStore],
  * because the checks after a reboot run before the phone is unlocked.
@@ -24,7 +25,7 @@ object TesterMode {
     /** Whether the release behaviour applies: a release build, or a dev build in tester mode. */
     fun releaseLike(context: Context): Boolean = !BuildConfig.DEBUG || on(context)
 
-    /** Dev builds only. Follow it with [Enforcer.adbRuleChanged]. */
+    /** Dev builds only. Follow it with [Enforcer.testerModeChanged]. */
     fun set(context: Context, on: Boolean) {
         if (BuildConfig.DEBUG) prefs(context).edit().putBoolean(KEY, on).commit()
     }

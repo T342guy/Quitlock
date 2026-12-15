@@ -40,11 +40,19 @@ private val trace = logger("AppGuard")
  */
 private val APP_RULES_LOCK = Any()
 
-class AppGuard(context: Context, private val config: () -> Config) {
+class AppGuard(context: Context, private val browsersSuspended: Boolean? = null, private val config: () -> Config) {
     /** The browsers QuitLock configures in this build ([Browsers.managed]). */
     private val managed = Browsers.managed(BuildConfig.TRUST_CANDIDATE_BROWSERS)
 
     private val appContext = context.applicationContext
+
+    /**
+     * Whether browsers QuitLock cannot configure are suspended: in a release
+     * build and in tester mode, not in a plain dev build. Read each time,
+     * since tester mode can be switched while armed. Tests set
+     * [browsersSuspended] to fix it either way.
+     */
+    private val suspendBrowsers: Boolean get() = browsersSuspended ?: TesterMode.releaseLike(appContext)
     private val dpm = appContext.getSystemService(DevicePolicyManager::class.java)
     private val admin = ComponentName(appContext, QuitLockAdminReceiver::class.java)
     private val pm = appContext.packageManager
@@ -103,7 +111,7 @@ class AppGuard(context: Context, private val config: () -> Config) {
         val config = config()
         val stores = verifiedStores()
         fun reasonFor(name: String) =
-            AppRules.reason(name, facts[name], config, appContext.packageName, managed, name in baselineBrowsers, stores)
+            AppRules.reason(name, facts[name], config, appContext.packageName, managed, name in baselineBrowsers, stores, suspendBrowsers)
         val ruled = present.filter { reasonFor(it) != null }.toSet()
         // Never what the phone needs to be unlocked and used (AppRules.kept).
         val kept = AppRules.kept(ruled, needs(packages, baseline))
@@ -175,7 +183,7 @@ class AppGuard(context: Context, private val config: () -> Config) {
         val config = config()
         val stores = verifiedStores()
         return state.suspended.associateWith { name ->
-            AppRules.reason(name, state.facts[name], config, appContext.packageName, managed, name in state.baselineBrowsers, stores)
+            AppRules.reason(name, state.facts[name], config, appContext.packageName, managed, name in state.baselineBrowsers, stores, suspendBrowsers)
                 ?: AppRules.Reason.BLOCKLIST
         }
     }

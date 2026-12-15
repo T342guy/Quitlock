@@ -16,7 +16,7 @@ QuitLock finds browsers by what they do: any app that opens links to any web sit
 **Status** values:
 
 - **Supported:** tested on a phone. Configured and allowed in every build.
-- **Candidate:** expected to work, not yet tested. It is configured in every build, but allowed without `browser_allowlist` only in dev builds (tester mode included), so it can be tested there first.
+- **Candidate:** expected to work, not yet tested. It is configured in every build, but allowed without `browser_allowlist` only in dev builds (tester mode included), so it can be tested there first. A dev build outside tester mode goes further and suspends no browser at all ([Building](../dev/building.md)).
 - **Unsupported:** suspended unless allowed.
 
 ### At a glance

@@ -568,6 +568,12 @@ class Enforcer(context: Context, private val adbManaged: Boolean? = null, browse
             @Suppress("DEPRECATION")
             dpm.setAutoTimeRequired(admin, true)
         }
+        trace.info(
+            "restrictions applied",
+            "set" to RESTRICTIONS.map { it.removePrefix("no_") },
+            "uninstall_blocked" to dpm.isUninstallBlocked(admin, appContext.packageName),
+            "auto_time" to autoTimeOn(),
+        )
     }
 
     private fun autoTimeOn(): Boolean =
@@ -786,15 +792,16 @@ class Enforcer(context: Context, private val adbManaged: Boolean? = null, browse
          * around debugging windows).
          *
          * Deliberately absent: DISALLOW_INSTALL_UNKNOWN_SOURCES (it would
-         * block F-Droid; app rules replace it) and DISALLOW_USB_FILE_TRANSFER
-         * (the file fallback needs it). DISALLOW_ADD_PRIVATE_PROFILE is
+         * block F-Droid; app rules replace it), DISALLOW_USB_FILE_TRANSFER
+         * (the file fallback needs it), and DISALLOW_SAFE_BOOT and
+         * DISALLOW_FACTORY_RESET: QuitLock does not block safe mode or a
+         * factory reset (owner decision, 2026-12-15, docs/src/dev/decisions.md).
+         * DISALLOW_ADD_PRIVATE_PROFILE is
          * already in force on any device with a device owner and cannot be
          * changed by it (API 35 and later).
          */
         val RESTRICTIONS = listOf(
             UserManager.DISALLOW_CONFIG_VPN,
-            UserManager.DISALLOW_SAFE_BOOT,
-            UserManager.DISALLOW_FACTORY_RESET,
             UserManager.DISALLOW_NETWORK_RESET,
             UserManager.DISALLOW_ADD_USER,
             UserManager.DISALLOW_ADD_MANAGED_PROFILE,

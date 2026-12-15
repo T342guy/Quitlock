@@ -50,6 +50,7 @@ Use a phone you can wipe. Where an item says "release build", a dev build in [te
 ## Filtering
 
 - [ ] **Chrome obeys its managed settings** ([platform facts](platform-facts.md), item 2). With real Chrome, after arming: incognito is unavailable; a Google search shows SafeSearch locked on; Chrome's secure DNS setting is off and managed; a domain from `url_blocklist` is blocked; a domain from `url_allowlist` opens if the DNS provider allows it.
+- [ ] **Chrome's adult-site filter** (`chrome.safe_sites`, [platform facts](platform-facts.md), item 2). It is on in a new config; on an older config, turn it on and push it (it applies at once). Expected: `chrome://policy` shows `SafeSitesFilterBehavior` = 1; a few adult sites that the DNS filter misses are refused by Chrome; ordinary sites still open. Note the Chrome version. Also check Vivaldi.
 - [ ] **DNS fails closed.** On a network that blocks port 853 (DNS over TLS), or with a firewall rule doing so, expected: no names resolve, and nothing falls back to unfiltered DNS. Back on a normal network, browsing works again.
 - [ ] **A VPN app** ([platform facts](platform-facts.md), item 7). Install a VPN app before arming, then arm. Expected: it cannot connect.
 

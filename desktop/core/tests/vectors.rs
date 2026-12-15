@@ -66,6 +66,8 @@ fn config_with_tier(blocklist: &[&str], tier: &str) -> Value {
             Value::object([
                 ("force_safesearch", Value::Bool(true)),
                 ("disable_incognito", Value::Bool(true)),
+                // On in the default config (docs/src/design/config.md).
+                ("safe_sites", Value::Bool(true)),
                 ("url_blocklist", Value::strings::<String>([])),
                 ("url_allowlist", Value::strings::<String>([])),
             ]),

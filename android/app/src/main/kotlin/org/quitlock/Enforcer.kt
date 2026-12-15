@@ -588,6 +588,10 @@ class Enforcer(context: Context, private val adbManaged: Boolean? = null) {
             // 1 = incognito disabled, 0 = available.
             putInt("IncognitoModeAvailability", if (config.disableIncognito) 1 else 0)
             putBoolean("ForceGoogleSafeSearch", config.forceSafeSearch)
+            // Chrome's adult-site filter, from Google's own classification:
+            // 0 = off, 1 = filter adult sites. Listed in chrome://policy on
+            // Android (S20 FE, 2026-12-14); docs/src/dev/platform-facts.md.
+            putInt("SafeSitesFilterBehavior", if (config.safeSites) 1 else 0)
             // The browser's own DNS-over-HTTPS would bypass the system resolver.
             putString("DnsOverHttpsMode", "off")
             putStringArray("URLBlocklist", config.urlBlocklist.sorted().toTypedArray())

@@ -118,9 +118,10 @@ Value rules, schema 1:
 | `apps.install_policy` | `open`, `trusted_installers` or `approval_required`. |
 | `apps.trusted_installers`, `apps.blocklist`, `apps.allowlist`, `apps.browser_allowlist` | Lists of package names: two or more dot-separated parts, each starting with a letter and continuing with letters, digits or underscores. |
 | `chrome.force_safesearch`, `chrome.disable_incognito` | Booleans. |
+| `chrome.safe_sites` | A boolean, and the one optional key: absent means `false`. Writers leave it out when it is `false`, so an app from before it existed sees it only when it is turned on, and then reads it as an unknown key (valid, but every change counts as loosening). |
 | `chrome.url_blocklist`, `chrome.url_allowlist` | Lists of non-empty strings without whitespace. |
 
-A list holds at most 1000 entries, each at most 2048 bytes. The four sections `dns`, `delay`, `apps` and `chrome` and every key above are required.
+A list holds at most 1000 entries, each at most 2048 bytes. The four sections `dns`, `delay`, `apps` and `chrome` and every key above except `chrome.safe_sites` are required.
 
 ### `update`
 

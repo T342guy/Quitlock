@@ -23,6 +23,7 @@ browser_allowlist = []
 [chrome]
 force_safesearch = true
 disable_incognito = true
+safe_sites = true
 url_blocklist = []
 url_allowlist = []
 ```
@@ -42,6 +43,7 @@ url_allowlist = []
 | `apps.browser_allowlist` | Browsers QuitLock cannot configure that may run anyway ([Browsers](../guide/browsers.md)) | An entry removed |
 | `chrome.force_safesearch` | `true` or `false` | Turned on |
 | `chrome.disable_incognito` | `true` or `false` | Turned on |
+| `chrome.safe_sites` | `true` or `false`; optional, off when absent. Chrome's own filter of adult sites, by Google's classification (`SafeSitesFilterBehavior`, Chrome 116 and later on Android). On in a new config; a config from before it existed has it off until it is turned on. Other browsers may ignore it | Turned on |
 | `chrome.url_blocklist` | Chromium URL patterns, blocked in supported browsers | An entry added |
 | `chrome.url_allowlist` | Chromium URL patterns, allowed in supported browsers | An entry removed |
 

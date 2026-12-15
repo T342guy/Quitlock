@@ -42,6 +42,7 @@ const SECTIONS: [(&str, &[&str]); 4] = [
         &[
             "force_safesearch",
             "disable_incognito",
+            "safe_sites",
             "url_blocklist",
             "url_allowlist",
         ],
@@ -61,6 +62,10 @@ pub struct Config {
     pub browser_allowlist: BTreeSet<String>,
     pub force_safesearch: bool,
     pub disable_incognito: bool,
+    /// Chrome's own adult-site filter (`SafeSitesFilterBehavior`). Optional on
+    /// the wire: absent means off, and it is written only when on, so older
+    /// apps see it only when it is used.
+    pub safe_sites: bool,
     pub url_blocklist: BTreeSet<String>,
     pub url_allowlist: BTreeSet<String>,
     /// Keys this version does not know, as `section.key`. A config that has
@@ -154,6 +159,7 @@ impl Config {
             browser_allowlist: BTreeSet::new(),
             force_safesearch: true,
             disable_incognito: true,
+            safe_sites: true,
             url_blocklist: BTreeSet::new(),
             url_allowlist: BTreeSet::new(),
             unknown_keys: Vec::new(),
@@ -163,6 +169,15 @@ impl Config {
     /// The wire form: lists sorted and without duplicates.
     pub fn to_value(&self) -> Value {
         let list = |set: &BTreeSet<String>| Value::strings(set.iter().cloned());
+        let mut chrome = vec![
+            ("force_safesearch", Value::Bool(self.force_safesearch)),
+            ("disable_incognito", Value::Bool(self.disable_incognito)),
+            ("url_blocklist", list(&self.url_blocklist)),
+            ("url_allowlist", list(&self.url_allowlist)),
+        ];
+        if self.safe_sites {
+            chrome.push(("safe_sites", Value::Bool(true)));
+        }
         Value::object([
             ("schema", Value::Int(1)),
             (
@@ -183,15 +198,7 @@ impl Config {
                     ("browser_allowlist", list(&self.browser_allowlist)),
                 ]),
             ),
-            (
-                "chrome",
-                Value::object([
-                    ("force_safesearch", Value::Bool(self.force_safesearch)),
-                    ("disable_incognito", Value::Bool(self.disable_incognito)),
-                    ("url_blocklist", list(&self.url_blocklist)),
-                    ("url_allowlist", list(&self.url_allowlist)),
-                ]),
-            ),
+            ("chrome", Value::object(chrome)),
         ])
     }
 
@@ -288,6 +295,11 @@ impl Config {
             browser_allowlist: list(apps, "apps.browser_allowlist", package_ok, PACKAGE)?,
             force_safesearch: flag(chrome, "chrome.force_safesearch")?,
             disable_incognito: flag(chrome, "chrome.disable_incognito")?,
+            // Optional: absent is off, but present must be true or false.
+            safe_sites: match chrome.get("safe_sites") {
+                None => false,
+                Some(_) => flag(chrome, "chrome.safe_sites")?,
+            },
             url_blocklist: list(chrome, "chrome.url_blocklist", url_ok, URL)?,
             url_allowlist: list(chrome, "chrome.url_allowlist", url_ok, URL)?,
             unknown_keys,
@@ -379,6 +391,8 @@ impl Config {
              [chrome]\n\
              force_safesearch = {safesearch}\n\
              disable_incognito = {incognito}\n\
+             # Chrome's own filter of adult sites, by Google's classification. Other browsers may ignore it.\n\
+             safe_sites = {safe_sites}\n\
              # These apply in Chrome and the other supported browsers. An allowlist entry cannot unblock a\n\
              # domain that the DNS provider blocks.\n\
              url_blocklist = {url_block}\n\
@@ -392,6 +406,7 @@ impl Config {
             browsers = list(&self.browser_allowlist),
             safesearch = self.force_safesearch,
             incognito = self.disable_incognito,
+            safe_sites = self.safe_sites,
             url_block = list(&self.url_blocklist),
             url_allow = list(&self.url_allowlist),
         )
@@ -566,6 +581,11 @@ pub fn diff(current: &Config, proposed: &Config) -> Vec<Change> {
             current.disable_incognito,
             proposed.disable_incognito,
         ),
+        (
+            "Chrome adult-site filter",
+            current.safe_sites,
+            proposed.safe_sites,
+        ),
     ];
     for (name, old, new) in flags {
         if old != new {
@@ -627,9 +647,29 @@ mod tests {
         config.url_blocklist.insert("example.com/\"quoted\"".into());
         config.delay_tier = 3;
         config.force_safesearch = false;
+        config.safe_sites = false;
         let text = config.to_toml();
         assert_eq!(Config::from_toml(&text).unwrap(), config);
         assert_eq!(Config::from_value(&config.to_value()).unwrap(), config);
+    }
+
+    /// Older apps do not know `chrome.safe_sites`, so it goes on the wire only
+    /// when on: a config without it reads the same to them as before.
+    #[test]
+    fn safe_sites_is_on_the_wire_only_when_on() {
+        let has_key = |config: &Config| {
+            let Value::Object(root) = config.to_value() else {
+                unreachable!()
+            };
+            let Some(Value::Object(chrome)) = root.get("chrome") else {
+                unreachable!()
+            };
+            chrome.get("safe_sites").cloned()
+        };
+        let mut config = Config::default_config();
+        assert_eq!(has_key(&config), Some(Value::Bool(true)));
+        config.safe_sites = false;
+        assert_eq!(has_key(&config), None);
     }
 
     #[test]
@@ -653,6 +693,7 @@ browser_allowlist = []
 [chrome]
 force_safesearch = true
 disable_incognito = true
+safe_sites = true
 url_blocklist = []
 url_allowlist = []
 "#;

@@ -162,6 +162,9 @@ class ConfigActivity : QuitLockActivity() {
         valueRow(main, Setting.NO_INCOGNITO, words.onOff(proposed.disableIncognito)) {
             set("chrome", "disable_incognito", Json.Bool(!proposed.disableIncognito))
         }
+        valueRow(main, Setting.SAFE_SITES, words.onOff(proposed.safeSites)) {
+            set("chrome", "safe_sites", Json.Bool(!proposed.safeSites))
+        }
 
         for (field in lists) {
             val box = card(body)

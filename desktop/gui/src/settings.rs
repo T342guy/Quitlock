@@ -194,6 +194,11 @@ impl Editor {
             ui.label(RichText::new("Chrome").strong());
             ui.checkbox(&mut self.draft.force_safesearch, "SafeSearch always on");
             ui.checkbox(&mut self.draft.disable_incognito, "No incognito tabs");
+            ui.checkbox(
+                &mut self.draft.safe_sites,
+                "Block adult sites (Chrome's own filter)",
+            )
+            .on_hover_text("Google's classification of adult sites. Other browsers may ignore it.");
         });
         for (i, list) in LISTS.iter().enumerate() {
             ui.add_space(12.0);

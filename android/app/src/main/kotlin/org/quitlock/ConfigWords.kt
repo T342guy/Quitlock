@@ -20,6 +20,7 @@ class ConfigWords(private val host: QuitLockActivity) {
             Setting.BROWSER_ALLOWLIST -> R.string.setting_browsers
             Setting.SAFESEARCH -> R.string.setting_safesearch
             Setting.NO_INCOGNITO -> R.string.setting_incognito
+            Setting.SAFE_SITES -> R.string.setting_safe_sites
             Setting.URL_BLOCKLIST -> R.string.setting_url_blocklist
             Setting.URL_ALLOWLIST -> R.string.setting_url_allowlist
             Setting.UNKNOWN -> R.string.setting_unknown
@@ -40,7 +41,7 @@ class ConfigWords(private val host: QuitLockActivity) {
         val value = when (change.setting) {
             Setting.DELAY_TIER -> DelayTier.entries.firstOrNull { it.wire == change.value }?.let(host::tierText) ?: change.value
             Setting.INSTALL_POLICY -> InstallPolicy.entries.firstOrNull { it.wire == change.value }?.let(::policyName) ?: change.value
-            Setting.SAFESEARCH, Setting.NO_INCOGNITO -> onOff(change.value == "on")
+            Setting.SAFESEARCH, Setting.NO_INCOGNITO, Setting.SAFE_SITES -> onOff(change.value == "on")
             else -> change.value
         }
         val what = when (change.op) {
@@ -70,6 +71,7 @@ class ConfigWords(private val host: QuitLockActivity) {
             settingName(Setting.BROWSER_ALLOWLIST) to list(config.browserAllowlist),
             settingName(Setting.SAFESEARCH) to onOff(config.forceSafeSearch),
             settingName(Setting.NO_INCOGNITO) to onOff(config.disableIncognito),
+            settingName(Setting.SAFE_SITES) to onOff(config.safeSites),
             settingName(Setting.URL_BLOCKLIST) to list(config.urlBlocklist),
             settingName(Setting.URL_ALLOWLIST) to list(config.urlAllowlist),
         )

@@ -50,7 +50,10 @@ Source: the policy definitions in the Chromium repository (`components/policy/re
 | `DnsOverHttpsMode` | string enum: `off`, `automatic`, `secure` | from Chrome 85 | always `off` |
 | `URLBlocklist` | list of strings | from Chrome 86 | `chrome.url_blocklist` |
 | `URLAllowlist` | list of strings | from Chrome 86 | `chrome.url_allowlist` |
+| `SafeSitesFilterBehavior` | integer enum 0, 1 | from Chrome 116 | `1` (filter adult sites) when `chrome.safe_sites` is on, else `0` |
 | `ForceYouTubeRestrict` | integer enum 0, 1, 2 | from Chrome 55 | not set; it is not among the [browser settings](../design/enforcement.md#browsers) and there is no config field for it |
+
+`SafeSitesFilterBehavior` (checked 2026-12-14, `Miscellaneous/SafeSitesFilterBehavior.yaml`): only two values, `0` (do not filter) and `1` (filter adult sites, by Google's classification); there is no stricter level. Supported on Android from Chrome 116, with dynamic refresh, and `URLAllowlist` takes precedence over it. The definition names no feature flag, though an older version of Chromium's code gated the Android path behind one (`kSafeSitesFilterBehaviorPolicyAndroid`). The owner found it listed in `chrome://policy` in Chrome on a Galaxy S20 FE (Android 13). **Not checked: that Chrome then blocks adult sites** ([manual check](manual-checks.md)).
 
 The app passes these to `setApplicationRestrictions` for `com.android.chrome`, and since issue #15 for every verified and candidate browser in [Browsers](../guide/browsers.md), as an int, a boolean, a string and two string arrays, which are among the value types that method documents. Checked by test: the stored restrictions read back with these keys and values (`PolicyTest`). **Not checked: that Chrome, or any other browser, obeys them.** The AOSP emulator images have no Chrome; this is on the manual checklist, and the results go in the [Browsers](../guide/browsers.md) table. Setting restrictions for a package that is not installed works (`PolicyTest.everyConfiguredBrowserGetsThePolicyInstalledOrNot`). Not checked: that a browser installed later reads them on first launch.
 

@@ -140,6 +140,7 @@ fn describe_config(out: &mut String, config: &Config) {
         ("Browsers", list(&config.browser_allowlist)),
         ("SafeSearch", on_off(config.force_safesearch)),
         ("No incognito", on_off(config.disable_incognito)),
+        ("Adult sites", on_off(config.safe_sites)),
         ("Blocked URLs", list(&config.url_blocklist)),
         ("Allowed URLs", list(&config.url_allowlist)),
     ];

@@ -1502,9 +1502,10 @@ fn config_rows(config: &quitlock_core::config::Config) -> Vec<String> {
     rows.push(ui::row(
         "Chrome",
         format!(
-            "SafeSearch {}, incognito blocking {}, {} blocked URLs, {} allowed URLs",
+            "SafeSearch {}, incognito blocking {}, adult-site filter {}, {} blocked URLs, {} allowed URLs",
             flag(config.force_safesearch),
             flag(config.disable_incognito),
+            flag(config.safe_sites),
             config.url_blocklist.len(),
             config.url_allowlist.len()
         ),

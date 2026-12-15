@@ -3,7 +3,7 @@ package org.quitlock.core
 /** The settings a config change can touch, for showing a change on the phone. */
 enum class Setting {
     DNS_HOST, DELAY_TIER, INSTALL_POLICY, TRUSTED_INSTALLERS, APP_BLOCKLIST, APP_ALLOWLIST,
-    BROWSER_ALLOWLIST, SAFESEARCH, NO_INCOGNITO, URL_BLOCKLIST, URL_ALLOWLIST,
+    BROWSER_ALLOWLIST, SAFESEARCH, NO_INCOGNITO, SAFE_SITES, URL_BLOCKLIST, URL_ALLOWLIST,
 
     /** A setting this version does not know: shown, and treated as loosening. */
     UNKNOWN,
@@ -44,6 +44,7 @@ object ConfigDiff {
         list(Setting.URL_ALLOWLIST, current.urlAllowlist, proposed.urlAllowlist, growingTightens = false)
         flag(Setting.SAFESEARCH, current.forceSafeSearch, proposed.forceSafeSearch)
         flag(Setting.NO_INCOGNITO, current.disableIncognito, proposed.disableIncognito)
+        flag(Setting.SAFE_SITES, current.safeSites, proposed.safeSites)
         if (current.hasUnknownKeys || proposed.hasUnknownKeys) {
             out += ConfigChange(Setting.UNKNOWN, ConfigChange.Op.SET, "", tightening = false)
         }

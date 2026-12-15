@@ -111,4 +111,15 @@ class ConfigTest {
         val hour = 60L * 60 * 1000
         assertEquals(listOf(3 * hour, 12 * hour, 24 * hour, 72 * hour), DelayTier.entries.map { it.millis })
     }
+
+    /** Older apps do not know chrome.safe_sites: it is written only when on, and reads back the same. */
+    @Test
+    fun safeSitesIsWrittenOnlyWhenOn() {
+        val off = Config.DEFAULT.copy(safeSites = false)
+        assertFalse((off.toJson()["chrome"] as Json.Obj).fields.containsKey("safe_sites"))
+        val on = off.copy(safeSites = true)
+        assertEquals(Json.Bool(true), (on.toJson()["chrome"] as Json.Obj)["safe_sites"])
+        assertEquals(on, Config.parse(on.toJson()))
+        assertEquals(off, Config.parse(off.toJson()))
+    }
 }

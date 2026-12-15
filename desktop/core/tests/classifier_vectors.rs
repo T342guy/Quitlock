@@ -161,6 +161,25 @@ fn changes() -> Vec<(&'static str, Json, Json, bool)> {
             b(),
             T,
         ),
+        // chrome.safe_sites is optional: absent is the same as false.
+        (
+            "safe_sites_turned_on",
+            b(),
+            with(&["chrome", "safe_sites"], json!(true)),
+            T,
+        ),
+        (
+            "safe_sites_false_turned_on",
+            with(&["chrome", "safe_sites"], json!(false)),
+            with(&["chrome", "safe_sites"], json!(true)),
+            T,
+        ),
+        (
+            "safe_sites_false_left_out",
+            with(&["chrome", "safe_sites"], json!(false)),
+            b(),
+            T,
+        ),
         (
             "list_reordered_only",
             b(),
@@ -295,6 +314,18 @@ fn changes() -> Vec<(&'static str, Json, Json, bool)> {
             "incognito_block_turned_off",
             b(),
             with(&["chrome", "disable_incognito"], json!(false)),
+            L,
+        ),
+        (
+            "safe_sites_turned_off",
+            with(&["chrome", "safe_sites"], json!(true)),
+            with(&["chrome", "safe_sites"], json!(false)),
+            L,
+        ),
+        (
+            "safe_sites_left_out_when_on",
+            with(&["chrome", "safe_sites"], json!(true)),
+            b(),
             L,
         ),
         (
@@ -502,6 +533,21 @@ fn validity() -> Vec<(&'static str, Json, bool)> {
         (
             "flag_missing",
             with(&["chrome", "disable_incognito"], Json::Null),
+            false,
+        ),
+        (
+            "safe_sites_on",
+            with(&["chrome", "safe_sites"], json!(true)),
+            true,
+        ),
+        (
+            "safe_sites_as_string",
+            with(&["chrome", "safe_sites"], json!("true")),
+            false,
+        ),
+        (
+            "safe_sites_as_number",
+            with(&["chrome", "safe_sites"], json!(1)),
             false,
         ),
         (

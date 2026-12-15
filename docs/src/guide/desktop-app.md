@@ -31,7 +31,7 @@ The phone's state (not set up, almost set up, not armed, armed) and what it mean
 
 ## Settings
 
-The phone's settings, laid out as the phone's own Propose a change: the delay, the DNS filter (with **Check**, which tries it from this computer), which apps may be installed, SafeSearch and incognito, and the six lists. Entries are checked as you type them.
+The phone's settings, laid out as the phone's own Propose a change: the delay, the DNS filter (with **Check**, which tries it from this computer), which apps may be installed, SafeSearch, incognito, Chrome's filter of adult sites, and the six lists. Entries are checked as you type them.
 
 The **Review** panel compares your edits with the phone's settings as you go: each change marked as tightening or loosening, and what will happen when you send it (applies at once, waits out the delay, needs partners' approval). It also warns about a blocklisted app the phone needs, and says when the phone would refuse the change, for example while another change waits for approval, or a loosening change while a countdown runs.
 

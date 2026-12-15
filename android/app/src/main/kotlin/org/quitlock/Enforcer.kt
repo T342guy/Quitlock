@@ -759,6 +759,7 @@ class Enforcer(context: Context, private val adbManaged: Boolean? = null, browse
         dpm.setGlobalSetting(admin, PRIVATE_DNS_MODE, mode)
         true
     } catch (e: SecurityException) {
+        trace.warn("Private DNS: writing the settings directly was refused", "mode" to mode, cause = e)
         false
     }
 

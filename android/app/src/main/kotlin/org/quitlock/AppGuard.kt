@@ -13,6 +13,7 @@ import android.provider.Settings
 import android.provider.Telephony
 import android.telecom.TelecomManager
 import android.view.inputmethod.InputMethodManager
+import dev.t342.tracemark.atMostEvery
 import dev.t342.tracemark.logger
 import org.quitlock.core.AppRules
 import org.quitlock.core.AppRules.PackageFacts
@@ -20,6 +21,7 @@ import org.quitlock.core.Browsers
 import org.quitlock.core.Config
 import org.quitlock.core.Json
 import org.quitlock.core.Stores
+import kotlin.time.Duration.Companion.minutes
 
 /** The developer log (docs/src/dev/debugging.md): what the app rules did to which app, and why. */
 private val trace = logger("AppGuard")
@@ -173,6 +175,8 @@ class AppGuard(context: Context, private val browsersSuspended: Boolean? = null,
             val sha256 = cert.chunked(2).map { it.toInt(16).toByte() }.toByteArray()
             pm.hasSigningCertificate(name, sha256, PackageManager.CERT_INPUT_SHA256)
         } catch (e: RuntimeException) {
+            trace.atMostEvery(1.minutes, "store-cert")
+                ?.warn("checking a known store's signing certificate failed", "then" to "that store is not trusted to run itself", cause = e)
             false
         }
     }.keys
@@ -256,6 +260,8 @@ class AppGuard(context: Context, private val browsersSuspended: Boolean? = null,
     private fun quietly(block: () -> List<String?>): List<String> = try {
         block().filterNotNull()
     } catch (e: RuntimeException) {
+        trace.atMostEvery(1.minutes, "role-query")
+            ?.warn("asking the system for the apps in a role failed", "then" to "that role counts as empty this time", cause = e)
         emptyList()
     }
 
@@ -334,6 +340,8 @@ class AppGuard(context: Context, private val browsersSuspended: Boolean? = null,
     private fun browsers(): Set<String> = try {
         browserQuery(null)
     } catch (e: RuntimeException) {
+        trace.atMostEvery(1.minutes, "browser-query")
+            ?.warn("asking the system for browsers failed", "then" to "no browser is found this time", cause = e)
         emptySet()
     }
 

@@ -21,10 +21,11 @@ Loggers are declared with `logger("core.BundleProcessor")` (or `logger<T>()`). N
 | `Links`, `LinkReceiver`, `AccessoryActivity`, `LinkService` | adb wake-ups and listening, connections accepted, refused and ended, the USB accessory opening and closing, the foreground service |
 | `DebugWindow`, `TamperWatch` | Windows opened and closed with their reason, tampering found, a window left open by a process that died |
 | `UpkeepJob`, `BootReceiver` | Periodic and boot runs, the job being stopped by the system |
-| `AppGuard` | New apps judged (with the facts the rules used), apps suspended, released, refused by the system or kept because the phone needs them |
+| `AppGuard` | New apps judged (with the facts the rules used), apps suspended, released, refused by the system or kept because the phone needs them; a system query that failed (browsers, app roles, a store's certificate) |
 | `Updater` | Why an update APK was refused, staging, the installer session and its result |
 | `StateStore` | Damaged state, restores from the backup copy, failed writes |
-| `Screens` | Screens opened and closed and buttons tapped (Debug), messages shown to the user, work started from a screen that failed |
+| `Events` | The history file failing to be read, written or trimmed, never an entry's contents |
+| `Screens` | Screens opened and closed and buttons tapped (Debug), messages shown to the user, work started from a screen that failed, and the main screen's own checks failing |
 | `Logs` | Contained failures, with their stack trace |
 | `LogStream` (dev builds) | Live logs started, stopped and restored at start, with the address but never the token |
 

@@ -1,11 +1,20 @@
 package org.quitlock
 
 import android.content.Context
+import dev.t342.tracemark.atMostEvery
+import dev.t342.tracemark.logger
 import org.quitlock.core.EventLog
 import org.quitlock.core.LogStore
 import java.io.File
 import java.io.FileOutputStream
 import java.io.IOException
+import kotlin.time.Duration.Companion.minutes
+
+/**
+ * The developer log (docs/src/dev/debugging.md): failures to read or write
+ * the history file. Never an entry's contents, which may name an app.
+ */
+private val trace = logger("Events")
 
 /**
  * The phone's one event log (docs/src/protocol/event-log.md), shared by every part of the
@@ -48,6 +57,7 @@ private class FileLogStore(context: Context) : LogStore {
     private fun loaded(): MutableList<String> = cache ?: try {
         if (file.exists()) file.readLines(Charsets.UTF_8).filter { it.isNotEmpty() }.toMutableList() else mutableListOf()
     } catch (e: IOException) {
+        trace.error("could not read the history file", "then" to "this process starts from an empty history, so the chain breaks", cause = e)
         mutableListOf()
     }.also { cache = it }
 
@@ -61,6 +71,8 @@ private class FileLogStore(context: Context) : LogStore {
             }
         } catch (e: IOException) {
             // Logging must not break enforcement.
+            trace.atMostEvery(1.minutes, "append-failed")
+                ?.error("could not write a history entry", "then" to "kept in memory only, until the process ends", cause = e)
         }
     }
 
@@ -76,7 +88,7 @@ private class FileLogStore(context: Context) : LogStore {
             }
             partial.renameTo(file)
         } catch (e: IOException) {
-            // Try again at the next trim.
+            trace.warn("could not trim the history file", "then" to "tried again at the next trim", cause = e)
         }
     }
 }

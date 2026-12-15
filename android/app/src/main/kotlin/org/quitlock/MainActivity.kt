@@ -18,6 +18,8 @@ import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.ProgressBar
 import android.widget.TextView
+import dev.t342.tracemark.atMostEvery
+import dev.t342.tracemark.logger
 import org.quitlock.core.Config
 import org.quitlock.core.Enrolment
 import org.quitlock.core.Lifecycle
@@ -26,6 +28,10 @@ import org.quitlock.core.PendingKind
 import org.quitlock.core.SessionServer
 import org.quitlock.core.SetupStage
 import java.io.IOException
+import kotlin.time.Duration.Companion.minutes
+
+/** The developer log (docs/src/dev/debugging.md): work on this screen that failed. */
+private val trace = logger("Screens")
 
 /**
  * The main screen (docs/src/guide/phone-app.md): how far setup has got, any
@@ -258,6 +264,7 @@ class MainActivity : QuitLockActivity() {
                 val applied = try {
                     core.processor.runDue()
                 } catch (e: RuntimeException) {
+                    trace.atMostEvery(1.minutes, "run-due")?.error("running due actions from the main screen failed", "then" to "the problem is shown on the screen", cause = e)
                     problem = e.message ?: e.toString()
                     null
                 }
@@ -276,6 +283,7 @@ class MainActivity : QuitLockActivity() {
                     }
                 }
             } catch (e: RuntimeException) {
+                trace.atMostEvery(1.minutes, "tick")?.error("updating the main screen failed", "then" to "tried again at the next tick", cause = e)
                 main.post { ticking = false }
             }
         }
@@ -440,6 +448,7 @@ class MainActivity : QuitLockActivity() {
                 enforcer.selfCheck()
             } catch (e: RuntimeException) {
                 // Shown as an upkeep problem when it keeps failing.
+                trace.warn("self-check from the main screen failed", "then" to "upkeep runs it again", cause = e)
             }
             main.post { tick() }
         }

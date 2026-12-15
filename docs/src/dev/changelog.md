@@ -4,6 +4,13 @@ title: "Changelog"
 
 QuitLock was built in milestones. Each entry says what it added; the reasons for choices along the way are in [Decisions](decisions.md), and what is still unchecked in [Open items](open-items.md). The full record is in the git history.
 
+## 28. Upkeep (2026-12-15)
+
+- **Safe mode and a factory reset are not blocked.** Arming no longer sets `DISALLOW_SAFE_BOOT` or `DISALLOW_FACTORY_RESET`, and the arming screen, the guide and the threat model no longer say an armed phone blocks them; QuitLock was never meant to ([Decisions](decisions.md#not-blocking-safe-mode-or-a-factory-reset-2026-12-15)). What the filter does in safe mode is a new manual check.
+- **The book caught up with phone PINs from keys and Chrome's adult-site filter:** the screen lock is gone from the phone app page, a phone secret is described as coming from the key, and the browser and enforcement pages list the adult-site filter.
+- **The CLI's `main.rs` is split** into a module per command, with no change to what any command does.
+- **More of the app's failures are logged:** the history file, AppGuard's system queries, the main screen's own checks and the direct Private DNS write no longer fail silently ([Debugging](debugging.md)).
+
 ## 27. Logging, Chrome's filter, one PIN or password per person (2026-12-14)
 
 - **Logging with Tracemark:** a log in every build, dumps on a crash, on a contained failure and from Settings, and in dev builds a live stream to a computer ([Debugging](debugging.md)). From Tracemark 0.2.0, bundles, requests and connections are logged in spans, upkeep and self-check steps as attempts, and the live stream sends heartbeats and keeps the app in the foreground so Android does not freeze it.

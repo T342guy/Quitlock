@@ -1,5 +1,6 @@
 package org.quitlock.core
 
+import dev.t342.tracemark.captureLogs
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -174,5 +175,21 @@ class DelayTest {
         clock.pass(1)
         engine.current()
         assertEquals(before + 1, store.saves)
+    }
+
+    @Test
+    fun theDeveloperLogFollowsACountdownAcrossAReboot() {
+        val engine = DelayEngine(Store(), clock)
+        val records = captureLogs {
+            engine.start(PendingKind.EXIT, Json.Obj(emptyMap()), 60 * 60_000L)
+            clock.reboot(offMs = 10 * 60_000)
+            engine.current()
+            engine.cancel()
+        }
+        assertEquals(
+            listOf("countdown started", "countdown carried across a reboot (wall-clock credit)", "countdown cancelled"),
+            records.map { it.message },
+        )
+        assertEquals(8L, records[1].fields.toMap()["boot_now"])
     }
 }

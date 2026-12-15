@@ -433,6 +433,7 @@ class BundleProcessor(
         // A staged APK lives only as long as its pending or waiting update; a cancel leaves it behind.
         if (current?.kind != PendingKind.UPDATE && typeOfWaitingOrNull() != "update") effects.discardUpdate()
         val due = current?.takeIf { it.countdown.done } ?: return null.also { finishWaiting() }
+        trace.info("applying a pending action whose delay has passed", "kind" to due.kind.wire, "delay_ms" to due.totalMs)
         emit("pending_done", mapOf("kind" to Json.Str(due.kind.wire)))
         if (due.kind == PendingKind.UPDATE) {
             // Forgotten before installing: installing restarts the app, and a
@@ -513,6 +514,7 @@ class BundleProcessor(
     @Synchronized
     fun requestRePair(): RePair {
         val enrolment = store.load()
+        trace.info("re-pair asked for on the phone", "already_waiting" to enrolment.awaitingReEnrolment, "at_once" to rePairAtOnce(enrolment))
         if (enrolment.awaitingReEnrolment) return RePair.Ready
         if (rePairAtOnce(enrolment)) {
             store.save(enrolment.copy(awaitingReEnrolment = true))

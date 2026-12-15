@@ -1,5 +1,15 @@
 package org.quitlock.core
 
+import dev.t342.tracemark.Level
+import dev.t342.tracemark.logger
+
+/**
+ * Every event-log entry is also written to the developer log
+ * (docs/src/dev/debugging.md), so the log reads as one story. A config is
+ * long, so it goes there whole at Debug only.
+ */
+private val trace = logger("core.EventLog")
+
 /**
  * Where events go. The processor and the rest of the app write to this; the
  * real one is [EventLog]. [NONE] drops everything, for tests that do not look.
@@ -61,6 +71,23 @@ class EventLog(private val store: LogStore, private val nowMs: () -> Long) : Eve
         store.append(String(bytes, Charsets.UTF_8))
         head = Head(index, sha256(bytes))
         if (index + 1 > MAX_ENTRIES && (index + 1) % TRIM_EVERY == 0L) store.keepLast(MAX_ENTRIES)
+        mirror(index, kind, data)
+    }
+
+    /** The entry, for the developer log. Problems and failures at Warn, so they stand out. */
+    private fun mirror(index: Long, kind: String, data: Map<String, Json>) {
+        val warn = kind in WARN_KINDS || (kind == "self_check" && (data["problems"] as? Json.Arr)?.items?.isNotEmpty() == true)
+        val shown = data.filterKeys { it != "config" }.map { (key, value) -> key to readable(value) }
+        trace.log(if (warn) Level.Warn else Level.Info, "history: $kind", "i" to index, *shown.toTypedArray())
+        data["config"]?.let { trace.debug("history: config in force", "i" to index, "config" to readable(it)) }
+    }
+
+    /** A plain value as itself, anything else as its canonical JSON. */
+    private fun readable(value: Json): Any = when (value) {
+        is Json.Str -> value.value
+        is Json.Num -> value.value
+        is Json.Bool -> value.value
+        else -> String(CanonicalJson.encode(value), Charsets.UTF_8)
     }
 
     /**
@@ -111,6 +138,9 @@ class EventLog(private val store: LogStore, private val nowMs: () -> Long) : Eve
         ((CanonicalJson.parse(line.toByteArray(Charsets.UTF_8)) as? Json.Obj)?.get("i") as? Json.Num)?.value
 
     companion object {
+        /** Kinds that mean something went wrong, shown at Warn in the developer log. */
+        private val WARN_KINDS = setOf("tamper", "teardown_failed", "upkeep_error", "state", "removal_abandoned", "phone_secret_wrong")
+
         /** Older entries are dropped beyond this, so the log cannot fill the phone. */
         const val MAX_ENTRIES = 5000
         const val TRIM_EVERY = 500L

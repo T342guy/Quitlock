@@ -1,5 +1,7 @@
 package org.quitlock.core
 
+import dev.t342.tracemark.Level
+import dev.t342.tracemark.captureLogs
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -103,5 +105,25 @@ class EventLogTest {
         assertTrue(pages > 5)
         assertEquals(0, log.page(1000).lines.size)
         assertEquals(10L, log.page(10).first)
+    }
+
+    @Test
+    fun everyEntryIsMirroredToTheDeveloperLog() {
+        val log = EventLog(MemoryLog()) { now++ }
+        val config = Json.Obj(mapOf("dns_host" to Json.Str("dns.example")))
+        val records = captureLogs {
+            log.record("bundle", mapOf("type" to Json.Str("config"), "code" to Json.Str("ok")))
+            log.record("tamper", mapOf("what" to Json.Arr(listOf(Json.Str("proxy")))))
+            log.record("config", mapOf("config" to config))
+        }
+        val bundle = records.single { it.message == "history: bundle" }
+        assertEquals(mapOf("i" to 0L, "type" to "config", "code" to "ok"), bundle.fields.toMap())
+        assertEquals(Level.Info, bundle.level)
+        val tamper = records.single { it.message == "history: tamper" }
+        assertEquals(Level.Warn, tamper.level)
+        assertEquals("[\"proxy\"]", tamper.fields.toMap()["what"])
+        // A whole config only at Debug, not in the Info line.
+        assertEquals(mapOf<String, Any?>("i" to 2L), records.single { it.message == "history: config" }.fields.toMap())
+        assertEquals(Level.Debug, records.single { it.message == "history: config in force" }.level)
     }
 }

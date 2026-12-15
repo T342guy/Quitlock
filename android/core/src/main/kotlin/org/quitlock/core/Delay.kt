@@ -1,5 +1,10 @@
 package org.quitlock.core
 
+import dev.t342.tracemark.logger
+
+/** The developer log (docs/src/dev/debugging.md): countdowns started, cancelled, finished and carried across reboots. */
+private val trace = logger("core.DelayEngine")
+
 /** Time as the countdown needs it. Behind an interface so tests can drive it. */
 interface Clock {
     /** Wall-clock time, Unix milliseconds. Can jump. */
@@ -89,6 +94,13 @@ class DelayEngine(private val store: PendingStore, private val clock: Clock) {
     fun current(): Pending? {
         val stored = store.loadPending() ?: return null
         val updated = stored.copy(countdown = stored.countdown.advancedTo(clock))
+        if (updated.countdown.bootCount != stored.countdown.bootCount || clock.elapsedMs() < stored.countdown.elapsedMs) {
+            trace.info(
+                "countdown carried across a reboot (wall-clock credit)", "kind" to stored.kind.wire,
+                "remaining_before_ms" to stored.countdown.remainingMs, "remaining_now_ms" to updated.countdown.remainingMs,
+                "boot_before" to stored.countdown.bootCount, "boot_now" to updated.countdown.bootCount,
+            )
+        }
         if (updated != stored) store.savePending(updated)
         return updated
     }
@@ -97,14 +109,19 @@ class DelayEngine(private val store: PendingStore, private val clock: Clock) {
     @Synchronized
     fun start(kind: PendingKind, data: Json.Obj, durationMs: Long): Pending? {
         require(durationMs > 0) { "a delay must be positive" }
-        if (store.loadPending() != null) return null
+        store.loadPending()?.let {
+            trace.warn("countdown not started: one is already running", "wanted" to kind.wire, "running" to it.kind.wire)
+            return null
+        }
+        trace.info("countdown started", "kind" to kind.wire, "delay_ms" to durationMs, "boot" to clock.bootCount())
         return Pending(kind, data, durationMs, Countdown.starting(durationMs, clock)).also(store::savePending)
     }
 
     /** Cancel instantly. Returns whether there was anything to cancel. */
     @Synchronized
     fun cancel(): Boolean {
-        if (store.loadPending() == null) return false
+        val pending = store.loadPending() ?: return false
+        trace.info("countdown cancelled", "kind" to pending.kind.wire, "remaining_ms" to pending.countdown.remainingMs)
         store.savePending(null)
         return true
     }
@@ -117,7 +134,9 @@ class DelayEngine(private val store: PendingStore, private val clock: Clock) {
     @Synchronized
     fun complete(applied: Pending) {
         val stored = store.loadPending() ?: return
-        if (stored.kind == applied.kind && stored.data == applied.data) store.savePending(null)
+        val same = stored.kind == applied.kind && stored.data == applied.data
+        trace.info("countdown finished and applied", "kind" to applied.kind.wire, "cleared" to same)
+        if (same) store.savePending(null)
     }
 
     /** Estimated wall-clock time at which [pending] completes, for display only. */

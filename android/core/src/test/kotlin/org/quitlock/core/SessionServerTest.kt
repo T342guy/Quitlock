@@ -1,5 +1,7 @@
 package org.quitlock.core
 
+import dev.t342.tracemark.Level
+import dev.t342.tracemark.captureLogs
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import kotlin.test.Test
@@ -79,5 +81,13 @@ class SessionServerTest {
         val sent = frames(out.toByteArray())
         assertEquals(listOf(FrameType.HELLO, FrameType.RESPONSE), sent.map { it.type })
         assertNull(sent.firstOrNull { it.type == FrameType.BYE })
+    }
+
+    @Test
+    fun aPhoneSideFaultIsInTheDeveloperLogWithItsCause() {
+        val records = captureLogs { SessionServer(Backend(failing = true)).serve(computer(request("status")), ByteArrayOutputStream()) }
+        assertEquals("status", records.single { it.message == "request" }.fields.toMap()["op"])
+        val fault = records.single { it.level == Level.Error }
+        assertEquals("boom", fault.cause?.message)
     }
 }

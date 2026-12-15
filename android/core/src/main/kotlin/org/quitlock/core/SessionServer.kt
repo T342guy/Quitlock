@@ -1,5 +1,6 @@
 package org.quitlock.core
 
+import dev.t342.tracemark.logger
 import java.io.InputStream
 import java.io.OutputStream
 
@@ -80,6 +81,9 @@ enum class SessionEnd {
  * untrusted: this class only frames and routes; bundles are judged by the
  * backend exactly as an imported file would be.
  */
+/** The developer log (Tracemark): ops, results and why a connection ended. Never frame bodies. */
+private val trace = logger("core.SessionServer")
+
 class SessionServer(private val backend: SessionBackend) {
 
     /**
@@ -90,7 +94,10 @@ class SessionServer(private val backend: SessionBackend) {
      */
     fun serve(input: InputStream, output: OutputStream): SessionEnd {
         try {
-            backend.refusal()?.let { return bye(output, it) }
+            backend.refusal()?.let {
+                trace.info("connection refused", "reason" to it)
+                return bye(output, it)
+            }
             Frame.write(output, FrameType.HELLO, CanonicalJson.encode(backend.hello()))
             while (true) {
                 val frame = Frame.read(input) ?: return SessionEnd.CLOSED
@@ -99,6 +106,7 @@ class SessionServer(private val backend: SessionBackend) {
                     FrameType.REQUEST -> {
                         val request = CanonicalJson.parse(frame.body) as? Json.Obj ?: return SessionEnd.PROTOCOL_ERROR
                         val op = (request["op"] as? Json.Str)?.value ?: return SessionEnd.PROTOCOL_ERROR
+                        trace.debug("request", "op" to op.take(32))
                         val answer = backend.request(op, request) ?: return SessionEnd.PROTOCOL_ERROR
                         Frame.write(output, FrameType.RESPONSE, CanonicalJson.encode(answer))
                     }
@@ -113,15 +121,19 @@ class SessionServer(private val backend: SessionBackend) {
                 }
             }
         } catch (e: Frame.Companion.ProtocolError) {
+            trace.warn("protocol error, ending the connection", "error" to e.javaClass.simpleName)
             return SessionEnd.PROTOCOL_ERROR
         } catch (e: java.io.IOException) {
             // Broken or hostile stream: the session simply ends.
+            trace.info("stream ended", "error" to e.javaClass.simpleName)
             return SessionEnd.CLOSED
         } catch (e: RuntimeException) {
             // A fault on the phone's side, not the computer's: say so rather than go quiet.
+            trace.error("fault on the phone's side, ending the connection", cause = e)
             return bye(output, "error")
         } catch (e: StackOverflowError) {
             // Input nested too deeply for some parser: the same, and never a crash.
+            trace.warn("input nested too deeply, ending the connection")
             return bye(output, "error")
         }
     }

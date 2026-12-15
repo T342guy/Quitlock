@@ -1,5 +1,6 @@
 package org.quitlock.core
 
+import dev.t342.tracemark.captureLogs
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
@@ -770,6 +771,16 @@ class SessionAndProcessorTest {
         val garbage = Rig(v)
         garbage.processor.process(byteArrayOf(1, 2, 3))
         assertEquals(Json.Str("unreadable"), garbage.events.single().second["type"])
+    }
+
+    @Test
+    fun theDeveloperLogGetsResultCodesAndNoKeys() {
+        val v = vector("config_loosening_solo_valid")
+        val records = captureLogs { Rig(v).processor.process(v.bytes, via = BundleProcessor.Via.SESSION) }
+        val fields = records.single { it.message == "bundle processed" }.fields.toMap()
+        assertEquals(mapOf("type" to "config", "via" to "session", "code" to "ok", "effect" to "delayed", "at_once" to false), fields)
+        val text = records.joinToString("\n") { "${it.message} ${it.fields}" }
+        v.enrolment.ownerKeys.forEach { assertFalse(text.contains(it.toHex()), "an owner key is in the log") }
     }
 
     @Test

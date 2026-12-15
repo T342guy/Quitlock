@@ -1,5 +1,13 @@
 package org.quitlock.core
 
+import dev.t342.tracemark.logger
+
+/**
+ * The developer log (Tracemark): codes and counts only. Never key bytes,
+ * signatures, secrets or payloads; never the user's browsing or apps.
+ */
+private val trace = logger("core.BundleProcessor")
+
 /** What the phone remembers about keys, config and sequence numbers. */
 data class Enrolment(
     val deviceId: Bytes? = null,
@@ -134,13 +142,19 @@ class BundleProcessor(
     fun process(received: ByteArray, apk: ByteArray? = null, via: Via = Via.FILE): BundleResult {
         lateinit var result: BundleResult
         val caused = buffered { result = accept(received, apk) }
+        val type = typeOf(received)
         val fields = linkedMapOf<String, Json>(
-            "type" to Json.Str(typeOf(received)),
+            "type" to Json.Str(type),
             "via" to Json.Str(via.wire),
             "code" to Json.Str(result.code.wire),
         )
         if (result.code == ResultCode.OK) fields["effect"] = Json.Str(result.effect)
         if (result.atOnce) fields["at_once"] = Json.Bool(true)
+        trace.info(
+            "bundle processed",
+            "type" to type, "via" to via.wire, "code" to result.code.wire,
+            "effect" to result.effect.takeIf { result.code == ResultCode.OK }, "at_once" to result.atOnce,
+        )
         log.record("bundle", fields)
         caused.forEach { (kind, data) -> log.record(kind, data) }
         return result

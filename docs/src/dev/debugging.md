@@ -10,6 +10,25 @@ Log lines say what QuitLock did: result codes, counts, durations, key IDs, lifec
 
 Loggers are declared with `logger("core.BundleProcessor")` (or `logger<T>()`). Nicknames under `core.` belong to `android/core`, and the rest to the app.
 
+| Nickname | What it logs |
+|---|---|
+| `core.EventLog` | Every history entry, as `history: <kind>` with its fields. Problems (`tamper`, `teardown_failed`, `upkeep_error`, `state`, a `self_check` with problems) at Warn. A whole config only at Debug |
+| `core.BundleProcessor` | Each bundle's type, how it came and its result; due actions applied; re-pairs |
+| `core.SessionServer` | Requests (Debug), refusals, and why a connection ended, with the stack trace of a fault on the phone's side |
+| `core.DelayEngine` | Countdowns started, cancelled and finished, and time credited across a reboot |
+| `Core` | Process start (version, build, Android, state); each upkeep run with who asked, what it applied and how long it took; a failed step with its stack trace |
+| `Enforcer` | Arm (the inputs, each refusal and its reason, a rollback), config changes, the self-check (drift found and whether it was repaired, steps that threw), teardown step by step, adb on and off, Private DNS (the resolver test, the fallback, the result) |
+| `Links`, `LinkReceiver`, `AccessoryActivity`, `LinkService` | adb wake-ups and listening, connections accepted, refused and ended, the USB accessory opening and closing, the foreground service |
+| `DebugWindow`, `TamperWatch` | Windows opened and closed with their reason, tampering found, a window left open by a process that died |
+| `UpkeepJob`, `BootReceiver` | Periodic and boot runs, the job being stopped by the system |
+| `AppGuard` | New apps judged (with the facts the rules used), apps suspended, released, refused by the system or kept because the phone needs them |
+| `Updater` | Why an update APK was refused, staging, the installer session and its result |
+| `StateStore` | Damaged state, restores from the backup copy, failed writes |
+| `Screens` | Screens opened and closed and buttons tapped (Debug), messages shown to the user, work started from a screen that failed |
+| `Logs` | Contained failures, with their stack trace |
+
+In a dev build all of it shows. A release build logs from Info up, so screens and buttons are left out.
+
 ## Reading the log live
 
 Every build writes to Logcat. Dev builds log at Debug, release builds at Info.

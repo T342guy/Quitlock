@@ -18,7 +18,7 @@ It does not make leaving impossible: you can always remove it. It makes leaving 
 
 Once QuitLock is **armed** (switched on), it:
 
-- **Filters the whole phone's internet** through a family-safe filter, so adult sites do not load in any app.
+- **Filters the whole phone's internet** through a family-safe filter, so most adult sites do not load in any app.
 - **Locks the filter in place.** VPNs and proxies, the usual ways around a filter, are blocked.
 - **Keeps SafeSearch on and private browsing off** in Chrome and Vivaldi, and can block or allow the sites you list.
 - **Suspends browsers it cannot control,** such as Samsung Internet, Firefox or Opera, and apps installed from outside the Play Store or F-Droid.

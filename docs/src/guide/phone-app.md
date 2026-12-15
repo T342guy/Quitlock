@@ -38,7 +38,7 @@ None of these can loosen protection.
 
 ## Changing a setting on the phone
 
-**Propose a change** edits a copy of the config in force: the delay, the DNS filter, which apps may run, SafeSearch, incognito, Chrome's filter of adult sites, and every list. The review at the bottom lists each change and what will happen: a change that only tightens applies at once; anything else waits out the delay, and in partner mode needs your partner first. **Approve and send** asks for your phone PIN, password or screen lock. This is exactly like `quitlock config push --draft` approved on the phone.
+**Propose a change** edits a copy of the config in force: the delay, the DNS filter, which apps may run, SafeSearch, incognito, Chrome's filter of adult sites, and every list. The review at the bottom lists each change and what will happen: a change that only tightens applies at once; anything else waits out the delay, and in partner mode needs your partner first. **Approve and send** asks for your phone PIN or password, the same as your key's. This is exactly like `quitlock config push --draft` approved on the phone.
 
 ## Dev builds
 

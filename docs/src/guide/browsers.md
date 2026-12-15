@@ -5,7 +5,7 @@ title: "Browsers"
 QuitLock filters browsing in two layers:
 
 - **DNS** (Private DNS, locked): applies to every app, including every browser, unless the browser goes around the system's DNS.
-- **Browser settings** (Android managed configuration): site lists, SafeSearch, incognito, and the browser's own secure DNS. These apply only in a browser that reads Android managed configuration. In practice that means browsers built on Chromium that keep its policy support.
+- **Browser settings** (Android managed configuration): site lists, SafeSearch, incognito, Chrome's own adult-site filter, and the browser's own secure DNS. These apply only in a browser that reads Android managed configuration. In practice that means browsers built on Chromium that keep its policy support.
 
 A browser QuitLock can configure is **supported**: it gets the settings and runs. Every other browser is **suspended**, including one that came with the phone or was installed before arming, unless you add it to `browser_allowlist`. Allowing an unsupported browser leaves it filtered by DNS only, and not even that if it has its own VPN or proxy.
 
@@ -40,20 +40,20 @@ QuitLock finds browsers by what they do: any app that opens links to any web sit
 
 What a phone test found for each browser setting. "Untested" means no test yet.
 
-| Browser | Site lists | Incognito off | SafeSearch | Secure DNS off | Own VPN or proxy |
-|---|---|---|---|---|---|
-| Chrome | yes | untested | untested | untested | none |
-| Vivaldi | yes | yes | yes | yes | none on Android |
-| Chrome Beta, Dev, Canary | untested | untested | untested | untested | none |
-| Brave | yes | untested | untested | untested | Brave VPN, blocked by the VPN lock |
-| Edge | untested | untested | untested | untested | untested |
-| Vivaldi Snapshot | untested | untested | untested | untested | untested |
+| Browser | Site lists | Incognito off | SafeSearch | Adult-site filter | Secure DNS off | Own VPN or proxy |
+|---|---|---|---|---|---|---|
+| Chrome | yes | untested | untested | yes | untested | none |
+| Vivaldi | yes | yes | yes | untested | yes | none on Android |
+| Chrome Beta, Dev, Canary | untested | untested | untested | untested | untested | none |
+| Brave | yes | untested | untested | untested | untested | Brave VPN, blocked by the VPN lock |
+| Edge | untested | untested | untested | untested | untested | untested |
+| Vivaldi Snapshot | untested | untested | untested | untested | untested | untested |
 
 Unsupported browsers get none of the browser settings: only the DNS filter applies to them, and not even that to Tor Browser, Opera and Opera GX, which have their own way around it. Opera Mini's is untested; the others have none built in.
 
 ### Notes
 
-- **Chrome:** `chrome://policy` shows QuitLock's settings, and blocked sites are refused (S20 FE, 2026-12-05). The other settings are still to be checked item by item ([manual checks](../dev/manual-checks.md)).
+- **Chrome:** `chrome://policy` shows QuitLock's settings, and blocked sites are refused (S20 FE, 2026-12-05). Its adult-site filter (`chrome.safe_sites`) refuses adult sites the DNS filter misses (S20 FE, 2026-12-14). The other settings are still to be checked item by item ([manual checks](../dev/manual-checks.md)).
 - **Vivaldi:** tested on the S20 FE (2026-12-05): `vivaldi://policy` shows every setting, and each is honoured. Its Proton VPN is desktop-only and an extension (a proxy inside the browser); if it comes to Android, Vivaldi must be checked again.
 - **Brave:** blocked sites are refused (S20 FE, 2026-12-05). Android Brave has no `brave://policy` page, so each setting has to be checked by trying it. Brave VPN is an Android VPN, which the VPN lock blocks.
 - **Edge:** Microsoft documents `URLBlocklist` and `DnsOverHttpsMode` for Android. Still to check: whether its built-in VPN (Secure Network) exists on Android, and whether it can be turned off.
@@ -107,6 +107,7 @@ On a spare phone, with a dev build armed (so candidates are allowed; tester mode
    - **Site lists:** add a site to `chrome.url_blocklist` (for example `example.com`) and push the config. The site must be refused in this browser.
    - **Incognito off:** no way to open a private or incognito tab.
    - **SafeSearch:** a Google search shows SafeSearch locked on.
+   - **Adult-site filter:** with `chrome.safe_sites` on, a few adult sites that the DNS filter misses are refused.
    - **Secure DNS off:** the browser's secure DNS setting is greyed out or off.
    - **Own VPN or proxy:** look through its settings and menus for a VPN, proxy or Tor mode. If there is one, check whether it can be switched on.
 4. Record the results in the tables above. If every column passes and the browser has no VPN or proxy left on, change it to `VERIFIED` in both `Browsers.kt` and `browsers.rs`.

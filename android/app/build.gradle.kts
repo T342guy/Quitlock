@@ -58,6 +58,8 @@ android {
 
 dependencies {
     implementation(project(":core"))
+    // Logging and log dumps (Tracemark, docs/src/dev/debugging.md).
+    implementation("com.github.T342guy.tracemark:tracemark:0.1.0")
 
     androidTestImplementation("androidx.test:runner:1.7.0")
     androidTestImplementation("androidx.test.ext:junit:1.3.0")

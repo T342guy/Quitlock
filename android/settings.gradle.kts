@@ -11,6 +11,11 @@ dependencyResolutionManagement {
     repositories {
         google()
         mavenCentral()
+        // Tracemark (logging) is published through JitPack. Only its group may
+        // come from there, so no other dependency can be swapped in by it.
+        maven("https://jitpack.io") {
+            content { includeGroup("com.github.T342guy.tracemark") }
+        }
     }
 }
 

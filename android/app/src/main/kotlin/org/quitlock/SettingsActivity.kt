@@ -78,6 +78,9 @@ class SettingsActivity : QuitLockActivity() {
         button(history, R.string.settings_export_status, Style.SECONDARY) {
             save("quitlock-status-${stamp()}.txt", "text/plain") { statusReport() }
         }
+        button(history, R.string.settings_export_dump, Style.SECONDARY) {
+            save("quitlock-log-${stamp()}.txt", "text/plain") { Logs.report(this) ?: throw IOException("no log dump") }
+        }
 
         // Dev builds only: filled in by show(), since what it offers depends on the state.
         if (DevTools.hook != null) dev = card(column, accent = R.color.danger)

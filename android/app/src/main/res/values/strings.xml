@@ -395,9 +395,10 @@
     <string name="settings_protection_detail">To change it from your computer: “quitlock config edit”. Or propose a change here.</string>
     <string name="propose_change">Propose a change</string>
     <string name="settings_export">Save a copy</string>
-    <string name="settings_export_detail">For your records, or for someone helping you. “quitlock log verify” on your computer checks a saved history.</string>
+    <string name="settings_export_detail">For your records, or for someone helping you. “quitlock log verify” on your computer checks a saved history. The app log says what QuitLock did and where it failed, for a bug report; it holds nothing about what you browse or which apps you use.</string>
     <string name="settings_export_log">Save the history</string>
     <string name="settings_export_status">Save a status report</string>
+    <string name="settings_export_dump">Save the app log</string>
     <string name="settings_export_done">Saved.</string>
     <string name="settings_export_failed">Could not save the file.</string>
     <string name="settings_about">About</string>

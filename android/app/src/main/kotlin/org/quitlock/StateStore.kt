@@ -143,7 +143,7 @@ class StateStore(context: Context) : EnrolmentStore, PendingStore {
                 writeLocked(chosen)
             } catch (e: RuntimeException) {
                 trace.error("could not write back the salvaged enrolment", cause = e)
-                notice = notice?.let { (step, fields) -> "$step, not saved" to fields }
+                notice = notice.let { (step, fields) -> "$step, not saved" to fields }
             }
             chosen
         }

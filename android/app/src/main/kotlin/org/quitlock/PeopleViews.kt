@@ -111,7 +111,7 @@ class PeopleViews(
         if (withWaiting && enrolled && w != null) renderWaiting(w, busy, lifecycle == Lifecycle.ARMED)
 
         peopleCard.shown(withPeople && enrolled)
-        if (!enrolled || p == null) {
+        if (!enrolled) {
             requestExitButton?.shown(false)
             return
         }

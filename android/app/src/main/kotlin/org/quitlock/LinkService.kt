@@ -12,6 +12,10 @@ import android.os.Build
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
+import dev.t342.tracemark.logger
+
+/** The developer log (docs/src/dev/debugging.md). */
+private val trace = logger("LinkService")
 
 /**
  * Keeps the app's process running while it serves a computer ([Links]) or
@@ -32,7 +36,9 @@ class LinkService : Service() {
         createChannel(this)
         show()
         running = this
+        trace.debug("service start", "action" to intent?.action, "window_open" to DebugWindow.isOpen, "links_busy" to Links.peek()?.busy)
         if (intent?.action == ACTION_TURN_OFF) {
+            trace.info("Turn off debugging tapped in the notification")
             // From the notification. Closing takes locks and waits on the
             // system, so not on the main thread; it updates this service itself.
             val app = applicationContext
@@ -44,6 +50,7 @@ class LinkService : Service() {
     }
 
     override fun onDestroy() {
+        trace.debug("service destroyed")
         if (running === this) running = null
         requested = false
         super.onDestroy()
@@ -52,6 +59,7 @@ class LinkService : Service() {
     /** Show the current state, or stop when there is nothing left to keep alive. */
     private fun refresh() {
         if (!needed()) {
+            trace.info("nothing left to keep alive: stopping the foreground service")
             stopForeground(STOP_FOREGROUND_REMOVE)
             stopSelf()
             running = null
@@ -105,8 +113,10 @@ class LinkService : Service() {
                     needed() && !requested -> {
                         requested = true
                         try {
+                            trace.info("starting the foreground service", "window_open" to DebugWindow.isOpen, "links_busy" to Links.peek()?.busy)
                             app.startForegroundService(Intent(app, LinkService::class.java))
                         } catch (e: IllegalStateException) {
+                            trace.warn("foreground service start refused from the background; the process is less protected", cause = e)
                             // Not allowed from the background on this phone. A device
                             // owner is exempt, so this is a test or an unusual build;
                             // the work goes on, only less protected from being killed.

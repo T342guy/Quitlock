@@ -9,11 +9,15 @@ import android.os.Build
 import android.os.Bundle
 import android.os.UserManager
 import android.provider.Settings
+import dev.t342.tracemark.logger
 import org.quitlock.core.Browsers
 import org.quitlock.core.Config
 import org.quitlock.core.Json
 import org.quitlock.core.Hostnames
 import org.quitlock.core.Lifecycle
+
+/** The developer log (docs/src/dev/debugging.md): steps, results and the reasons for failures. */
+private val trace = logger("Enforcer")
 
 /**
  * Applies, checks and removes device policy (docs/src/design/enforcement.md).
@@ -112,20 +116,26 @@ class Enforcer(context: Context, private val adbManaged: Boolean? = null) {
     fun arm(): Result = synchronized(POLICY_LOCK) { armLocked() }
 
     private fun armLocked(): Result {
+        val started = System.currentTimeMillis()
+        trace.info(
+            "arm requested", "lifecycle" to lifecycle, "enrolment_complete" to store.load().complete,
+            "tester_or_release" to TesterMode.releaseLike(appContext), "manage_adb" to manageAdb,
+            "browser_installed" to managedBrowserInstalled, "dns_host" to config.dnsHost, "tier" to config.delayTier.wire,
+        )
         when (lifecycle) {
-            Lifecycle.NOT_OWNER -> return Result.Failed(Reason.NOT_OWNER)
-            Lifecycle.ARMED -> return Result.Failed(Reason.ALREADY_ARMED)
+            Lifecycle.NOT_OWNER -> return armRefused(Result.Failed(Reason.NOT_OWNER))
+            Lifecycle.ARMED -> return armRefused(Result.Failed(Reason.ALREADY_ARMED))
             Lifecycle.UNARMED -> Unit
         }
-        if (!canArm) return Result.Failed(Reason.NOT_ENROLLED)
-        if (browserRequired && !managedBrowserInstalled) return Result.Failed(Reason.NO_BROWSER)
+        if (!canArm) return armRefused(Result.Failed(Reason.NOT_ENROLLED))
+        if (browserRequired && !managedBrowserInstalled) return armRefused(Result.Failed(Reason.NO_BROWSER))
 
         // DNS first: it is the one step that can fail for outside reasons
         // (no network, bad host), and at this point nothing else is applied.
         val dns = applyDns(uncheckedFallback = false)
         if (dns != Result.Ok) {
             releaseDns()
-            return dns
+            return armRefused(dns)
         }
         try {
             applyRestrictions()
@@ -141,12 +151,20 @@ class Enforcer(context: Context, private val adbManaged: Boolean? = null) {
             // shown as not armed, nor armed with half the policy.
             val undo = rollBackArm()
             val why = e.message ?: e.javaClass.simpleName
+            trace.error("arm failed part-way and was rolled back", "not_undone" to undo, cause = e)
             return Result.Failed(Reason.UNEXPECTED, if (undo.isEmpty()) why else "$why; also could not undo: " + undo.joinToString())
         }
         // Arming again after a removal that did not finish: the owner chose to stay.
         store.removing = false
         log.record("arm", mapOf("dns_host" to Json.Str(config.dnsHost), "delay_tier" to Json.Str(config.delayTier.wire)))
+        trace.info("armed", "took_ms" to System.currentTimeMillis() - started, "adb_locked" to manageAdb)
         return Result.Ok
+    }
+
+    private fun armRefused(result: Result): Result {
+        val failed = result as? Result.Failed
+        trace.warn("arm refused", "reason" to failed?.reason, "detail" to failed?.detail)
+        return result
     }
 
     /**
@@ -160,11 +178,20 @@ class Enforcer(context: Context, private val adbManaged: Boolean? = null) {
     fun applyConfigChange(): Boolean = synchronized(POLICY_LOCK) { applyConfigChangeLocked() }
 
     private fun applyConfigChangeLocked(): Boolean {
-        if (lifecycle != Lifecycle.ARMED) return true // Nothing is enforced yet.
-        val dns = dnsInPlace(config.dnsHost) || applyDns(uncheckedFallback = true) == Result.Ok
+        if (lifecycle != Lifecycle.ARMED) {
+            trace.debug("config change: not armed, nothing to enforce")
+            return true // Nothing is enforced yet.
+        }
+        val dnsWasInPlace = dnsInPlace(config.dnsHost)
+        val dns = dnsWasInPlace || applyDns(uncheckedFallback = true) == Result.Ok
         applyBrowsers()
-        apps.enforce()
-        return dns && browsersInPlace()
+        val appProblems = apps.enforce()
+        val browsers = browsersInPlace()
+        trace.info(
+            "config change applied", "dns_host" to config.dnsHost, "dns_was_in_place" to dnsWasInPlace, "dns_ok" to dns,
+            "browsers_ok" to browsers, "app_problems" to appProblems.size,
+        )
+        return dns && browsers
     }
 
     /**
@@ -175,6 +202,7 @@ class Enforcer(context: Context, private val adbManaged: Boolean? = null) {
 
     private fun exitAfterDelayLocked(): Result {
         // Before disarming: from here, upkeep finishes the removal if this one is interrupted.
+        trace.info("exit came due: disarming, then teardown")
         store.removing = true
         store.armed = false
         log.record("disarm", mapOf("how" to Json.Str("exit")))
@@ -188,6 +216,7 @@ class Enforcer(context: Context, private val adbManaged: Boolean? = null) {
      */
     fun enrolled() = synchronized(POLICY_LOCK) {
         if (store.removing && !store.armed) {
+            trace.info("enrolment arrived during an unfinished removal: removal abandoned")
             store.removing = false
             log.record("removal_abandoned", mapOf("why" to Json.Str("enrolled")))
         }
@@ -200,6 +229,7 @@ class Enforcer(context: Context, private val adbManaged: Boolean? = null) {
      */
     fun finishRemoval(): Result? = synchronized(POLICY_LOCK) {
         if (!store.removing || store.armed) return@synchronized null
+        trace.info("finishing a removal that did not complete earlier")
         teardownLocked()
     }
 
@@ -212,8 +242,11 @@ class Enforcer(context: Context, private val adbManaged: Boolean? = null) {
 
     private fun selfCheckLocked(): List<String> {
         if (lifecycle != Lifecycle.ARMED) return emptyList()
+        val started = System.currentTimeMillis()
         val problems = mutableListOf<String>()
         fun repaired(what: String, ok: Boolean) {
+            if (ok) trace.warn("self-check: drift found and re-applied", "what" to what)
+            else trace.error("self-check: drift found and could not be re-applied", "what" to what)
             problems += if (ok) "$what (re-applied)" else "$what (could not re-apply)"
         }
         // Each check on its own: one that throws must not skip the rest,
@@ -222,6 +255,7 @@ class Enforcer(context: Context, private val adbManaged: Boolean? = null) {
             try {
                 block()
             } catch (e: RuntimeException) {
+                trace.error("self-check step threw", "step" to what, cause = e)
                 problems += "Could not check $what: " + (e.message ?: e.javaClass.simpleName)
             }
         }
@@ -310,6 +344,8 @@ class Enforcer(context: Context, private val adbManaged: Boolean? = null) {
             }
         }
         logProblems(problems)
+        if (problems.isEmpty()) trace.debug("self-check: all clear", "took_ms" to System.currentTimeMillis() - started)
+        else trace.info("self-check done", "problems" to problems.size, "took_ms" to System.currentTimeMillis() - started, "list" to problems)
         return problems
     }
 
@@ -384,15 +420,21 @@ class Enforcer(context: Context, private val adbManaged: Boolean? = null) {
             failed += "armed flag: " + (e.message ?: e.javaClass.simpleName)
         }
         val (released, _) = releasePolicies()
+        if (failed.isNotEmpty() || released.isNotEmpty()) trace.error("arm rollback left things in place", "failed" to failed + released)
         return failed + released
     }
 
     private fun teardownLocked(): Result {
         if (!isDeviceOwner) {
+            trace.info("teardown: not device owner, nothing left to undo")
             store.removing = false
             return Result.Ok // Nothing left to undo.
         }
-        if (store.armed) return Result.Failed(Reason.ARMED)
+        if (store.armed) {
+            trace.warn("teardown refused: still armed")
+            return Result.Failed(Reason.ARMED)
+        }
+        trace.info("teardown started")
         // Until device owner is given up, upkeep retries this.
         store.removing = true
 
@@ -403,9 +445,11 @@ class Enforcer(context: Context, private val adbManaged: Boolean? = null) {
             // device owner, so giving it up now could leave it in place for
             // good. Upkeep tries again, and the screen says so.
             logTeardownFailure(failed)
+            trace.error("teardown: steps failed, keeping device owner; upkeep will retry", "failed" to failed)
             return Result.Failed(Reason.UNEXPECTED, failed.joinToString("; "))
         }
 
+        trace.info("teardown: policies released, clearing enrolment and device owner", "private_dns_left" to dnsLeft)
         store.clearEnrolment()
         // Deprecated since API 26 as "for testing", but it is the only way to
         // give up device owner without a factory reset. See docs/src/dev/platform-facts.md.
@@ -414,6 +458,7 @@ class Enforcer(context: Context, private val adbManaged: Boolean? = null) {
             dpm.clearDeviceOwnerApp(appContext.packageName)
         } catch (e: RuntimeException) {
             val why = "device_owner: " + (e.message ?: e.javaClass.simpleName)
+            trace.error("teardown: could not give up device owner", cause = e)
             logTeardownFailure(listOf(why))
             return Result.Failed(Reason.UNEXPECTED, why)
         }
@@ -423,6 +468,7 @@ class Enforcer(context: Context, private val adbManaged: Boolean? = null) {
         store.removed = true
         store.removing = false
         log.record("teardown", dnsLeft?.let { mapOf("private_dns_left" to Json.Str(it)) } ?: emptyMap())
+        trace.info("teardown complete: device owner given up")
         return Result.Ok
     }
 
@@ -436,6 +482,7 @@ class Enforcer(context: Context, private val adbManaged: Boolean? = null) {
     fun releaseKeepingSetup(): Result = synchronized(POLICY_LOCK) {
         if (store.armed) return@synchronized Result.Failed(Reason.ARMED)
         val (failed, _) = releasePolicies()
+        trace.info("released policies, keeping setup", "failed" to failed)
         if (failed.isEmpty()) {
             Result.Ok
         } else {
@@ -457,6 +504,7 @@ class Enforcer(context: Context, private val adbManaged: Boolean? = null) {
             try {
                 block()
             } catch (e: RuntimeException) {
+                trace.warn("release step failed", "step" to what, cause = e)
                 failed += what + ": " + (e.message ?: e.javaClass.simpleName)
             }
         }
@@ -472,6 +520,7 @@ class Enforcer(context: Context, private val adbManaged: Boolean? = null) {
         try {
             if (releaseDns() != Result.Ok) dnsLeft = currentDnsHost()
         } catch (e: RuntimeException) {
+            trace.warn("releasing Private DNS threw", cause = e)
             dnsLeft = currentDnsHost()
         }
         for (restriction in RESTRICTIONS + UserManager.DISALLOW_DEBUGGING_FEATURES) {
@@ -578,6 +627,7 @@ class Enforcer(context: Context, private val adbManaged: Boolean? = null) {
      */
     fun adbRuleChanged() = synchronized(POLICY_LOCK) {
         if (lifecycle != Lifecycle.ARMED) return@synchronized
+        trace.info("adb rule changed", "manage_adb" to manageAdb, "window_open" to DebugWindow.isOpen)
         if (manageAdb) {
             if (!DebugWindow.isOpen) lockAdb()
         } else {
@@ -590,9 +640,13 @@ class Enforcer(context: Context, private val adbManaged: Boolean? = null) {
 
     /** A debugging window opened: let adb in. Only meaningful while armed in a build that manages adb. */
     fun openAdbForSession() {
-        if (!manageAdb || lifecycle != Lifecycle.ARMED) return
+        if (!manageAdb || lifecycle != Lifecycle.ARMED) {
+            trace.debug("debugging window: adb not managed here, left alone", "manage_adb" to manageAdb, "lifecycle" to lifecycle)
+            return
+        }
         dpm.clearUserRestriction(admin, UserManager.DISALLOW_DEBUGGING_FEATURES)
         dpm.setGlobalSetting(admin, Settings.Global.ADB_ENABLED, "1")
+        trace.info("adb turned on for a debugging window")
     }
 
     /** The debugging window closed: adb off again and the restriction back. */
@@ -601,11 +655,13 @@ class Enforcer(context: Context, private val adbManaged: Boolean? = null) {
     }
 
     private fun lockAdb() {
+        trace.info("turning adb off and locking it", "wireless_was_on" to wirelessAdbOn())
         dpm.setGlobalSetting(admin, Settings.Global.ADB_ENABLED, "0")
         if (wirelessAdbOn()) {
             try {
                 dpm.setGlobalSetting(admin, ADB_WIFI_ENABLED, "0")
             } catch (e: SecurityException) {
+                trace.debug("cannot set adb_wifi_enabled on this version; the restriction covers it")
                 // Not settable by a device owner on this version; the
                 // restriction below turns it off as well.
             }
@@ -639,7 +695,11 @@ class Enforcer(context: Context, private val adbManaged: Boolean? = null) {
      */
     private fun applyDns(uncheckedFallback: Boolean): Result {
         val host = config.dnsHost
-        if (!Hostnames.isValid(host)) return Result.Failed(Reason.DNS_INVALID_HOST, host)
+        if (!Hostnames.isValid(host)) {
+            trace.error("Private DNS host is not a valid hostname", "host" to host)
+            return Result.Failed(Reason.DNS_INVALID_HOST, host)
+        }
+        trace.info("setting Private DNS", "host" to host, "unchecked_fallback" to uncheckedFallback)
 
         val checked: Result = try {
             when (val code = dpm.setGlobalPrivateDnsModeSpecifiedHost(admin, host)) {
@@ -648,18 +708,28 @@ class Enforcer(context: Context, private val adbManaged: Boolean? = null) {
                 else -> Result.Failed(Reason.DNS_SETTING_FAILED, "code $code")
             }
         } catch (e: IllegalArgumentException) {
+            trace.error("Private DNS: the platform rejected the host", "host" to host, cause = e)
             return Result.Failed(Reason.DNS_INVALID_HOST, e.message)
         } catch (e: SecurityException) {
             // Seen when unaffiliated users or profiles exist.
+            trace.warn("Private DNS: documented call refused (other users or profiles?)", cause = e)
             Result.Failed(Reason.DNS_SETTING_FAILED, e.message)
         }
 
         if (checked != Result.Ok) {
+            trace.warn("Private DNS: resolver test failed", "result" to checked, "will_write_directly" to uncheckedFallback)
             if (!uncheckedFallback) return checked
-            if (!writeDnsSettings(MODE_HOSTNAME, host)) return checked
+            if (!writeDnsSettings(MODE_HOSTNAME, host)) {
+                trace.error("Private DNS: direct write refused too")
+                return checked
+            }
         }
-        if (!dnsInPlace(host)) return Result.Failed(Reason.DNS_SETTING_FAILED, "setting did not take effect")
+        if (!dnsInPlace(host)) {
+            trace.error("Private DNS: setting did not take effect", "mode" to Settings.Global.getString(appContext.contentResolver, PRIVATE_DNS_MODE))
+            return Result.Failed(Reason.DNS_SETTING_FAILED, "setting did not take effect")
+        }
         dpm.addUserRestriction(admin, UserManager.DISALLOW_CONFIG_PRIVATE_DNS)
+        trace.info("Private DNS set and locked", "host" to host, "via_resolver_test" to (checked == Result.Ok))
         return Result.Ok
     }
 
@@ -692,6 +762,7 @@ class Enforcer(context: Context, private val adbManaged: Boolean? = null) {
         }
         if (!documented) writeDnsSettings(MODE_AUTOMATIC, "")
         val mode = Settings.Global.getString(appContext.contentResolver, PRIVATE_DNS_MODE)
+        trace.info("Private DNS released", "documented_call_ok" to documented, "mode_now" to mode)
         return if (mode == MODE_AUTOMATIC) Result.Ok
         else Result.Failed(Reason.DNS_SETTING_FAILED, "setting did not take effect")
     }

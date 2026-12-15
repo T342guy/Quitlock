@@ -10,6 +10,10 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.os.Build
+import dev.t342.tracemark.logger
+
+/** The developer log (docs/src/dev/debugging.md). */
+private val trace = logger("UpkeepJob")
 
 /**
  * The periodic job (docs/src/design/enforcement.md, "Self-check"): applies a pending action that came
@@ -21,9 +25,10 @@ class UpkeepJob : JobService() {
         // Upkeep records its own failures; what reaches Crashes.thread is
         // starting the app's pieces failing. Crashing would only make the
         // next run fail too.
+        trace.debug("job started", "job_id" to params.jobId)
         Crashes.thread("quitlock-job") {
             try {
-                Core.get(this).upkeep()
+                Core.get(this).upkeep(if (params.jobId == SESSION_END_ID) "job after a debugging window" else "periodic job")
             } finally {
                 jobFinished(params, false)
             }
@@ -31,7 +36,10 @@ class UpkeepJob : JobService() {
         return true
     }
 
-    override fun onStopJob(params: JobParameters): Boolean = true
+    override fun onStopJob(params: JobParameters): Boolean {
+        trace.warn("job stopped by the system before it finished; it will be rescheduled", "job_id" to params.jobId)
+        return true
+    }
 
     companion object {
         private const val ID = 1
@@ -42,6 +50,7 @@ class UpkeepJob : JobService() {
         fun schedule(context: Context) {
             val scheduler = context.getSystemService(JobScheduler::class.java)
             if (scheduler.getPendingJob(ID) != null) return
+            trace.info("scheduling the periodic job", "period_ms" to PERIOD_MS)
             scheduler.schedule(
                 JobInfo.Builder(ID, ComponentName(context, UpkeepJob::class.java))
                     .setPeriodic(PERIOD_MS)
@@ -60,6 +69,7 @@ class UpkeepJob : JobService() {
          * off; this run does, without waiting for the periodic job.
          */
         fun scheduleAfterSession(context: Context, limitMs: Long) {
+            trace.debug("scheduling a check after the debugging window", "after_ms" to limitMs + SESSION_SLACK_MS)
             context.getSystemService(JobScheduler::class.java).schedule(
                 JobInfo.Builder(SESSION_END_ID, ComponentName(context, UpkeepJob::class.java))
                     .setMinimumLatency(limitMs + SESSION_SLACK_MS)
@@ -92,7 +102,10 @@ object PackageWatcher {
             addDataScheme("package")
         }
         val receiver = object : BroadcastReceiver() {
-            override fun onReceive(context: Context, intent: Intent) = core.upkeepSoon()
+            override fun onReceive(context: Context, intent: Intent) {
+                trace.debug("package broadcast: checking apps soon", "action" to intent.action)
+                core.upkeepSoon()
+            }
         }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             context.registerReceiver(receiver, filter, Context.RECEIVER_NOT_EXPORTED)

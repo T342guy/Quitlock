@@ -2,10 +2,14 @@ package org.quitlock
 
 import android.content.Context
 import android.os.SystemClock
+import dev.t342.tracemark.logger
 import org.quitlock.core.Json
 import java.util.concurrent.Executors
 import java.util.concurrent.ScheduledFuture
 import java.util.concurrent.TimeUnit
+
+/** The developer log (docs/src/dev/debugging.md). */
+private val trace = logger("DebugWindow")
 
 /**
  * The debugging window: on an armed release build, USB debugging turned on
@@ -57,8 +61,12 @@ class DebugWindow internal constructor(
     fun open(): Boolean {
         var failure: Exception? = null
         synchronized(lock) {
-            if (deadline != null || !available) return false
+            if (deadline != null || !available) {
+                trace.warn("debugging window not opened", "already_open" to (deadline != null), "available" to available, "keeps_adb_off" to enforcer.keepsAdbOff)
+                return false
+            }
             limitMs = limitOverrideMs ?: LIMIT_MS
+            trace.info("opening a debugging window", "limit_ms" to limitMs)
             // From here an install may come through adb, so it is judged as one.
             enforcer.apps.sessionOpened(System.currentTimeMillis())
             // Marked open before adb comes on: a self-check in between would
@@ -75,7 +83,9 @@ class DebugWindow internal constructor(
                 // If the process dies with adb on, this run turns it off.
                 UpkeepJob.scheduleAfterSession(appContext, limitMs)
                 watch = TamperWatch(appContext, enforcer) { what, pkg -> tampered(what, pkg) }
+                trace.info("debugging window open: adb on, tamper watch running")
             } catch (e: Exception) {
+                trace.error("opening the debugging window failed; closing it at once", cause = e)
                 failure = e
             }
         }
@@ -96,6 +106,7 @@ class DebugWindow internal constructor(
         synchronized(lock) {
             val end = deadline ?: return
             val openMs = limitMs - (end - SystemClock.elapsedRealtime()).coerceAtLeast(0)
+            trace.info("closing the debugging window", "reason" to reason, "open_ms" to openMs)
             deadline = null
             openFlag = false
             timeout?.cancel(false)
@@ -116,12 +127,13 @@ class DebugWindow internal constructor(
             }
         }
         LinkService.update(appContext)
-        core.upkeep()
+        core.upkeep("debugging window closed")
     }
 
     /** The tamper watch found a change against policy: log it and close the window at once. */
     private fun tampered(what: List<String>, pkg: String?) {
         if (deadline == null) return
+        trace.warn("tampering while the debugging window was open: closing it", "what" to what, "package" to pkg)
         val data = linkedMapOf<String, Json>("what" to Json.Arr(what.map(Json::Str)))
         pkg?.let { data["package"] = Json.Str(it) }
         Events.get(appContext).record("tamper", data)
@@ -141,6 +153,7 @@ class DebugWindow internal constructor(
             action()
         } catch (e: Exception) {
             // Nothing useful to do; the steps after this one matter more.
+            trace.warn("a step closing the debugging window failed; carrying on", cause = e)
         }
     }
 
@@ -162,6 +175,7 @@ class DebugWindow internal constructor(
         fun closeOrphan(context: Context, store: StateStore) {
             val since = store.sessionOpenedAt ?: return
             if (openFlag) return
+            trace.warn("a debugging window was left open by a process that died: logged as closed", "opened_ms_ago" to System.currentTimeMillis() - since)
             store.sessionOpenedAt = null
             Events.get(context).record(
                 "debug_window_close",

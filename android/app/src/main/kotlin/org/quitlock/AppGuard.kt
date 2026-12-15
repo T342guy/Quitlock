@@ -13,12 +13,16 @@ import android.provider.Settings
 import android.provider.Telephony
 import android.telecom.TelecomManager
 import android.view.inputmethod.InputMethodManager
+import dev.t342.tracemark.logger
 import org.quitlock.core.AppRules
 import org.quitlock.core.AppRules.PackageFacts
 import org.quitlock.core.Browsers
 import org.quitlock.core.Config
 import org.quitlock.core.Json
 import org.quitlock.core.Stores
+
+/** The developer log (docs/src/dev/debugging.md): what the app rules did to which app, and why. */
+private val trace = logger("AppGuard")
 
 /**
  * App rules on the device (docs/src/design/enforcement.md, "App rules"): records what each newly
@@ -54,6 +58,7 @@ class AppGuard(context: Context, private val config: () -> Config) {
      */
     fun takeBaseline() = synchronized(APP_RULES_LOCK) {
         val all = installed()
+        trace.info("app baseline taken", "apps" to all.size, "disabled" to all.count { it.applicationInfo?.enabled != true })
         store.save(
             store.load().copy(
                 ready = true,
@@ -85,9 +90,11 @@ class AppGuard(context: Context, private val config: () -> Config) {
         val baseline = (state.baseline - woken) intersect present
         val dormant = (state.dormant - woken) intersect present
         val facts = state.facts.filterKeys { it in present }.toMutableMap()
+        if (woken.isNotEmpty()) trace.info("disabled apps enabled again: judged as new", "packages" to woken)
         for ((name, info) in packages) {
             if (name in baseline || name in facts) continue
             facts[name] = factsOf(name, info, state.sessions, now)
+            trace.info("new app judged", "package" to name, "facts" to facts[name])
         }
         // Browsers in the baseline are remembered once found: a suspended app
         // may not answer the browser query, and must not be released for it.
@@ -106,6 +113,12 @@ class AppGuard(context: Context, private val config: () -> Config) {
         val toRelease = (state.suspended - wanted).filter { it in present }
         val refused = suspend(toSuspend, true)
         suspend(toRelease, false)
+        trace.debug(
+            "app rules applied", "installed" to present.size, "baseline" to baseline.size, "ruled" to ruled.size,
+            "suspending" to toSuspend.size, "releasing" to toRelease.size, "refused" to refused.size, "kept" to kept.size,
+        )
+        if (refused.isNotEmpty()) trace.warn("the system refused to suspend apps", "packages" to refused)
+        if (kept.isNotEmpty()) trace.info("apps the rules matched but the phone needs, left running", "kept" to kept)
 
         val suspended = (wanted - refused.toSet())
         store.save(
@@ -119,9 +132,11 @@ class AppGuard(context: Context, private val config: () -> Config) {
         for (name in toSuspend.filter { it !in refused }.sorted()) {
             val why = reasonFor(name) ?: continue
             val step = if (name in state.suspended) "resuspended" else "suspended"
+            trace.info("app $step", "package" to name, "reason" to why.wire, "facts" to facts[name])
             log.record("app", mapOf("package" to Json.Str(name), "step" to Json.Str(step), "reason" to Json.Str(why.wire)))
         }
         for (name in toRelease.sorted()) {
+            trace.info("app released", "package" to name)
             log.record("app", mapOf("package" to Json.Str(name), "step" to Json.Str("released")))
         }
 
@@ -139,7 +154,8 @@ class AppGuard(context: Context, private val config: () -> Config) {
     fun releaseAll() = synchronized(APP_RULES_LOCK) {
         val state = store.load()
         val present = installed().map { it.packageName }.toSet()
-        suspend(state.suspended.filter { it in present }, false)
+        val refused = suspend(state.suspended.filter { it in present }, false)
+        trace.info("released every app QuitLock suspended", "count" to state.suspended.size, "refused" to refused)
         store.save(AppState.EMPTY)
     }
 

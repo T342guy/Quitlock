@@ -1,6 +1,7 @@
 package org.quitlock
 
 import android.content.Context
+import dev.t342.tracemark.logger
 import org.quitlock.core.CanonicalJson
 import org.quitlock.core.DelayTier
 import org.quitlock.core.Enrolment
@@ -11,6 +12,9 @@ import org.quitlock.core.Pending
 import org.quitlock.core.PendingKind
 import org.quitlock.core.PendingStore
 import org.quitlock.core.StoredEnrolment
+
+/** The developer log (docs/src/dev/debugging.md): damaged state and failed writes. Never keys or secrets. */
+private val trace = logger("StateStore")
 
 /**
  * Small persistent state. Kept in device-protected storage so it can be read
@@ -138,6 +142,7 @@ class StateStore(context: Context) : EnrolmentStore, PendingStore {
             try {
                 writeLocked(chosen)
             } catch (e: RuntimeException) {
+                trace.error("could not write back the salvaged enrolment", cause = e)
                 notice = notice?.let { (step, fields) -> "$step, not saved" to fields }
             }
             chosen
@@ -155,9 +160,12 @@ class StateStore(context: Context) : EnrolmentStore, PendingStore {
 
     private fun writeLocked(enrolment: Enrolment) {
         val values = StoredEnrolment.encode(enrolment)
-        check(put(prefs.edit(), values).commit()) { "could not save enrolment" }
+        if (!put(prefs.edit(), values).commit()) {
+            trace.error("could not save the enrolment (disk full?)")
+            error("could not save enrolment")
+        }
         // Best effort: the main file is the one that counts.
-        put(backup.edit(), values).commit()
+        if (!put(backup.edit(), values).commit()) trace.warn("could not save the enrolment's backup copy")
     }
 
     private fun put(editor: android.content.SharedPreferences.Editor, values: Map<String, Any?>) = editor.apply {
@@ -176,6 +184,7 @@ class StateStore(context: Context) : EnrolmentStore, PendingStore {
     fun clearEnrolment() = synchronized(STATE_LOCK) {
         val editor = put(prefs.edit(), StoredEnrolment.encode(Enrolment()))
         PENDING_KEYS.forEach(editor::remove)
+        trace.info("clearing the enrolment and any pending action")
         check(editor.commit()) { "could not clear enrolment" }
         val copy = put(backup.edit(), StoredEnrolment.encode(Enrolment()))
         PENDING_KEYS.forEach(copy::remove)
@@ -194,7 +203,9 @@ class StateStore(context: Context) : EnrolmentStore, PendingStore {
         // No action stored is an answer, never a reason to look at the
         // backup: that could bring back one that was cancelled.
         if (all[KEY_PENDING_KIND] == null) return@synchronized null
-        decodePending(all) ?: decodePending(backup.all)?.also { savePendingLocked(it) }
+        decodePending(all) ?: decodePending(backup.all).also {
+            trace.error("stored pending action unreadable", "restored_from_backup" to (it != null), "kind" to all[KEY_PENDING_KIND])
+        }?.also { savePendingLocked(it) }
     }
 
     private fun decodePending(all: Map<String, *>): Pending? {
@@ -247,6 +258,7 @@ class StateStore(context: Context) : EnrolmentStore, PendingStore {
     private fun noteDamage(step: String, fields: List<String>) {
         val key = step + fields
         synchronized(NOTED) { if (!NOTED.add(key)) return }
+        trace.error("stored state was damaged", "step" to step, "fields" to fields)
         try {
             Events.get(appContext).record("state", mapOf("step" to Json.Str(step), "fields" to Json.Arr(fields.map { Json.Str(it) })))
         } catch (e: Exception) {

@@ -10,11 +10,15 @@ import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import dev.t342.tracemark.logger
 import org.quitlock.core.Bytes
 import org.quitlock.core.Json
 import java.io.File
 import java.io.IOException
 import java.security.MessageDigest
+
+/** The developer log (docs/src/dev/debugging.md): why an update was refused or failed. */
+private val trace = logger("Updater")
 
 /**
  * Installs app updates that arrived in an accepted `update` bundle
@@ -42,13 +46,28 @@ class Updater(context: Context) {
         val probe = File(dir, "check.apk")
         return try {
             probe.writeBytes(apk)
-            val theirs = archiveInfo(probe) ?: return null
+            val theirs = archiveInfo(probe)
+            if (theirs == null) {
+                trace.warn("update refused: not a readable APK", "bytes" to apk.size)
+                return null
+            }
             val ours = installedInfo()
-            if (theirs.packageName != context.packageName) return null
-            if (theirs.longVersionCode < ours.longVersionCode) return null
-            if (signers(theirs) != signers(ours) || signers(ours).isEmpty()) return null
+            if (theirs.packageName != context.packageName) {
+                trace.warn("update refused: another package", "theirs" to theirs.packageName, "ours" to context.packageName)
+                return null
+            }
+            if (theirs.longVersionCode < ours.longVersionCode) {
+                trace.warn("update refused: older version", "theirs" to theirs.longVersionCode, "ours" to ours.longVersionCode)
+                return null
+            }
+            if (signers(theirs) != signers(ours) || signers(ours).isEmpty()) {
+                trace.warn("update refused: signed with another key", "their_signers" to signers(theirs).size, "our_signers" to signers(ours).size)
+                return null
+            }
+            trace.info("update APK accepted", "version" to theirs.versionName, "code" to theirs.longVersionCode, "bytes" to apk.size)
             theirs.versionName ?: theirs.longVersionCode.toString()
         } catch (e: IOException) {
+            trace.error("could not check the update APK", cause = e)
             null
         } finally {
             probe.delete()
@@ -59,12 +78,14 @@ class Updater(context: Context) {
         dir.mkdirs()
         val partial = File(dir, "staged.apk.part")
         partial.writeBytes(apk)
-        partial.renameTo(staged)
+        partial.renameTo(staged).also { trace.info("update staged", "ok" to it, "bytes" to apk.size) }
     } catch (e: IOException) {
+        trace.error("could not stage the update", cause = e)
         false
     }
 
     fun discard() {
+        if (staged.exists()) trace.info("staged update discarded")
         if (staged.exists()) staged.delete()
     }
 
@@ -77,7 +98,11 @@ class Updater(context: Context) {
      * lose the update: upkeep commits it on the next start.
      */
     fun install(sha256: Bytes): Boolean {
-        if (!staged.exists()) return false
+        if (!staged.exists()) {
+            trace.error("install asked for, but no update is staged")
+            return false
+        }
+        trace.info("writing the update into an installer session", "bytes" to staged.length())
         val installer = context.packageManager.packageInstaller
         val params = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL).apply {
             setAppPackageName(context.packageName)
@@ -103,14 +128,17 @@ class Updater(context: Context) {
                     session.fsync(out)
                 }
                 if (Bytes(digest.digest()) != sha256) {
+                    trace.error("update refused: the staged APK's hash does not match the signed one")
                     session.abandon()
                     return false
                 }
             }
         } catch (e: IOException) {
+            trace.error("writing the installer session failed", "session" to id, cause = e)
             id?.let { abandonQuietly(installer, it) }
             return false
         } catch (e: SecurityException) {
+            trace.error("the installer refused the session", "session" to id, cause = e)
             id?.let { abandonQuietly(installer, it) }
             return false
         } finally {
@@ -120,6 +148,7 @@ class Updater(context: Context) {
         store.updateSession?.takeIf { it != id }?.let { abandonQuietly(installer, it) }
         store.updateSession = id
         store.lastUpdateError = null
+        trace.info("update written; committing shortly", "session" to id, "delay_ms" to COMMIT_DELAY_MS)
         // Give a result dialog or the RESULT frame a moment before the restart.
         main.postDelayed(::commitIfFree, COMMIT_DELAY_MS)
         return true
@@ -131,7 +160,10 @@ class Updater(context: Context) {
      * version starts. Closing the window runs upkeep, which calls this again.
      */
     fun commitIfFree() {
-        if (DebugWindow.isOpen) return
+        if (DebugWindow.isOpen) {
+            if (store.updateSession != null) trace.info("update waits for the debugging window to close")
+            return
+        }
         val store = store
         val id = synchronized(this) {
             // Forgotten before the commit: a commit that works restarts the
@@ -140,6 +172,7 @@ class Updater(context: Context) {
         } ?: return
         val installer = context.packageManager.packageInstaller
         if (installer.getSessionInfo(id) == null) {
+            trace.error("the written update session was gone before its commit", "session" to id)
             store.lastUpdateError = "the written update was gone before it could be installed; send it again"
             return
         }
@@ -149,10 +182,13 @@ class Updater(context: Context) {
             context, id, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE,
         )
         try {
+            trace.info("committing the update: the app restarts if it works", "session" to id)
             installer.openSession(id).use { it.commit(callback.intentSender) }
         } catch (e: IOException) {
+            trace.error("committing the update failed", "session" to id, cause = e)
             store.lastUpdateError = e.toString()
         } catch (e: SecurityException) {
+            trace.error("committing the update was refused", "session" to id, cause = e)
             store.lastUpdateError = e.toString()
         }
     }
@@ -203,8 +239,9 @@ class Updater(context: Context) {
 class UpdateResultReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val status = intent.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE)
-        if (status == PackageInstaller.STATUS_SUCCESS) return
         val message = intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE)
+        trace.info("installer result", "status" to status, "message" to message)
+        if (status == PackageInstaller.STATUS_SUCCESS) return
         val error = "status $status" + (message?.let { ": $it" } ?: "")
         StateStore(context).lastUpdateError = error
         Events.get(context).record("update", mapOf("step" to Json.Str("failed"), "error" to Json.Str(error.take(300))))

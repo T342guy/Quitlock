@@ -9,6 +9,7 @@ import android.net.LocalSocket
 import android.os.ParcelFileDescriptor
 import android.os.Process
 import android.os.SystemClock
+import dev.t342.tracemark.logger
 import org.quitlock.core.AccessoryLink
 import org.quitlock.core.BundleProcessor
 import org.quitlock.core.CanonicalJson
@@ -26,6 +27,9 @@ import java.util.concurrent.Executors
 import java.util.concurrent.ScheduledFuture
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
+
+/** The developer log (docs/src/dev/debugging.md): listening, connections, refusals. */
+private val trace = logger("Links")
 
 /**
  * The phone's end of every connection with the CLI (docs/src/design/connecting.md).
@@ -83,8 +87,10 @@ class Links private constructor(context: Context, private val core: Core) {
                 val listening = try {
                     LocalServerSocket(socketName)
                 } catch (e: IOException) {
+                    trace.error("could not listen for adb", "socket" to socketName, cause = e)
                     return
                 }
+                trace.info("woken: listening for adb", "socket" to socketName, "idle_ms" to IDLE_MS)
                 server = listening
                 Crashes.thread("quitlock-link-adb") { acceptLoop(listening) }.start()
             }
@@ -98,6 +104,7 @@ class Links private constructor(context: Context, private val core: Core) {
             val socket = try {
                 listening.accept()
             } catch (e: IOException) {
+                trace.info("adb listener ended", "error" to e.javaClass.simpleName)
                 return
             }
             if (synchronized(lock) { server !== listening }) {
@@ -105,12 +112,15 @@ class Links private constructor(context: Context, private val core: Core) {
                 return
             }
             if (!peerAllowed(socket)) {
+                trace.warn("adb connection refused: peer is not the shell user", "uid" to runCatching { socket.peerCredentials.uid }.getOrNull())
                 quietly { socket.close() }
                 continue
             }
+            trace.info("adb connection accepted", "live" to live.get())
             Crashes.thread("quitlock-link-adb-serve") {
                 try {
                     if (live.get() >= MAX_LIVE) {
+                        trace.warn("adb connection turned away: too many at once", "live" to live.get(), "max" to MAX_LIVE)
                         bye(socket, "busy")
                     } else {
                         serve { SessionServer(backend).serve(socket.inputStream, socket.outputStream) }
@@ -154,6 +164,7 @@ class Links private constructor(context: Context, private val core: Core) {
             }
             server = null
             idleStop = null
+            trace.info("adb listener idle: stopped", "idle_ms" to IDLE_MS)
             // Closing the server socket does not wake a thread blocked in
             // accept() on Android: wake it with a throwaway connection, which
             // it closes on seeing the server is no longer current.
@@ -172,21 +183,40 @@ class Links private constructor(context: Context, private val core: Core) {
      */
     fun accessory(accessory: UsbAccessory?) {
         val manager = appContext.getSystemService(UsbManager::class.java) ?: return
-        val target = accessory?.takeIf(::isCli) ?: manager.accessoryList?.firstOrNull(::isCli) ?: return
-        if (!manager.hasPermission(target)) return
+        val target = accessory?.takeIf(::isCli) ?: manager.accessoryList?.firstOrNull(::isCli)
+        if (target == null) {
+            trace.debug(
+                "no QuitLock CLI accessory to open", "given" to accessory?.let { "${it.manufacturer}/${it.model}" },
+                "attached" to manager.accessoryList?.size,
+            )
+            return
+        }
+        if (!manager.hasPermission(target)) {
+            trace.warn("accessory attached but QuitLock has no permission to open it", "version" to target.version)
+            return
+        }
         synchronized(lock) {
-            if (link?.isOpen == true) return
+            if (link?.isOpen == true) {
+                trace.debug("accessory link already open: ignoring")
+                return
+            }
             val fd: ParcelFileDescriptor = try {
                 manager.openAccessory(target)
             } catch (e: RuntimeException) {
                 // Refused, or detached between the list and here.
+                trace.warn("opening the accessory threw", cause = e)
                 null
-            } ?: return
+            } ?: run {
+                trace.warn("could not open the accessory (refused, or detached)")
+                return
+            }
+            trace.info("accessory link opened", "version" to target.version)
             lateinit var opened: AccessoryLink
             opened = AccessoryLink(
                 FileInputStream(fd.fileDescriptor),
                 FileOutputStream(fd.fileDescriptor),
                 onEnd = {
+                    trace.info("accessory link ended (cable out or the computer closed it)")
                     quietly { fd.close() }
                     synchronized(lock) { if (link === opened) link = null }
                     LinkService.update(appContext)
@@ -227,11 +257,13 @@ class Links private constructor(context: Context, private val core: Core) {
     // --- Serving ---------------------------------------------------------
 
     private inline fun serve(block: () -> Unit) {
-        live.incrementAndGet()
+        val started = SystemClock.elapsedRealtime()
+        trace.info("connection started", "live" to live.incrementAndGet(), "lifecycle" to enforcer.lifecycle)
         LinkService.update(appContext)
         try {
             block()
         } finally {
+            trace.info("connection ended", "took_ms" to SystemClock.elapsedRealtime() - started, "live" to live.get() - 1)
             live.decrementAndGet()
             lastEnded = SystemClock.elapsedRealtime()
             synchronized(lock) { if (server != null) scheduleIdleLocked() }
@@ -257,6 +289,7 @@ class Links private constructor(context: Context, private val core: Core) {
 
     private val backend = object : SessionBackend {
         override fun refusal(): String? = if (keyguard?.isDeviceLocked == true) "locked" else null
+        // SessionServer logs the refusal and every request; the bundle processor logs each bundle.
 
         override fun hello(): Json.Obj {
             val enrolment = enforcer.store.load()

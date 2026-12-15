@@ -3,6 +3,10 @@ package org.quitlock
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import dev.t342.tracemark.logger
+
+/** The developer log (docs/src/dev/debugging.md). */
+private val trace = logger("LinkReceiver")
 
 /**
  * The CLI's wake-up over adb: `am broadcast -a org.quitlock.LISTEN -p <package>`
@@ -16,6 +20,7 @@ import android.content.Intent
 class LinkReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action != ACTION_LISTEN) return
+        trace.info("wake-up from the CLI over adb")
         val app = context.applicationContext
         val result = goAsync()
         Crashes.thread("quitlock-wake") {

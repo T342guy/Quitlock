@@ -5,6 +5,10 @@ import android.hardware.usb.UsbAccessory
 import android.hardware.usb.UsbManager
 import android.os.Build
 import android.os.Bundle
+import dev.t342.tracemark.logger
+
+/** The developer log (docs/src/dev/debugging.md). */
+private val trace = logger("AccessoryActivity")
 
 /**
  * Android starts this, with no screen of its own, when the QuitLock CLI is
@@ -22,6 +26,7 @@ class AccessoryActivity : Activity() {
             @Suppress("DEPRECATION")
             intent?.getParcelableExtra(UsbManager.EXTRA_ACCESSORY)
         }
+        trace.info("started by Android for a USB accessory", "accessory" to accessory?.let { "${it.manufacturer}/${it.model} ${it.version}" })
         val app = applicationContext
         // Opening the accessory waits on the system: not on the main thread.
         Crashes.thread("quitlock-accessory-open") { Links.get(app).accessory(accessory) }.start()

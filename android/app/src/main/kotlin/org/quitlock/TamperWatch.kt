@@ -11,6 +11,10 @@ import android.os.Build
 import android.os.Handler
 import android.os.HandlerThread
 import android.provider.Settings
+import dev.t342.tracemark.logger
+
+/** The developer log (docs/src/dev/debugging.md). */
+private val trace = logger("TamperWatch")
 
 /**
  * Watches for tampering while USB debugging is allowed on an armed phone
@@ -94,6 +98,7 @@ class TamperWatch(
         listen(packages)
         listen(system)
         handler.post(poll)
+        trace.info("watching for tampering", "poll_ms" to POLL_MS, "accepted_already" to accepted)
     }
 
     /** Only the system sends these broadcasts. Before API 33 there is no flag to say so. */
@@ -111,6 +116,7 @@ class TamperWatch(
     fun stop() {
         if (!running) return
         running = false
+        trace.info("tamper watch stopped", "tripped" to tripped)
         appContext.contentResolver.unregisterContentObserver(observer)
         try {
             appContext.unregisterReceiver(receiver)
@@ -132,6 +138,7 @@ class TamperWatch(
             if (!running || tripped) return
             tripped = true
         }
+        trace.warn("tampering found", "what" to what, "package" to pkg)
         // Off this thread: closing the window stops this watch.
         Crashes.thread("quitlock-tamper-end") { onTamper(what, pkg) }.start()
     }

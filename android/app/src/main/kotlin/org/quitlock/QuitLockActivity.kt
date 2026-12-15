@@ -22,12 +22,20 @@ import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
+import dev.t342.tracemark.logger
 import org.quitlock.core.BundleResult
 import org.quitlock.core.DelayTier
 import org.quitlock.core.ResultCode
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 import java.util.concurrent.RejectedExecutionException
+
+/**
+ * The developer log for screens (docs/src/dev/debugging.md): which screen
+ * opened, which button was tapped, what the user was told, and work that
+ * failed. Button labels and messages only: never what was typed.
+ */
+private val trace = logger("Screens")
 
 /**
  * What every QuitLock screen shares: the look (built in code on the
@@ -78,12 +86,14 @@ abstract class QuitLockActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        trace.debug("screen opened", "screen" to javaClass.simpleName, "action" to intent?.action, "restored" to (savedInstanceState != null))
         themeShown = prefs.theme
         shownSystem = systemLook(resources.configuration)
         // Android closed this screen while another app's screen (the screen
         // lock, the file picker, the battery dialog) was open over it, so the
         // step waiting for its answer is gone.
         if (savedInstanceState?.getBoolean(STATE_AWAITING) == true) {
+            trace.warn("screen was closed by Android while waiting for another screen's answer", "screen" to javaClass.simpleName)
             main.post { message(getString(R.string.step_interrupted)) }
         }
     }
@@ -123,6 +133,7 @@ abstract class QuitLockActivity : Activity() {
 
     override fun onResume() {
         super.onResume()
+        trace.debug("screen shown", "screen" to javaClass.simpleName)
         // The theme was changed in Settings while this screen was behind it.
         if (themeShown != prefs.theme) rebuildWanted = true
         if (rebuildWanted && canRebuild()) recreate()
@@ -134,6 +145,7 @@ abstract class QuitLockActivity : Activity() {
     }
 
     override fun onDestroy() {
+        trace.debug("screen closed", "screen" to javaClass.simpleName, "finishing" to isFinishing)
         worker.shutdown()
         main.removeCallbacksAndMessages(null)
         super.onDestroy()
@@ -220,7 +232,10 @@ abstract class QuitLockActivity : Activity() {
         }
         setTextColor(getColor(fg))
         background = RippleDrawable(ColorStateList.valueOf(getColor(R.color.ripple)), rounded(fill, 14, stroke), null)
-        setOnClickListener { onClick() }
+        setOnClickListener {
+            trace.debug("button tapped", "screen" to this@QuitLockActivity.javaClass.simpleName, "button" to label)
+            onClick()
+        }
         parent.addView(this, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = dp(10) })
     }
 
@@ -236,7 +251,10 @@ abstract class QuitLockActivity : Activity() {
         background = RippleDrawable(ColorStateList.valueOf(getColor(R.color.ripple)), null, rounded(R.color.surface, 99))
         isClickable = true
         isFocusable = true
-        setOnClickListener { onClick() }
+        setOnClickListener {
+            trace.debug("button tapped", "screen" to this@QuitLockActivity.javaClass.simpleName, "button" to getString(description))
+            onClick()
+        }
     }
 
     internal fun factRow(label: String, value: String) = LinearLayout(this).apply {
@@ -314,6 +332,7 @@ abstract class QuitLockActivity : Activity() {
             val result: Result<T> = try {
                 Result.success(action())
             } catch (e: Exception) {
+                trace.error("work started from a screen failed", "screen" to javaClass.simpleName, cause = e)
                 Result.failure(e)
             }
             main.post {
@@ -323,6 +342,7 @@ abstract class QuitLockActivity : Activity() {
                 afterWork()
             }
         }
+        if (!posted) trace.debug("work not started: the screen has closed", "screen" to javaClass.simpleName)
         if (!posted && markBusy) busy = false
     }
 
@@ -339,6 +359,7 @@ abstract class QuitLockActivity : Activity() {
     }
 
     internal fun message(text: String) {
+        trace.info("message shown", "screen" to javaClass.simpleName, "text" to text)
         if (isDestroyed) return
         AlertDialog.Builder(this).setMessage(text).setPositiveButton(android.R.string.ok, null).show()
     }
@@ -360,6 +381,7 @@ abstract class QuitLockActivity : Activity() {
             startActivityForResult(intent, code)
             true
         } catch (e: ActivityNotFoundException) {
+            trace.warn("no app on the phone handles this", "screen" to javaClass.simpleName, "action" to intent.action)
             results.remove(code)
             false
         }
@@ -372,6 +394,7 @@ abstract class QuitLockActivity : Activity() {
         // What the answer starts (a dialog, slow work) must not be rebuilt
         // away; the screen is rebuilt the next time it is shown instead.
         answeredThisTime = true
+        trace.debug("answer from another screen", "screen" to javaClass.simpleName, "result" to resultCode, "expected" to results.containsKey(requestCode))
         results.remove(requestCode)?.invoke(resultCode, data)
     }
 

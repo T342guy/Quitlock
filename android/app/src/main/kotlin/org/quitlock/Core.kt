@@ -3,6 +3,7 @@ package org.quitlock
 import android.content.Context
 import android.os.SystemClock
 import android.provider.Settings
+import dev.t342.tracemark.logger
 import org.quitlock.core.BundleProcessor
 import org.quitlock.core.Bytes
 import org.quitlock.core.Clock
@@ -11,6 +12,9 @@ import org.quitlock.core.DelayTier
 import org.quitlock.core.Effects
 import org.quitlock.core.Json
 import org.quitlock.core.Pending
+
+/** The developer log (docs/src/dev/debugging.md). */
+private val trace = logger("Core")
 
 /** The phone's real clocks. */
 class DeviceClock(private val context: Context) : Clock {
@@ -83,9 +87,12 @@ class Core internal constructor(
      * verify policy, then install an update that waited for a debugging window
      * to close. Called on app open, on a timer while the screen shows, at boot,
      * after an update and when a debugging window closes. Returns the action applied, if any.
+     * [reason] says who asked, for the developer log.
      */
     @Synchronized
-    fun upkeep(): Pending? {
+    fun upkeep(reason: String = "unspecified"): Pending? {
+        val started = SystemClock.elapsedRealtime()
+        trace.debug("upkeep started", "reason" to reason, "lifecycle" to enforcer.lifecycle, "removing" to enforcer.store.removing)
         // Each step on its own: one that throws must not stop the others,
         // above all the self-check, which turns adb off after a debugging window and
         // re-suspends apps. A due action that fails stays pending and is
@@ -94,6 +101,7 @@ class Core internal constructor(
         fun <T> step(name: String, block: () -> T): T? = try {
             block()
         } catch (e: Exception) {
+            trace.error("upkeep step threw; the other steps still run", "step" to name, "reason" to reason, cause = e)
             errors += "$name: " + (e.message ?: e.javaClass.simpleName)
             null
         }
@@ -110,6 +118,10 @@ class Core internal constructor(
         step("self_check") { enforcer.selfCheck() }
         step("update") { updater.commitIfFree() }
         noteErrors(errors)
+        trace.info(
+            "upkeep done", "reason" to reason, "applied" to applied?.kind?.wire, "errors" to errors.size,
+            "took_ms" to SystemClock.elapsedRealtime() - started,
+        )
         return applied
     }
 
@@ -129,6 +141,7 @@ class Core internal constructor(
             }
         } catch (e: Exception) {
             // Storage itself is failing; the next upkeep tries again.
+            trace.error("could not record upkeep errors", cause = e)
         }
     }
 
@@ -140,7 +153,7 @@ class Core internal constructor(
         if (!queued.compareAndSet(false, true)) return
         background.execute {
             queued.set(false)
-            upkeep()
+            upkeep("soon (install broadcast or screen)")
         }
     }
 
@@ -153,6 +166,10 @@ class Core internal constructor(
      * while the process lives, and make sure the periodic job is scheduled.
      */
     private fun startWatching(context: Context) {
+        trace.info(
+            "process started", "version" to BuildConfig.VERSION_NAME, "build" to BuildKind.current.wire,
+            "android" to android.os.Build.VERSION.SDK_INT, "lifecycle" to enforcer.lifecycle,
+        )
         if (!DebugWindow.isOpen) {
             DebugWindow.closeOrphan(context.applicationContext, enforcer.store)
             enforcer.apps.sessionsClosed(System.currentTimeMillis())
@@ -168,6 +185,7 @@ class Core internal constructor(
         val before = enforcer.store.lastVersionCode
         if (before == now) return
         enforcer.store.lastVersionCode = now
+        trace.info("app version changed since last start", "before" to before, "now" to now)
         if (before != null) {
             Events.get(context).record(
                 "update",

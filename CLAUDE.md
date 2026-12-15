@@ -25,7 +25,7 @@ More detail: `docs/src/dev/repository.md`.
 ## Hard rules
 
 1. **The invariants hold** (`docs/src/design/invariants.md`). Among them: loosening always waits out the delay; the holder of the phone can always get out; no stealth; no monitoring; no instant-removal code in release builds; signatures are checked over the exact bytes received. If a task seems to need breaking one, **stop and ask the owner**. Do not work around one.
-2. **No networking code in the Android app,** and no new permission. `scripts/check-invariants.sh` enforces the list.
+2. **No networking code in the Android app,** and no new permission. `scripts/check-invariants.sh` enforces the list. The one exception: a dev build's live log stream (`tracemark-otlp`, `src/debug` only, `docs/src/dev/debugging.md`).
 3. **When unsure whether a change tightens or loosens, it loosens.** Never weaken the classifier's default.
 4. **Never commit keys, keystores, `.qlb` bundles or secrets.** Test keys are derived from public labels.
 5. **A protocol change updates both sides and the shared vectors** in the same change, and is marked breaking (`!`).

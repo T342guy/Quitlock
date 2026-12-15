@@ -1,0 +1,60 @@
+---
+title: "Debugging"
+---
+
+The phone app logs with [Tracemark](https://github.com/T342guy/tracemark), the owner's own logging library ([Decisions](decisions.md)). This page covers reading the log, the dumps the app writes, and the live log stream in dev builds.
+
+## What is logged
+
+Log lines say what QuitLock did: result codes, counts, durations, key IDs, lifecycle state, and the stack trace of a failure. They never name a site the user visits or an app they use ([invariant 4](../design/invariants.md#4-no-monitoring)). They never hold a secret, a signature, key bytes or a bundle's payload either. Tests in `android/core` check this for the bundle processor and the session server (`captureLogs`).
+
+Loggers are declared with `logger("core.BundleProcessor")` (or `logger<T>()`). Nicknames under `core.` belong to `android/core`, and the rest to the app.
+
+## Reading the log live
+
+Every build writes to Logcat. Dev builds log at Debug, release builds at Info.
+
+Each line's Logcat tag is the logger's nickname (`core.SessionServer`, `Logs`), so filter by the app's process:
+
+```sh
+adb logcat --pid=$(adb shell pidof org.quitlock.dev)    # org.quitlock for a release build
+```
+
+## Dumps
+
+A dump is one text file: the time, the reason, Tracemark's settings, its metrics and the most recent log records (2000 in a dev build, 500 in a release build). Every build writes one:
+
+- **On a crash.** Tracemark's handler runs first, then the crash record (`Crashes`), then Android's own. The crash record and the Recovery screen behave as before.
+- **On a contained failure**, when a connection or task thread fails and only it ends (`Crashes.contained`). At most one a minute.
+- **When asked.** Settings, **Save a copy**, **Save the app log** saves a dump made then, followed by the crash and failure dumps already on the phone. Android's save dialog asks where.
+
+Crash and failure dumps go to the app's own folder, `Android/data/<package>/files/Documents/tracemark/`. They are removed with the app, and the newest 5 are kept. From a computer:
+
+```sh
+adb pull /sdcard/Android/data/org.quitlock.dev/files/Documents/tracemark/   # org.quitlock for a release build
+```
+
+Whether `adb pull` can read `Android/data` on every Android version is a [manual check](manual-checks.md). **Save the app log** works without it.
+
+The developer tools screen has **Crash the app now**, which crashes the app on a background thread to test the crash dump. It isn't the main thread, so it doesn't count towards the main screen's crash loop.
+
+## Live logs over the network (dev builds only)
+
+A dev build can send its log to [tracemark-server](https://github.com/T342guy/tracemark#sending-logs-to-the-server-otlp) on a computer, using `tracemark-otlp`. It is the only network connection QuitLock's own code makes, and only a dev build has it. This is an owner decision of 2026-12-14, an exception to the rule that the app has no networking code ([Decisions](decisions.md), [invariant 4](../design/invariants.md#4-no-monitoring)).
+
+1. On the computer, start the server so the phone can reach it:
+
+   ```sh
+   tracemark-server --host 0.0.0.0 --token <token>
+   ```
+
+2. On the phone, open Settings, **Developer tools**, **Live logs**. Enter the computer's address (`http://192.168.1.20:4318`) and the token, then tap **Start**. **Status** shows the batches sent, failed and dropped.
+
+To stay off the network, use USB: run `adb reverse tcp:4318 tcp:4318` and enter `http://127.0.0.1:4318`.
+
+The address is kept, so the stream comes back after a crash or restart until you tap **Stop**. Sending never blocks the app: when the computer can't be reached, records are dropped and counted. Dev builds allow plain HTTP for this through `src/debug/res/xml/network_security_config.xml`.
+
+### How it is kept out of release builds
+
+- `tracemark-otlp` is a `debugImplementation` dependency of `android/app` only. The code that uses it (`LogStream`) is in `src/debug`.
+- `scripts/check-invariants.sh` fails when `tracemark-otlp` is any other kind of dependency or is in `android/core`, when `LogStream` or `tracemark.otlp` appears outside `src/debug`, when the main manifest allows cleartext traffic, and when a built release APK contains `LogStream` or Tracemark's OTLP classes.

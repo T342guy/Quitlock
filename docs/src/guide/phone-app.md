@@ -32,7 +32,7 @@ If the main screen will not open, or has crashed twice in 10 minutes, QuitLock o
 - **Computer:** keep the screen on while a computer is connected or USB debugging is allowed (while QuitLock is showing), and the system settings for the notification shown meanwhile.
 - **Protection in force:** every setting of the config, in plain words, and **Propose a change**.
 - **About:** version and build, package, device ID, key fingerprints, licence.
-- **Save a copy:** save the history as a file (`quitlock log verify <file>` checks it on a computer), or a plain-text status report for someone helping you. Android's own save dialog asks where; QuitLock needs no storage permission.
+- **Save a copy:** save the history as a file (`quitlock log verify <file>` checks it on a computer), a plain-text status report for someone helping you, or the app log. The app log says what QuitLock did and where it went wrong; attach it when you report a bug. It holds nothing about what you browse or which apps you use. Android's own save dialog asks where; QuitLock needs no storage permission.
 
 None of these can loosen protection.
 

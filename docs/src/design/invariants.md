@@ -31,17 +31,17 @@ The app is always visible in the launcher, always shows whether it is armed, and
 
 ### 4. No monitoring
 
-The app never records, stores or transmits what the user browses or which apps they use. It holds `INTERNET` for one reason only: the platform's Private DNS call tests the resolver from inside the calling app and fails without it ([platform facts](../dev/platform-facts.md), item 12). The app's own code opens no network connection.
+The app never records, stores or transmits what the user browses or which apps they use. Logs and dumps of what QuitLock itself did are not monitoring ([Debugging](../dev/debugging.md)), but they never name the user's sites or apps either. It holds `INTERNET` for one reason only: the platform's Private DNS call tests the resolver from inside the calling app and fails without it ([platform facts](../dev/platform-facts.md), item 12). The app's own code opens no network connection, except a dev build's live log stream to a developer's computer, which release builds do not contain (an owner decision of 2026-12-14, [Decisions](../dev/decisions.md)).
 
 - **Why:** a tool for a private struggle must not become a record of it.
-- **Enforced by:** `scripts/check-invariants.sh`, which fails the build on a permission outside an exact list and on any networking code in the app's source.
+- **Enforced by:** `scripts/check-invariants.sh`, which fails the build on a permission outside an exact list, on any networking code in the app's source, and on the log stream's library (`tracemark-otlp`) or its caller anywhere but the dev build.
 
 ### 5. Release builds contain no instant-removal code, and no developer tools
 
 That code lives only in the dev build's source set (`src/debug`). The release build gets stubs with null hooks. A dev build's tester mode only makes it stricter, and is never read in a release build.
 
 - **Why:** a release build that could be removed instantly would undo invariant 1.
-- **Enforced by:** `scripts/check-invariants.sh`: the stubs must contain no functions, the dev-only classes must not appear in the main source set or the release APK's dex, the old tester build's code file is never tracked by git, and the developer tools screen is declared in the debug manifest only.
+- **Enforced by:** `scripts/check-invariants.sh`: the stubs must contain no functions, the dev-only classes (the live log stream among them) must not appear in the main source set or the release APK's dex, the old tester build's code file is never tracked by git, and the developer tools screen is declared in the debug manifest only.
 
 ### 6. Nothing is enforced until the user arms it
 

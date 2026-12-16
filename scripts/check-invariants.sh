@@ -48,6 +48,19 @@ if grep -q 'tracemark-otlp' android/core/build.gradle.kts; then
     echo "FAIL: tracemark-otlp must not be a dependency of android/core"
     fail=1
 fi
+
+# (d) Every library the app is built from has a checksum Gradle checks
+#     (android/gradle/verification-metadata.xml, docs/src/dev/building.md),
+#     so a library swapped on its way from JitPack or Maven Central fails the
+#     build. Test-only dependencies are left out: they never ship.
+while read -r coords; do
+    IFS=: read -r group name version <<<"$coords"
+    if ! grep -qF "<component group=\"$group\" name=\"$name\" version=\"$version\">" android/gradle/verification-metadata.xml; then
+        echo "FAIL: $coords has no checksum in android/gradle/verification-metadata.xml (docs/src/dev/building.md, \"Dependencies\")"
+        fail=1
+    fi
+done < <(grep -hoE '^\s*(implementation|api|runtimeOnly|debugImplementation|releaseImplementation)\("[^":]+:[^":]+:[^"]+"\)' \
+    android/app/build.gradle.kts android/core/build.gradle.kts | sed -E 's/.*\("([^"]+)"\)/\1/' | sort -u)
 if hits=$(grep -rnE 'tracemark\.otlp|LogStream\b' android/app/src/main android/app/src/release android/core/src/main 2>/dev/null); then
     echo "FAIL: the log stream must stay in the debug source set:"
     echo "$hits" | sed 's/^/  /'

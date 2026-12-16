@@ -45,6 +45,11 @@ From milestone 4 the phone set `DISALLOW_SAFE_BOOT` and `DISALLOW_FACTORY_RESET`
 
 ## Made for the first release (2026-12-15)
 
+- **The first signed release is 1.0.0,** described as ready for use but with issues still possible (owner decision). The v0.1.0 tag of 2026-11-16 was a test of the workflow, signed with a test key and built when the package ID was still `org.quitlock.app`; its tag, draft and key are deleted, and the real key is made before 1.0.0 ([Releasing](releasing.md#making-the-release-key-once)).
+- **Releases are never marked as GitHub pre-releases.** Setup and `quitlock update --github` take GitHub's latest release, which skips pre-releases. A release's notes say how far it is to be trusted instead.
+- **The signing key is used in a job of its own** that checks out no code and runs no build. Until now the job that held the keystore also ran Gradle and the build's dependencies, any of which could have read it.
+- **The tag must match the desktop programs' version** in `desktop/Cargo.toml`, checked before anything is built. Until now every build called itself 0.1.0, whatever its tag.
+- **Gradle checks the checksums of the libraries the APK is built from** (`android/gradle/verification-metadata.xml`), most of all Tracemark, which JitPack builds from a Git tag on request. Build tools are trusted by rule rather than listed, so the file stays short enough to review; listing everything Gradle resolves would mean about 250 entries to refresh with every tool update.
 - **The desktop programs log with `tracing`,** set up in `desktop/core/src/logging.rs` ([Debugging](debugging.md#desktop-programs)). The owner asked for logging in all new and changed code, as the phone has with Tracemark. `tracing` was already in the build through the window library, so only `tracing-subscriber` is new, with its `fmt` and registry parts and none of `env-filter`, which brings a regular-expression engine. `QUITLOCK_LOG` names a level, and the filter is fixed to QuitLock's own crates. The CLI logs only when asked, since the terminal is the person's own. The desktop app always keeps a small log file at Info, replaced at each start, because on Windows it has no terminal and asking people to set a variable before opening an app is too much.
 
 ## Made for contributors (2026-12-14)

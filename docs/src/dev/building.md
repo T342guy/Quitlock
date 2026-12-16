@@ -71,6 +71,18 @@ The desktop programs live in one Rust workspace, `desktop/`, with one `Cargo.loc
 
 CI runs it on every push, and `scripts/check-invariants.sh` runs it when cargo-deny is installed.
 
+The phone app is built from four libraries besides Android itself: Bouncy Castle, Tracemark (from JitPack, which builds it from its Git tag the first time anyone asks), the Kotlin standard library and its annotations. Gradle checks each of them against a SHA-256 in `android/gradle/verification-metadata.xml` and stops the build if one differs, so a library swapped on its way cannot reach the APK. Build tools, Gradle plugins and test libraries are trusted without a checksum, which keeps the file short. `scripts/check-invariants.sh` fails when a library in `android/app` or `android/core` has no entry.
+
+After changing one of those libraries' versions, or Gradle, the Android plugin or Kotlin (their tools use other versions of the same libraries), add the new checksums:
+
+```sh
+cd android
+./gradlew --write-verification-metadata sha256 --refresh-dependencies \
+    :core:test :app:assembleDebug :app:assembleRelease :app:assembleDebugAndroidTest
+```
+
+Gradle adds entries only for the pinned libraries and keeps the trust rules. Look at the diff before committing it: an entry that changed for a version you did not change means a library was swapped.
+
 ## The desktop app
 
 The desktop app (`desktop/gui`) uses [egui](https://github.com/emilk/egui) with its OpenGL renderer. It builds with nothing but Rust on Windows and Linux: on Linux, X11, Wayland, OpenGL and the keyboard library are loaded when it starts, so no `-dev` packages are needed, and the program links only to the C library. `cargo run -p quitlock-gui` (in `desktop/`) starts it; `-- --page settings` opens on a page.

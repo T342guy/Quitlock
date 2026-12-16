@@ -234,6 +234,8 @@ pub struct App {
     /// Setup is using adb: the connection stays off.
     held: bool,
     closing: closing::Closing,
+    /// A made-up phone is on show (`--demo`): never connect to a real one.
+    demo: bool,
 }
 
 impl Page {
@@ -327,13 +329,42 @@ impl App {
             jobs: HashSet::new(),
             held: false,
             closing: closing::Closing::No,
+            demo: false,
             keys,
             store,
         }
     }
 
+    /// Show `snap` as if it had just been read over a connection.
+    #[cfg(any(test, debug_assertions))]
+    pub fn show_phone(&mut self, snap: Box<Snapshot>) {
+        self.conn = Conn::Connected(quitlock_core::link::Via::Usb);
+        self.settings.phone_read(&snap);
+        self.approvals.phone_read(&snap);
+        self.snap = Some(snap);
+    }
+
+    /// Show a made-up phone and stay away from real ones (`--demo`).
+    #[cfg(debug_assertions)]
+    pub fn show_demo(&mut self, snap: Box<Snapshot>) {
+        self.demo = true;
+        self.show_phone(snap);
+    }
+
     fn take_updates(&mut self) {
         for update in self.watch.updates() {
+            // A made-up phone stays on show: the idle watch's news is not about it.
+            let about_phone = matches!(
+                update,
+                Update::Waiting(_)
+                    | Update::Connected(_)
+                    | Update::Data(_)
+                    | Update::Lost { .. }
+                    | Update::Idle
+            );
+            if self.demo && about_phone {
+                continue;
+            }
             match update {
                 Update::Waiting(w) => self.conn = Conn::Connecting(Some(w.instruction())),
                 Update::Connected(via) => self.conn = Conn::Connected(via),
@@ -447,6 +478,13 @@ impl App {
                     text:
                         "Setup is using the phone. Finish it, or stop it on the Set up page, first."
                             .into(),
+                });
+            }
+            Intent::Connect if self.demo => {
+                self.banner = Some(Banner {
+                    good: false,
+                    text: "A made-up phone is on show (--demo), so the app does not connect."
+                        .into(),
                 });
             }
             Intent::Connect => {

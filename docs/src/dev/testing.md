@@ -40,3 +40,13 @@ The **Device tests** workflow (`.github/workflows/device-tests.yml`) runs the sa
 ## Developer tools
 
 A dev build has Settings, Developer tools: the app's state (enrolment, keys, the config in force, the pending action, the connection and debugging window's inner state), the event log with its chain checked and a filter by kind, and buttons to finish or shorten a countdown, drop the waiting change, end the partner-ready window, clear phone-secret lockouts, and run the self-check, the drift check, policy re-apply and upkeep. They change the dev build's own state directly, so they are for testing flows quickly, not for checking that the rules hold.
+
+## The desktop app without a phone
+
+A debug build of the desktop app can show a made-up phone, so the connected pages can be looked at and screenshotted with nothing plugged in:
+
+```
+(cd desktop && cargo run -p quitlock-gui -- --demo armed --page phone --theme light)
+```
+
+The states are `unarmed`, `armed`, `counting` (an exit counting down) and `partners` (three partners, a change waiting with one of their approvals). `--theme` is `light` or `dark`. While a made-up phone is on show the app never connects, and its connection's news is ignored. The phones are in `desktop/gui/src/demo.rs`, which the desktop app's tests also use. A release build has neither the option nor the phones.

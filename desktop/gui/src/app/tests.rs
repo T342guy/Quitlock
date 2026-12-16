@@ -4,23 +4,19 @@
 //! screen readers (egui_kittest does both on every frame).
 
 use std::path::Path;
-use std::time::Instant;
 
 use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable;
 use quitlock_core::cjson::Value;
-use quitlock_core::config::Config;
-use quitlock_core::eventlog::Chain;
 use quitlock_core::invite::Invite;
 use quitlock_core::keys;
 use quitlock_core::keystore::KeyStore;
-use quitlock_core::link::Via;
 use quitlock_core::phone;
-use quitlock_core::session::Hello;
-use quitlock_core::status::{Pending, PhoneStatus, Waiting};
+use quitlock_core::status::{Pending, Waiting};
 use quitlock_core::watch::Snapshot;
 
 use super::*;
+use crate::demo::phone_state;
 use crate::keymaker::tests::{type_into, wait_until};
 
 const PASSWORD: &str = "correct horse battery";
@@ -33,48 +29,9 @@ fn window(store: &KeyStore, page: Page, theme: egui::Theme) -> Harness<'static, 
         .build_eframe(move |cc| App::with_store(&cc.egui_ctx, Some(page), store))
 }
 
-/// A phone as the watch would report it.
-fn phone_state(edit: impl FnOnce(&mut Hello, &mut PhoneStatus)) -> Box<Snapshot> {
-    let mut hello = Hello {
-        app_version: "0.0.1".into(),
-        build: "release".into(),
-        device_id: "00112233445566778899aabbccddeeff".into(),
-        state: "unarmed".into(),
-        mode: "solo".into(),
-        last_seq: 1,
-        pairing: false,
-        partner_ready: false,
-    };
-    let mut status = PhoneStatus {
-        state: "unarmed".into(),
-        mode: "solo".into(),
-        dns_host: Some(Config::default_config().dns_host),
-        delay_tier: Some("medium".into()),
-        self_check: Some(Vec::new()),
-        ..PhoneStatus::default()
-    };
-    edit(&mut hello, &mut status);
-    hello.state = status.state.clone();
-    hello.mode = status.mode.clone();
-    Box::new(Snapshot {
-        hello,
-        status,
-        raw_status: Value::object::<String>([]),
-        config: Some(Config::default_config()),
-        lines: Vec::new(),
-        history: Vec::new(),
-        chain: Chain::Empty,
-        at: Instant::now(),
-    })
-}
-
 /// Show `snap` as if it had just been read over a connection.
 fn connect_to(h: &mut Harness<'_, App>, snap: Box<Snapshot>) {
-    let app = h.state_mut();
-    app.conn = Conn::Connected(Via::Usb);
-    app.settings.phone_read(&snap);
-    app.approvals.phone_read(&snap);
-    app.snap = Some(snap);
+    h.state_mut().show_phone(snap);
     h.run_steps(4);
 }
 

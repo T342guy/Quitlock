@@ -7,6 +7,8 @@
 
 mod app;
 mod approvals;
+#[cfg(any(test, debug_assertions))]
+mod demo;
 mod dialogs;
 mod history;
 mod jobs;
@@ -81,6 +83,8 @@ fn main() -> eframe::Result {
         .position(|a| a == "--page")
         .and_then(|i| args.get(i + 1))
         .and_then(|name| app::Page::named(name));
+    #[cfg(debug_assertions)]
+    let demo = demo_phone(&args);
     let mut viewport = egui::ViewportBuilder::default()
         .with_title("QuitLock")
         .with_app_id("org.quitlock.desktop")
@@ -97,13 +101,45 @@ fn main() -> eframe::Result {
     let result = eframe::run_native(
         "QuitLock",
         options,
-        Box::new(|cc| Ok(Box::new(app::App::new(&cc.egui_ctx, start)))),
+        Box::new(move |cc| {
+            #[allow(unused_mut)]
+            let mut app = app::App::new(&cc.egui_ctx, start);
+            #[cfg(debug_assertions)]
+            if let Some(snap) = demo {
+                app.show_demo(snap);
+                // For screenshots of both looks: `--theme light` or `--theme dark`.
+                match args
+                    .iter()
+                    .position(|a| a == "--theme")
+                    .and_then(|i| args.get(i + 1))
+                {
+                    Some(t) if t == "light" => cc.egui_ctx.set_theme(egui::Theme::Light),
+                    Some(t) if t == "dark" => cc.egui_ctx.set_theme(egui::Theme::Dark),
+                    _ => {}
+                }
+            }
+            Ok(Box::new(app))
+        }),
     );
     if let Err(e) = &result {
         tracing::error!(error = %e, "the window could not open");
         cannot_start(e);
     }
     result
+}
+
+/// `--demo armed` and the like, in a debug build: a made-up phone to show.
+#[cfg(debug_assertions)]
+fn demo_phone(args: &[String]) -> Option<Box<quitlock_core::watch::Snapshot>> {
+    let name = args
+        .iter()
+        .position(|a| a == "--demo")
+        .and_then(|i| args.get(i + 1))?;
+    let snap = demo::phone(name);
+    if snap.is_none() {
+        tracing::warn!(name, known = ?demo::STATES, "no such demo state");
+    }
+    snap
 }
 
 /// Say why the window could not open. On Windows the app has no console, so

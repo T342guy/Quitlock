@@ -59,6 +59,19 @@ class AppRulesTest {
         assertEquals(Enforcer.Result.Ok, enforcer.arm())
     }
 
+    /**
+     * The test apps QuitLock has suspended, and why. A system image can come
+     * with a browser of its own (the API 36 image in CI has the WebView
+     * Browser Tester, org.chromium.webview_shell), which arming rightly
+     * suspends too: any app here that is not a test app must be a browser.
+     */
+    private fun suspendedTestApps(): Map<String, Reason> {
+        val all = enforcer.apps.suspendedApps()
+        val imageApps = all.filterKeys { it !in ALL }
+        assertTrue("an app of the image suspended as not a browser: $imageApps", imageApps.values.all { it == Reason.BROWSER })
+        return all.filterKeys { it in ALL }
+    }
+
     @Before
     fun setUp() {
         Device.resetToUnarmed()
@@ -104,7 +117,7 @@ class AppRulesTest {
         assertFalse(suspended(PLAIN))
         assertEquals(
             mapOf(BROWSER to Reason.BROWSER, HIDDEN to Reason.UNTRUSTED_SOURCE),
-            enforcer.apps.suspendedApps(),
+            suspendedTestApps(),
         )
     }
 
@@ -116,7 +129,7 @@ class AppRulesTest {
         arm()
         assertTrue("baseline browser not suspended", suspended(BROWSER))
         assertFalse(suspended(PLAIN))
-        assertEquals(mapOf(BROWSER to Reason.BROWSER), enforcer.apps.suspendedApps())
+        assertEquals(mapOf(BROWSER to Reason.BROWSER), suspendedTestApps())
         // Still known as a browser once suspended: it stays suspended.
         enforcer.selfCheck()
         assertTrue(suspended(BROWSER))

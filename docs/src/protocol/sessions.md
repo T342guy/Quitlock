@@ -105,3 +105,7 @@ The answer to `{"op":"waiting"}` is `{}` when nothing waits, otherwise `{"bundle
 ```
 
 `code` is `ok` or a failure code from [Acceptance](verification.md#acceptance). On `ok`, `effect` is `immediate`, `delayed` or `waiting` ([Waiting changes](verification.md#waiting-changes); `needs` then lists the roles still to approve, and `partners_needed` how many partners), and `deadline` (Unix milliseconds, an estimate for display) is present when delayed.
+
+## Compatibility with released phones
+
+From the first release (1.0.0), phones in use speak connection protocol 2, with the bundle format and config schema of the release they run, until they are updated, and an update waits out the delay like any loosening change. So every later CLI and desktop app must still be able to connect to such a phone and send it an update, even after a breaking change: say, by keeping the old protocol for the hello, status and an update bundle. Today the desktop programs refuse any protocol but their own (`desktop/core/src/session.rs`); the first breaking protocol change after 1.0.0 must loosen that, not only bump the number. Before 1.0.0 no phone ran QuitLock, so earlier formats were dropped, not kept ([Decisions](../dev/decisions.md#made-for-the-first-release-2026-12-15)).

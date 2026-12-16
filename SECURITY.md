@@ -11,7 +11,7 @@ Report it privately through GitHub: on this repository's **Security** tab, choos
 Include what you can of:
 
 - what an attacker could do, and who the attacker is (the phone's owner trying to leave early, another app on the phone, someone with the phone in hand, someone on the computer);
-- the steps to reproduce it, with the build (release, or dev and whether tester mode was on), the app and CLI versions, and the phone and Android version;
+- the steps to reproduce it, with the build (release, or dev and whether tester mode was on), the versions of the app and of the desktop program you used (the CLI or the desktop app), and the phone and Android version;
 - whether it needs adb, root, a debugging window, physical access or a particular phone maker;
 - the skill it takes to use (for example, someone who follows a guide, a software engineer, a security expert). <!--Important, as if it's a low skill level, it must be patched ASAP -->
 
@@ -25,7 +25,7 @@ QuitLock is maintained by one person. You can expect an acknowledgement within a
 |---|---|
 | The latest release | Yes |
 | The `dev` branch | Yes: reports against it are welcome |
-| Older releases | No: update with `quitlock update` |
+| Older releases | No: update from the desktop app's Phone page, or with `quitlock update` |
 
 Dev builds (`org.quitlock.dev`), in tester mode or not, and the old tester builds (`org.quitlock.tester`) can be removed at once **by design**: that is not a vulnerability. Report a problem in them only if it also affects a release build.
 
@@ -37,12 +37,13 @@ In scope, for example:
 - A bundle accepted that should be refused: a bad or missing signature, a replay, another phone's bundle, a loosening change without the partner.
 - adb or USB access while armed outside an allowed debugging window, or a debugging window used to change something without it being undone and recorded.
 - Event history altered or hidden without the hash chain showing it. <!--not critical-->
-- The CLI leaking a key, a recovery phrase, a PIN or a password, or the phone leaking a phone PIN or password. <!--Important for partner mode; could find it and make a change without the partner-->
+- The CLI or the desktop app leaking a key, a recovery phrase, a PIN or a password, or the phone leaking a phone PIN or password. <!--Important for partner mode; could find it and make a change without the partner-->
 - Another app on the phone reaching QuitLock's link, receivers or data.
 
 Out of scope, because they are documented limits ([Known limits](https://quitlock.org/guide/limits.html), [Threat model](https://quitlock.org/design/threat-model.html)):
 
-- A factory reset from recovery mode.
+- A factory reset, from Settings or from recovery mode.
+- Starting the phone in safe mode, which is not blocked.
 - Content inside apps that are not suspended (for example YouTube, Reddit or X), and other devices.
 - Ways out that need root, an unlocked bootloader or a modified system image.
 - Someone who already holds the owner's key and its PIN or password, or a recovery phrase.

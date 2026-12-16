@@ -17,7 +17,7 @@
   <a href="https://quitlock.org/guide/tested-devices.html"><img alt="Android 10 and later" src="https://img.shields.io/badge/Android-10%2B-3DDC84?logo=android&logoColor=white"></a>
   <a href="https://quitlock.org/guide/install.html"><img alt="Desktop app and CLI for Linux and Windows" src="https://img.shields.io/badge/desktop-Linux%20%7C%20Windows-14171C?logo=rust&logoColor=white"></a>
   <a href="https://quitlock.org/guide/tested-devices.html"><img alt="Tested on a Galaxy S20 FE" src="https://img.shields.io/badge/tested%20on-Galaxy%20S20%20FE-1a8754"></a>
-  <a href="https://quitlock.org/dev/manual-checks.html"><img alt="Status: preview" src="https://img.shields.io/badge/status-preview-a86200"></a>
+  <a href="https://quitlock.org/dev/manual-checks.html"><img alt="Status: ready for use, may have issues" src="https://img.shields.io/badge/status-ready%20for%20use%2C%20may%20have%20issues-a86200"></a>
 </p>
 
 <p align="center">
@@ -34,7 +34,7 @@
 QuitLock is an open-source commitment tool for people quitting porn. An Android app, set up as **device owner**, blocks most adult content and makes its own removal slow. A desktop app and a command-line tool for Linux and Windows set it up and authorise changes over a USB cable.
 
 > [!WARNING]
-> **Preview.** Tested on Android emulators and on one real phone, a Samsung Galaxy S20 FE on Android 13, with a dev build ([Tested devices](docs/src/guide/tested-devices.md)). No signed release has been published yet. Use it on a phone you could wipe.
+> **Ready for use, but may have issues.** Tested on Android emulators and on one real phone, a Samsung Galaxy S20 FE on Android 13, with a dev build ([Tested devices](docs/src/guide/tested-devices.md)). What is still to be checked on real phones is in [Manual checks](docs/src/dev/manual-checks.md). Until it has been tried more widely, use it on a phone you could wipe.
 
 ## What it is and is not
 

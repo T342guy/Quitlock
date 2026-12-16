@@ -6,7 +6,7 @@ description: What QuitLock is, whether it suits you, and what setting it up invo
 Welcome to QuitLock! This page explains, without jargon, what QuitLock does, whether it is right for you, and what setting it up involves. You do not need to be technical to read it. Words that may be new are explained in [Words explained](glossary.md).
 
 > [!WARNING]
-> **QuitLock is still a preview.** It has been tested on one real phone so far ([Tested devices](tested-devices.md)). Until it has been tried more widely, set it up only on a phone you could wipe and set up again if something went wrong.
+> **QuitLock is ready for use, but may have issues.** It has been tested on one real phone so far ([Tested devices](tested-devices.md)). Until it has been tried more widely, set it up only on a phone you could wipe and set up again if something went wrong.
 
 ## What QuitLock is
 

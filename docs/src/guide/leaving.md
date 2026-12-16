@@ -40,8 +40,8 @@ Only one change can be counting down at a time. If another one is already pendin
 
 ## Armed, and the key is lost
 
-- **If you have the key's recovery phrase** (24 words), restore the key on any computer with `quitlock key restore <name>` and request the exit as above.
-- **Otherwise**, tap **Pair a new key** on the phone (under **Leave or recover**), make a new key with `quitlock key new <name>`, and run `quitlock enrol` with the phone plugged in. The new key replaces every key on the phone. In solo mode this is immediate. In partner mode the phone first waits the longer of the delay tier and 72 hours, so a partner cannot be dropped at once; **Stop waiting**, on the main screen, cancels it. Then request the exit with the new key. Protection stays on throughout, and the exit still waits out the delay.
+- **If you have the key's recovery phrase** (24 words), restore the key on any computer: in the desktop app, **People**, **Restore from a recovery phrase**, or with `quitlock key restore <name>`. Then request the exit as above.
+- **Otherwise**, tap **Pair a new key** on the phone (under **Leave or recover**). Then, with the phone plugged in, open the desktop app's **Set up** page and choose **Make a new key**: setup pairs it with the phone. With the CLI, make a new key with `quitlock key new <name>` and run `quitlock enrol`. The new key replaces every key on the phone. In solo mode this is immediate. In partner mode the phone first waits the longer of the delay tier and 72 hours, so a partner cannot be dropped at once; **Stop waiting**, on the main screen, cancels it. Then request the exit with the new key. Protection stays on throughout, and the exit still waits out the delay.
 
 If the computer cannot reach the phone at all, pair the new key from a file instead: after **Pair a new key**, the phone shows its device ID. Run `quitlock enrol --to-file pair.qlb --device-id <ID> --config <your settings file>`, copy the file to the phone and use **Import bundle from file**. Give the settings the phone already has (or tighter ones): an armed phone refuses a re-pair that loosens them.
 

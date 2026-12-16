@@ -4,6 +4,25 @@ title: "Changelog"
 
 QuitLock was built in milestones. Each entry says what it added; the reasons for choices along the way are in [Decisions](decisions.md), and what is still unchecked in [Open items](open-items.md). The full record is in the git history.
 
+## 29. Getting ready for 1.0.0 (2026-12-15)
+
+- **Releases:** the signing key is used in a job of its own that runs no build, the tag must match the desktop programs' version, and Gradle checks the checksums of the libraries the APK ships ([Releasing](releasing.md), [Decisions](decisions.md#made-for-the-first-release-2026-12-15)).
+- **Clock changes:** setting the phone's clock saves every countdown's progress at once, so a clock set forward is not credited as switched-off time at the next restart ([Delays](../design/delays.md#clock-changes)).
+- **The debugging window has an alarm as well as its job,** so it still ends if a shell inside it cancels the job ([Connecting](../design/connecting.md)).
+- **Configured browsers never use a proxy** (`ProxyMode: direct`), which could get round the DNS filter ([Known limits](../guide/limits.md)).
+- **QuitLock's state stays out of transfers to a new phone,** which `allowBackup="false"` does not stop on every phone from Android 12 ([platform facts](platform-facts.md), item 25).
+- **An app replaced outside QuitLock's own update,** with `adb install -r` in a debugging window for example, is recorded in the history and shown in red ([Event log](../protocol/event-log.md)).
+- **Updates from the desktop app:** the Phone page's QuitLock app card updates from GitHub or from a file. Both programs read the APK's version and refuse an update the phone would refuse before anything is signed; `quitlock update` shows the versions and takes `--reinstall` to send the same one again.
+- **Setup installs the app release of the same version as the desktop program,** or the latest with a warning.
+- **Suspended apps on the computer:** while armed, `quitlock status` and the desktop app's Phone page list them, and **Allow…** opens Settings with the app allowed, to review and send.
+- **The desktop app asks before closing** while it sends to the phone, sets one up or downloads an update.
+- **The udev rule from the desktop app** on Linux: when a connection fails for want of it, the Phone page shows the rule and writes it with `pkexec` after asking ([USB access on Linux](../guide/desktop-app.md#usb-access-on-linux)).
+- **The desktop programs log with `tracing`**, to stderr with `QUITLOCK_LOG`, and the desktop app to a file too ([Debugging](debugging.md#desktop-programs)).
+- **Device tests in CI:** a workflow runs the instrumented tests on emulators at API 29 and 36 ([Testing](testing.md#in-ci)).
+- **Compatibility code for things that never shipped is gone,** and from 1.0.0 released phones must stay reachable ([Compatibility](../protocol/sessions.md#compatibility-with-released-phones)).
+- **Large files split** by concern, with no change in behaviour: the CLI's arguments, the desktop app's pages, the event log's words, and the phone's bundle processor and enforcer.
+- **The book:** "ready for use, but may have issues" replaces the preview notices; the security policy, leaving with a lost key from the desktop app, a DNS provider outage, and the release rehearsal.
+
 ## 28. Upkeep (2026-12-15)
 
 - **Safe mode and a factory reset are not blocked.** Arming no longer sets `DISALLOW_SAFE_BOOT` or `DISALLOW_FACTORY_RESET`, and the arming screen, the guide and the threat model no longer say an armed phone blocks them; QuitLock was never meant to ([Decisions](decisions.md#not-blocking-safe-mode-or-a-factory-reset-2026-12-15)). What the filter does in safe mode is a new manual check.

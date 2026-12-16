@@ -8,6 +8,16 @@ What has not been checked yet, and what is known to be missing. Decisions waitin
 
 Fixes and checks found in the review of 2026-12-14, not yet made. Each gives the problem, the proposed fix and what it needs.
 
+Before the first release (added 2026-12-15):
+
+- [ ] **The release rehearsal** on the spare phone with a throwaway key ([manual check](manual-checks.md#release-rehearsal-before-100)).
+- [ ] **Android developer verification:** find out whether Google's verification of Android developers affects installing QuitLock over adb at setup, or its own updates, on certified phones, and whether the project must register. Record the answer in [platform facts](platform-facts.md).
+- [ ] **The real release key:** make it, back it up offline, set the CI secrets and the certificate hash ([Releasing](releasing.md)), and delete the v0.1.0 test tag and draft with its secrets.
+- [ ] **Settle "Crediting time spent switched off"** ([Decisions](decisions.md#crediting-time-spent-switched-off-2026-12-14)).
+- [ ] **The first runs of the Device tests workflow** ([Testing](testing.md#in-ci)), and fixes to it if they fail.
+
+From the review of 2026-12-14:
+
 - [ ] **Check that the USB debugging switch is blocked on a real phone.** See the manual check [Developer options while armed](manual-checks.md#the-debugging-window-release-build-armed).
 
 ## Not yet checked

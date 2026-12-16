@@ -22,6 +22,7 @@ use crate::{approvals, history, people, phone, settings, setup, theme};
 mod closing;
 mod frame;
 mod images;
+mod search;
 mod unlock;
 
 use images::egui_extras_install;
@@ -180,6 +181,8 @@ pub struct Shared<'a> {
     pub keys: &'a [Entry],
     /// A job is running on the connection.
     pub busy: bool,
+    /// Why the last search for the phone stopped by itself.
+    pub stopped: Option<&'a str>,
 }
 
 impl Shared<'_> {
@@ -236,6 +239,7 @@ pub struct App {
     closing: closing::Closing,
     /// A made-up phone is on show (`--demo`): never connect to a real one.
     demo: bool,
+    search: search::Search,
 }
 
 impl Page {
@@ -330,6 +334,7 @@ impl App {
             held: false,
             closing: closing::Closing::No,
             demo: false,
+            search: search::Search::default(),
             keys,
             store,
         }
@@ -488,6 +493,7 @@ impl App {
                 });
             }
             Intent::Connect => {
+                self.search.restart();
                 self.conn = Conn::Connecting(None);
                 self.watch.connect();
             }
@@ -575,6 +581,7 @@ impl App {
                     self.watch.disconnect();
                 } else {
                     self.reload_keys();
+                    self.search.restart();
                     self.watch.connect();
                     self.conn = Conn::Connecting(None);
                 }
@@ -596,6 +603,7 @@ impl App {
             conn: &self.conn,
             keys: &self.keys,
             busy: !self.jobs.is_empty(),
+            stopped: self.search.stopped(),
         }
     }
 
@@ -680,6 +688,7 @@ impl eframe::App for App {
         let ctx = ui.ctx().clone();
         egui_extras_install(&ctx);
         self.take_updates();
+        self.limit_search(&ctx);
         let p = theme::palette(&ctx);
         let mut intents = Vec::new();
 
@@ -739,6 +748,7 @@ impl eframe::App for App {
                     conn: &self.conn,
                     keys: &self.keys,
                     busy: !self.jobs.is_empty(),
+                    stopped: self.search.stopped(),
                 };
                 let page_intents = match self.page {
                     Page::Phone => self.phone.ui(ui, &shared),

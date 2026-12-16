@@ -35,4 +35,3 @@ What must happen before the first release (added 2026-12-15).
 - **The self-check's problem texts are English, built in Kotlin,** and go to the event log and the CLI as text. Translating them needs stable problem codes in the log format, which is a protocol change of its own.
 - **Screen readers cannot read the PIN keypad,** by design: hiding its keys from accessibility services hides them from screen readers too.
 - **Android 13 and later may not show the connection notification,** since QuitLock does not ask to post notifications.
-- **The desktop app keeps looking for a phone until you press Stop,** trying again every few seconds. The CLI gives up: at once when no phone is plugged in, after a minute when one does not answer.

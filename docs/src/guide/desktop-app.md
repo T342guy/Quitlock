@@ -15,7 +15,7 @@ Both use the same keys as the CLI (`%APPDATA%\quitlock\keys` on Windows, `~/.con
 
 ## Connecting
 
-Plug the phone in, unlock it and press **Connect to phone**. While it connects, the top of the window says what it is waiting for, such as unlocking the phone or choosing QuitLock in Android's accessory prompt. If the phone cannot be reached, it says why (adb not allowed yet, no phone found) and tries again every few seconds by itself; **Try again now** tries at once.
+Plug the phone in, unlock it and press **Connect to phone**. While it connects, the top of the window says what it is waiting for, such as unlocking the phone or choosing QuitLock in Android's accessory prompt. If the phone cannot be reached, it says why (adb not allowed yet, no phone found) and tries again every few seconds by itself; **Try again now** tries at once. After 2 minutes without reaching the phone it stops looking and says why; **Connect to phone** starts again. On Linux, while the only problem is USB access ([USB access on Linux](#usb-access-on-linux)), it keeps looking, so plugging the phone in again after allowing access connects by itself.
 
 Once connected it reads the phone every 5 seconds, and reconnects by itself if the cable comes out. **Disconnect** stops it and lets go of the phone, so a `quitlock` command can use it; only one program at a time can talk to the phone. An armed phone on a computer without the USB accessory (Windows) needs **Allow USB debugging (5 min)**, tapped in QuitLock on the phone, as for the CLI.
 

@@ -226,6 +226,20 @@ fn connect_card(ui: &mut egui::Ui, shared: &Shared, intents: &mut Vec<Intent>) {
         ui.add_space(10.0);
         match shared.conn {
             Conn::Idle => {
+                if let Some(why) = shared.stopped {
+                    theme::notice(ui, p.unarmed, p.unarmed_soft, |ui| {
+                        ui.label(
+                            RichText::new("Stopped looking for the phone after 2 minutes")
+                                .color(p.unarmed)
+                                .strong(),
+                        );
+                        ui.add(egui::Label::new(capitalised(why)).wrap());
+                        theme::muted(
+                            ui,
+                            "Check the cable and that the phone is unlocked, then connect again.",
+                        );
+                    });
+                }
                 if theme::primary(ui, "  Connect to phone  ", true) {
                     intents.push(Intent::Connect);
                 }
@@ -524,6 +538,6 @@ fn suspended_card(
 }
 
 /// The connection fails because this user may not open the phone over USB.
-fn no_usb_access(conn: &Conn) -> bool {
+pub fn no_usb_access(conn: &Conn) -> bool {
     matches!(conn, Conn::Lost(why) if why.contains(quitlock_core::udev::NO_ACCESS))
 }

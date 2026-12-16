@@ -647,3 +647,54 @@ fn a_stricter_rule_needs_only_the_owner() {
     h.run_steps(4);
     h.get_by_label_contains("always waits out the delay, however many approve");
 }
+
+/// Never presses Connect: that would look for a real phone.
+#[test]
+fn looking_for_the_phone_stops_after_two_minutes() {
+    use std::time::Duration;
+    let dir = tempfile::tempdir().unwrap();
+    let store = KeyStore::at(dir.path());
+    let mut h = window(&store, Page::Phone, egui::Theme::Light);
+    h.run_steps(4);
+    h.state_mut().conn = Conn::Lost("no phone found over USB".into());
+    h.state_mut()
+        .search
+        .started_ago(search::SEARCH_LIMIT - Duration::from_secs(10));
+    h.run_steps(4);
+    assert!(
+        matches!(h.state().conn, Conn::Lost(_)),
+        "still looking before the limit"
+    );
+
+    h.state_mut()
+        .search
+        .started_ago(search::SEARCH_LIMIT + Duration::from_secs(1));
+    h.run_steps(4);
+    assert!(matches!(h.state().conn, Conn::Idle), "stopped at the limit");
+    h.get_by_label("Stopped looking for the phone after 2 minutes");
+    h.get_by_label("No phone found over USB.");
+
+    // The next search forgets why the last one stopped.
+    h.state_mut().search.restart();
+    h.run_steps(4);
+    assert!(
+        h.query_by_label("Stopped looking for the phone after 2 minutes")
+            .is_none()
+    );
+}
+
+#[test]
+fn looking_goes_on_while_only_usb_access_is_missing() {
+    let dir = tempfile::tempdir().unwrap();
+    let store = KeyStore::at(dir.path());
+    let mut h = window(&store, Page::Phone, egui::Theme::Light);
+    h.run_steps(4);
+    let why = format!("{} (permission denied)", quitlock_core::udev::NO_ACCESS);
+    h.state_mut().conn = Conn::Lost(why);
+    h.state_mut().search.started_ago(search::SEARCH_LIMIT * 3);
+    h.run_steps(4);
+    assert!(
+        matches!(h.state().conn, Conn::Lost(_)),
+        "a replug after writing the udev rule still connects by itself"
+    );
+}

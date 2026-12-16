@@ -1,0 +1,341 @@
+//! Tests for the event log: parsing, the hash chain and the words.
+
+use super::*;
+use crate::config::Config;
+
+/// Build lines the way the phone does: canonical JSON, chained by SHA-256.
+fn chain(kinds: &[(&str, Value)], start: u64) -> Vec<String> {
+    let mut prev = [0u8; 32];
+    let mut lines = Vec::new();
+    for (n, (kind, data)) in kinds.iter().enumerate() {
+        let line = Value::object([
+            ("i", Value::Int(start + n as u64)),
+            ("t", Value::Int(1_800_000_000_000 + n as u64)),
+            ("kind", Value::string(*kind)),
+            ("prev", Value::string(hex::encode(prev))),
+            ("data", data.clone()),
+        ])
+        .encode()
+        .unwrap();
+        prev = sha256(&line);
+        lines.push(String::from_utf8(line).unwrap());
+    }
+    lines
+}
+
+fn empty() -> Value {
+    Value::object::<String>([])
+}
+
+#[test]
+fn an_intact_chain_verifies() {
+    let lines = chain(
+        &[
+            ("arm", empty()),
+            ("session_open", empty()),
+            ("teardown", empty()),
+        ],
+        0,
+    );
+    assert_eq!(verify(&lines), Chain::Intact { from_start: true });
+    assert_eq!(verify(&[]), Chain::Empty);
+}
+
+#[test]
+fn edits_removals_and_reordering_break_it() {
+    let lines = chain(
+        &[
+            ("arm", empty()),
+            ("bundle", Value::object([("code", Value::string("ok"))])),
+            ("session_open", empty()),
+            ("teardown", empty()),
+        ],
+        0,
+    );
+    let mut edited = lines.clone();
+    edited[1] = edited[1].replace("\"ok\"", "\"no\"");
+    assert!(matches!(verify(&edited), Chain::Broken { position: 2, .. }));
+
+    let mut removed = lines.clone();
+    removed.remove(1);
+    assert!(matches!(
+        verify(&removed),
+        Chain::Broken { position: 1, .. }
+    ));
+
+    let swapped = vec![lines[0].clone(), lines[2].clone(), lines[1].clone()];
+    assert!(matches!(
+        verify(&swapped),
+        Chain::Broken { position: 1, .. }
+    ));
+
+    // A tail whose start was trimmed by the phone is still a chain.
+    assert_eq!(verify(&lines[2..]), Chain::Intact { from_start: false });
+    assert!(matches!(
+        verify(&["{".to_string()]),
+        Chain::Broken { position: 0, .. }
+    ));
+}
+
+#[test]
+fn a_first_entry_that_does_not_start_the_chain_is_caught() {
+    let mut lines = chain(&[("arm", empty())], 0);
+    lines[0] = lines[0].replace(&"0".repeat(64), &"1".repeat(64));
+    assert!(matches!(verify(&lines), Chain::Broken { position: 0, .. }));
+}
+
+#[test]
+fn a_new_config_is_described_by_what_changed() {
+    let mut looser = Config::default_config();
+    looser.dns_host = "dns.example.org".into();
+    let mut tighter = looser.clone();
+    tighter.app_blocklist.insert("com.example.one".into());
+    let lines = chain(
+        &[
+            (
+                "config",
+                Value::object([("config", Config::default_config().to_value())]),
+            ),
+            ("config", Value::object([("config", looser.to_value())])),
+            ("config", Value::object([("config", tighter.to_value())])),
+        ],
+        0,
+    );
+    let entries: Vec<Entry> = lines.iter().map(|l| parse(l).unwrap()).collect();
+    let described = describe_all(&entries);
+    assert_eq!(described[0].tone, Tone::Plain);
+    assert_eq!(described[1].tone, Tone::Notice);
+    assert!(
+        described[1]
+            .details
+            .iter()
+            .any(|d| d.starts_with("LOOSENS") && d.contains("dns.example.org"))
+    );
+    assert_eq!(described[2].tone, Tone::Good);
+    assert_eq!(described[2].details.len(), 1);
+    assert!(described[2].details[0].starts_with("tightens"));
+}
+
+#[test]
+fn key_changes_say_which_role_changed() {
+    let keys = |reason: &str, owners: &[&str], partner: Option<&str>| {
+        let mut fields = vec![
+            ("reason", Value::string(reason)),
+            ("owner_key_ids", Value::strings(owners.iter().copied())),
+        ];
+        if let Some(p) = partner {
+            fields.push(("partner_key_id", Value::string(p)));
+        }
+        ("keys", Value::object(fields))
+    };
+    let lines = chain(
+        &[
+            keys("key_add", &["aa"], Some("pp")),
+            keys("enrolment", &["aa"], None),
+            keys("key_add", &["aa"], Some("pp")),
+            keys("key_add", &["aa", "bb"], Some("pp")),
+            keys("key_remove", &["aa"], Some("pp")),
+            keys("key_remove", &["aa"], None),
+            keys("key_add", &["aa"], Some("pp")),
+            keys("partner_remove", &["aa"], None),
+        ],
+        0,
+    );
+    let entries: Vec<Entry> = lines.iter().map(|l| parse(l).unwrap()).collect();
+    let texts: Vec<String> = describe_all(&entries).into_iter().map(|d| d.text).collect();
+    assert_eq!(
+        texts,
+        [
+            "Key added",
+            "Keys enrolled: solo mode",
+            "Partner key enrolled",
+            "Owner key added",
+            "Owner key removed",
+            "Partner removed: back to solo mode",
+            "Partner key enrolled",
+            "Partner removed: back to solo mode",
+        ]
+    );
+}
+
+#[test]
+fn approvals_and_phone_secrets_are_described() {
+    let obj = |fields: Vec<(&str, Value)>| Value::object(fields);
+    let lines = chain(
+        &[
+            (
+                "waiting",
+                obj(vec![
+                    ("step", Value::string("started")),
+                    ("type", Value::string("config")),
+                ]),
+            ),
+            (
+                "waiting",
+                obj(vec![
+                    ("step", Value::string("approved")),
+                    ("type", Value::string("config")),
+                    ("role", Value::string("partner")),
+                    ("via", Value::string("phone")),
+                ]),
+            ),
+            (
+                "phone_secret",
+                obj(vec![
+                    ("step", Value::string("set")),
+                    ("role", Value::string("owner")),
+                    ("kind", Value::string("pin")),
+                ]),
+            ),
+            (
+                "phone_secret_wrong",
+                obj(vec![
+                    ("role", Value::string("partner")),
+                    ("failures", Value::Int(6)),
+                    ("wait_ms", Value::Int(30_000)),
+                ]),
+            ),
+            ("partner_ready", obj(vec![("step", Value::string("ready"))])),
+        ],
+        0,
+    );
+    let entries: Vec<Entry> = lines.iter().map(|l| parse(l).unwrap()).collect();
+    let described = describe_all(&entries);
+    let texts: Vec<&str> = described.iter().map(|d| d.text.as_str()).collect();
+    assert_eq!(
+        texts,
+        [
+            "Config change waiting on the phone for approval",
+            "Config change approved by the partner with their phone PIN or password",
+            "Phone PIN or password set for the owner from their key (PIN)",
+            "Wrong phone PIN or password for the partner (6 in a row; next try in 30 s)",
+            "Ready for a partner key for 10 minutes (started on the phone)",
+        ]
+    );
+    assert_eq!(described[3].tone, Tone::Alert);
+}
+
+#[test]
+fn sessions_with_usb_debugging_stand_out() {
+    let lines = chain(
+        &[
+            ("session_open", Value::object([("adb", Value::Bool(true))])),
+            ("session_open", Value::object([("adb", Value::Bool(false))])),
+            ("session_open", empty()),
+        ],
+        0,
+    );
+    let entries: Vec<Entry> = lines.iter().map(|l| parse(l).unwrap()).collect();
+    let described = describe_all(&entries);
+    let seen: Vec<(&str, Tone)> = described
+        .iter()
+        .map(|d| (d.text.as_str(), d.tone))
+        .collect();
+    assert_eq!(
+        seen,
+        [
+            (
+                "Session opened on the phone, with USB debugging on",
+                Tone::Notice
+            ),
+            ("Session opened on the phone", Tone::Plain),
+            ("Session opened on the phone", Tone::Plain),
+        ]
+    );
+}
+
+#[test]
+fn tampering_while_debugging_is_described() {
+    let obj = |fields: Vec<(&str, Value)>| Value::object(fields);
+    let lines = chain(
+        &[
+            (
+                "tamper",
+                obj(vec![
+                    ("what", Value::strings(["adb_install", "something_new"])),
+                    ("package", Value::string("org.example.browser")),
+                ]),
+            ),
+            (
+                "session_close",
+                obj(vec![
+                    ("reason", Value::string("tamper")),
+                    ("open_ms", Value::Int(2_000)),
+                ]),
+            ),
+            (
+                "debug_window_close",
+                obj(vec![("reason", Value::string("app_stopped"))]),
+            ),
+        ],
+        0,
+    );
+    let entries: Vec<Entry> = lines.iter().map(|l| parse(l).unwrap()).collect();
+    let described = describe_all(&entries);
+    assert_eq!(
+        described[0].text,
+        "USB debugging ended: a change against policy was made over USB"
+    );
+    assert_eq!(described[0].tone, Tone::Alert);
+    assert_eq!(
+        described[0].details,
+        [
+            "an app was installed over USB",
+            "something_new",
+            "app: org.example.browser"
+        ]
+    );
+    assert_eq!(
+        described[1].text,
+        "Session closed: something was changed over USB, open 2 s"
+    );
+    assert_eq!(
+        described[2].text,
+        "USB debugging off: QuitLock was stopped meanwhile"
+    );
+}
+
+#[test]
+fn refusals_and_problems_stand_out() {
+    let lines = chain(
+        &[
+            (
+                "bundle",
+                Value::object([
+                    ("type", Value::string("config")),
+                    ("code", Value::string("bad_signature")),
+                    ("via", Value::string("file")),
+                ]),
+            ),
+            (
+                "self_check",
+                Value::object([(
+                    "problems",
+                    Value::strings(["A global HTTP proxy was set (re-applied)"]),
+                )]),
+            ),
+            ("mystery", empty()),
+        ],
+        7,
+    );
+    let entries: Vec<Entry> = lines.iter().map(|l| parse(l).unwrap()).collect();
+    let d = describe_all(&entries);
+    assert_eq!(
+        d[0].text,
+        "Config change refused (from a file): bad_signature"
+    );
+    assert_eq!(d[0].tone, Tone::Alert);
+    assert_eq!(d[1].tone, Tone::Alert);
+    assert_eq!(d[1].details.len(), 1);
+    assert_eq!(d[2].tone, Tone::Plain);
+    assert_eq!(entries[0].index, 7);
+}
+
+#[test]
+fn durations_read_naturally() {
+    assert_eq!(duration(3 * 3_600_000), "3 h");
+    assert_eq!(duration(36 * 3_600_000), "1 d 12 h");
+    assert_eq!(duration(5 * 60_000), "5 min");
+    assert_eq!(duration(90 * 60_000), "1 h 30 min");
+    assert_eq!(duration(1), "1 s");
+}

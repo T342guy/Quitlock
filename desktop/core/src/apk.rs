@@ -160,8 +160,23 @@ fn first_certificate(block: &[u8]) -> Option<&[u8]> {
 /// The package name in the APK's binary `AndroidManifest.xml`, read before
 /// installing it to tell a release build from a dev build.
 pub fn package_name(apk: &[u8]) -> Result<String, Error> {
-    let manifest = zip_entry(apk, "AndroidManifest.xml")?;
-    manifest_package(&manifest).ok_or(Error::BadManifest)
+    Ok(manifest(apk)?.package)
+}
+
+/// What the APK's manifest says it is.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Manifest {
+    pub package: String,
+    /// `android:versionCode`; Android refuses to update to a lower one.
+    pub version_code: Option<u32>,
+    /// `android:versionName`, such as `1.2.3`.
+    pub version_name: Option<String>,
+}
+
+/// The package and version in the APK's binary `AndroidManifest.xml`.
+pub fn manifest(apk: &[u8]) -> Result<Manifest, Error> {
+    let xml = zip_entry(apk, "AndroidManifest.xml")?;
+    manifest_info(&xml).ok_or(Error::BadManifest)
 }
 
 const CENTRAL_MAGIC: u32 = 0x0201_4b50;
@@ -205,18 +220,27 @@ fn zip_entry(zip: &[u8], wanted: &str) -> Result<Vec<u8>, Error> {
     Err(Error::BadManifest)
 }
 
-/// Android's binary XML: a string pool, then elements. The first element is
-/// `<manifest>`; its `package` attribute is the package name.
-fn manifest_package(xml: &[u8]) -> Option<String> {
+/// Android's binary XML: a string pool, a resource map, then elements. The
+/// first element is `<manifest>`; its `package` attribute is the package
+/// name, and `android:versionCode` and `android:versionName` the version.
+/// The android attributes are matched by resource ID, as Android does, since
+/// a build may rename them in the string pool.
+fn manifest_info(xml: &[u8]) -> Option<Manifest> {
     const XML: u16 = 0x0003;
     const STRING_POOL: u16 = 0x0001;
+    const RESOURCE_MAP: u16 = 0x0180;
     const START_ELEMENT: u16 = 0x0102;
     const TYPE_STRING: u8 = 0x03;
+    const TYPE_INT_DEC: u8 = 0x10;
+    const TYPE_INT_HEX: u8 = 0x11;
+    const VERSION_CODE: u32 = 0x0101_021b;
+    const VERSION_NAME: u32 = 0x0101_021c;
     if u16_at(xml, 0)? != XML {
         return None;
     }
     let mut at = usize::from(u16_at(xml, 2)?);
     let mut strings: Option<Vec<String>> = None;
+    let mut resource_ids: Vec<u32> = Vec::new();
     while at + 8 <= xml.len() {
         let kind = u16_at(xml, at)?;
         let header = usize::from(u16_at(xml, at + 2)?);
@@ -227,6 +251,12 @@ fn manifest_package(xml: &[u8]) -> Option<String> {
         let chunk = &xml[at..at + size];
         match kind {
             STRING_POOL => strings = Some(string_pool(chunk)?),
+            RESOURCE_MAP => {
+                resource_ids = (header..size)
+                    .step_by(4)
+                    .map_while(|n| u32_at(chunk, n))
+                    .collect()
+            }
             START_ELEMENT => {
                 let strings = strings.as_ref()?;
                 if strings.get(u32_at(chunk, 20)? as usize)? != "manifest" {
@@ -235,22 +265,38 @@ fn manifest_package(xml: &[u8]) -> Option<String> {
                 let start = header + usize::from(u16_at(chunk, 24)?);
                 let width = usize::from(u16_at(chunk, 26)?);
                 let count = usize::from(u16_at(chunk, 28)?);
+                let mut found = Manifest {
+                    package: String::new(),
+                    version_code: None,
+                    version_name: None,
+                };
                 for n in 0..count {
                     let attr = start + n * width;
-                    if strings.get(u32_at(chunk, attr + 4)? as usize)? != "package" {
-                        continue;
-                    }
+                    let name = u32_at(chunk, attr + 4)? as usize;
+                    let id = resource_ids.get(name).copied();
                     let raw = u32_at(chunk, attr + 8)?;
-                    let value = if raw != u32::MAX {
-                        raw
-                    } else if *chunk.get(attr + 15)? == TYPE_STRING {
-                        u32_at(chunk, attr + 16)?
-                    } else {
-                        return None;
+                    let kind = *chunk.get(attr + 15)?;
+                    let data = u32_at(chunk, attr + 16)?;
+                    let text = || {
+                        let index = if raw != u32::MAX {
+                            raw
+                        } else if kind == TYPE_STRING {
+                            data
+                        } else {
+                            return None;
+                        };
+                        strings.get(index as usize).cloned()
                     };
-                    return strings.get(value as usize).cloned();
+                    if id == Some(VERSION_CODE) {
+                        found.version_code =
+                            matches!(kind, TYPE_INT_DEC | TYPE_INT_HEX).then_some(data);
+                    } else if id == Some(VERSION_NAME) {
+                        found.version_name = text();
+                    } else if id.is_none() && strings.get(name)? == "package" {
+                        found.package = text()?;
+                    }
                 }
-                return None;
+                return (!found.package.is_empty()).then_some(found);
             }
             _ => {}
         }
@@ -381,6 +427,25 @@ mod tests {
     }
 
     #[test]
+    fn reads_the_version_like_aapt2() {
+        // Expected values from `aapt2 dump badging` on the APKs these
+        // manifests were taken from (tests/fixtures/README.md).
+        assert_eq!(
+            manifest(&fixture("release-1.2.3-manifest.zip.bin")).unwrap(),
+            Manifest {
+                package: "org.quitlock".into(),
+                version_code: Some(1_002_003),
+                version_name: Some("1.2.3".into()),
+            }
+        );
+        let dev = manifest(&fixture("dev-manifest.zip.bin")).unwrap();
+        assert_eq!(
+            (dev.version_code, dev.version_name.as_deref()),
+            (Some(1), Some("0.0.0"))
+        );
+    }
+
+    #[test]
     fn a_missing_or_damaged_manifest_is_an_error_not_a_panic() {
         // The signing fixtures carry a plain-text manifest.
         assert_eq!(
@@ -396,7 +461,7 @@ mod tests {
         }
         let xml = zip_entry(&zip, "AndroidManifest.xml").unwrap();
         for cut in 0..xml.len() {
-            assert!(manifest_package(&xml[..cut]).is_none_or(|p| p == "org.quitlock.dev"));
+            assert!(manifest_info(&xml[..cut]).is_none_or(|m| m.package == "org.quitlock.dev"));
         }
     }
 }

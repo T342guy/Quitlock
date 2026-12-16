@@ -196,6 +196,9 @@ pub(crate) enum Command {
         /// Send it unsigned, to approve on the phone with your phone PIN or password
         #[arg(long, conflicts_with = "key")]
         draft: bool,
+        /// Send it even if the phone already has this version
+        #[arg(long)]
+        reinstall: bool,
     },
 }
 

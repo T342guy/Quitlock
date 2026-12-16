@@ -8,7 +8,8 @@ use quitlock_core::cjson::Value;
 use quitlock_core::keys::Signer;
 use quitlock_core::link::Reach;
 use quitlock_core::phone::{Outgoing, pull_config};
-use quitlock_core::release::ApkSource;
+use quitlock_core::release::{ApkSource, UpdateFacts};
+use quitlock_core::update::{self, Compared};
 
 use crate::ui::{self, Paint, paint};
 use crate::{AnyError, Offline, connect, deliver_offline, sign_and_deliver, with_link};
@@ -28,33 +29,15 @@ pub(crate) fn update(
     source: ApkSource,
     to_file: Option<PathBuf>,
     offline: Option<Offline>,
+    reinstall: bool,
 ) -> Result<(), AnyError> {
     let apk = source.apk;
     let facts = quitlock_core::release::update_facts(&apk)?;
-    let (signer, hash) = (facts.signer, facts.sha256);
     ui::heading("App update");
     ui::field("From", &source.label);
-    ui::field("Size", format!("{} bytes", apk.len()));
-    ui::field("SHA-256", hex::encode(hash));
-    ui::field("Signed by", format!("certificate {}", hex::encode(signer)));
-    match facts.release_signed {
-        Some(true) => ui::field(
-            "",
-            paint(Paint::Green, "✓ the QuitLock release certificate"),
-        ),
-        Some(false) => ui::field(
-            "",
-            paint(Paint::Red, "NOT the QuitLock release certificate"),
-        ),
-        None => {
-            ui::warn("this CLI was built without the release certificate, so it cannot tell who");
-            eprintln!(
-                "         signed the APK. The phone still refuses an APK not signed like the app it has."
-            );
-        }
-    }
+    show_facts(&apk, &facts);
     let body = Value::object([
-        ("apk_sha256", Value::string(hex::encode(hash))),
+        ("apk_sha256", Value::string(hex::encode(facts.sha256))),
         ("apk_size", Value::Int(apk.len() as u64)),
     ]);
     if let Some(offline) = offline {
@@ -63,20 +46,30 @@ pub(crate) fn update(
 
     with_link(connect(reach)?, |link| {
         let hello = link.session.hello.clone();
-        if hello.state == "not_owner" || hello.mode == "none" {
-            return Err("this phone has no keys enrolled; there is nothing to sign an update for. Enrol it first with `quitlock enrol`.".into());
+        // Everything the phone would refuse, refused here before signing.
+        let plan = update::plan(&apk, &hello)?;
+        ui::field("Version", plan.versions());
+        match plan.compared {
+            Compared::Newer => {}
+            Compared::Same if reinstall => {
+                ui::warn("the phone already has this version; sending it again (--reinstall).")
+            }
+            Compared::Same => {
+                return Err(format!(
+                    "the phone already has version {}. To send it again anyway, add --reinstall.",
+                    plan.phone_version
+                )
+                .into());
+            }
+            Compared::Unknown => ui::warn(
+                "one of the two versions is not a release number, so they cannot be compared. The phone still refuses an older one.",
+            ),
         }
-        if hello.build == "release" && facts.release_signed == Some(false) {
-            return Err("the phone runs the release build, and this APK is not signed with the release certificate. The phone would refuse it.".into());
-        }
-        if hello.build == "dev" {
-            ui::warn("a dev build is marked test-only, and Android does not let a test-only app");
-            eprintln!(
-                "         update itself. The phone will accept this update, but the install will"
-            );
-            eprintln!(
-                "         fail when it runs. To update a dev build, use `adb install -t -r` instead."
-            );
+        if plan.ahead_of_this_program {
+            ui::warn(format!(
+                "this CLI is version {}; update it too, from the same release.",
+                env!("CARGO_PKG_VERSION")
+            ));
         }
         let armed = hello.state == "armed";
         if armed {
@@ -110,4 +103,36 @@ pub(crate) fn update(
         }
         Ok(())
     })
+}
+
+/// What the APK is: size, hash, version and signer.
+fn show_facts(apk: &[u8], facts: &UpdateFacts) {
+    ui::field("Size", format!("{} bytes", apk.len()));
+    ui::field("SHA-256", hex::encode(facts.sha256));
+    if let Ok(manifest) = quitlock_core::apk::manifest(apk) {
+        ui::field(
+            "APK version",
+            manifest.version_name.as_deref().unwrap_or("not stated"),
+        );
+    }
+    ui::field(
+        "Signed by",
+        format!("certificate {}", hex::encode(facts.signer)),
+    );
+    match facts.release_signed {
+        Some(true) => ui::field(
+            "",
+            paint(Paint::Green, "✓ the QuitLock release certificate"),
+        ),
+        Some(false) => ui::field(
+            "",
+            paint(Paint::Red, "NOT the QuitLock release certificate"),
+        ),
+        None => {
+            ui::warn("this CLI was built without the release certificate, so it cannot tell who");
+            eprintln!(
+                "         signed the APK. The phone still refuses an APK not signed like the app it has."
+            );
+        }
+    }
 }

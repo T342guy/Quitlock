@@ -625,12 +625,13 @@ fn run(cli: Cli) -> Result<(), AnyError> {
             to_file,
             device_id,
             draft,
+            reinstall,
         } => {
             source.check()?;
             let offline = offline_target(to_file.as_deref(), device_id.as_deref())?;
             let source = source.resolve()?;
             let owner = signer(&store, key.as_deref(), draft)?;
-            update(reach, owner.as_ref(), source, to_file, offline)?;
+            update(reach, owner.as_ref(), source, to_file, offline, reinstall)?;
         }
     }
     Ok(())

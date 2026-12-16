@@ -164,6 +164,7 @@ pub fn check_apk(apk: &[u8]) -> Result<Build, Error> {
 }
 
 /// What an update's APK is, for the person signing it.
+#[derive(Debug, Clone)]
 pub struct UpdateFacts {
     pub sha256: [u8; 32],
     pub signer: [u8; 32],

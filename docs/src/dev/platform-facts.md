@@ -48,10 +48,13 @@ Source: the policy definitions in the Chromium repository (`components/policy/re
 | `IncognitoModeAvailability` | integer enum | from Chrome 30 | `1` (disabled) when `disable_incognito` is on, else `0`. Value `2` (forced) is not supported on Android. |
 | `ForceGoogleSafeSearch` | boolean | from Chrome 41 | as `force_safesearch` |
 | `DnsOverHttpsMode` | string enum: `off`, `automatic`, `secure` | from Chrome 85 | always `off` |
+| `ProxyMode` | string enum: `direct`, `auto_detect`, `pac_script`, `fixed_servers`, `system` | from Chrome 30 | always `direct` |
 | `URLBlocklist` | list of strings | from Chrome 86 | `chrome.url_blocklist` |
 | `URLAllowlist` | list of strings | from Chrome 86 | `chrome.url_allowlist` |
 | `SafeSitesFilterBehavior` | integer enum 0, 1 | from Chrome 116 | `1` (filter adult sites) when `chrome.safe_sites` is on, else `0` |
 | `ForceYouTubeRestrict` | integer enum 0, 1, 2 | from Chrome 55 | not set; it is not among the [browser settings](../design/enforcement.md#browsers) and there is no config field for it |
+
+`ProxyMode` (read 2026-12-15, `Proxy/ProxyMode.yaml`): supported on Android from Chrome 30; `direct` means never use a proxy, so a system proxy set from an adb shell (item 16) does not reach the browser. The definition marks it deprecated in favour of `ProxySettings`, whose own definition could not be read when this was written, so `ProxyMode` is used as it stands. If Chromium drops it, the system proxy becomes a way around the DNS filter in browsers again until the boot check clears it. **Not checked on a phone** ([manual check](manual-checks.md)).
 
 `SafeSitesFilterBehavior` (checked 2026-12-14, `Miscellaneous/SafeSitesFilterBehavior.yaml`): only two values, `0` (do not filter) and `1` (filter adult sites, by Google's classification); there is no stricter level. Supported on Android from Chrome 116, with dynamic refresh, and `URLAllowlist` takes precedence over it. The definition names no feature flag, though an older version of Chromium's code gated the Android path behind one (`kSafeSitesFilterBehaviorPolicyAndroid`). The owner found it listed in `chrome://policy` in Chrome on a Galaxy S20 FE (Android 13). Checked by the owner on 2026-12-14, on that phone with a dev build: with `chrome.safe_sites` on, Chrome blocks adult sites that the DNS filter let through. Vivaldi is not checked yet ([manual check](manual-checks.md)).
 

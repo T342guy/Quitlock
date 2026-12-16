@@ -102,7 +102,7 @@ Browsers get around the DNS filter in three ways. Android stops only the first:
 On a spare phone, with a dev build armed (so candidates are allowed; tester mode is closest to a release):
 
 1. Install the browser after arming. It should run, not be suspended.
-2. Open its policy page (`chrome://policy`, `edge://policy` or `vivaldi://policy`; Brave on Android has none) and reload policies. `URLBlocklist`, `URLAllowlist`, `IncognitoModeAvailability`, `ForceGoogleSafeSearch`, `SafeSitesFilterBehavior` and `DnsOverHttpsMode` should be listed with QuitLock's values.
+2. Open its policy page (`chrome://policy`, `edge://policy` or `vivaldi://policy`; Brave on Android has none) and reload policies. `URLBlocklist`, `URLAllowlist`, `IncognitoModeAvailability`, `ForceGoogleSafeSearch`, `SafeSitesFilterBehavior`, `DnsOverHttpsMode` and `ProxyMode` should be listed with QuitLock's values.
 3. Check each column:
    - **Site lists:** add a site to `chrome.url_blocklist` (for example `example.com`) and push the config. The site must be refused in this browser.
    - **Incognito off:** no way to open a private or incognito tab.

@@ -40,6 +40,7 @@ The browsers QuitLock can configure are listed in `Browsers.kt` ([Browsers](../g
 - SafeSearch forced
 - Chrome's own adult-site filter (`SafeSitesFilterBehavior`), when `chrome.safe_sites` is on
 - the browser's own DNS over HTTPS off, so it uses the system's DNS
+- no proxy (`ProxyMode` set to `direct`), so a system proxy cannot carry the browser around the DNS filter
 - the URL blocklist and allowlist from the config's `[chrome]` section, which keeps its name but applies to every configured browser
 
 Verified browsers are exempt from the browser rule below. Candidates are exempt only in dev builds, tester mode included (`BuildConfig.TRUST_CANDIDATE_BROWSERS`) until a phone test marks them verified. A release build, or a dev build in tester mode, refuses to arm unless an exempt browser is installed, since every other browser is suspended.

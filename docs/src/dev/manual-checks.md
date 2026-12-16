@@ -55,6 +55,7 @@ Use a phone you can wipe. Where an item says "release build", a dev build in [te
 - [ ] **DNS fails closed.** On a network that blocks port 853 (DNS over TLS), or with a firewall rule doing so, expected: no names resolve, and nothing falls back to unfiltered DNS. Back on a normal network, browsing works again.
 - [ ] **Safe mode while armed.** QuitLock does not block safe mode ([Decisions](decisions.md#not-blocking-safe-mode-or-a-factory-reset-2026-12-15)). Arm, then restart into safe mode (long-press Power off in the power menu, or the phone's own key combination). Expected, and to record either way: Private DNS stays on the filter host and locked; apps QuitLock suspended stay suspended; Chrome still has incognito off and SafeSearch on. After a normal restart, the self-check is clean.
 - [ ] **A VPN app** ([platform facts](platform-facts.md), item 7). Install a VPN app before arming, then arm. Expected: it cannot connect.
+- [ ] **No proxy in browsers** (added 2026-12-15). Armed, open `chrome://policy` and `vivaldi://policy`: `ProxyMode` is listed as `direct`. During a debugging window, `adb shell settings put global http_proxy 127.0.0.1:9`, then load a page in each browser. Expected: it loads (the browser ignores the proxy), and once the window closes the self-check reports the stored proxy. Clean up with `adb shell settings delete global http_proxy` in another window. Record it in [Platform facts](platform-facts.md), item 2.
 
 ## App rules
 

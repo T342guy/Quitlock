@@ -37,6 +37,10 @@ internal class BrowserPolicy(
             putInt("SafeSitesFilterBehavior", if (config.safeSites) 1 else 0)
             // The browser's own DNS-over-HTTPS would bypass the system resolver.
             putString("DnsOverHttpsMode", "off")
+            // A system proxy, which an adb shell can set and Android restores
+            // at each boot, would carry the browser around the DNS filter
+            // (docs/src/dev/platform-facts.md, item 2 and item 16).
+            putString("ProxyMode", "direct")
             putStringArray("URLBlocklist", config.urlBlocklist.sorted().toTypedArray())
             putStringArray("URLAllowlist", config.urlAllowlist.sorted().toTypedArray())
         }

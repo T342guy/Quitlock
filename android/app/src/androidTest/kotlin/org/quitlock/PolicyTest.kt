@@ -67,10 +67,11 @@ class PolicyTest {
         assertFalse(Device.restricted(android.os.UserManager.DISALLOW_INSTALL_UNKNOWN_SOURCES))
         assertFalse(Device.restricted(android.os.UserManager.DISALLOW_USB_FILE_TRANSFER))
 
-        // Default config: incognito off, SafeSearch on, Chrome's own DoH off.
+        // Default config: incognito off, SafeSearch on, Chrome's own DoH off, no proxy.
         assertEquals(1, chrome.getInt("IncognitoModeAvailability", -1))
         assertTrue(chrome.getBoolean("ForceGoogleSafeSearch"))
         assertEquals("off", chrome.getString("DnsOverHttpsMode"))
+        assertEquals("direct", chrome.getString("ProxyMode"))
         assertArrayEquals(emptyArray<String>(), chrome.getStringArray("URLBlocklist"))
         assertArrayEquals(emptyArray<String>(), chrome.getStringArray("URLAllowlist"))
         assertEquals(emptyList<String>(), enforcer.selfCheck())
@@ -89,6 +90,7 @@ class PolicyTest {
             val bundle = Device.dpm.getApplicationRestrictions(Device.admin, name)
             assertEquals(name, 1, bundle.getInt("IncognitoModeAvailability", -1))
             assertEquals(name, "off", bundle.getString("DnsOverHttpsMode"))
+            assertEquals(name, "direct", bundle.getString("ProxyMode"))
         }
         // Unsupported browsers get nothing: they would ignore it anyway.
         assertTrue(Device.dpm.getApplicationRestrictions(Device.admin, "com.sec.android.app.sbrowser").isEmpty)

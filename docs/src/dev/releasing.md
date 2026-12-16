@@ -58,6 +58,7 @@ The release signing key never exists on a developer machine ([Building](building
 
 **The package ID is fixed before the first release.** It is `org.quitlock` ([Decisions](decisions.md#package-id)). Android treats a different package ID as a different app, so it cannot change once phones run a release. It is under the project's domain `quitlock.org`, which must stay renewed.
 
+0. **Start clean.** If a key was made before as a test, delete the `release` environment's secrets and the `QUITLOCK_RELEASE_CERT_SHA256` variable, and any tags and draft releases made with them (`git push origin :v0.1.0`, `gh release delete v0.1.0`). Nothing signed with a test key may ever be published: phones would then refuse every update signed with the real one.
 1. **Boot a clean system** that is not a developer machine: for example, a Linux live USB on a computer whose disks are not mounted. It needs a JDK (for `keytool`), `gh`, and network access only for the upload in step 3.
 2. **Make the key:**
    ```
@@ -102,20 +103,27 @@ The release signing key never exists on a developer machine ([Building](building
 
 ## Making a release
 
-1. Check that `main` is green in CI. Its run's summary shows the release notes so far and the next version the commits call for: a `fix` raises the patch number, a `feat` the minor one, and a breaking change the major one (the minor one while the version is 0.x).
-2. Tag the commit and push the tag. The version is `MAJOR.MINOR.PATCH`, each from 0 to 999. The app's `versionCode` follows from it (1.2.3 becomes 1002003), and Android refuses to update to a lower one.
+1. **Bring `main` up to date.** Work happens on `dev`; merge it into `main` and check that `main` is green in CI. Its run's summary shows the release notes so far and the next version the commits call for: a `fix` raises the patch number, a `feat` the minor one, and a breaking change the major one (the minor one while the version is 0.x).
+2. **Set the version.** It is `MAJOR.MINOR.PATCH`, each from 0 to 999. The app's `versionCode` follows from it (1.2.3 becomes 1002003), and Android refuses to update to a lower one. The desktop programs show their own version (`quitlock --version`, the desktop app's side bar, the Windows file details), so `version` under `[workspace.package]` in `desktop/Cargo.toml` must match the tag; the workflow refuses a tag that does not. On `main`:
    ```
-   git tag -s v0.1.0 -m "QuitLock 0.1.0"
-   git push origin v0.1.0
+   # edit desktop/Cargo.toml: version = "1.0.0"
+   (cd desktop && cargo update --workspace)   # Cargo.lock follows
+   git commit -am "chore(release): 1.0.0"
    ```
-3. The workflow then:
+3. **Tag that commit and push the tag:**
+   ```
+   git tag -s v1.0.0 -m "QuitLock 1.0.0"
+   git push origin main v1.0.0
+   ```
+4. The workflow then:
+   - checks that the tag matches `desktop/Cargo.toml`;
    - runs the tests;
    - builds the release APK and checks that it is the release package, at that version, not test-only;
-   - signs it, and checks the signature against `QUITLOCK_RELEASE_CERT_SHA256`;
+   - signs it in a job of its own, the only one that can read the signing secrets, which checks out no code and runs no build, and checks the signature against `QUITLOCK_RELEASE_CERT_SHA256`;
    - builds the CLI and the desktop app for Linux and Windows with the hash compiled in, and checks it is there;
    - writes the release notes from the commit subjects since the last tag ([Contributing](contributing.md#release-notes));
    - writes `SHA256SUMS`, attests every file, and creates a **draft** release.
-4. Read the draft, and tidy its notes if a commit subject reads poorly. Download the files and check them as in "Checking a release", at least steps 1, 3 and 4.
-5. Publish it. Only then does `quitlock update --github` see it.
+5. **Read the draft,** and tidy its notes if a commit subject reads poorly. The first release has no earlier tag, so its generated notes list every commit since the project began: replace them with a short summary of what QuitLock is and does. Download the files and check them as in "Checking a release", at least steps 1, 3 and 4.
+6. **Publish it as a full release, never a pre-release.** Setup in both programs and `quitlock update --github` take GitHub's latest release, and GitHub's latest skips pre-releases, so a release marked as one would not be found. To say a release is experimental, say so in its notes. Only once it is published do the programs see it.
 
-A tag that is not `vMAJOR.MINOR.PATCH`, or a repository without the variable or the secrets, fails in the first job, before anything is built or signed.
+A tag that is not `vMAJOR.MINOR.PATCH`, one that does not match `desktop/Cargo.toml`, or a repository without the certificate variable fails in the first job, before anything is built. Missing signing secrets stop the signing job, before anything is published.

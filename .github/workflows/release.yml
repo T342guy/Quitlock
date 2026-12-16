@@ -6,9 +6,11 @@ name: Release
 # and publishes it; `quitlock update --github` sees only published releases.
 #
 # The release signing key exists only as secrets of the "release"
-# environment of this repository (docs/src/dev/releasing.md says how it is made and kept). It is written to the
-# runner's temporary directory for the signing step alone and deleted after
-# it. Needed:
+# environment of this repository (docs/src/dev/releasing.md says how it is
+# made and kept). Only the `sign` job uses that environment: it checks out
+# no code and runs no build, so neither Gradle nor any build dependency runs
+# where the key is. The key is written to the runner's temporary directory
+# for the signing step alone and deleted after it. Needed:
 #
 #   secrets.QUITLOCK_KEYSTORE           the keystore (PKCS12), base64. It must
 #                                       hold exactly one key; its alias does
@@ -44,6 +46,7 @@ jobs:
       name: ${{ steps.v.outputs.name }}
       code: ${{ steps.v.outputs.code }}
     steps:
+      - uses: actions/checkout@v7
       - id: v
         name: Read the version from the tag
         run: |
@@ -57,6 +60,14 @@ jobs:
           # the version: 1.2.3 is 1002003. It must be at least 1.
           code=$(( major * 1000000 + minor * 1000 + patch ))
           [ "$code" -ge 1 ] || { echo "::error::v0.0.0 is not a valid version"; exit 1; }
+          # The desktop programs show their Cargo version (--version, the
+          # side bar, the Windows file details), and setup fetches the APK
+          # of that version: the tag must match it.
+          cargo=$(sed -n '/^\[workspace.package\]/,/^\[/s/^version = "\(.*\)"/\1/p' desktop/Cargo.toml)
+          if [ "$cargo" != "$major.$minor.$patch" ]; then
+              echo "::error::The tag is $tag, but desktop/Cargo.toml says version $cargo. Bump the version first (docs/src/dev/releasing.md)."
+              exit 1
+          fi
           echo "name=$major.$minor.$patch" >> "$GITHUB_OUTPUT"
           echo "code=$code" >> "$GITHUB_OUTPUT"
       - name: Check the certificate hash is set
@@ -70,9 +81,7 @@ jobs:
     name: APK
     needs: version
     runs-on: ubuntu-latest
-    # The signing secrets belong to this environment, which only version
-    # tags may use (docs/src/dev/releasing.md), so no other job or branch sees them.
-    environment: release
+    # No secrets here: this job builds, and the `sign` job signs.
     env:
       VERSION: ${{ needs.version.outputs.name }}
       VERSION_CODE: ${{ needs.version.outputs.code }}
@@ -109,6 +118,28 @@ jobs:
           if grep -q testOnly <<<"$manifest"; then
               echo "::error::The release APK is marked testOnly"; exit 1
           fi
+      - uses: actions/upload-artifact@v7
+        with:
+          name: apk-unsigned
+          path: android/app/build/outputs/apk/release/app-release-unsigned.apk
+          if-no-files-found: error
+          retention-days: 1
+
+  sign:
+    name: Sign the APK
+    needs: [version, apk]
+    runs-on: ubuntu-latest
+    # The signing secrets belong to this environment, which only version
+    # tags may use (docs/src/dev/releasing.md), so no other job or branch
+    # sees them. Nothing is checked out or built here: apksigner from the
+    # runner's Android SDK is all that runs beside the key.
+    environment: release
+    env:
+      VERSION: ${{ needs.version.outputs.name }}
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: apk-unsigned
       - name: Sign
         env:
           KEYSTORE: ${{ secrets.QUITLOCK_KEYSTORE }}
@@ -128,7 +159,7 @@ jobs:
           "$bt/apksigner" sign --ks "$ks" \
               --ks-pass env:KEYSTORE_PASSWORD --key-pass env:KEY_PASSWORD \
               --v1-signing-enabled false --v2-signing-enabled true --v3-signing-enabled true \
-              --out "$out" app/build/outputs/apk/release/app-release-unsigned.apk
+              --out "$out" app-release-unsigned.apk
       - name: Check the signature against the published certificate hash
         run: |
           bt="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)"
@@ -270,7 +301,7 @@ jobs:
 
   publish:
     name: Draft release
-    needs: [version, apk, cli, gui, notes]
+    needs: [version, sign, cli, gui, notes]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -285,8 +316,10 @@ jobs:
         with:
           path: dist
           merge-multiple: true
-      - name: Keep the notes out of the release files
-        run: mv dist/changes.md changes.md
+      - name: Keep the notes and the unsigned APK out of the release files
+        run: |
+          mv dist/changes.md changes.md
+          rm dist/app-release-unsigned.apk
       - name: Checksums
         working-directory: dist
         run: |

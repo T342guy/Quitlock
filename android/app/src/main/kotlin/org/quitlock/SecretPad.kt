@@ -3,7 +3,7 @@ package org.quitlock
 import android.app.Activity
 import android.app.AlertDialog
 import android.content.res.ColorStateList
-import android.graphics.Typeface
+import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.RippleDrawable
 import android.view.Gravity
@@ -16,6 +16,9 @@ import android.view.WindowManager
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
 import android.widget.Button
+import android.widget.FrameLayout
+import android.widget.ImageButton
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import org.quitlock.core.SecretKind
@@ -63,10 +66,23 @@ class SecretPad(private val activity: Activity) {
     private fun color(id: Int) = activity.getColor(id)
 
     private fun rounded(fill: Int, stroke: Int? = null) = GradientDrawable().apply {
-        cornerRadius = dp(12).toFloat()
+        cornerRadius = dp(10).toFloat()
         setColor(color(fill))
         if (stroke != null) setStroke(dp(1), color(stroke))
     }
+
+    /** A key's shape: round on the keypad, a rounded square on the keyboard. */
+    private fun keyShape(kind: SecretKind, fill: Int) = GradientDrawable().apply {
+        if (kind == SecretKind.PIN) shape = GradientDrawable.OVAL else cornerRadius = dp(6).toFloat()
+        setColor(fill)
+    }
+
+    /** A key's ground, or none with [fill] null; it ripples in its own shape when pressed. */
+    private fun keyBackground(kind: SecretKind, fill: Int?) = RippleDrawable(
+        ColorStateList.valueOf(color(R.color.ripple)),
+        fill?.let { keyShape(kind, color(it)) },
+        keyShape(kind, Color.WHITE),
+    )
 
     /**
      * Ask for an existing secret of [kind]. [onEntered] gets what was typed,
@@ -100,16 +116,17 @@ class SecretPad(private val activity: Activity) {
             visibility = if (message == null) View.GONE else View.VISIBLE
         }
         root.addView(prompt)
+        // A well with a dot for each character typed.
         val display = TextView(activity).apply {
-            textSize = 26f
+            textSize = 16f
             gravity = Gravity.CENTER
             setTextColor(color(R.color.text))
-            letterSpacing = 0.2f
-            minHeight = dp(52)
-            background = rounded(R.color.surface, R.color.outline)
+            letterSpacing = 0.6f
+            minHeight = dp(56)
+            background = rounded(R.color.sunken, R.color.outline)
             silence()
         }
-        root.addView(display, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = dp(10) })
+        root.addView(display, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = dp(16) })
         val note = TextView(activity).apply {
             textSize = 13f
             setTextColor(color(R.color.danger))
@@ -120,7 +137,7 @@ class SecretPad(private val activity: Activity) {
             orientation = LinearLayout.VERTICAL
             silence()
         }
-        root.addView(keys, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = dp(10) })
+        root.addView(keys, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = dp(12) })
 
         fun refresh() {
             display.text = if (typed.isEmpty()) " " else "●".repeat(typed.length)
@@ -135,37 +152,6 @@ class SecretPad(private val activity: Activity) {
         dialog.window?.setFlags(WindowManager.LayoutParams.FLAG_SECURE, WindowManager.LayoutParams.FLAG_SECURE)
         dialog.setOnDismissListener { typed.setLength(0) }
 
-        fun key(row: LinearLayout, label: String, weight: Float = 1f, onPress: () -> Unit) {
-            val button = Button(activity).apply {
-                text = label
-                isAllCaps = false
-                textSize = if (kind == SecretKind.PIN) 22f else 16f
-                setTypeface(typeface, Typeface.BOLD)
-                setTextColor(color(R.color.text))
-                stateListAnimator = null
-                minWidth = 0
-                minimumWidth = 0
-                minHeight = dp(if (kind == SecretKind.PIN) 56 else 46)
-                setPadding(0, 0, 0, 0)
-                background = RippleDrawable(ColorStateList.valueOf(color(R.color.ripple)), rounded(R.color.surface, R.color.outline), null)
-                filterTouchesWhenObscured = true
-                silence()
-                isHapticFeedbackEnabled = false
-                setOnClickListener {
-                    onPress()
-                    note.visibility = View.GONE
-                    refresh()
-                }
-            }
-            row.addView(button, LinearLayout.LayoutParams(0, WRAP_CONTENT, weight).apply { setMargins(dp(2), dp(2), dp(2), dp(2)) })
-        }
-
-        fun row(): LinearLayout = LinearLayout(activity).apply {
-            orientation = LinearLayout.HORIZONTAL
-            silence()
-            keys.addView(this, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
-        }
-
         fun type(c: Char) {
             val max = if (kind == SecretKind.PIN) SecretRules.PIN_MAX else SecretRules.PASSWORD_MAX
             if (typed.length < max) typed.append(c)
@@ -173,6 +159,63 @@ class SecretPad(private val activity: Activity) {
 
         fun backspace() {
             if (typed.isNotEmpty()) typed.setLength(typed.length - 1)
+        }
+
+        /** Make [view] a key: no touches through an overlay, nothing for accessibility, no buzz. */
+        fun asKey(view: View, onPress: () -> Unit) = view.apply {
+            filterTouchesWhenObscured = true
+            silence()
+            isHapticFeedbackEnabled = false
+            setOnClickListener {
+                onPress()
+                note.visibility = View.GONE
+                refresh()
+            }
+        }
+
+        /** Put a key in [row]: a 64 dp circle centred in its place on the keypad, or filling it on the keyboard. */
+        fun place(row: LinearLayout, view: View, weight: Float) {
+            if (kind == SecretKind.PIN) {
+                val place = FrameLayout(activity).apply { silence() }
+                place.addView(view, FrameLayout.LayoutParams(dp(64), dp(64), Gravity.CENTER))
+                row.addView(place, LinearLayout.LayoutParams(0, WRAP_CONTENT, weight).apply { setMargins(0, dp(6), 0, dp(6)) })
+            } else {
+                row.addView(view, LinearLayout.LayoutParams(0, WRAP_CONTENT, weight).apply { setMargins(dp(2), dp(3), dp(2), dp(3)) })
+            }
+        }
+
+        fun key(row: LinearLayout, label: String, weight: Float = 1f, onPress: () -> Unit) {
+            val button = Button(activity).apply {
+                text = label
+                isAllCaps = false
+                textSize = if (kind == SecretKind.PIN) 26f else 16f
+                typeface = Fonts.semibold(activity)
+                setTextColor(color(R.color.text))
+                stateListAnimator = null
+                minWidth = 0
+                minimumWidth = 0
+                minHeight = dp(if (kind == SecretKind.PIN) 64 else 46)
+                setPadding(0, 0, 0, 0)
+                background = keyBackground(kind, R.color.sunken)
+            }
+            place(row, asKey(button, onPress), weight)
+        }
+
+        /** The delete key: its icon on no ground, as on the phone's own keypad. */
+        fun deleteKey(row: LinearLayout, weight: Float) {
+            val button = ImageButton(activity).apply {
+                setImageDrawable(activity.getDrawable(R.drawable.ic_backspace)?.mutate()?.apply { setTint(color(R.color.text)) })
+                scaleType = ImageView.ScaleType.CENTER
+                minimumHeight = dp(46)
+                background = keyBackground(kind, if (kind == SecretKind.PIN) null else R.color.sunken)
+            }
+            place(row, asKey(button) { backspace() }, weight)
+        }
+
+        fun row(): LinearLayout = LinearLayout(activity).apply {
+            orientation = LinearLayout.HORIZONTAL
+            silence()
+            keys.addView(this, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
         }
 
         fun layout() {
@@ -184,9 +227,9 @@ class SecretPad(private val activity: Activity) {
                 }
                 val r = row()
                 // An empty place, not a key: nothing to press.
-                r.addView(View(activity), LinearLayout.LayoutParams(0, dp(1), 1f).apply { setMargins(dp(2), dp(2), dp(2), dp(2)) })
+                r.addView(View(activity), LinearLayout.LayoutParams(0, dp(1), 1f))
                 key(r, "0") { type('0') }
-                key(r, "⌫") { backspace() }
+                deleteKey(r, 1f)
                 return
             }
             val lines = when {
@@ -210,7 +253,7 @@ class SecretPad(private val activity: Activity) {
                 }
             }
             key(r, activity.getString(R.string.secret_space), 3f) { type(' ') }
-            key(r, "⌫", 1.4f) { backspace() }
+            deleteKey(r, 1.4f)
         }
         layout()
         refresh()

@@ -570,6 +570,15 @@ fn guard(entry: &Entry, details: &mut Vec<String>) -> Option<Words> {
         },
         "update" => match s("step") {
             "installed" => (format!("Updated to version {}", s("version")), Tone::Notice),
+            // Not through QuitLock's own update, so not after its delay: for
+            // example `adb install -r` while USB debugging was allowed.
+            "outside" => (
+                format!(
+                    "Replaced by version {} outside QuitLock's own update",
+                    s("version")
+                ),
+                Tone::Alert,
+            ),
             "failed" => {
                 details.push(s("error").to_string());
                 ("An app update did not install".to_string(), Tone::Alert)

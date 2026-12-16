@@ -14,6 +14,7 @@ import org.quitlock.core.DelayTier
 import org.quitlock.core.Effects
 import org.quitlock.core.Json
 import org.quitlock.core.Pending
+import org.quitlock.core.VersionChange
 
 /** The developer log (docs/src/dev/debugging.md). */
 private val trace = logger("Core")
@@ -188,17 +189,29 @@ class Core internal constructor(
         UpkeepJob.schedule(context.applicationContext)
     }
 
-    /** An update installed since the last start is logged once, with the version it brought. */
+    /**
+     * A new version since the last start is logged once, with the version it
+     * brought and whether QuitLock's own update installed it
+     * ([org.quitlock.core.VersionChange]).
+     */
     private fun noteVersion(context: Context) {
+        val store = enforcer.store
         val now = BuildConfig.VERSION_CODE.toLong()
-        val before = enforcer.store.lastVersionCode
+        val before = store.lastVersionCode
+        val expected = store.expectedVersionCode
+        if (VersionChange.consumed(before, now, expected)) store.expectedVersionCode = null
         if (before == now) return
-        enforcer.store.lastVersionCode = now
-        trace.info("app version changed since last start", "before" to before, "now" to now)
-        if (before != null) {
+        store.lastVersionCode = now
+        val step = VersionChange.step(before, now, expected)
+        if (step == VersionChange.OUTSIDE) {
+            trace.warn("the app was replaced outside QuitLock's own update", "before" to before, "now" to now, "expected" to expected)
+        } else {
+            trace.info("app version changed since last start", "before" to before, "now" to now)
+        }
+        step?.let {
             Events.get(context).record(
                 "update",
-                mapOf("step" to org.quitlock.core.Json.Str("installed"), "version" to org.quitlock.core.Json.Str(BuildConfig.VERSION_NAME)),
+                mapOf("step" to Json.Str(it), "version" to Json.Str(BuildConfig.VERSION_NAME)),
             )
         }
     }

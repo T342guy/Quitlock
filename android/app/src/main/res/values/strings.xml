@@ -211,6 +211,7 @@
     <string name="ev_update_installing">Installing version %1$s</string>
     <string name="ev_update_installed">Updated to version %1$s</string>
     <string name="ev_update_failed">An update did not install</string>
+    <string name="ev_update_outside">Replaced by version %1$s outside QuitLock\'s own update</string>
     <string name="history_more">“quitlock log pull” on your computer shows the full history.</string>
     <!-- People and approvals (docs/src/design/authorisation.md) -->
     <string name="section_people">People</string>

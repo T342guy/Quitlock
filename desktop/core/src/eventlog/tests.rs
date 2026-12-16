@@ -332,6 +332,29 @@ fn refusals_and_problems_stand_out() {
 }
 
 #[test]
+fn an_app_replaced_outside_its_own_update_stands_out() {
+    let update = |step: &str| {
+        (
+            "update",
+            Value::object([
+                ("step", Value::string(step)),
+                ("version", Value::string("1.0.1")),
+            ]),
+        )
+    };
+    let lines = chain(&[update("installed"), update("outside")], 0);
+    let entries: Vec<Entry> = lines.iter().map(|l| parse(l).unwrap()).collect();
+    let d = describe_all(&entries);
+    assert_eq!(d[0].text, "Updated to version 1.0.1");
+    assert_eq!(d[0].tone, Tone::Notice);
+    assert_eq!(
+        d[1].text,
+        "Replaced by version 1.0.1 outside QuitLock's own update"
+    );
+    assert_eq!(d[1].tone, Tone::Alert);
+}
+
+#[test]
 fn durations_read_naturally() {
     assert_eq!(duration(3 * 3_600_000), "3 h");
     assert_eq!(duration(36 * 3_600_000), "1 d 12 h");

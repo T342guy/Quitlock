@@ -156,6 +156,7 @@ class EventWords(private val host: QuitLockActivity) {
             }
             "update" -> when (str("step")) {
                 "installed" -> getString(R.string.ev_update_installed, str("version"))
+                "outside" -> getString(R.string.ev_update_outside, str("version"))
                 "failed" -> getString(R.string.ev_update_failed)
                 else -> getString(R.string.ev_update_installing, str("version"))
             }

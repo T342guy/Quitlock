@@ -47,6 +47,6 @@ A reader checks that each line's `prev` is the SHA-256 of the line before it and
 | `re_pair` | `step`: `ready` or `cancelled` |
 | `self_check` | `problems`: a list of strings, empty when problems found earlier have cleared. Written only when the list changes. |
 | `app` | `package`, `step` (`suspended`, `resuspended`, `released`), `reason` (`blocklist`, `browser`, `untrusted_source`, `needs_approval`) unless released |
-| `update` | `step` (`installing`, `installed`, `failed`), `version`, `error` when failed |
+| `update` | `step` (`installing`, `installed`, `failed`, `outside`), `version`, `error` when failed. `installed` and `outside` are written at the first start as a new version: `installed` when QuitLock's own update path was installing that version, `outside` when it came another way, such as `adb install -r` while USB debugging was allowed, which skips the update delay |
 
 Entries that follow from a bundle (`pending_start`, `config`, `keys`) come after its `bundle` entry. A reader shows kinds it does not know rather than rejecting the log.

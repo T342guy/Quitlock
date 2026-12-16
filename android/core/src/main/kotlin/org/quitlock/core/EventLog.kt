@@ -76,7 +76,9 @@ class EventLog(private val store: LogStore, private val nowMs: () -> Long) : Eve
 
     /** The entry, for the developer log. Problems and failures at Warn, so they stand out. */
     private fun mirror(index: Long, kind: String, data: Map<String, Json>) {
-        val warn = kind in WARN_KINDS || (kind == "self_check" && (data["problems"] as? Json.Arr)?.items?.isNotEmpty() == true)
+        val warn = kind in WARN_KINDS ||
+            (kind == "self_check" && (data["problems"] as? Json.Arr)?.items?.isNotEmpty() == true) ||
+            (kind == "update" && data["step"] == Json.Str(VersionChange.OUTSIDE))
         val shown = data.filterKeys { it != "config" }.map { (key, value) -> key to readable(value) }
         trace.log(if (warn) Level.Warn else Level.Info, "history: $kind", "i" to index, *shown.toTypedArray())
         data["config"]?.let { trace.debug("history: config in force", "i" to index, "config" to readable(it)) }

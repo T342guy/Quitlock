@@ -102,7 +102,9 @@ class Updater(context: Context) {
             trace.error("install asked for, but no update is staged")
             return false
         }
-        trace.info("writing the update into an installer session", "bytes" to staged.length())
+        // Checked when the update was accepted; read again only to note it.
+        val coming = archiveInfo(staged)?.longVersionCode
+        trace.info("writing the update into an installer session", "bytes" to staged.length(), "version_code" to coming)
         val installer = context.packageManager.packageInstaller
         val params = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL).apply {
             setAppPackageName(context.packageName)
@@ -147,6 +149,7 @@ class Updater(context: Context) {
         val store = store
         store.updateSession?.takeIf { it != id }?.let { abandonQuietly(installer, it) }
         store.updateSession = id
+        store.expectedVersionCode = coming
         store.lastUpdateError = null
         trace.info("update written; committing shortly", "session" to id, "delay_ms" to COMMIT_DELAY_MS)
         // Give a result dialog or the RESULT frame a moment before the restart.
@@ -174,6 +177,7 @@ class Updater(context: Context) {
         if (installer.getSessionInfo(id) == null) {
             trace.error("the written update session was gone before its commit", "session" to id)
             store.lastUpdateError = "the written update was gone before it could be installed; send it again"
+            store.expectedVersionCode = null
             return
         }
         val intent = Intent(context, UpdateResultReceiver::class.java)
@@ -243,7 +247,10 @@ class UpdateResultReceiver : BroadcastReceiver() {
         trace.info("installer result", "status" to status, "message" to message)
         if (status == PackageInstaller.STATUS_SUCCESS) return
         val error = "status $status" + (message?.let { ": $it" } ?: "")
-        StateStore(context).lastUpdateError = error
+        val store = StateStore(context)
+        store.lastUpdateError = error
+        // Not coming after all: a later start as that version would be someone else's doing.
+        store.expectedVersionCode = null
         Events.get(context).record("update", mapOf("step" to Json.Str("failed"), "error" to Json.Str(error.take(300))))
     }
 }

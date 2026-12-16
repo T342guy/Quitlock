@@ -116,6 +116,8 @@ class EventLogTest {
             log.record("bundle", mapOf("type" to Json.Str("config"), "code" to Json.Str("ok")))
             log.record("tamper", mapOf("what" to Json.Arr(listOf(Json.Str("proxy")))))
             log.record("config", mapOf("config" to config))
+            log.record("update", mapOf("step" to Json.Str("installed"), "version" to Json.Str("1.0.1")))
+            log.record("update", mapOf("step" to Json.Str("outside"), "version" to Json.Str("1.0.2")))
         }
         val bundle = records.assertLogged(Level.Info, "history: bundle")
         assertEquals(mapOf("i" to 0L, "type" to "config", "code" to "ok"), bundle.fields.toMap())
@@ -123,5 +125,8 @@ class EventLogTest {
         // A whole config only at Debug, not in the Info line.
         assertEquals(mapOf<String, Any?>("i" to 2L), records.assertLogged(Level.Info, "history: config").fields.toMap())
         records.assertLogged(Level.Debug, "history: config in force")
+        // An app replaced outside QuitLock's own update stands out; its own does not.
+        records.assertLogged(Level.Info, "history: update", "step" to "installed")
+        records.assertLogged(Level.Warn, "history: update", "step" to "outside")
     }
 }

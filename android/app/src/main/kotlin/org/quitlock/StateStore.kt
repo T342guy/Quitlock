@@ -86,6 +86,17 @@ class StateStore(context: Context) : EnrolmentStore, PendingStore {
             prefs.edit().apply { if (value == null) remove(KEY_UPDATE_SESSION) else putInt(KEY_UPDATE_SESSION, value) }.commit()
         }
 
+    /**
+     * The version code QuitLock's own update path is installing, or null. A
+     * start as any other new version was replaced from outside
+     * ([org.quitlock.core.VersionChange]).
+     */
+    var expectedVersionCode: Long?
+        get() = if (prefs.contains(KEY_EXPECTED_VERSION)) prefs.getLong(KEY_EXPECTED_VERSION, 0) else null
+        set(value) {
+            prefs.edit().apply { if (value == null) remove(KEY_EXPECTED_VERSION) else putLong(KEY_EXPECTED_VERSION, value) }.commit()
+        }
+
     /** The version code the app last started as, to notice an installed update. */
     var lastVersionCode: Long?
         get() = if (prefs.contains(KEY_VERSION)) prefs.getLong(KEY_VERSION, 0) else null
@@ -275,6 +286,7 @@ class StateStore(context: Context) : EnrolmentStore, PendingStore {
         const val KEY_UPDATE_ERROR = "last_update_error"
         const val KEY_UPDATE_SESSION = "update_session"
         const val KEY_VERSION = "last_version_code"
+        const val KEY_EXPECTED_VERSION = "expected_version_code"
         const val KEY_LOGGED_PROBLEMS = "logged_problems"
         const val KEY_LOGGED_TEARDOWN = "logged_teardown_failure"
         const val KEY_SESSION = "session_opened_at"

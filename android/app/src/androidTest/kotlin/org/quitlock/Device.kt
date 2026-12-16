@@ -64,16 +64,38 @@ object Device {
 
     /**
      * Airplane mode, through the shell (the app itself has no permission to
-     * look at or change connectivity). Waits until the change has taken effect.
+     * change connectivity). Waits until the change has taken effect. Leaves
+     * the switch alone when it is already where the test wants it, so the
+     * many teardowns that never went offline cost one connection, not a
+     * network restart.
      */
     fun setOffline(offline: Boolean) {
-        shell("cmd connectivity airplane-mode " + if (offline) "enable" else "disable")
-        repeat(40) {
-            val reachable = " 0% packet loss" in shell("ping -c 1 -W 1 185.228.168.168")
-            if (reachable != offline) return
-            Thread.sleep(500)
+        val airplane = shell("settings get global airplane_mode_on").trim() == "1"
+        if (airplane != offline) shell("cmd connectivity airplane-mode " + if (offline) "enable" else "disable")
+        val start = System.currentTimeMillis()
+        while (System.currentTimeMillis() < start + 60_000) {
+            if (resolverReachable() != offline) {
+                android.util.Log.i("QuitLockTest", "offline=$offline after ${System.currentTimeMillis() - start} ms")
+                return
+            }
+            Thread.sleep(250)
         }
         error("network did not go " + if (offline) "offline" else "online")
+    }
+
+    /**
+     * Whether the default DNS filter takes a TCP connection on the Private
+     * DNS port: what arming checks (platform facts, item 12), so the same
+     * thing a test depends on. Not ping: on GitHub's runners the emulator's
+     * pings got no reply even while that connection worked, and each failed
+     * teardown waited a minute. The test runs in the app's process, which
+     * holds INTERNET for the platform's own check; this code is test-only.
+     */
+    private fun resolverReachable(): Boolean = try {
+        java.net.Socket().use { it.connect(java.net.InetSocketAddress(org.quitlock.core.Defaults.DNS_HOST, 853), 2_000) }
+        true
+    } catch (_: java.io.IOException) {
+        false
     }
 
     /** A clock the test moves by hand. Starts at the real time. */

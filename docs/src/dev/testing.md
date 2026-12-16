@@ -35,7 +35,7 @@ The script refuses to run against anything that is not an emulator. Emulators ha
 
 ## In CI
 
-The **Device tests** workflow (`.github/workflows/device-tests.yml`) runs the same script on GitHub, on AOSP emulators at API 29 and 36, after each push to `dev` or `main` that touches `android/`, `protocol/` or the script, and by hand from the Actions tab (**Run workflow**). It allows an hour. It is not a required check yet: emulators on shared runners are slow and sometimes fail for reasons of their own, so read a failure's log before merging over it. Its first runs are still to come (added 2026-12-15), and may need fixes to the workflow.
+The **Device tests** workflow (`.github/workflows/device-tests.yml`) runs the same script on GitHub, on AOSP emulators at API 29 and 36, after each push to `dev` or `main` that touches `android/`, `protocol/` or the script, and by hand from the Actions tab (**Run workflow**). It allows an hour. It is not a required check yet: emulators on shared runners are slow and sometimes fail for reasons of their own, so read a failure's log before merging over it. Its first run (2026-12-16) found that the emulator gets no reply to `ping` there, so the tests that go offline check the network with a TCP connection to the DNS filter's Private DNS port instead, the connection arming itself needs.
 
 ## Developer tools
 

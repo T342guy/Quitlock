@@ -277,3 +277,65 @@ fn dashed_circle(centre: egui::Pos2, radius: f32, color: Color32) -> Vec<Shape> 
         .collect();
     Shape::dashed_line(&points, Stroke::new(1.5, color), 4.0, 3.0)
 }
+
+/// Numbered steps joined by a line: those done filled with a check, the
+/// current one ringed, the rest grey. Screen readers hear "Step 2 of 5: The phone".
+pub fn stepper(ui: &mut Ui, names: &[&str], current: usize) -> egui::Response {
+    const DISC: f32 = 32.0;
+    let p = palette(ui.ctx());
+    let size = vec2(ui.available_width(), DISC + 8.0 + 20.0);
+    let (rect, response) = ui.allocate_exact_size(size, Sense::hover());
+    let painter = ui.painter();
+    let column = rect.width() / names.len().max(1) as f32;
+    let centre = |i: usize| {
+        pos2(
+            rect.left() + (i as f32 + 0.5) * column,
+            rect.top() + DISC / 2.0,
+        )
+    };
+    for i in 1..names.len() {
+        let color = if i <= current { p.accent } else { p.outline };
+        painter.line_segment(
+            [
+                centre(i - 1) + vec2(DISC / 2.0, 0.0),
+                centre(i) - vec2(DISC / 2.0, 0.0),
+            ],
+            Stroke::new(2.0, color),
+        );
+    }
+    for (i, name) in names.iter().enumerate() {
+        let c = centre(i);
+        if i < current {
+            painter.circle_filled(c, DISC / 2.0, p.accent);
+            let glyph = Rect::from_center_size(c, Vec2::splat(16.0));
+            icons::paint_path(painter, glyph, 24.0, Icon::Check.path(), 3.0, p.on_accent);
+        } else {
+            let ring = if i == current { p.accent } else { p.control };
+            painter.circle(c, DISC / 2.0 - 1.0, p.surface, Stroke::new(2.0, ring));
+            let number = if i == current { p.accent } else { p.muted };
+            painter.text(
+                c,
+                Align2::CENTER_CENTER,
+                (i + 1).to_string(),
+                FontId::new(13.0, semibold()),
+                number,
+            );
+        }
+        let text = if i <= current { p.text } else { p.muted };
+        painter.text(
+            pos2(c.x, rect.top() + DISC + 8.0),
+            Align2::CENTER_TOP,
+            *name,
+            FontId::new(14.0, semibold()),
+            text,
+        );
+    }
+    let said = format!(
+        "Step {} of {}: {}",
+        current + 1,
+        names.len(),
+        names.get(current).copied().unwrap_or_default()
+    );
+    response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Label, true, &said));
+    response
+}

@@ -212,29 +212,12 @@ impl Page {
     }
 
     fn stepper(&mut self, ui: &mut egui::Ui) {
-        let p = theme::palette(ui.ctx());
-        ui.horizontal_wrapped(|ui| {
-            for (i, (step, name)) in STEPS.iter().enumerate() {
-                let current = *step == self.step;
-                let done = *step < self.step;
-                let (fg, bg) = if current {
-                    (p.on_accent, p.accent)
-                } else if done {
-                    (p.armed, p.armed_soft)
-                } else {
-                    (p.muted, p.outline)
-                };
-                let mark = if done {
-                    "✔".to_string()
-                } else {
-                    (i + 1).to_string()
-                };
-                theme::pill(ui, &format!("{mark}  {name}"), fg, bg);
-                if i + 1 < STEPS.len() {
-                    ui.label(RichText::new("›").color(p.muted));
-                }
-            }
-        });
+        let names: Vec<&str> = STEPS.iter().map(|(_, name)| *name).collect();
+        let current = STEPS
+            .iter()
+            .position(|(step, _)| *step == self.step)
+            .unwrap_or(0);
+        theme::stepper(ui, &names, current);
     }
 
     fn nav(&mut self, ui: &mut egui::Ui, ready: bool) {
@@ -247,14 +230,17 @@ impl Page {
                     _ => Step::Settings,
                 };
             }
-            if self.step != Step::Go && theme::primary(ui, "Next", ready) {
-                self.step = match self.step {
-                    Step::Key => Step::Phone,
-                    Step::Phone => Step::App,
-                    Step::App => Step::Settings,
-                    _ => Step::Go,
-                };
-            }
+            // Next on the right, where the eye ends up.
+            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                if self.step != Step::Go && theme::primary(ui, "Next", ready) {
+                    self.step = match self.step {
+                        Step::Key => Step::Phone,
+                        Step::Phone => Step::App,
+                        Step::App => Step::Settings,
+                        _ => Step::Go,
+                    };
+                }
+            });
         });
     }
 

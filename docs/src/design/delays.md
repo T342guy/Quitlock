@@ -26,4 +26,4 @@ A countdown is brought up to date, and saved as a checkpoint, each time somethin
 
 To close that, the app listens for Android's "time set" broadcast (`ACTION_TIME_CHANGED`) and saves a checkpoint at once: of the delay's countdown, of any phone-secret lockout and of the partner-ready window. The jump is then behind the checkpoint and earns nothing, even after a reboot. Date and time settings are locked while armed and automatic time is forced on, so the clock can be set only by the system: from network time (NTP), which a router the person controls could answer with a future time.
 
-Still open: a jump made while the phone boots, before the boot receiver's own checkpoint; and how much time spent switched off should count at all ([Decisions](../dev/decisions.md#crediting-time-spent-switched-off-2026-12-14)).
+Still open: a jump made while the phone boots, before the boot receiver's own checkpoint. Time spent switched off keeps counting, which leaves that gap ([Decisions](../dev/decisions.md#made-for-the-first-release-2026-12-15)).

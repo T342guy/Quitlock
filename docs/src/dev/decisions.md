@@ -14,18 +14,9 @@ It cannot change once phones run a release: Android treats another package ID as
 
 ## Open
 
-### Crediting time spent switched off (2026-12-14)
-
-Across a reboot, the countdown credits the wall-clock time between its last checkpoint and the boot ([Delays](../design/delays.md)), so time spent switched off counts. That trusts the wall clock at boot. A clock set forward from spoofed network time just before a power-off is credited too; the planned fix in [Open items](open-items.md#to-do) closes most of that, but not a jump during boot itself.
-
-- **Keep crediting it** (as now): someone whose phone was off waits no longer than the delay; the remaining risk is a narrow race needing a spoofed time server.
-- **Credit nothing while switched off:** the countdown runs only while the phone is on, which closes the gap entirely. Phones are rarely off, so most waits would not change; a phone left off for a day waits a day longer. A cap on the credit instead would not help: rebooting again gains the cap again.
-
-Waiting for the owner.
-
 ### ring or aws-lc-rs for the desktop's TLS (2026-12-07)
 
-The desktop programs use rustls with ring for their two connections, the GitHub download and the DNS filter check. rustls 0.23.48 deprecates ring's provider, which has no post-quantum key exchange; ureq 3.6 switched its own default to aws-lc-rs, which has it but needs a C compiler and CMake to build, also on Windows. Kept on ring for now, with the deprecation allowed in one place (`tls_provider` in `desktop/core/src/dnscheck.rs`), since neither connection carries a long-lived secret. aws-lc-rs is banned in `desktop/deny.toml` until this is decided, so it cannot come back unnoticed.
+The desktop programs use rustls with ring for their two connections, the GitHub download and the DNS filter check. rustls 0.23.48 deprecates ring's provider, which has no post-quantum key exchange; ureq 3.6 switched its own default to aws-lc-rs, which has it but needs a C compiler and CMake to build, also on Windows. Kept on ring for now, with the deprecation allowed in one place (`tls_provider` in `desktop/core/src/dnscheck.rs`), since neither connection carries a long-lived secret. aws-lc-rs is banned in `desktop/deny.toml` until this is decided, so it cannot come back unnoticed. Left for a version after 1.0.0 (owner, 2026-12-16).
 
 ### Arming when the battery dialog is declined (milestone 10)
 
@@ -50,6 +41,7 @@ From milestone 4 the phone set `DISALLOW_SAFE_BOOT` and `DISALLOW_FACTORY_RESET`
 - **The signing key is used in a job of its own** that checks out no code and runs no build. Until now the job that held the keystore also ran Gradle and the build's dependencies, any of which could have read it.
 - **The tag must match the desktop programs' version** in `desktop/Cargo.toml`, checked before anything is built. Until now every build called itself 0.1.0, whatever its tag.
 - **Gradle checks the checksums of the libraries the APK is built from** (`android/gradle/verification-metadata.xml`), most of all Tracemark, which JitPack builds from a Git tag on request. Build tools are trusted by rule rather than listed, so the file stays short enough to review; listing everything Gradle resolves would mean about 250 entries to refresh with every tool update.
+- **Time spent switched off still counts towards a countdown** (owner decision, 2026-12-16). Across a reboot, a countdown is credited the wall-clock time since its last checkpoint, so someone whose phone was off waits no longer than the delay. Counting only time the phone is on would close the last gap, but a phone left off for a day would wait a day longer, which would frustrate people more than the gap is worth. The gap is narrow: date and time settings are locked while armed, a clock set while the phone is on is checkpointed at once ([Delays](../design/delays.md#clock-changes)), and what is left is a jump from a spoofed time server while the phone boots.
 - **Configured browsers are told never to use a proxy** (`ProxyMode: direct`). A proxy resolves names itself, out of reach of the phone's Private DNS. Chromium lists the policy for Android from Chrome 30 but deprecates it in favour of `ProxySettings`, whose definition could not be read, so `ProxyMode` is used as it stands ([platform facts](platform-facts.md), item 2). The cost: a network that requires a proxy cannot be browsed in those browsers ([Known limits](../guide/limits.md)).
 - **Compatibility code for things that never shipped is dropped** (owner choice): the old single `partner_key` in the status reply, the tester build's words in the event log, and the migration of a single stored partner key, which now counts as damaged state (assumed partnered) and is cleared on save. No phone runs QuitLock yet, so 1.0.0 is the baseline; from then on released phones are kept reachable ([Compatibility with released phones](../protocol/sessions.md#compatibility-with-released-phones)).
 - **The verifier keeps its "partner known only by a phone PIN" branches,** although they were planned to go with the rest. Damaged stored state, partner keys lost but the partner's phone PIN kept, still reaches them. Without them such a phone would count as solo, and the owner could enrol a second key of their own as the "partner". When unsure, a change loosens, so they stay.

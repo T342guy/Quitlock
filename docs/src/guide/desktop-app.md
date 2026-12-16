@@ -21,10 +21,10 @@ Once connected it reads the phone every 5 seconds, and reconnects by itself if t
 
 ## Phone
 
-The phone's state (not set up, almost set up, not armed, armed) and what it means, its mode, delay and DNS filter, and the app's version. Dev builds are marked as not for real use. Below that:
+The phone's state (not set up, almost set up, not armed, armed) in large type, with what it means, and its mode, delay and DNS filter. Only armed is in colour. Dev builds are marked as not for real use. Below that:
 
-- **A countdown,** when a change waits out the delay: what it is, a progress bar and the time left. To stop it, tap **Cancel this change** on the phone. The desktop app cannot cancel, by design: cancelling needs nothing but the phone.
-- **A change waiting for approval:** who has approved it and who still must. **Review it** opens Approvals.
+- **A countdown,** when a change waits out the delay: what it is, the time left in large figures and a progress bar. To stop it, tap **Cancel this change** on the phone. The desktop app cannot cancel, by design: cancelling needs nothing but the phone.
+- **A change waiting for approval,** with an approval bar: a circle for the owner and for each partner, filled with a check once that person has approved, and how many approvals the change needs in all, such as "2 of 3 approvals". A screen reader reads it as one sentence. **Review it** opens Approvals.
 - **The self-check**, on an armed phone.
 - **Suspended apps,** on an armed phone: each app QuitLock keeps from running, and why. **Allow…** opens Settings with the app added to **Allowed apps** (a browser to **Allowed browsers**), for you to review and send; it is a loosening change, so it waits out the delay. A blocklisted app has no Allow: take it off **Blocked apps** in Settings instead.
 - **People:** the owner keys and every partner key, marked when one of them is on this computer, which kind of phone lock each person has, and the partners' rule in words.
@@ -45,7 +45,7 @@ The **Review** panel compares your edits with the phone's settings as you go: ea
 
 ## Approvals
 
-**Waiting on the phone** shows the change waiting for approval, described in full. If a partner key is on this computer, **Approve as a partner, with '*name*'** asks for its PIN or password and approves it. Otherwise the page says how partners can approve; the owner approves on the phone with their phone PIN or password. Nothing changes until it is approved, and it can be dropped on the phone.
+**Waiting on the phone** shows the change waiting for approval, with the same approval bar, described in full. If a partner key is on this computer, **Approve as a partner, with '*name*'** asks for its PIN or password and approves it. Otherwise the page says how partners can approve; the owner approves on the phone with their phone PIN or password. Nothing changes until it is approved, and it can be dropped on the phone.
 
 **Send a change from a file** is for the owner: open a `.qlb` file, such as one your partner approved and sent back, check what it does, and send it to the phone. The CLI's `quitlock send` does the same.
 

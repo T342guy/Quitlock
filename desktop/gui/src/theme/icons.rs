@@ -8,6 +8,10 @@ use eframe::egui::{Color32, Painter, Pos2, Rect, Shape, Stroke, Vec2, pos2, vec2
 /// The icons the desktop app draws.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Icon {
+    Lock,
+    Unlock,
+    Hourglass,
+    Check,
     Phone,
     Settings,
     Approvals,
@@ -20,6 +24,16 @@ impl Icon {
     /// The icon's outline, in SVG path syntax on a 24 by 24 grid.
     pub fn path(self) -> &'static str {
         match self {
+            Icon::Lock => {
+                "M7 11h10a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-6a2 2 0 0 1 2-2zM8 11V7.5a4 4 0 0 1 8 0V11"
+            }
+            Icon::Unlock => {
+                "M7 11h10a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-6a2 2 0 0 1 2-2zM8 11V7.5a4 4 0 0 1 7.6-1.7"
+            }
+            Icon::Hourglass => {
+                "M6 3h12M6 21h12M8 3v2.5a4 4 0 0 0 1.4 3L12 11l2.6-2.5A4 4 0 0 0 16 5.5V3M8 21v-2.5a4 4 0 0 1 1.4-3L12 13l2.6 2.5a4 4 0 0 1 1.4 3V21"
+            }
+            Icon::Check => "M5 12.5l4.5 4.5L19 7",
             Icon::Phone => {
                 "M8 2.5h8a2 2 0 0 1 2 2v15a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2v-15a2 2 0 0 1 2-2zM11 18h2"
             }
@@ -344,7 +358,11 @@ impl<'a> Tokens<'a> {
 mod tests {
     use super::*;
 
-    const ALL: [Icon; 6] = [
+    const ALL: [Icon; 10] = [
+        Icon::Lock,
+        Icon::Unlock,
+        Icon::Hourglass,
+        Icon::Check,
         Icon::Phone,
         Icon::Settings,
         Icon::Approvals,

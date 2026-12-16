@@ -698,3 +698,23 @@ fn looking_goes_on_while_only_usb_access_is_missing() {
         "a replug after writing the udev rule still connects by itself"
     );
 }
+
+/// The approval bar reads as one sentence: who approved, who still must.
+#[test]
+fn the_approval_bar_says_who_approved() {
+    let dir = tempfile::tempdir().unwrap();
+    let store = KeyStore::at(dir.path());
+    let first: String = quitlock_core::inspect::fingerprint(&[7; 32])
+        .chars()
+        .take(9)
+        .collect();
+    let said = format!(
+        "2 of 3 approvals: approved by the owner and partner {first}; still needs 1 more partner."
+    );
+    for page in [Page::Phone, Page::Approvals] {
+        let mut h = window(&store, page, egui::Theme::Light);
+        h.run_steps(4);
+        connect_to(&mut h, crate::demo::phone("partners").unwrap());
+        h.get_by_label(&said);
+    }
+}

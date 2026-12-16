@@ -6,14 +6,16 @@ use std::path::Path;
 use eframe::egui::{self, RichText};
 use quitlock_core::bundle::Envelope;
 use quitlock_core::keystore::{Entry, KeyStore};
-use quitlock_core::phone::{self, roles};
+use quitlock_core::phone;
 use quitlock_core::status::waiting_kind_text;
+use quitlock_core::tally::tally;
 use quitlock_core::watch::Snapshot;
 use quitlock_core::{files, inspect, keys};
 
 use crate::app::{Banner, Intent, Opening, Shared, Then};
 use crate::jobs::{self, WaitingView};
-use crate::theme::{self, Weight};
+use crate::theme;
+use crate::theme::icons::Icon;
 
 /// A change opened from a file, to send to the phone as it is.
 struct ToSend {
@@ -151,26 +153,29 @@ impl Page {
 
     fn on_phone(&mut self, ui: &mut egui::Ui, shared: &Shared, intents: &mut Vec<Intent>) {
         let p = theme::palette(ui.ctx());
-        theme::card(ui, |ui| {
-            theme::title(ui, "Waiting on the phone");
-            let Some(snap) = shared.snap else {
-                ui.label("Connect to the phone to see what waits for approval.");
-                return;
-            };
-            let Some(waiting) = &snap.status.waiting else {
-                theme::muted(ui, "Nothing is waiting for approval.");
-                return;
-            };
-            ui.label(
-                RichText::new(capital(waiting_kind_text(&waiting.kind)))
-                    .size(16.0)
-                    .semibold(),
-            );
-            theme::field(ui, "Approved by", roles(&waiting.approved));
-            theme::field(ui, "Still needs", roles(&waiting.needs));
-            if let Some(expires) = waiting.expires {
-                theme::field(ui, "Expires", inspect::format_time(expires));
-            }
+        let waiting = shared
+            .snap
+            .and_then(|s| Some((s, s.status.waiting.as_ref()?)));
+        let Some((snap, waiting)) = waiting else {
+            theme::card(ui, |ui| {
+                theme::title(ui, "Waiting on the phone");
+                if shared.snap.is_none() {
+                    ui.label("Connect to the phone to see what waits for approval.");
+                } else {
+                    theme::muted(ui, "Nothing is waiting for approval.");
+                }
+            });
+            return;
+        };
+        let band = "Waiting on the phone";
+        theme::banded_card(ui, Icon::Approvals, band, p.pending, p.pending_soft, |ui| {
+            ui.horizontal_wrapped(|ui| {
+                theme::title(ui, &capital(waiting_kind_text(&waiting.kind)));
+                if let Some(expires) = waiting.expires {
+                    theme::muted(ui, format!("Expires {}", inspect::format_time(expires)));
+                }
+            });
+            theme::approval_bar(ui, &tally(waiting, &snap.status.partner_keys));
             if !self.asked && shared.connected() && !shared.busy {
                 self.asked = true;
                 intents.push(Intent::ReadWaiting);

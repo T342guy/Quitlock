@@ -1,17 +1,18 @@
 //! The Phone page: connect in one click, then the phone's state, any
 //! countdown or change waiting for approval, its self-check and its people.
 
-use eframe::egui::{self, ProgressBar, RichText};
+use eframe::egui::{self, RichText};
 use quitlock_core::bundle::BundleType;
 use quitlock_core::cjson::Value;
 use quitlock_core::eventlog;
 use quitlock_core::inspect::{self, fingerprint};
-use quitlock_core::phone::roles;
 use quitlock_core::status::{self, Stage, lock_text, waiting_kind_text};
+use quitlock_core::tally::tally;
 
 use crate::app::{Conn, Intent, Page as Nav, Shared, Then};
 use crate::dialogs::Choice;
 use crate::jobs::Deliver;
+use crate::theme::icons::Icon;
 use crate::theme::{self, Weight};
 
 #[derive(Default)]
@@ -293,6 +294,15 @@ fn connect_card(ui: &mut egui::Ui, shared: &Shared, intents: &mut Vec<Intent>) {
     });
 }
 
+/// "dev" → "Dev".
+fn capitalised_word(word: &str) -> String {
+    let mut chars = word.chars();
+    chars
+        .next()
+        .map(|c| c.to_uppercase().chain(chars).collect())
+        .unwrap_or_default()
+}
+
 /// "the phone is locked" → "The phone is locked."
 fn capitalised(text: &str) -> String {
     let mut chars = text.chars();
@@ -316,61 +326,60 @@ fn overview(
     let p = theme::palette(ui.ctx());
     let s = &snap.status;
     let stage = s.stage();
-    let (fg, bg) = match stage {
-        Stage::Armed => (p.armed, p.armed_soft),
-        Stage::NotArmed => (p.unarmed, p.unarmed_soft),
-        _ => (p.idle, p.outline),
+    // Only armed is in colour; every other stage is grey, with its word
+    // and icon to tell them apart.
+    let (icon, fg, bg, on_fg) = match stage {
+        Stage::Armed => (Icon::Lock, p.armed, p.armed_soft, p.on_accent),
+        _ => (Icon::Unlock, p.idle, p.sunken, p.bg),
     };
-
-    theme::card(ui, |ui| {
-        ui.horizontal(|ui| {
-            theme::pill(ui, &format!("⚫ {}", stage.title().to_uppercase()), fg, bg);
-            if snap.hello.build != "release" {
-                theme::pill(
-                    ui,
-                    &format!(
-                        "{} BUILD · not for real use",
-                        snap.hello.build.to_uppercase()
-                    ),
-                    p.danger,
-                    p.danger_soft,
-                );
-            }
-        });
-        ui.add_space(6.0);
-        ui.label(RichText::new(stage.sentence()).size(16.0));
-        ui.add_space(8.0);
-        if s.has_settings() {
-            theme::field(
-                ui,
-                "Mode",
-                match s.mode.as_str() {
-                    "partner" => "Partner: loosening needs a partner too".to_string(),
-                    "solo" => "Solo: you approve every change".to_string(),
-                    other => other.to_string(),
-                },
-            );
-            let delay = snap
-                .config
-                .as_ref()
-                .map(|c| c.delay_text())
-                .or_else(|| s.delay_tier.clone())
-                .unwrap_or_default();
-            theme::field(ui, "Delay", delay);
-            theme::field(ui, "DNS filter", s.dns_host.clone().unwrap_or_default());
-        } else if stage != Stage::NotSetUp {
-            theme::field(
-                ui,
-                "Settings",
-                RichText::new("None on the phone yet: finish setting it up.").color(p.unarmed),
+    let mut facts = Vec::new();
+    if s.has_settings() {
+        let mode = match s.mode.as_str() {
+            "partner" => "Partner: loosening needs a partner too".to_string(),
+            "solo" => "Solo: you approve every change".to_string(),
+            other => other.to_string(),
+        };
+        let delay = snap
+            .config
+            .as_ref()
+            .map(|c| c.delay_text())
+            .or_else(|| s.delay_tier.clone())
+            .unwrap_or_default();
+        facts.push(("Mode", mode));
+        facts.push(("Delay", delay));
+        facts.push(("DNS filter", s.dns_host.clone().unwrap_or_default()));
+    }
+    // With keys, the QuitLock app card below shows the version.
+    if !s.has_keys() {
+        let app = format!("{} ({} build)", snap.hello.app_version, snap.hello.build);
+        facts.push(("App", app));
+    }
+    let tag = (snap.hello.build != "release").then(|| {
+        format!(
+            "{} build · not for real use",
+            capitalised_word(&snap.hello.build)
+        )
+    });
+    let header = theme::StateHeader {
+        icon,
+        title: stage.title(),
+        sentence: stage.sentence(),
+        fg,
+        bg,
+        on_fg,
+        tag,
+        facts,
+    };
+    theme::state_header(ui, header, |ui| {
+        if !s.has_settings() && stage != Stage::NotSetUp {
+            ui.add_space(12.0);
+            ui.label(
+                RichText::new("No settings on the phone yet: finish setting it up.")
+                    .color(p.unarmed),
             );
         }
-        theme::field(
-            ui,
-            "App",
-            format!("{} ({} build)", snap.hello.app_version, snap.hello.build),
-        );
         if snap.hello.pairing {
+            ui.add_space(12.0);
             ui.label(
                 RichText::new(
                     "The phone is waiting to pair a new key: run Set up with your new key (the phone keeps its settings).",
@@ -379,6 +388,7 @@ fn overview(
             );
         }
         if snap.hello.partner_ready {
+            ui.add_space(12.0);
             ui.label(
                 RichText::new("The phone is waiting for a partner key. Your partner plugs it into their computer and joins there, in QuitLock's People page (or with `quitlock partner join`).")
                     .color(p.accent),
@@ -388,7 +398,7 @@ fn overview(
             }
         }
         if matches!(stage, Stage::NotSetUp | Stage::AlmostSetUp) {
-            ui.add_space(6.0);
+            ui.add_space(12.0);
             if theme::primary(ui, "Set the phone up", true) {
                 intents.push(Intent::Go(Nav::Setup));
             }
@@ -396,57 +406,60 @@ fn overview(
     });
 
     if let Some(pending) = &s.pending {
-        ui.add_space(12.0);
-        theme::notice(ui, p.pending, p.pending_soft, |ui| {
-            ui.label(
-                RichText::new("Counting down")
-                    .color(p.pending)
-                    .semibold()
-                    .size(16.0),
-            );
-            ui.label(capitalised(eventlog::pending_kind(&pending.kind)));
-            let remaining = snap.remaining_ms().unwrap_or(0);
-            let total = status::countdown_total(&snap.history, pending.remaining_ms.unwrap_or(0));
-            let done = (1.0 - remaining as f32 / total as f32).clamp(0.0, 1.0);
-            ui.add(
-                ProgressBar::new(done)
-                    .fill(p.amber)
-                    .desired_height(10.0)
-                    .corner_radius(5),
-            );
-            let when = pending
-                .deadline
-                .map(|d| format!(", at about {}", inspect::format_time(d)))
-                .unwrap_or_default();
-            ui.label(
-                RichText::new(format!("{} left{when}", eventlog::duration(remaining))).semibold(),
-            );
-            theme::muted(
-                ui,
-                "To stop it, tap Cancel this change on the phone: it needs nothing else.",
-            );
-        });
+        ui.add_space(16.0);
+        theme::banded_card(
+            ui,
+            Icon::Hourglass,
+            "Counting down",
+            p.pending,
+            p.pending_soft,
+            |ui| {
+                let remaining = snap.remaining_ms().unwrap_or(0);
+                let total =
+                    status::countdown_total(&snap.history, pending.remaining_ms.unwrap_or(0));
+                let done = 1.0 - remaining as f32 / total.max(1) as f32;
+                let what = |ui: &mut egui::Ui| {
+                    theme::title(ui, &capitalised_word(eventlog::pending_kind(&pending.kind)));
+                    if let Some(deadline) = pending.deadline {
+                        theme::muted(ui, format!("At about {}.", inspect::format_time(deadline)));
+                    }
+                    theme::muted(
+                        ui,
+                        "To stop it, tap Cancel this change on the phone: it needs nothing else.",
+                    );
+                };
+                theme::countdown(
+                    ui,
+                    what,
+                    "Takes effect in",
+                    &eventlog::duration(remaining),
+                    done,
+                );
+            },
+        );
     }
 
     if let Some(waiting) = &s.waiting {
-        ui.add_space(12.0);
-        theme::notice(ui, p.accent, p.accent_soft, |ui| {
-            ui.label(
-                RichText::new("Waiting for approval")
-                    .color(p.accent)
-                    .semibold()
-                    .size(16.0),
-            );
-            ui.label(capitalised(waiting_kind_text(&waiting.kind)));
-            theme::field(ui, "Approved by", roles(&waiting.approved));
-            theme::field(ui, "Still needs", roles(&waiting.needs));
-            if let Some(expires) = waiting.expires {
-                theme::field(ui, "Expires", inspect::format_time(expires));
-            }
-            if theme::secondary(ui, "Review it", true) {
-                intents.push(Intent::Go(Nav::Approvals));
-            }
-        });
+        ui.add_space(16.0);
+        theme::banded_card(
+            ui,
+            Icon::Approvals,
+            "Waiting for approval",
+            p.pending,
+            p.pending_soft,
+            |ui| {
+                ui.horizontal_wrapped(|ui| {
+                    theme::title(ui, &capitalised_word(waiting_kind_text(&waiting.kind)));
+                    if let Some(expires) = waiting.expires {
+                        theme::muted(ui, format!("Expires {}", inspect::format_time(expires)));
+                    }
+                });
+                theme::approval_bar(ui, &tally(waiting, &s.partner_keys));
+                if theme::secondary(ui, "Review it", true) {
+                    intents.push(Intent::Go(Nav::Approvals));
+                }
+            },
+        );
     }
 
     if s.armed() {

@@ -4,10 +4,12 @@
 mod fonts;
 pub mod icons;
 mod palette;
+mod parts;
 mod widgets;
 
 pub use fonts::{Weight, semibold};
 pub use palette::{DARK, LIGHT, Palette};
+pub use parts::*;
 pub use widgets::*;
 
 use eframe::egui::{

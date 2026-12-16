@@ -113,6 +113,10 @@ None of these could be run on 2026-11-17: neither emulator image would boot on t
 - [ ] **Live logs over Wi-Fi** (dev build, armed). Start `tracemark-server --host 0.0.0.0 --token t` on a computer on the same network, enter its address and token under Developer tools, Live logs, and Start. Expected: records appear on the computer within a few seconds, with Private DNS set to the filtering resolver; Status counts batches sent. Stop: records stop. Restart the app with the stream on: it resumes.
 - [ ] **Live logs over USB** (dev build). `adb reverse tcp:4318 tcp:4318`, then `http://127.0.0.1:4318`. Expected: as above.
 
+## Moving to a new phone (added 2026-12-15)
+
+- [ ] **No transfer of QuitLock's state** ([platform facts](platform-facts.md), item 25). With a dev build armed on one phone, set up a second phone (wiped) with the maker's transfer tool (Google's "Copy apps & data", Samsung Smart Switch) from the first. Expected: QuitLock is not on the new phone, or opens as if new: not armed, no keys, no history.
+
 ## Review fixes (added 2026-12-04)
 
 Fixed in code and unit-tested where a unit test can reach; these need a phone.

@@ -279,6 +279,10 @@ On a Galaxy S20 FE (Android 13), a dev build streaming its log stopped sending o
 
 Android's list of implicit broadcasts that still reach receivers declared in the manifest, despite the limits of Android 8, includes `ACTION_TIME_CHANGED` (`android.intent.action.TIME_SET`) and `ACTION_TIMEZONE_CHANGED`. It is a protected broadcast: only the system can send it. QuitLock's `ClockReceiver` listens for it to checkpoint countdowns ([Delays](../design/delays.md#clock-changes)). From Android's documentation only; **not yet seen on a phone or emulator** ([manual check](manual-checks.md#changes-over-time-release-build)). A stopped app gets no broadcasts, but QuitLock is opened during setup and Android ignores `am force-stop` for a device owner (item 16).
 
+### 25. Backups and transfers to a new phone (read 2026-12-15)
+
+Android's Auto Backup page says that for apps targeting Android 12 or later, `android:allowBackup="false"` "disables cloud-based backup and restore … but doesn't disable device-to-device transfers" on some manufacturers' phones. Rules for each mode go in a file named by `android:dataExtractionRules`; a mode with no `<include>` copies everything not excluded, and a mode with no section at all copies everything but the cache and no-backup folders. The domains are `root`, `file`, `database`, `sharedpref`, `external` and their `device_` twins for device-protected storage, where QuitLock keeps its state; `path="."` covers a domain's whole folder. QuitLock excludes every domain from both `<cloud-backup>` and `<device-transfer>` (`res/xml/data_extraction_rules.xml`), and keeps `allowBackup="false"` for Android 10 and 11. Transfers to an iPhone (Android 16 QPR2) happen only for an app that declares them, and QuitLock does not. **Not checked with a real transfer** ([manual check](manual-checks.md)).
+
 ## Other findings
 
 - **`DISALLOW_ADD_MANAGED_PROFILE` is always in force on a device with a device owner,** armed or not, and clearing it as device owner has no effect (API 36 and API 29 emulators). The app still applies it at arm, which is harmless, and it goes away when device owner is cleared.

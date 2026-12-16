@@ -1,6 +1,7 @@
 //! The window's frame: the connection bar at the top and the rail of pages.
 
 use super::*;
+use crate::theme::Weight;
 
 impl App {
     pub(super) fn top_bar(&mut self, ui: &mut egui::Ui) -> Option<Intent> {
@@ -61,7 +62,7 @@ impl App {
                     .fit_to_exact_size(Vec2::splat(30.0))
                     .corner_radius(7),
             );
-            ui.label(RichText::new("QuitLock").size(19.0).strong());
+            ui.label(RichText::new("QuitLock").size(19.0).semibold());
         });
         ui.add_space(18.0);
         let waiting = self

@@ -30,6 +30,11 @@ The enrolment after a re-pair carries a config, so it replaces the config as wel
 
 The CLI looks for a phone by its MTP, PTP or adb interface. A PTP camera matches too, and is then sent AOA request 51, which it should stall. Harmless as far as is known; narrowing the match would miss phones in PTP mode.
 
+## Made for the new look (2026-12-16)
+
+- **The owner's design system is the look of both apps** (owner, 2026-12-16): petrol for armed, amber for waiting, brick for lowering protection, grey for not armed, outlines rather than shadows, sentence case. It replaced a first proposal with a green accent. The tokens are in [Look and feel](look.md).
+- **Atkinson Hyperlegible Next and Mono are built in** (owner chose the official files): static TTF files, one per weight, from the Braille Institute's repositories at pinned commits. egui has no font weights, so each weight is a family of its own. The fonts are under the SIL Open Font License 1.1, which allows bundling them with any software. Each file carries its copyright and licence in its own metadata, and the licence texts sit beside the files in the source.
+
 ## Not blocking safe mode or a factory reset (2026-12-15)
 
 From milestone 4 the phone set `DISALLOW_SAFE_BOOT` and `DISALLOW_FACTORY_RESET` at arming, and the book and the arming screen said an armed phone blocked safe mode and the factory reset in Settings. The owner decided QuitLock blocks neither: it was never meant to, and the README already said it cannot stop a factory reset. Both restrictions are no longer set. A reset from Settings wipes the phone just as one from recovery mode does, which could never be blocked. No phone ran QuitLock yet, so nothing migrates. Whether the filter stays in force in safe mode is a [manual check](manual-checks.md#filtering).

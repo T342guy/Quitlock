@@ -13,7 +13,7 @@ use quitlock_core::{files, inspect, keys};
 
 use crate::app::{Banner, Intent, Opening, Shared, Then};
 use crate::jobs::{self, WaitingView};
-use crate::theme;
+use crate::theme::{self, Weight};
 
 /// A change opened from a file, to send to the phone as it is.
 struct ToSend {
@@ -168,7 +168,7 @@ impl Page {
             ui.label(
                 RichText::new(capital(waiting_kind_text(&waiting.kind)))
                     .size(16.0)
-                    .strong(),
+                    .semibold(),
             );
             theme::field(ui, "Approved by", roles(&waiting.approved));
             theme::field(ui, "Still needs", roles(&waiting.needs));

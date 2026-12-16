@@ -16,7 +16,7 @@ use crate::dialogs::PhoneHash;
 use crate::keymaker::KeyMaker;
 use crate::settings::Editor;
 use crate::task::{Progress, Task};
-use crate::theme;
+use crate::theme::{self, Weight};
 
 mod work;
 
@@ -383,7 +383,7 @@ impl Page {
                     ui.label(
                         RichText::new("The phone is not ready yet")
                             .color(p.unarmed)
-                            .strong(),
+                            .semibold(),
                     );
                     ui.add(egui::Label::new(why.as_str()).wrap());
                 });
@@ -462,7 +462,7 @@ impl Page {
                     }
                     if !phone.notes.is_empty() {
                         ui.add_space(6.0);
-                        ui.label(RichText::new("Good to know").strong());
+                        ui.label(RichText::new("Good to know").semibold());
                         for note in &phone.notes {
                             theme::muted(ui, format!("•  {note}"));
                         }
@@ -477,7 +477,7 @@ impl Page {
                         ui.label(
                             RichText::new("Save your browser data first")
                                 .color(p.unarmed)
-                                .strong(),
+                                .semibold(),
                         );
                         ui.add(
                             egui::Label::new(
@@ -655,7 +655,7 @@ impl Page {
         match &self.outcome {
             Some(Ok(text)) => {
                 theme::notice(ui, p.armed, p.armed_soft, |ui| {
-                    ui.label(RichText::new("Done").color(p.armed).strong().size(17.0));
+                    ui.label(RichText::new("Done").color(p.armed).semibold().size(17.0));
                     ui.label(text);
                     ui.label("Next: sign back in to your accounts on the phone (Settings > Accounts), then tap Arm in QuitLock when you are ready.");
                     ui.label("Before arming, set your phone PIN or password in QuitLock (People). It lets you request exit on the phone itself, so leaving never depends on this computer, its key or the cable.");
@@ -671,7 +671,7 @@ impl Page {
             }
             Some(Err(why)) => {
                 theme::notice(ui, p.danger, p.danger_soft, |ui| {
-                    ui.label(RichText::new("Setup stopped").color(p.danger).strong());
+                    ui.label(RichText::new("Setup stopped").color(p.danger).semibold());
                     ui.add(egui::Label::new(why.as_str()).wrap());
                 });
                 ui.add_space(8.0);

@@ -20,7 +20,7 @@ use crate::app::{Banner, Intent, Opening, Shared, Then};
 use crate::dialogs::Choice;
 use crate::jobs::Deliver;
 use crate::keymaker::KeyMaker;
-use crate::theme;
+use crate::theme::{self, Weight};
 
 mod confirm;
 mod partners;
@@ -259,13 +259,13 @@ impl Page {
             }
             for entry in shared.keys {
                 ui.horizontal_wrapped(|ui| {
-                    ui.label(RichText::new(&entry.name).strong());
+                    ui.label(RichText::new(&entry.name).semibold());
                     ui.label(RichText::new(fingerprint(&entry.public_key)).monospace());
                     if let Some((role, good)) = role_of(shared, entry) {
                         if good {
                             theme::pill(ui, role, p.armed, p.armed_soft);
                         } else {
-                            theme::pill(ui, role, p.idle, p.outline);
+                            theme::pill(ui, role, p.idle, p.sunken);
                         }
                     }
                     ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {

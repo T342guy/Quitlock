@@ -12,7 +12,7 @@ use quitlock_core::status::{self, Stage, lock_text, waiting_kind_text};
 use crate::app::{Conn, Intent, Page as Nav, Shared, Then};
 use crate::dialogs::Choice;
 use crate::jobs::Deliver;
-use crate::theme;
+use crate::theme::{self, Weight};
 
 #[derive(Default)]
 pub struct Page {
@@ -215,7 +215,7 @@ fn connect_card(ui: &mut egui::Ui, shared: &Shared, intents: &mut Vec<Intent>) {
     let p = theme::palette(ui.ctx());
     theme::card(ui, |ui| {
         ui.add_space(4.0);
-        ui.label(RichText::new("Connect to your phone").size(24.0).strong());
+        ui.label(RichText::new("Connect to your phone").size(24.0).semibold());
         ui.add_space(4.0);
         ui.label("1.  Plug the phone into this computer with a USB cable.");
         ui.label("2.  Unlock it.");
@@ -231,7 +231,7 @@ fn connect_card(ui: &mut egui::Ui, shared: &Shared, intents: &mut Vec<Intent>) {
                         ui.label(
                             RichText::new("Stopped looking for the phone after 2 minutes")
                                 .color(p.unarmed)
-                                .strong(),
+                                .semibold(),
                         );
                         ui.add(egui::Label::new(capitalised(why)).wrap());
                         theme::muted(
@@ -250,7 +250,7 @@ fn connect_card(ui: &mut egui::Ui, shared: &Shared, intents: &mut Vec<Intent>) {
                     ui.label(
                         RichText::new(waiting.as_deref().unwrap_or("Looking for the phone…"))
                             .color(p.unarmed)
-                            .strong(),
+                            .semibold(),
                     );
                 });
                 if theme::secondary(ui, "Stop", true) {
@@ -268,7 +268,11 @@ fn connect_card(ui: &mut egui::Ui, shared: &Shared, intents: &mut Vec<Intent>) {
                     why.clone()
                 };
                 theme::notice(ui, p.unarmed, p.unarmed_soft, |ui| {
-                    ui.label(RichText::new("Not connected yet").color(p.unarmed).strong());
+                    ui.label(
+                        RichText::new("Not connected yet")
+                            .color(p.unarmed)
+                            .semibold(),
+                    );
                     ui.add(egui::Label::new(capitalised(&why)).wrap());
                     ui.horizontal(|ui| {
                         ui.spinner();
@@ -399,7 +403,7 @@ fn overview(
             ui.label(
                 RichText::new("Counting down")
                     .color(p.pending)
-                    .strong()
+                    .semibold()
                     .size(16.0),
             );
             ui.label(capitalised(eventlog::pending_kind(&pending.kind)));
@@ -408,7 +412,7 @@ fn overview(
             let done = (1.0 - remaining as f32 / total as f32).clamp(0.0, 1.0);
             ui.add(
                 ProgressBar::new(done)
-                    .fill(p.pending)
+                    .fill(p.amber)
                     .desired_height(10.0)
                     .corner_radius(5),
             );
@@ -417,7 +421,7 @@ fn overview(
                 .map(|d| format!(", at about {}", inspect::format_time(d)))
                 .unwrap_or_default();
             ui.label(
-                RichText::new(format!("{} left{when}", eventlog::duration(remaining))).strong(),
+                RichText::new(format!("{} left{when}", eventlog::duration(remaining))).semibold(),
             );
             theme::muted(
                 ui,
@@ -428,11 +432,11 @@ fn overview(
 
     if let Some(waiting) = &s.waiting {
         ui.add_space(12.0);
-        theme::notice(ui, p.accent, p.accent.gamma_multiply(0.12), |ui| {
+        theme::notice(ui, p.accent, p.accent_soft, |ui| {
             ui.label(
                 RichText::new("Waiting for approval")
                     .color(p.accent)
-                    .strong()
+                    .semibold()
                     .size(16.0),
             );
             ui.label(capitalised(waiting_kind_text(&waiting.kind)));
@@ -456,7 +460,7 @@ fn overview(
                     ui.label(RichText::new("✔ All policies in place.").color(p.armed));
                 }
                 Some(problems) => {
-                    ui.label(RichText::new("⚠ Problems found").color(p.danger).strong());
+                    ui.label(RichText::new("⚠ Problems found").color(p.danger).semibold());
                     for problem in problems {
                         ui.label(format!("•  {problem}"));
                     }
@@ -525,7 +529,7 @@ fn suspended_card(
         );
         for app in &s.suspended {
             ui.horizontal(|ui| {
-                ui.label(RichText::new(&app.package).strong());
+                ui.label(RichText::new(&app.package).semibold());
                 theme::muted(ui, app.why());
                 if app.reason != "blocklist"
                     && theme::secondary(ui, "Allow…", shared.snap.is_some())

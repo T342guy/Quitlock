@@ -13,7 +13,7 @@ use quitlock_core::{dnscheck, files};
 
 use crate::app::{Banner, Intent, Opening, Shared};
 use crate::task::Task;
-use crate::theme;
+use crate::theme::{self, Weight};
 
 /// One of the config's lists, as the editor shows it.
 struct List {
@@ -138,7 +138,7 @@ impl Editor {
         theme::card(ui, |ui| {
             theme::title(ui, "Main settings");
             ui.add_space(4.0);
-            ui.label(RichText::new("Delay").strong());
+            ui.label(RichText::new("Delay").semibold());
             theme::muted(
                 ui,
                 "How long anything that loosens protection waits once it is approved.",
@@ -149,7 +149,7 @@ impl Editor {
                 }
             });
             ui.add_space(8.0);
-            let dns_label = ui.label(RichText::new("DNS filter").strong());
+            let dns_label = ui.label(RichText::new("DNS filter").semibold());
             theme::muted(
                 ui,
                 "The phone's Private DNS host: it filters sites for every app (DNS over TLS).",
@@ -185,13 +185,13 @@ impl Editor {
                 }
             });
             ui.add_space(8.0);
-            ui.label(RichText::new("Installing apps").strong());
+            ui.label(RichText::new("Installing apps").semibold());
             for (i, words) in POLICY_WORDS.iter().enumerate() {
                 ui.radio_value(&mut self.draft.install_policy, i, *words)
                     .on_hover_text(POLICIES[i]);
             }
             ui.add_space(8.0);
-            ui.label(RichText::new("Chrome").strong());
+            ui.label(RichText::new("Chrome").semibold());
             ui.checkbox(&mut self.draft.force_safesearch, "SafeSearch always on");
             ui.checkbox(&mut self.draft.disable_incognito, "No incognito tabs");
             ui.checkbox(
@@ -501,7 +501,7 @@ impl Page {
                 });
             }
             ui.add_space(6.0);
-            ui.label(RichText::new(plan.outcome_text()).strong());
+            ui.label(RichText::new(plan.outcome_text()).semibold());
             let warnings = config::needed_warning(&editor.draft)
                 .into_iter()
                 .chain(config::browser_warnings(&editor.draft));

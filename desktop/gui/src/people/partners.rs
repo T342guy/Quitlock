@@ -59,11 +59,11 @@ impl Page {
             }
             if wants_key {
                 ui.add_space(6.0);
-                theme::notice(ui, p.accent, p.accent.gamma_multiply(0.12), |ui| {
+                theme::notice(ui, p.accent, p.accent_soft, |ui| {
                     ui.label(
                         RichText::new("Join as the partner, in person")
                             .color(p.accent)
-                            .strong(),
+                            .semibold(),
                     );
                     if snap.hello.partner_ready {
                         ui.label("The phone is waiting for a partner key, for 10 minutes after the owner tapped Add a partner.");
@@ -123,7 +123,7 @@ impl Page {
                     } else {
                         "Add a partner"
                     })
-                    .strong(),
+                    .semibold(),
                 );
                 ui.label("•  In person: on the phone, tap Add a partner, then With your partner's computer, in person. Your partner plugs the phone into their computer and joins in QuitLock's People page there.");
                 ui.label("•  Far away: write an invite and send it to them. They join from it and send you back a reply, which you accept here.");
@@ -256,11 +256,11 @@ impl Page {
             return;
         };
         let invite = opened.invite.clone();
-        theme::notice(ui, p.accent, p.accent.gamma_multiply(0.12), |ui| {
+        theme::notice(ui, p.accent, p.accent_soft, |ui| {
             ui.label(
                 RichText::new("Join from an invite")
                     .color(p.accent)
-                    .strong(),
+                    .semibold(),
             );
             theme::muted(ui, &opened.path);
             theme::field(ui, "For phone", hex_id(&invite.device_id));
@@ -323,11 +323,11 @@ impl Page {
         };
         let mut close = false;
         ui.add_space(6.0);
-        theme::notice(ui, p.accent, p.accent.gamma_multiply(0.12), |ui| {
+        theme::notice(ui, p.accent, p.accent_soft, |ui| {
             ui.label(
                 RichText::new("Your partner's reply")
                     .color(p.accent)
-                    .strong(),
+                    .semibold(),
             );
             theme::muted(ui, &reply.path);
             let this_phone = hex_id(&reply.payload.device_id) == snap.hello.device_id;
@@ -341,7 +341,7 @@ impl Page {
                 RichText::new(fingerprint(&reply.partner))
                     .monospace()
                     .size(20.0)
-                    .strong(),
+                    .semibold(),
             );
             ui.label("From then on, every change that loosens protection, every app update, owner key change and exit needs your partner's approval as well as yours.");
             ui.checkbox(

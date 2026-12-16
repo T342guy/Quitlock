@@ -6,7 +6,7 @@ use quitlock_core::eventlog::{Chain, Tone};
 use quitlock_core::{files, inspect};
 
 use crate::app::{Intent, Shared};
-use crate::theme;
+use crate::theme::{self, Weight};
 
 #[derive(Default)]
 pub struct Page {
@@ -71,7 +71,7 @@ impl Page {
                         position + 1
                     ))
                     .color(p.danger)
-                    .strong(),
+                    .semibold(),
                 );
             }
         }

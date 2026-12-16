@@ -51,6 +51,7 @@
 - [Building](dev/building.md)
 - [Testing](dev/testing.md)
 - [Debugging](dev/debugging.md)
+- [Look and feel](dev/look.md)
 - [Releasing](dev/releasing.md)
 - [Platform facts](dev/platform-facts.md)
 - [Manual checks](dev/manual-checks.md)

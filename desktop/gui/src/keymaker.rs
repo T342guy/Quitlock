@@ -12,7 +12,7 @@ use zeroize::Zeroizing;
 
 use crate::dialogs::PhoneHash;
 use crate::task::Task;
-use crate::theme;
+use crate::theme::{self, Weight};
 
 /// A key made or restored, a new key's recovery phrase, and its PIN or
 /// password hashed for the phone.
@@ -236,14 +236,14 @@ impl KeyMaker {
         ui.label(
             RichText::new("Write down your recovery phrase")
                 .size(17.0)
-                .strong(),
+                .semibold(),
         );
         ui.label("These words are the key itself. With them, the key can be rebuilt on any computer, even if this one or its PIN or password is lost. Anyone who has them can sign as you: write them on paper or keep them in a password manager, never in a photo or a chat.");
         ui.add_space(8.0);
         phrase_grid(ui, &list);
         ui.add_space(10.0);
         ui.label(
-            RichText::new("Check your copy: type these words from what you wrote down.").strong(),
+            RichText::new("Check your copy: type these words from what you wrote down.").semibold(),
         );
         let mut enter = false;
         for (n, position) in self.positions.iter().enumerate() {
@@ -313,7 +313,7 @@ pub fn phrase_grid(ui: &mut egui::Ui, words: &[&str]) {
                 ui.label(
                     RichText::new(format!("{:>2}  {word}", i + 1))
                         .monospace()
-                        .strong(),
+                        .semibold(),
                 );
                 if i % 6 == 5 {
                     ui.end_row();
@@ -378,17 +378,21 @@ pub(crate) mod tests {
     }
 
     fn harness(store: &KeyStore, restore: bool) -> Harness<'static, State> {
-        Harness::builder().with_size([800.0, 900.0]).build_ui_state(
-            |ui, state: &mut State| {
-                if let Some(signer) = state.maker.ui(ui, "Make the key") {
-                    state.made = Some(signer);
-                }
-            },
-            State {
-                maker: KeyMaker::new(store, restore, "my-key"),
-                made: None,
-            },
-        )
+        // The app's fonts and look, as the window has them.
+        Harness::builder()
+            .with_size([800.0, 900.0])
+            .with_context_setup(crate::theme::install)
+            .build_ui_state(
+                |ui, state: &mut State| {
+                    if let Some(signer) = state.maker.ui(ui, "Make the key") {
+                        state.made = Some(signer);
+                    }
+                },
+                State {
+                    maker: KeyMaker::new(store, restore, "my-key"),
+                    made: None,
+                },
+            )
     }
 
     #[test]

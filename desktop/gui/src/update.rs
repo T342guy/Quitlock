@@ -49,8 +49,18 @@ impl Card {
     }
 
     /// A download or a file read is running.
-    pub fn busy(&self) -> bool {
+    fn busy(&self) -> bool {
         self.getting.is_some()
+    }
+
+    /// A download or a file read is running, for the close guard. One that
+    /// has finished but waits for the Phone page to be shown is taken in
+    /// first, so it does not count.
+    pub fn running(&mut self, ctx: &egui::Context, snap: Option<&Snapshot>) -> bool {
+        if let Some(snap) = snap {
+            self.poll(ctx, snap);
+        }
+        self.busy()
     }
 
     pub fn ui(

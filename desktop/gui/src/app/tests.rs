@@ -430,6 +430,56 @@ fn a_suspended_browser_can_be_allowed_from_the_phone_page() {
     assert!(draft.browser_allowlist.contains("com.example.browser"));
 }
 
+/// Ask to close the window, as its close button does, and run one frame.
+/// True if the app held the close back.
+fn ask_to_close(h: &mut Harness<'_, App>) -> bool {
+    h.input_mut()
+        .viewports
+        .get_mut(&egui::ViewportId::ROOT)
+        .expect("the harness has a root viewport")
+        .events
+        .push(egui::ViewportEvent::Close);
+    h.step();
+    h.output().viewport_output[&egui::ViewportId::ROOT]
+        .commands
+        .iter()
+        .any(|c| matches!(c, egui::ViewportCommand::CancelClose))
+}
+
+#[test]
+fn closing_while_work_runs_asks_first() {
+    use super::closing::Closing;
+    let dir = tempfile::tempdir().unwrap();
+    let store = KeyStore::at(dir.path());
+    let mut h = window(&store, Page::Phone, egui::Theme::Light);
+    h.run_steps(4);
+    assert!(!ask_to_close(&mut h), "nothing runs: the window closes");
+
+    // A job the watch has not answered yet.
+    h.state_mut().jobs.insert(7);
+    assert!(ask_to_close(&mut h), "a job runs: the close is held back");
+    h.run_steps(2);
+    h.get_by_label("Close QuitLock now?");
+    h.get_by_label_contains("still talking to the phone");
+    click(&mut h, "Cancel");
+    assert_eq!(h.state().closing, Closing::No);
+    assert!(h.query_by_label("Close QuitLock now?").is_none());
+
+    // The job ends while the question is up: stay open to show the outcome.
+    assert!(ask_to_close(&mut h));
+    h.state_mut().jobs.clear();
+    h.run_steps(2);
+    assert_eq!(h.state().closing, Closing::No);
+    assert!(h.query_by_label("Close QuitLock now?").is_none());
+
+    h.state_mut().jobs.insert(8);
+    assert!(ask_to_close(&mut h));
+    h.run_steps(2);
+    click(&mut h, "Close anyway");
+    assert_eq!(h.state().closing, Closing::Anyway);
+    assert!(!ask_to_close(&mut h), "closing anyway lets the window go");
+}
+
 #[test]
 fn a_refresh_keeps_what_is_being_typed_in_settings() {
     let dir = tempfile::tempdir().unwrap();

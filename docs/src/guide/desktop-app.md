@@ -81,6 +81,10 @@ The same five steps as `quitlock setup` ([Setting up a phone](setup.md)):
 
 While setup uses the phone, the rest of the window leaves it alone. When it is done, sign back in to your accounts and tap **Arm** on the phone when you are ready.
 
+## Closing the window
+
+If you close the window while the app is still sending something to the phone, setting a phone up or downloading an update, it asks first. Closing then stops that work part way: you would not see whether a change reached the phone, and a setup stopped part way can leave the phone half set up. **Cancel** keeps the window open. If the work finishes while the question is up, the question goes away and the window stays open, so you can see how it went.
+
 ## Opening and saving files
 
 The app has its own file browser: **Up**, **Home**, the working folder, a folder typed in (Enter goes there) and, on Windows, each drive. It never overwrites a file; choose another name.

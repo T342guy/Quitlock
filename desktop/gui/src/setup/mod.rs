@@ -173,6 +173,17 @@ impl Page {
         intents
     }
 
+    /// Setup is working on the phone: looking at it, fixing something or
+    /// setting it up. Takes in finished work first.
+    pub fn busy(&mut self) -> bool {
+        self.poll();
+        self.using()
+    }
+
+    fn using(&self) -> bool {
+        self.run.is_some() || self.look.is_some() || self.fixing.is_some()
+    }
+
     fn poll(&mut self) {
         if let Some(task) = &self.look
             && let Some(result) = task.poll()
@@ -517,8 +528,7 @@ impl Page {
     /// While setup holds the phone and is not using it right now, a way to
     /// let the Phone page have it again (after a failed setup too).
     fn give_back(&mut self, ui: &mut egui::Ui, intents: &mut Vec<Intent>) {
-        let using = self.run.is_some() || self.look.is_some() || self.fixing.is_some();
-        if self.holding && !using {
+        if self.holding && !self.using() {
             ui.add_space(6.0);
             if ui
                 .link("Stop setting up and give the phone back to the Phone page")

@@ -19,6 +19,7 @@ use crate::dialogs::{FileAnswer, FilePicker, KeyAnswer, KeyDialog, PhoneHash};
 use crate::jobs::{self, Answer, Deliver, FileOut};
 use crate::{approvals, history, people, phone, settings, setup, theme};
 
+mod closing;
 mod frame;
 mod images;
 mod unlock;
@@ -232,6 +233,7 @@ pub struct App {
     jobs: HashSet<u64>,
     /// Setup is using adb: the connection stays off.
     held: bool,
+    closing: closing::Closing,
 }
 
 impl Page {
@@ -324,6 +326,7 @@ impl App {
             phrase: None,
             jobs: HashSet::new(),
             held: false,
+            closing: closing::Closing::No,
             keys,
             store,
         }
@@ -717,6 +720,7 @@ impl eframe::App for App {
             self.reload_keys();
         }
         self.dialogs(&ctx);
+        self.guard_close(&ctx);
         // Countdowns move on between reads.
         if self
             .snap

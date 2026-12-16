@@ -28,6 +28,15 @@ impl Page {
         self.update.file_chosen(path);
     }
 
+    /// An update's APK is being fetched or read.
+    pub fn busy(
+        &mut self,
+        ctx: &egui::Context,
+        snap: Option<&quitlock_core::watch::Snapshot>,
+    ) -> bool {
+        self.update.running(ctx, snap)
+    }
+
     pub fn ui(&mut self, ui: &mut egui::Ui, shared: &Shared) -> Vec<Intent> {
         let mut intents = Vec::new();
         ScrollArea::vertical()

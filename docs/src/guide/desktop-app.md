@@ -74,7 +74,7 @@ The same five steps as `quitlock setup` ([Setting up a phone](setup.md)):
 
 1. **Your key:** one on this computer, a new one, or one restored from its recovery phrase. A new key shows its 24-word recovery phrase; write it down, then type three of the words to check your copy.
 2. **The phone:** how to turn on USB debugging, then **Look for the phone**. It lists what stops setup. Other users and profiles can be removed from here, after a confirmation; for accounts, it opens the accounts screen on the phone for you to remove them. **Look again** when you have.
-3. **The app:** the latest release from GitHub, checked against its `SHA256SUMS`, or an APK file. A phone where QuitLock is already the device owner keeps its app.
+3. **The app:** the release of the desktop app's own version from GitHub (the latest, with a warning, if there is none), checked against its `SHA256SUMS`, or an APK file. A phone where QuitLock is already the device owner keeps its app.
 4. **Settings:** the recommended ones, to change as you like. The DNS filter is checked from this computer before the last step.
 5. **Set up:** installs QuitLock, makes it the device owner and sends your key and settings, then reads them back. Each step is listed as it happens.
 

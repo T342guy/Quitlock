@@ -348,7 +348,7 @@ impl LazyApk {
                 apk: std::fs::read(&path).map_err(|e| format!("{}: {e}", path.display()))?,
                 label: format!("file {}", path.display()),
             }),
-            None => crate::fetch_from_github(quitlock_core::github::DEFAULT_REPO, None),
+            None => crate::update::fetch_matching(quitlock_core::github::DEFAULT_REPO),
         }
     }
 }
@@ -360,7 +360,7 @@ fn choose_apk() -> Result<LazyApk, AnyError> {
     let pick = ui::choose(
         "Where should the app come from?",
         &[
-            "The latest release from GitHub (checked against its SHA256SUMS)",
+            "The release of this CLI's version, from GitHub (checked against its SHA256SUMS)",
             "An APK file I already downloaded",
         ],
         Some(0),

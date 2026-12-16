@@ -15,12 +15,21 @@ use crate::ui::{self, Paint, paint};
 use crate::{AnyError, Offline, connect, deliver_offline, sign_and_deliver, with_link};
 
 pub(crate) fn fetch_from_github(repo: &str, tag: Option<&str>) -> Result<ApkSource, AnyError> {
+    quitlock_core::release::fetch_from_github(repo, tag, &mut show)
+}
+
+/// The release matching this CLI's version, or the latest with a warning: for setting a phone up.
+pub(crate) fn fetch_matching(repo: &str) -> Result<ApkSource, AnyError> {
+    quitlock_core::release::fetch_matching(repo, &mut show)
+}
+
+fn show(progress: quitlock_core::release::Progress) {
     use quitlock_core::release::Progress;
-    quitlock_core::release::fetch_from_github(repo, tag, &mut |progress| match progress {
-        Progress::PreRelease { .. } => ui::warn(progress.text()),
+    match progress {
+        Progress::PreRelease { .. } | Progress::NoMatch { .. } => ui::warn(progress.text()),
         Progress::Verified { .. } => ui::ok(progress.text()),
         _ => ui::waiting(progress.text()),
-    })
+    }
 }
 
 pub(crate) fn update(

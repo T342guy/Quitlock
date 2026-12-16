@@ -9,7 +9,7 @@ use quitlock_core::link::Transport;
 use quitlock_core::release::ApkSource;
 
 use crate::AnyError;
-use crate::update::fetch_from_github;
+use crate::update::{fetch_from_github, fetch_matching};
 
 #[derive(Parser)]
 #[command(
@@ -243,19 +243,21 @@ impl ApkSourceArgs {
         Ok(())
     }
 
-    /// Read the file or download the release.
-    pub(crate) fn resolve(&self) -> Result<ApkSource, AnyError> {
+    /// Read the file or download the release. Without `--tag`, [matching]
+    /// asks for the release of this CLI's version (setting a phone up),
+    /// otherwise for the latest (an update).
+    pub(crate) fn resolve(&self, matching: bool) -> Result<ApkSource, AnyError> {
+        let repo = self
+            .repo
+            .as_deref()
+            .unwrap_or(quitlock_core::github::DEFAULT_REPO);
         match (&self.apk, self.github) {
             (Some(path), _) => Ok(ApkSource {
                 apk: std::fs::read(path).map_err(|e| format!("{}: {e}", path.display()))?,
                 label: format!("file {}", path.display()),
             }),
-            (None, true) => fetch_from_github(
-                self.repo
-                    .as_deref()
-                    .unwrap_or(quitlock_core::github::DEFAULT_REPO),
-                self.tag.as_deref(),
-            ),
+            (None, true) if matching && self.tag.is_none() => fetch_matching(repo),
+            (None, true) => fetch_from_github(repo, self.tag.as_deref()),
             (None, false) => Err("give the QuitLock APK to install, or --github".into()),
         }
     }

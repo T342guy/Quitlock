@@ -53,7 +53,7 @@ use key_files::{create_key, restore_key, show_phrase, unlock, unlock_with_secret
 use log::show_log;
 use offline::{Offline, deliver_offline, offline_target, parse_device_id};
 use status::status;
-use update::{fetch_from_github, update};
+use update::update;
 
 type AnyError = quitlock_core::Error;
 
@@ -450,7 +450,7 @@ fn run(cli: Cli) -> Result<(), AnyError> {
                     rule,
                     config,
                 },
-                &mut || source.resolve(),
+                &mut || source.resolve(true),
             )?;
         }
         Command::Status => with_link(connect(reach)?, |link| status(link, &store))?,
@@ -629,7 +629,7 @@ fn run(cli: Cli) -> Result<(), AnyError> {
         } => {
             source.check()?;
             let offline = offline_target(to_file.as_deref(), device_id.as_deref())?;
-            let source = source.resolve()?;
+            let source = source.resolve(false)?;
             let owner = signer(&store, key.as_deref(), draft)?;
             update(reach, owner.as_ref(), source, to_file, offline, reinstall)?;
         }

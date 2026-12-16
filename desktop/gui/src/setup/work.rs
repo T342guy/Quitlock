@@ -162,11 +162,12 @@ pub(super) fn set_up(
                     .into());
                 }
                 let source = match apk {
-                    ApkFrom::GitHub => {
-                        release::fetch_from_github(github::DEFAULT_REPO, None, &mut |p| {
-                            say.send(Line::Doing(p.text()))
-                        })?
-                    }
+                    ApkFrom::GitHub => release::fetch_matching(github::DEFAULT_REPO, &mut |p| {
+                        say.send(match p {
+                            release::Progress::NoMatch { .. } => Line::Warn(p.text()),
+                            _ => Line::Doing(p.text()),
+                        })
+                    })?,
                     ApkFrom::File(Some(path)) => release::from_file(&path)?,
                     ApkFrom::File(None) => return Err("no APK file was chosen".into()),
                 };

@@ -19,10 +19,24 @@ pub struct ApkSource {
 
 /// How a GitHub download is going.
 pub enum Progress<'a> {
-    Asking { repo: &'a str, tag: Option<&'a str> },
-    PreRelease { tag: &'a str },
-    Downloading { name: &'a str, size: u64 },
-    Verified { name: &'a str },
+    Asking {
+        repo: &'a str,
+        tag: Option<&'a str>,
+    },
+    /// No release matches this program's version; the latest is used.
+    NoMatch {
+        tag: &'a str,
+    },
+    PreRelease {
+        tag: &'a str,
+    },
+    Downloading {
+        name: &'a str,
+        size: u64,
+    },
+    Verified {
+        name: &'a str,
+    },
 }
 
 impl Progress<'_> {
@@ -31,6 +45,9 @@ impl Progress<'_> {
             Progress::Asking { repo, tag } => format!(
                 "Asking GitHub for {} of {repo}...",
                 tag.map_or("the latest release".to_string(), |t| format!("release {t}"))
+            ),
+            Progress::NoMatch { tag } => format!(
+                "There is no release {tag}, the version of this program, so the latest release is used. Update this program to the same version afterwards."
             ),
             Progress::PreRelease { tag } => format!("{tag} is marked as a pre-release."),
             Progress::Downloading { name, size } => format!("Downloading {name} ({size} bytes)..."),
@@ -59,6 +76,44 @@ pub fn fetch_from_github(
     let client = Client::new(repo, github_token())?;
     progress(Progress::Asking { repo, tag });
     let release = client.release(tag)?;
+    download_checked(&client, repo, release, progress)
+}
+
+/// Download the APK of the release that matches this program's version (tag
+/// `v` and the version), for setting a phone up: the app and this program
+/// then speak the same protocol and settings. With no such release (a
+/// development build of this program, or a release taken down), the latest
+/// is used, and [`Progress::NoMatch`] says so.
+pub fn fetch_matching(repo: &str, progress: &mut dyn FnMut(Progress)) -> Result<ApkSource, Error> {
+    let tag = matching_tag();
+    let client = Client::new(repo, github_token())?;
+    progress(Progress::Asking {
+        repo,
+        tag: Some(&tag),
+    });
+    let release = match client.release(Some(&tag)) {
+        Err(github::Error::NotFound { .. }) => {
+            tracing::warn!(%tag, "no release matches this program; using the latest");
+            progress(Progress::NoMatch { tag: &tag });
+            client.release(None)?
+        }
+        other => other?,
+    };
+    download_checked(&client, repo, release, progress)
+}
+
+/// The tag of the release of this program's version, as release.yml tags them.
+fn matching_tag() -> String {
+    format!("v{}", env!("CARGO_PKG_VERSION"))
+}
+
+/// Download [release]'s APK and check it against its SHA256SUMS.
+fn download_checked(
+    client: &Client,
+    repo: &str,
+    release: github::Release,
+    progress: &mut dyn FnMut(Progress),
+) -> Result<ApkSource, Error> {
     tracing::info!(
         tag = %release.tag,
         prerelease = release.prerelease,
@@ -189,4 +244,18 @@ pub fn update_facts(apk: &[u8]) -> Result<UpdateFacts, Error> {
         signer,
         release_signed: apk::release_cert_sha256().map(|r| r == signer),
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_matching_tag_is_one_github_is_asked_for() {
+        // A tag refused before asking would fail setup instead of falling
+        // back to the latest release.
+        let tag = matching_tag();
+        assert!(github::valid_tag(&tag), "{tag}");
+        assert_eq!(tag, format!("v{}", env!("CARGO_PKG_VERSION")));
+    }
 }

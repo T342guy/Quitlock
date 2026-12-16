@@ -545,7 +545,7 @@ impl Page {
             ui.radio_value(
                 &mut self.apk,
                 ApkFrom::GitHub,
-                "Download the latest release from GitHub",
+                "Download it from GitHub: the release of this app's version",
             );
             theme::muted(
                 ui,
@@ -593,7 +593,9 @@ impl Page {
                 "App",
                 match (&owner, &self.apk) {
                     (Some(o), _) => format!("{o}, already the device owner"),
-                    (None, ApkFrom::GitHub) => "the latest release from GitHub".into(),
+                    (None, ApkFrom::GitHub) => {
+                        "the release of this app's version, from GitHub".into()
+                    }
                     (None, ApkFrom::File(Some(p))) => p.display().to_string(),
                     (None, ApkFrom::File(None)) => "(none chosen)".into(),
                 },

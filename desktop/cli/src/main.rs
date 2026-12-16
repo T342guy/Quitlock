@@ -1201,9 +1201,15 @@ fn run(cli: Cli) -> Result<(), AnyError> {
 
 fn main() -> ExitCode {
     ui::install_painter();
+    // Off unless QUITLOCK_LOG is set: the terminal is the person's own.
+    if let Some(level) = quitlock_core::logging::level_from_env() {
+        quitlock_core::logging::init(level, std::io::stderr);
+    }
+    tracing::info!(version = env!("CARGO_PKG_VERSION"), "quitlock started");
     match run(Cli::parse()) {
         Ok(()) => ExitCode::SUCCESS,
         Err(e) => {
+            tracing::warn!(error = %e, "command failed");
             ui::error(e);
             ExitCode::FAILURE
         }

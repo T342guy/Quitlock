@@ -103,12 +103,14 @@ impl Usb {
         if let Some(opening) = &mut self.opening {
             match opening.poll(budget) {
                 Ok(true) => {
+                    tracing::debug!("the accessory answered");
                     let opening = self.opening.take().expect("checked above");
                     return opening.into_stream().map(|s| Step::Ready(Box::new(s)));
                 }
                 Ok(false) => return Ok(Step::Idle(State::Waiting)),
                 Err(e) => {
                     // Unplugged, or USB came back reconfigured: start over.
+                    tracing::debug!(problem = %e, "accessory lost; starting over");
                     self.last_problem = Some(e);
                     self.opening = None;
                 }
@@ -147,8 +149,10 @@ impl Usb {
             if !self.tried.insert(info.id()) {
                 continue;
             }
+            let vendor = format!("{:04x}", info.vendor_id());
             match switch(info) {
                 Ok(()) => {
+                    tracing::debug!(%vendor, "asked a phone to switch to accessory mode");
                     self.switched_at = Some(Instant::now());
                     return Ok(Step::Idle(State::Switching));
                 }
@@ -159,7 +163,10 @@ impl Usb {
                         vendor: info.vendor_id(),
                     }));
                 }
-                Err(OpenError::Other(e)) => self.last_problem = Some(e),
+                Err(OpenError::Other(e)) => {
+                    tracing::debug!(%vendor, problem = %e, "could not switch a phone");
+                    self.last_problem = Some(e);
+                }
             }
         }
 
@@ -208,6 +215,7 @@ pub fn access() -> Result<Access, String> {
             denied.push(info.vendor_id());
         }
     }
+    tracing::debug!(phones = devices.len(), denied = ?denied, "USB access checked");
     Ok(if denied.is_empty() {
         Access::Fine
     } else {

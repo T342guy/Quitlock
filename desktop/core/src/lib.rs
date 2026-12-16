@@ -21,6 +21,7 @@ pub mod keyfile;
 pub mod keys;
 pub mod keystore;
 pub mod link;
+pub mod logging;
 pub mod phone;
 pub mod phone_secret;
 pub mod phrase;

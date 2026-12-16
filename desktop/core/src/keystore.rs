@@ -117,12 +117,8 @@ impl KeyStore {
         if let Some(dir) = var("QUITLOCK_KEY_DIR") {
             return Ok(dir);
         }
-        let base = if cfg!(windows) {
-            var("APPDATA")
-        } else {
-            var("XDG_CONFIG_HOME").or_else(|| var("HOME").map(|home| home.join(".config")))
-        };
-        base.map(|b| b.join("quitlock").join("keys"))
+        crate::files::config_dir()
+            .map(|dir| dir.join("keys"))
             .ok_or(Error::NoHome)
     }
 
@@ -227,6 +223,11 @@ impl KeyStore {
         self.ensure_dir()?;
         write_new(&path, &file)?;
         let public_key = key.verifying_key().to_bytes();
+        tracing::info!(
+            key = %crate::inspect::fingerprint(&public_key),
+            memory_kib = kdf.memory_kib,
+            "key saved"
+        );
         Ok(Entry {
             name: name.to_string(),
             public_key,
@@ -240,8 +241,16 @@ impl KeyStore {
         if !path.exists() {
             return Err(Error::NotFound(name.to_string()));
         }
-        let (bytes, _) = read_key_file(&path)?;
-        keyfile::open(&bytes, passphrase).map_err(|e| Error::KeyFile(path, e))
+        let (bytes, header) = read_key_file(&path)?;
+        let started = std::time::Instant::now();
+        let opened = keyfile::open(&bytes, passphrase);
+        let key = crate::inspect::fingerprint(&header.public_key);
+        let ms = started.elapsed().as_millis() as u64;
+        match &opened {
+            Ok(_) => tracing::info!(%key, ms, "key unlocked"),
+            Err(e) => tracing::warn!(%key, ms, error = %e, "key not unlocked"),
+        }
+        opened.map_err(|e| Error::KeyFile(path, e))
     }
 
     /// Copy the encrypted key file out, for backup or another computer.
@@ -260,6 +269,7 @@ impl KeyStore {
         let (bytes, header) = read_key_file(from)?;
         self.ensure_dir()?;
         write_new(&path, &bytes)?;
+        tracing::info!(key = %crate::inspect::fingerprint(&header.public_key), "key imported");
         Ok(Entry {
             name: name.to_string(),
             public_key: header.public_key,

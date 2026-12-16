@@ -197,6 +197,11 @@ impl<S: Read + Write> Session<S> {
         let value = parse_json(&read_frame(&mut stream, FrameType::Hello)?)?;
         let protocol = number(&value, "protocol")?;
         if protocol != PROTOCOL_VERSION {
+            tracing::warn!(
+                protocol,
+                ours = PROTOCOL_VERSION,
+                "the app speaks another protocol"
+            );
             return Err(Error::Protocol(format!(
                 "the app speaks session protocol {protocol}, this tool speaks {PROTOCOL_VERSION}; update whichever is older"
             )));
@@ -211,6 +216,15 @@ impl<S: Read + Write> Session<S> {
             pairing: matches!(value.get("pairing"), Some(Value::Bool(true))),
             partner_ready: matches!(value.get("partner_ready"), Some(Value::Bool(true))),
         };
+        // Not the device ID: it tells phones apart, and a log may be shared.
+        tracing::info!(
+            app = %hello.app_version,
+            build = %hello.build,
+            state = %hello.state,
+            mode = %hello.mode,
+            pairing = hello.pairing,
+            "hello"
+        );
         Ok(Session { stream, hello })
     }
 
@@ -226,8 +240,15 @@ impl<S: Read + Write> Session<S> {
         let body = Value::object(fields)
             .encode()
             .map_err(|e| Error::Protocol(e.to_string()))?;
+        let started = std::time::Instant::now();
         write_frame(&mut self.stream, FrameType::Request, &body)?;
-        parse_json(&read_frame(&mut self.stream, FrameType::Response)?)
+        let answer = read_frame(&mut self.stream, FrameType::Response);
+        let ms = started.elapsed().as_millis() as u64;
+        match &answer {
+            Ok(bytes) => tracing::debug!(op, bytes = bytes.len(), ms, "request answered"),
+            Err(e) => tracing::warn!(op, ms, error = %e, "request failed"),
+        }
+        parse_json(&answer?)
     }
 
     /// The whole event log, page by page (docs/src/protocol/event-log.md), as

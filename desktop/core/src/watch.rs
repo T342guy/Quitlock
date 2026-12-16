@@ -293,6 +293,9 @@ impl<T: Send + 'static> Worker<T> {
 
     fn run(self, connect_now: bool) {
         let mut connecting = connect_now;
+        // The last reason a connection failed, logged only when it changes:
+        // retries come every few seconds.
+        let mut last_why: Option<String> = None;
         loop {
             if !connecting {
                 self.send(Update::Idle);
@@ -311,7 +314,10 @@ impl<T: Send + 'static> Worker<T> {
                 catch_unwind(AssertUnwindSafe(|| {
                     link::connect(&self.reach, &mut told, &stop)
                 }))
-                .unwrap_or_else(|_| Err(INTERNAL.into()))
+                .unwrap_or_else(|_| {
+                    tracing::error!("a bug stopped a connection attempt");
+                    Err(INTERNAL.into())
+                })
             };
             let mut link = match link {
                 Ok(link) => link,
@@ -322,6 +328,10 @@ impl<T: Send + 'static> Worker<T> {
                     if self.cancel.load(Ordering::Relaxed) {
                         connecting = false;
                         continue;
+                    }
+                    if last_why.as_deref() != Some(why.as_str()) {
+                        tracing::info!(%why, "cannot reach the phone; trying again");
+                        last_why = Some(why.clone());
                     }
                     self.send(Update::Lost {
                         why,
@@ -335,6 +345,7 @@ impl<T: Send + 'static> Worker<T> {
                     continue;
                 }
             };
+            last_why = None;
             self.send(Update::Connected(link.via));
             match self.serve(&mut link) {
                 Next::Quit => {
@@ -363,11 +374,15 @@ impl<T: Send + 'static> Worker<T> {
     fn serve(&self, link: &mut Link) -> Next {
         let mut log = LogCache::default();
         loop {
-            let read = catch_unwind(AssertUnwindSafe(|| fetch(link, &mut log)))
-                .unwrap_or_else(|_| Err(INTERNAL.into()));
+            let read =
+                catch_unwind(AssertUnwindSafe(|| fetch(link, &mut log))).unwrap_or_else(|_| {
+                    tracing::error!("a bug stopped reading the phone");
+                    Err(INTERNAL.into())
+                });
             match read {
                 Ok(snapshot) => self.send(Update::Data(Box::new(snapshot))),
                 Err(why) => {
+                    tracing::info!(%why, "connection lost");
                     self.send(Update::Lost {
                         why,
                         retrying: true,
@@ -381,6 +396,7 @@ impl<T: Send + 'static> Worker<T> {
                     Ok(answer) => self.send(Update::Done { id, answer }),
                     Err(_) => {
                         // The session is in an unknown state: start again.
+                        tracing::error!(job = id, "a bug stopped a job on the phone");
                         self.send(Update::Failed { id });
                         self.send(Update::Lost {
                             why: INTERNAL.into(),

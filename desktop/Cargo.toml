@@ -58,6 +58,11 @@ eframe = { version = "0.38.0", default-features = false, features = ["accesskit"
 egui = { version = "0.38.0", default-features = false, features = ["monochrome_emoji_fonts"] }
 image = { version = "0.25.10", default-features = false, features = ["png"] }
 winresource = "0.1.34"
+# Logs for bug reports (docs/src/dev/debugging.md, "Desktop programs"). Only
+# fmt and the registry: no env-filter (it brings regex), since QUITLOCK_LOG
+# names a level and the filter is fixed to QuitLock's own crates.
+tracing = "0.1.45"
+tracing-subscriber = { version = "0.3.24", default-features = false, features = ["fmt", "std"] }
 
 # Smaller programs: with these the desktop app goes from 24 MB to 14 MB.
 # Panics then name no functions, which only matters for debugging.

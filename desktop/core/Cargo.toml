@@ -25,6 +25,8 @@ rustls.workspace = true
 webpki-roots.workspace = true
 miniz_oxide.workspace = true
 bip39.workspace = true
+tracing.workspace = true
+tracing-subscriber.workspace = true
 
 # The USB accessory transport (src/aoa.rs), Linux only: pure Rust, through
 # the kernel's usbfs, so the static musl build needs no C library.

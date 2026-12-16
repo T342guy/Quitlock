@@ -127,7 +127,21 @@ impl Adb {
     fn output(&self, scoped: bool, args: &[&str], limit: Duration) -> Result<Output, Error> {
         let mut command = self.command(scoped);
         command.args(args);
-        run_within(command, limit).map_err(|e| match e {
+        let started = std::time::Instant::now();
+        let result = run_within(command, limit);
+        // The subcommand only: an install's argument is a path in the home folder.
+        let subcommand = args.first().copied().unwrap_or("");
+        let ms = started.elapsed().as_millis() as u64;
+        match &result {
+            Ok(output) => {
+                tracing::debug!(subcommand, exit = ?output.status.code(), ms, "adb ran")
+            }
+            Err(RunError::Spawn(e)) => {
+                tracing::warn!(subcommand, error = %e, "adb could not start")
+            }
+            Err(RunError::TimedOut) => tracing::warn!(subcommand, ms, "adb timed out"),
+        }
+        result.map_err(|e| match e {
             RunError::Spawn(e) => Error::NotFound(self.program.clone(), e),
             RunError::TimedOut => Error::TimedOut(args.join(" ")),
         })
@@ -191,6 +205,8 @@ impl Adb {
     /// `dpm` and `pm` matter as much as their output. `command` is passed to
     /// the phone's shell as is, so callers pass only fixed text and numbers.
     pub fn shell(&self, command: &str) -> Result<(bool, String), Error> {
+        // Fixed text and numbers only (see above), so safe to log whole.
+        tracing::trace!(command, "adb shell");
         let output = self.output(true, &["shell", command], COMMAND_TIMEOUT)?;
         let mut text = String::from_utf8_lossy(&output.stdout).replace("\r\n", "\n");
         text.push_str(&String::from_utf8_lossy(&output.stderr).replace("\r\n", "\n"));

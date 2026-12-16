@@ -17,6 +17,7 @@ image.workspace = true
 zeroize.workspace = true
 ed25519-dalek.workspace = true
 hex.workspace = true
+tracing.workspace = true
 
 [dev-dependencies]
 # Drives the window in tests: clicks, typing, and what is shown.

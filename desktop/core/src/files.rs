@@ -65,6 +65,23 @@ pub fn read(file: &Path) -> Result<Vec<u8>, Error> {
     std::fs::read(file).map_err(|e| format!("{}: {e}", file.display()).into())
 }
 
+/// QuitLock's folder in the user's configuration directory: `quitlock`
+/// under `%APPDATA%` on Windows, `$XDG_CONFIG_HOME` or `~/.config` elsewhere.
+/// The keys are in its `keys` folder unless `QUITLOCK_KEY_DIR` says otherwise.
+pub fn config_dir() -> Option<PathBuf> {
+    let var = |name: &str| {
+        std::env::var_os(name)
+            .filter(|v| !v.is_empty())
+            .map(PathBuf::from)
+    };
+    let base = if cfg!(windows) {
+        var("APPDATA")
+    } else {
+        var("XDG_CONFIG_HOME").or_else(|| var("HOME").map(|home| home.join(".config")))
+    };
+    base.map(|b| b.join("quitlock"))
+}
+
 /// Milliseconds since 1970, UTC.
 pub fn now_ms() -> Result<u64, Error> {
     Ok(SystemTime::now().duration_since(UNIX_EPOCH)?.as_millis() as u64)

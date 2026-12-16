@@ -75,4 +75,4 @@ body:
     id: more
     attributes:
       label: Anything else
-      description: Screenshots, or the output when started from a terminal.
+      description: Screenshots, and the log. The app writes `quitlock-gui.log` in `%APPDATA%\quitlock\` (Windows) or `~/.config/quitlock/` (Linux) and replaces it each time it starts, so copy it before opening the app again. Read it first; it holds no secrets, but you may take out key fingerprints.

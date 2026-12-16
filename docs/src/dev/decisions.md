@@ -43,6 +43,10 @@ The CLI looks for a phone by its MTP, PTP or adb interface. A PTP camera matches
 
 From milestone 4 the phone set `DISALLOW_SAFE_BOOT` and `DISALLOW_FACTORY_RESET` at arming, and the book and the arming screen said an armed phone blocked safe mode and the factory reset in Settings. The owner decided QuitLock blocks neither: it was never meant to, and the README already said it cannot stop a factory reset. Both restrictions are no longer set. A reset from Settings wipes the phone just as one from recovery mode does, which could never be blocked. No phone ran QuitLock yet, so nothing migrates. Whether the filter stays in force in safe mode is a [manual check](manual-checks.md#filtering).
 
+## Made for the first release (2026-12-15)
+
+- **The desktop programs log with `tracing`,** set up in `desktop/core/src/logging.rs` ([Debugging](debugging.md#desktop-programs)). The owner asked for logging in all new and changed code, as the phone has with Tracemark. `tracing` was already in the build through the window library, so only `tracing-subscriber` is new, with its `fmt` and registry parts and none of `env-filter`, which brings a regular-expression engine. `QUITLOCK_LOG` names a level, and the filter is fixed to QuitLock's own crates. The CLI logs only when asked, since the terminal is the person's own. The desktop app always keeps a small log file at Info, replaced at each start, because on Windows it has no terminal and asking people to set a variable before opening an app is too much.
+
 ## Made for contributors (2026-12-14)
 
 - **Commit subjects follow Conventional Commits,** with the old area prefixes as scopes (`fix(gui): …`). The owner asked for it. The type lets release notes and the next version number come from the history (git-cliff, `cliff.toml`), and makes the history searchable by kind. `scripts/check-commits.sh` checks it in CI and, optionally, as a commit-msg hook. Earlier commits are left as they are.

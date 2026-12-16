@@ -170,6 +170,7 @@ pub struct Link {
 impl Link {
     /// Say goodbye to the phone and remove any forward.
     pub fn finish(self) {
+        tracing::debug!(via = %self.via, "closing the connection");
         self.session.finish();
         if let Some((adb, port)) = self.forward {
             adb.remove_forward(port);
@@ -201,7 +202,17 @@ pub fn connect(
     told: &mut dyn FnMut(Waiting),
     stop: &dyn Fn() -> bool,
 ) -> Result<Link, String> {
-    connect_inner(reach, told, stop).map_err(|e| {
+    let started = Instant::now();
+    tracing::debug!(transport = ?reach.transport, "connecting");
+    let result = connect_inner(reach, told, stop);
+    let ms = started.elapsed().as_millis() as u64;
+    match &result {
+        Ok(link) => tracing::info!(via = %link.via, ms, "connected"),
+        // Debug: the desktop app retries every few seconds, and logs a
+        // change of reason itself (watch.rs).
+        Err(e) => tracing::debug!(ms, error = %e, "not connected"),
+    }
+    result.map_err(|e| {
         if reach.file_fallback {
             format!("{e}\nIf no connection works on this computer, add --to-file <file> --device-id <ID>, with the device ID QuitLock shows under Leave or recover, and import the file on the phone.")
         } else {
@@ -262,6 +273,7 @@ fn connect_inner(
                 p if !reach.transport.usb() => return Err(no_adb(p)),
                 // No phone over adb (an armed phone keeps it off) or no adb at all: try USB.
                 p => {
+                    tracing::debug!(problem = %p, "no phone over adb; trying the USB accessory");
                     adb_problem = Some(p);
                     break;
                 }
@@ -430,6 +442,10 @@ fn over_usb(
                 Err(e) => return Err(e.to_string()),
             },
             aoa::Step::Idle(aoa::State::NoAccess { vendor }) => {
+                tracing::warn!(
+                    vendor = format_args!("{vendor:04x}"),
+                    "no permission to open the phone over USB"
+                );
                 let rules = udev_rules(&[vendor]);
                 return Err(format!(
                     "this computer does not let you use the phone over USB. Allow it with a udev rule, then plug the phone in again:\n\n    sudo tee {UDEV_RULES_PATH} <<'EOF'\n{rules}EOF\n    sudo udevadm control --reload-rules\n\n(`quitlock setup --udev` can do this for you.)"
@@ -443,6 +459,7 @@ fn over_usb(
                         .to_string()
                 };
                 if let Some(problem) = usb.last_problem.take() {
+                    tracing::debug!(%problem, "last USB problem");
                     message.push_str(&format!(" Last USB problem: {problem}."));
                 }
                 if reach.transport.adb() {

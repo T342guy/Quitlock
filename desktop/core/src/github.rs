@@ -215,7 +215,15 @@ impl Client {
         if let Some(token) = &self.token {
             request = request.header("Authorization", format!("Bearer {token}"));
         }
-        let mut response = request.call().map_err(|e| match e {
+        // The URL only, never the headers: they may carry the token.
+        let started = std::time::Instant::now();
+        let answer = request.call();
+        let ms = started.elapsed().as_millis() as u64;
+        match &answer {
+            Ok(r) => tracing::debug!(url, status = r.status().as_u16(), ms, "GitHub answered"),
+            Err(e) => tracing::warn!(url, ms, error = %e, "GitHub request failed"),
+        }
+        let mut response = answer.map_err(|e| match e {
             ureq::Error::StatusCode(404) => Error::NotFound {
                 private_hint: self.token.is_none(),
             },

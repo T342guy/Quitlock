@@ -59,6 +59,13 @@ pub fn fetch_from_github(
     let client = Client::new(repo, github_token())?;
     progress(Progress::Asking { repo, tag });
     let release = client.release(tag)?;
+    tracing::info!(
+        tag = %release.tag,
+        prerelease = release.prerelease,
+        apk = %release.apk.name,
+        size = release.apk.size,
+        "release found"
+    );
     if release.prerelease {
         progress(Progress::PreRelease { tag: &release.tag });
     }
@@ -77,6 +84,7 @@ pub fn fetch_from_github(
         })?;
     let got: [u8; 32] = sha2::Sha256::digest(&apk).into();
     if got != listed {
+        tracing::warn!(apk = %release.apk.name, "the download does not match SHA256SUMS");
         return Err(format!(
             "the downloaded {} does not match SHA256SUMS; it was damaged on the way. Try again.",
             release.apk.name

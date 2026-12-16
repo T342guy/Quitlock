@@ -32,7 +32,44 @@ fn icon() -> Option<Arc<egui::IconData>> {
     }))
 }
 
+/// The desktop app's log, in QuitLock's folder, replaced at each start.
+pub const LOG_FILE: &str = "quitlock-gui.log";
+
+/// Log to [`LOG_FILE`] at `info`, or the level `QUITLOCK_LOG` names, which
+/// also logs to the terminal. The app has no console on Windows, so the
+/// file is what a person can attach to an issue. Nothing secret is logged
+/// (quitlock_core::logging). Returns the file's path, when it could be made.
+fn start_logging() -> Option<std::path::PathBuf> {
+    let asked = quitlock_core::logging::level_from_env();
+    let level = asked.unwrap_or(tracing::Level::INFO);
+    let path = quitlock_core::files::config_dir()?.join(LOG_FILE);
+    let made = path
+        .parent()
+        .map_or(Ok(()), std::fs::create_dir_all)
+        .and_then(|()| std::fs::File::create(&path));
+    match made {
+        Ok(file) => {
+            let terminal = asked.map(|_| std::io::stderr);
+            quitlock_core::logging::init_with_file(level, file, terminal);
+            Some(path)
+        }
+        Err(_) => {
+            if let Some(level) = asked {
+                quitlock_core::logging::init(level, std::io::stderr);
+            }
+            None
+        }
+    }
+}
+
 fn main() -> eframe::Result {
+    let log_file = start_logging();
+    tracing::info!(
+        version = env!("CARGO_PKG_VERSION"),
+        os = std::env::consts::OS,
+        log_file = log_file.is_some(),
+        "quitlock-gui started"
+    );
     quitlock_core::style::set_painter(theme::plain);
     // `quitlock-gui --page settings` opens on that page.
     let args: Vec<String> = std::env::args().collect();
@@ -60,6 +97,7 @@ fn main() -> eframe::Result {
         Box::new(|cc| Ok(Box::new(app::App::new(&cc.egui_ctx, start)))),
     );
     if let Err(e) = &result {
+        tracing::error!(error = %e, "the window could not open");
         cannot_start(e);
     }
     result

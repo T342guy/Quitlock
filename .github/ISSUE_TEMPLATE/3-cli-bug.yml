@@ -27,7 +27,7 @@ body:
     id: output
     attributes:
       label: Output
-      description: The command's output, with private details taken out.
+      description: The command's output, with private details taken out. Running it again with `QUITLOCK_LOG=debug` set adds a log; it holds no secrets, but you may take out key fingerprints.
       render: text
   - type: input
     id: version

@@ -2,7 +2,7 @@
 title: "Debugging"
 ---
 
-The phone app logs with [Tracemark](https://github.com/T342guy/tracemark), the owner's own logging library ([Decisions](decisions.md)). This page covers reading the log, the dumps the app writes, and the live log stream in dev builds.
+The phone app logs with [Tracemark](https://github.com/T342guy/tracemark), the owner's own logging library ([Decisions](decisions.md)). This page covers reading the log, the dumps the app writes, and the live log stream in dev builds. The desktop programs log with the `tracing` crate: see [Desktop programs](#desktop-programs).
 
 ## What is logged
 
@@ -88,3 +88,27 @@ While it streams, a notification says "Sending the developer log to your compute
 
 - `tracemark-otlp` is a `debugImplementation` dependency of `android/app` only. The code that uses it (`LogStream`) is in `src/debug`.
 - `scripts/check-invariants.sh` fails when `tracemark-otlp` is any other kind of dependency or is in `android/core`, when `LogStream` or `tracemark.otlp` appears outside `src/debug`, when the main manifest allows cleartext traffic, and when a built release APK contains `LogStream` or Tracemark's OTLP classes.
+
+## Desktop programs
+
+`quitlock` and `quitlock-gui` log with the [`tracing`](https://docs.rs/tracing) crate. `desktop/core/src/logging.rs` sets it up for both, and only QuitLock's own crates are logged. The window and D-Bus libraries also use `tracing`, and would bury the lines.
+
+| Program | Where the log goes | Level |
+|---|---|---|
+| `quitlock` | The terminal (stderr), only when `QUITLOCK_LOG` is set | `QUITLOCK_LOG` |
+| `quitlock-gui` | `quitlock-gui.log` in QuitLock's folder (`~/.config/quitlock/` on Linux, `%APPDATA%\quitlock\` on Windows), replaced at each start. Also the terminal when `QUITLOCK_LOG` is set | Info, or `QUITLOCK_LOG` |
+
+`QUITLOCK_LOG` takes `error`, `warn`, `info`, `debug` or `trace`. Any other value means `debug`; `off` or `0` means no log. For a bug report:
+
+```sh
+QUITLOCK_LOG=debug quitlock status          # Linux, or in Git Bash
+$env:QUITLOCK_LOG="debug"; quitlock status  # Windows PowerShell
+```
+
+The desktop app keeps a file because on Windows it has no terminal.
+
+**What is logged:** connecting (the transport tried, adb's subcommands and exit codes, the USB accessory switch, how long each took), the phone's hello (app version, build, state, mode, never the device ID), each request and bundle (type, size, result code, the signer's fingerprint), GitHub requests (the URL and status, never a token), keys made, unlocked and imported (by fingerprint), and failures.
+
+**What never is:** a key, PIN, password or recovery phrase, a signature, a bundle's payload, the config's lists, a token, or names a person chose (key names, paths in their home folder). A test in `logging.rs` (`secrets_never_reach_the_log`) makes, unlocks and signs with a key while logging at Trace, and checks that the PIN, the phrase, the secret key and the signature are absent. Before attaching a log to an issue, read it through and take out key fingerprints if you would rather not share them. The issue forms say the same for any output.
+
+A connection that keeps failing is logged once per reason, not at every retry.

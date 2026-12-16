@@ -308,8 +308,19 @@ pub fn seal(
     if let Some(key) = key {
         envelope.sign(key);
     }
+    let bytes = envelope.encode();
+    // The type, size and signer only: the body may hold the person's lists.
+    tracing::debug!(
+        bundle = bundle_type.as_str(),
+        seq = created,
+        bytes = bytes.len(),
+        signer = key
+            .map(|k| inspect::fingerprint(&k.verifying_key().to_bytes()))
+            .unwrap_or_else(|| "none (draft)".into()),
+        "bundle sealed"
+    );
     Ok(Sealed {
-        bytes: envelope.encode(),
+        bytes,
         created,
         lasts_long,
     })
@@ -326,7 +337,21 @@ pub fn bundle_file_name(bundle_type: BundleType, created: u64) -> PathBuf {
 
 /// Send a sealed bundle (and an update's APK) and read what happened.
 pub fn send(link: &mut Link, sealed: &Sealed, apk: Option<&[u8]>) -> Result<BundleResult, Error> {
-    Ok(link.session.send_bundle(&sealed.bytes, apk)?)
+    let started = std::time::Instant::now();
+    let result = link.session.send_bundle(&sealed.bytes, apk);
+    let ms = started.elapsed().as_millis() as u64;
+    match &result {
+        Ok(r) => tracing::info!(
+            bytes = sealed.bytes.len(),
+            apk_bytes = apk.map_or(0, <[u8]>::len),
+            code = %r.code,
+            effect = r.effect.as_deref().unwrap_or("-"),
+            ms,
+            "bundle sent"
+        ),
+        Err(e) => tracing::warn!(bytes = sealed.bytes.len(), ms, error = %e, "bundle not sent"),
+    }
+    Ok(result?)
 }
 
 /// Send [hashed] as [role]'s phone PIN or password, signed by [key], to the

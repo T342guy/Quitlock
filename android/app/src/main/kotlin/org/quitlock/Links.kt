@@ -11,6 +11,7 @@ import android.os.Process
 import android.os.SystemClock
 import dev.t342.tracemark.logger
 import org.quitlock.core.AccessoryLink
+import org.quitlock.core.AppRules
 import org.quitlock.core.BundleProcessor
 import org.quitlock.core.CanonicalJson
 import org.quitlock.core.Frame
@@ -324,7 +325,7 @@ class Links private constructor(context: Context, private val core: Core) {
                     // Public keys only: the CLI shows whose they are and needs them to remove one.
                     "owner_keys" to Json.Arr(enforcer.store.load().ownerKeys.map { Json.Str(it.toHex()) }),
                     "self_check" to Json.Arr(enforcer.lastProblems.map { Json.Str(it.filter { c -> c >= ' ' }) }),
-                ) + configFields() + pendingFields() + partnerField() + peopleFields()
+                ) + configFields() + pendingFields() + partnerField() + peopleFields() + suspendedField()
             )
             "config" -> Json.Obj(enforcer.store.load().config?.let { mapOf("config" to it) } ?: emptyMap())
             // The waiting change, so a partner in person can see and sign it (protocol 8.3.2).
@@ -375,6 +376,17 @@ class Links private constructor(context: Context, private val core: Core) {
             )
         }
         return fields
+    }
+
+    /**
+     * The apps QuitLock keeps suspended, and why, while armed, so the
+     * computer can list them and offer to allow one
+     * (docs/src/protocol/sessions.md). The history already names them
+     * (`app` events).
+     */
+    private fun suspendedField(): Map<String, Json> {
+        if (enforcer.lifecycle != Lifecycle.ARMED) return emptyMap()
+        return mapOf("suspended" to AppRules.suspendedJson(enforcer.apps.suspendedApps()))
     }
 
     /** The partner keys, and the rule in force. Both absent in solo mode. */

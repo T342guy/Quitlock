@@ -47,7 +47,7 @@ On the phone: Settings, then **Propose a change**. Edit, review, then **Approve 
 
 ## Apps that were suspended
 
-With the default settings, an app installed from anywhere but the Play Store or F-Droid is suspended, and so is any browser QuitLock cannot configure, even one that came with the phone ([Browsers](browsers.md)). The phone lists suspended apps and why. To allow one, tap **Allow** next to it and approve the change, or add it to `allowlist` (a browser to `browser_allowlist`) and `config push`. Either way it is a loosening change.
+With the default settings, an app installed from anywhere but the Play Store or F-Droid is suspended, and so is any browser QuitLock cannot configure, even one that came with the phone ([Browsers](browsers.md)). The phone lists suspended apps and why, and so do the desktop app's Phone page and `quitlock status`. To allow one, tap **Allow** next to it on the phone and approve the change, or **Allow…** in the desktop app and send the change, or add it to `allowlist` (a browser to `browser_allowlist`) and `config push`. Either way it is a loosening change.
 
 ## Updating the app
 

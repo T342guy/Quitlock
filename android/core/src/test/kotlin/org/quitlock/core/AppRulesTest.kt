@@ -289,4 +289,14 @@ class AppRulesTest {
     fun aRoleWithNobodyInItKeepsNothing() {
         assertTrue(AppRules.kept(setOf("a.b"), needs(keyboards = emptyList(), homes = emptyList())).isEmpty())
     }
+
+    @Test
+    fun suspendedAppsAreListedSortedWithTheirReason() {
+        val json = AppRules.suspendedJson(mapOf("org.b.browser" to Reason.BROWSER, "com.a.app" to Reason.UNTRUSTED_SOURCE))
+        assertEquals(
+            """[{"package":"com.a.app","reason":"untrusted_source"},{"package":"org.b.browser","reason":"browser"}]""",
+            String(CanonicalJson.encode(json), Charsets.UTF_8),
+        )
+        assertEquals("[]", String(CanonicalJson.encode(AppRules.suspendedJson(emptyMap())), Charsets.UTF_8))
+    }
 }

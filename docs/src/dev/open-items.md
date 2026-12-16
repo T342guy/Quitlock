@@ -28,6 +28,5 @@ Fixes and checks found in the review of 2026-12-14, not yet made. Each gives the
 ## Known gaps
 
 - **The self-check's problem texts are English, built in Kotlin,** and go to the event log and the CLI as text. Translating them needs stable problem codes in the log format, which is a protocol change of its own.
-- **No command lists the phone's suspended apps from the CLI;** the phone's screen shows them.
 - **Screen readers cannot read the PIN keypad,** by design: hiding its keys from accessibility services hides them from screen readers too.
 - **Android 13 and later may not show the connection notification,** since QuitLock does not ask to post notifications.

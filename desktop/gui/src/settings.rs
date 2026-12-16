@@ -7,7 +7,7 @@ use std::path::Path;
 use eframe::egui::{self, RichText, ScrollArea, TextEdit};
 use quitlock_core::change::{self, ConfigPlan};
 use quitlock_core::config::{self, Config, POLICIES, TIERS};
-use quitlock_core::status::PhoneStatus;
+use quitlock_core::status::{PhoneStatus, SuspendedApp};
 use quitlock_core::watch::Snapshot;
 use quitlock_core::{dnscheck, files};
 
@@ -312,6 +312,55 @@ impl Page {
         self.dirty = false;
         self.send_after_check = None;
         self.send_anyway = false;
+    }
+
+    /// The settings being edited, for tests.
+    #[cfg(test)]
+    pub fn draft(&self) -> Option<&Config> {
+        self.editor.as_ref().map(|e| &e.draft)
+    }
+
+    /// Open the settings being edited (or the phone's) with [app] allowed,
+    /// to review and send.
+    pub fn allow(&mut self, app: &SuspendedApp) -> Banner {
+        let current = self
+            .editor
+            .as_ref()
+            .map(|e| e.draft.clone())
+            .or_else(|| self.base.clone());
+        let Some(current) = current else {
+            return Banner {
+                good: false,
+                text: "The phone's settings have not been read yet. Connect, then try again."
+                    .into(),
+            };
+        };
+        let list = if app.reason == "browser" {
+            "Allowed browsers"
+        } else {
+            "Allowed apps"
+        };
+        match app.allowed_in(&current) {
+            Some(allowed) => {
+                tracing::info!(reason = %app.reason, "an app added to an allowlist, to review");
+                self.editor = Some(Editor::new(allowed));
+                self.dirty = true;
+                Banner {
+                    good: true,
+                    text: format!(
+                        "Added {} to {list}. Review the change, then send it: allowing an app is a loosening change, so on an armed phone it waits out the delay.",
+                        app.package
+                    ),
+                }
+            }
+            None => Banner {
+                good: false,
+                text: format!(
+                    "{} is already in {list} in the settings being edited: send them to allow it.",
+                    app.package
+                ),
+            },
+        }
     }
 
     pub fn load_file(&mut self, path: &Path) -> Option<Banner> {

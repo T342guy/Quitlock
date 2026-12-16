@@ -92,6 +92,7 @@ The answer to `{"op":"status"}`:
 | `pending` | Present only while an action is counting down: `kind` (`config`, `key_add`, `key_remove`, `partner_remove`, `rule`, `exit`, `key_replacement` or `update`), `remaining_ms`, and `deadline` (Unix milliseconds, an estimate). |
 | `phone_secrets` | `owner` and `partner`, each present only when set: `pin` or `password`. Added 2026-11-15, milestone 9; `screen_lock` dropped 2026-12-14. |
 | `waiting` | Present only while a change waits ([Waiting changes](verification.md#waiting-changes)): `type`, `approved` and `needs` (lists of roles), `expires` (Unix milliseconds), `approved_partners` (the partner public keys that signed it) and `partners_needed` (how many more partners must). Added 2026-11-15, milestone 9; the partner fields 2026-12-03. |
+| `suspended` | Present only while armed: the apps QuitLock keeps suspended, sorted by package, each `{"package":…,"reason":…}` with the reason as in the [event log](event-log.md)'s `app` entries (`blocklist`, `browser`, `untrusted_source`, `needs_approval`). The history already names these apps; this is the list as it stands. Added 2026-12-15; a reader treats a missing key as no list. |
 
 ## Waiting change
 

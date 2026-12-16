@@ -66,6 +66,7 @@ Use a phone you can wipe. Where an item says "release build", a dev build in [te
 - [ ] **Candidate browsers** ([Browsers](../guide/browsers.md), "Testing a browser"). With a dev build, for each of Edge, Brave and Chrome Beta (Vivaldi done 2026-12-05): install it after arming, check each column, and record the results in the table. Then, with a release build: the browser is suspended until it is marked verified.
 - [ ] **What the phone needs is kept** (milestone 14). With a password screen lock, blocklist the keyboard in use, the home screen, the dialer and `com.android.settings`, then push the config. Expected: none of them is suspended, the status screen names them as kept, and after a reboot the password can be typed. Note which packages the maker uses for each.
 - [ ] **How late the periodic check runs** ([platform facts](platform-facts.md), item 3). With QuitLock's process stopped (reboot, don't open it), install an app from a browser download and leave the phone idle. Note how long until it is suspended, with the battery exemption allowed.
+- [ ] **Suspended apps on the computer** (added 2026-12-15). Armed, with a sideloaded app and an unsupported browser suspended, run `quitlock status` and open the desktop app's Phone page. Expected: both listed with their reasons, as on the phone's Checks and apps screen. **Allow…** next to the browser opens Settings with it under Allowed browsers; sending it starts a delayed change, and once it applies the browser runs.
 
 ## Secrets and screens
 

@@ -144,6 +144,8 @@ pub enum Intent {
     Hold(bool),
     /// A key was made or restored: list the keys again.
     KeysChanged,
+    /// Open Settings with this suspended app allowed, to review and send.
+    Allow(quitlock_core::status::SuspendedApp),
 }
 
 /// What an opened file is for.
@@ -537,6 +539,13 @@ impl App {
                 }
             }
             Intent::KeysChanged => self.reload_keys(),
+            Intent::Allow(app) => {
+                let banner = self.settings.allow(&app);
+                if banner.good {
+                    self.page = Page::Settings;
+                }
+                self.banner = Some(banner);
+            }
         }
     }
 

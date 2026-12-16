@@ -553,13 +553,7 @@ fn guard(entry: &Entry, details: &mut Vec<String>) -> Option<Words> {
                 format!(
                     "Suspended {} ({})",
                     s("package"),
-                    match s("reason") {
-                        "blocklist" => "blocklist",
-                        "browser" => "a browser QuitLock cannot manage",
-                        "untrusted_source" => "not from a trusted store",
-                        "needs_approval" => "needs approval",
-                        other => other,
-                    }
+                    crate::status::suspension_text(s("reason"))
                 ),
                 Tone::Good,
             ),

@@ -399,6 +399,38 @@ fn an_older_update_is_refused_before_signing() {
 }
 
 #[test]
+fn a_suspended_browser_can_be_allowed_from_the_phone_page() {
+    use quitlock_core::status::SuspendedApp;
+    let dir = tempfile::tempdir().unwrap();
+    let store = KeyStore::at(dir.path());
+    let mut h = window(&store, Page::Phone, egui::Theme::Light);
+    h.run_steps(4);
+    let app = |package: &str, reason: &str| SuspendedApp {
+        package: package.into(),
+        reason: reason.into(),
+    };
+    connect_to(
+        &mut h,
+        phone_state(|_, s| {
+            s.state = "armed".into();
+            s.suspended = vec![
+                app("com.example.browser", "browser"),
+                app("com.example.blocked", "blocklist"),
+            ];
+        }),
+    );
+    h.get_by_label("Suspended apps");
+    h.get_by_label("com.example.blocked");
+    // Only the browser can be allowed here: a blocklisted app comes off the blocklist instead.
+    assert_eq!(h.query_all_by_label("Allow…").count(), 1);
+    click(&mut h, "Allow…");
+    assert_eq!(h.state().page, Page::Settings);
+    h.get_by_label_contains("Added com.example.browser to Allowed browsers");
+    let draft = h.state().settings.draft().unwrap();
+    assert!(draft.browser_allowlist.contains("com.example.browser"));
+}
+
+#[test]
 fn a_refresh_keeps_what_is_being_typed_in_settings() {
     let dir = tempfile::tempdir().unwrap();
     let store = KeyStore::at(dir.path());

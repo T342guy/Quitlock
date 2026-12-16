@@ -31,7 +31,7 @@ title: "CLI reference"
 
 | Command | What it does |
 |---|---|
-| `quitlock status` | State, mode, countdown and self-check result |
+| `quitlock status` | State, mode, countdown, self-check result and, while armed, the suspended apps |
 | `quitlock dash` | A live view: overview, history, config. `q` quits |
 | `quitlock log pull [--out <file>]` | The phone's history of changes, with its hash chain checked |
 | `quitlock log verify <file>` | Check a saved history (from `log pull --out`, or saved on the phone) |

@@ -3,6 +3,7 @@
 //! does not check itself.
 
 use crate::cjson::Value;
+use crate::config::Config;
 use crate::eventlog::Described;
 use crate::rule::Rule;
 use crate::session;
@@ -31,6 +32,46 @@ pub struct Waiting {
     pub partners_needed: u64,
 }
 
+/// An app QuitLock keeps suspended on an armed phone, and why.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SuspendedApp {
+    pub package: String,
+    /// `blocklist`, `browser`, `untrusted_source` or `needs_approval`.
+    pub reason: String,
+}
+
+impl SuspendedApp {
+    /// Why it is suspended, in words.
+    pub fn why(&self) -> &str {
+        suspension_text(&self.reason)
+    }
+
+    /// [config] with this app allowed: a browser on `browser_allowlist`,
+    /// another app on `allowlist`. None for a blocklisted app, which is
+    /// taken off the blocklist instead, or one already on the list. A
+    /// loosening change either way, so it waits out the delay.
+    pub fn allowed_in(&self, config: &Config) -> Option<Config> {
+        let mut allowed = config.clone();
+        let list = match self.reason.as_str() {
+            "browser" => &mut allowed.browser_allowlist,
+            "untrusted_source" | "needs_approval" => &mut allowed.app_allowlist,
+            _ => return None,
+        };
+        list.insert(self.package.clone()).then_some(allowed)
+    }
+}
+
+/// Why an app is suspended, in words ([`SuspendedApp::reason`]).
+pub fn suspension_text(reason: &str) -> &str {
+    match reason {
+        "blocklist" => "on the blocklist",
+        "browser" => "a browser QuitLock cannot manage",
+        "untrusted_source" => "not from a trusted store",
+        "needs_approval" => "needs approval",
+        other => other,
+    }
+}
+
 /// What the phone says about itself.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct PhoneStatus {
@@ -53,6 +94,8 @@ pub struct PhoneStatus {
     pub owner_lock: Option<String>,
     pub partner_lock: Option<String>,
     pub waiting: Option<Waiting>,
+    /// The apps kept suspended, while armed; empty from an app that does not say.
+    pub suspended: Vec<SuspendedApp>,
 }
 
 fn text(value: &Value, key: &str) -> Option<String> {
@@ -118,6 +161,18 @@ impl PhoneStatus {
             }),
             owner_lock: lock("owner"),
             partner_lock: lock("partner"),
+            suspended: match status.get("suspended") {
+                Some(Value::Array(apps)) => apps
+                    .iter()
+                    .filter_map(|app| {
+                        Some(SuspendedApp {
+                            package: text(app, "package")?,
+                            reason: text(app, "reason").unwrap_or_default(),
+                        })
+                    })
+                    .collect(),
+                _ => Vec::new(),
+            },
             waiting: status.get("waiting").map(|w| Waiting {
                 kind: text(w, "type").unwrap_or_default(),
                 approved: session::strings(w, "approved"),
@@ -374,5 +429,43 @@ mod tests {
         let waiting = s.waiting.unwrap();
         assert_eq!(waiting.approved_partners, vec![[0x33; 32]]);
         assert_eq!(waiting.partners_needed, 1);
+    }
+
+    #[test]
+    fn suspended_apps_are_read_and_can_be_allowed() {
+        let app =
+            |package: &str, reason: &str| obj(vec![("package", s(package)), ("reason", s(reason))]);
+        let status = PhoneStatus::parse(&obj(vec![
+            ("state", s("armed")),
+            (
+                "suspended",
+                Value::Array(vec![
+                    app("com.example.browser", "browser"),
+                    app("com.example.sideloaded", "untrusted_source"),
+                    app("com.example.blocked", "blocklist"),
+                    // Malformed: left out.
+                    obj(vec![("reason", s("browser"))]),
+                ]),
+            ),
+        ]));
+        let [browser, sideloaded, blocked] = &status.suspended[..] else {
+            panic!("three apps: {:?}", status.suspended);
+        };
+        assert_eq!(browser.why(), "a browser QuitLock cannot manage");
+        let config = Config::default_config();
+        let allowed = browser.allowed_in(&config).unwrap();
+        assert!(allowed.browser_allowlist.contains("com.example.browser"));
+        assert_eq!(allowed.app_allowlist, config.app_allowlist);
+        let allowed = sideloaded.allowed_in(&config).unwrap();
+        assert!(allowed.app_allowlist.contains("com.example.sideloaded"));
+        // Already allowed: nothing to change.
+        assert_eq!(sideloaded.allowed_in(&allowed), None);
+        // A blocklisted app is taken off the blocklist instead.
+        assert_eq!(blocked.allowed_in(&config), None);
+        assert!(
+            PhoneStatus::parse(&obj(vec![("state", s("unarmed"))]))
+                .suspended
+                .is_empty()
+        );
     }
 }

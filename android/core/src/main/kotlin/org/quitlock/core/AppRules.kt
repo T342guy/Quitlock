@@ -174,6 +174,17 @@ object AppRules {
         "com.google.android.packageinstaller",
     )
 
+    /**
+     * The suspended apps as the status reply lists them
+     * (docs/src/protocol/sessions.md): `package` and `reason`, sorted by
+     * package so the reply does not depend on the order they were found in.
+     */
+    fun suspendedJson(suspended: Map<String, Reason>): Json.Arr = Json.Arr(
+        suspended.toSortedMap().map { (name, reason) ->
+            Json.Obj(mapOf("package" to Json.Str(name), "reason" to Json.Str(reason.wire)))
+        }
+    )
+
     const val SHELL = "com.android.shell"
     private const val SLACK_MS = 2_000L
 }

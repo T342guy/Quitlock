@@ -405,6 +405,10 @@ fn overview(
                 None => theme::muted(ui, "Not reported."),
             }
         });
+        if !s.suspended.is_empty() {
+            ui.add_space(12.0);
+            suspended_card(ui, shared, s, intents);
+        }
     }
 
     if s.has_keys() {
@@ -439,4 +443,33 @@ fn overview(
     if !snap.hello.device_id.is_empty() {
         theme::muted(ui, format!("Device ID {}", snap.hello.device_id));
     }
+}
+
+/// The apps QuitLock keeps suspended, each with why, and Allow… where a
+/// list can allow it (a blocklisted app is taken off the blocklist in
+/// Settings instead).
+fn suspended_card(
+    ui: &mut egui::Ui,
+    shared: &Shared,
+    s: &status::PhoneStatus,
+    intents: &mut Vec<Intent>,
+) {
+    theme::card(ui, |ui| {
+        theme::title(ui, "Suspended apps");
+        theme::muted(
+            ui,
+            "Installed, but kept from running. Allowing one is a loosening change: it waits out the delay.",
+        );
+        for app in &s.suspended {
+            ui.horizontal(|ui| {
+                ui.label(RichText::new(&app.package).strong());
+                theme::muted(ui, app.why());
+                if app.reason != "blocklist"
+                    && theme::secondary(ui, "Allow…", shared.snap.is_some())
+                {
+                    intents.push(Intent::Allow(app.clone()));
+                }
+            });
+        }
+    });
 }

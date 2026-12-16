@@ -119,6 +119,24 @@ pub(crate) fn status(link: &mut Link, store: &KeyStore) -> Result<(), AnyError> 
         None => not_reported.to_string(),
     };
     ui::field("Self-check", check);
+    if status.armed() && !status.suspended.is_empty() {
+        let mut list = format!("{} app(s)", status.suspended.len());
+        for app in &status.suspended {
+            list.push_str(&format!(
+                "\n                - {} ({})",
+                app.package,
+                app.why()
+            ));
+        }
+        ui::field("Suspended", list);
+        ui::field(
+            "",
+            paint(
+                Paint::Dim,
+                "To allow one, add it to allowlist (a browser to browser_allowlist) and config push.",
+            ),
+        );
+    }
     match &status.pending {
         None => ui::field("Pending", paint(Paint::Dim, "nothing")),
         Some(pending) => {

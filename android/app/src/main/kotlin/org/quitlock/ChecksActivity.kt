@@ -32,10 +32,10 @@ class ChecksActivity : QuitLockActivity() {
         checks.removeAllViews()
         checks.addView(sectionTitle(R.string.checks_title))
         if (problems.isEmpty()) {
-            checks.addView(text("✓  " + getString(R.string.check_ok), 15f, R.color.armed).apply { setPadding(0, dp(6), 0, 0) })
+            checks.addView(iconLine(R.drawable.ic_checks, getString(R.string.check_ok), R.color.armed))
         } else {
             for (problem in problems) {
-                checks.addView(text("⚠  $problem", 14f, R.color.danger).apply { setPadding(0, dp(6), 0, 0) })
+                checks.addView(iconLine(R.drawable.ic_alert, problem, R.color.danger))
             }
         }
         // The one problem that can be fixed from here.

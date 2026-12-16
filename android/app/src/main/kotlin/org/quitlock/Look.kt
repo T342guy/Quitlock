@@ -80,6 +80,19 @@ internal fun QuitLockActivity.bandedCard(parent: LinearLayout, drawable: Int, ba
     return card to body
 }
 
+/** A line with an icon before it, such as a self-check's result: the icon says it as well as the colour. */
+internal fun QuitLockActivity.iconLine(drawable: Int, value: String, color: Int) = LinearLayout(this).apply {
+    orientation = LinearLayout.HORIZONTAL
+    setPadding(0, dp(8), 0, 0)
+    addView(icon(drawable, color, 20).apply {
+        (layoutParams as LinearLayout.LayoutParams).apply {
+            marginEnd = dp(10)
+            topMargin = dp(1)
+        }
+    })
+    addView(text(value, 15f, color), LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
+}
+
 /** A small semibold word or two, for bands, tags and badges. */
 internal fun QuitLockActivity.label(value: String, color: Int) = text(value, 13f, color).apply {
     typeface = Fonts.semibold(this@label)

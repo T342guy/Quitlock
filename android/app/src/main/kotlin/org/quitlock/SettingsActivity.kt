@@ -291,7 +291,7 @@ class SettingsActivity : QuitLockActivity() {
     }
 
     private fun linkRow(parent: LinearLayout, title: Int, detail: Int, onClick: () -> Unit) {
-        row(parent, title, getString(detail), onClick).addView(text("›", 22f, R.color.text_muted))
+        row(parent, title, getString(detail), onClick).addView(icon(R.drawable.ic_chevron, R.color.text_muted, 20).apply { (layoutParams as LinearLayout.LayoutParams).marginStart = dp(8) })
     }
 
     // --- Export -------------------------------------------------------------

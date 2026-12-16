@@ -177,11 +177,10 @@ class ConfigActivity : QuitLockActivity() {
                 }
                 row.addView(text(entry, 14f, R.color.text), LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
                 row.addView(
-                    iconButton("✕", R.string.remove_entry) {
+                    iconButton(R.drawable.ic_close, R.string.remove_entry) {
                         draft = edit(draft, field.section, field.key) { list -> Json.Arr(strings(list).filter { it != entry }.map(Json::Str)) }
                         build()
                     }.apply {
-                        textSize = 16f
                         contentDescription = getString(R.string.remove_entry_named, entry)
                     }
                 )

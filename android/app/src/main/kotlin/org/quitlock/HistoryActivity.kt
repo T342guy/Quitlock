@@ -1,6 +1,5 @@
 package org.quitlock
 
-import android.graphics.Typeface
 import android.os.Bundle
 import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
 import android.widget.LinearLayout
@@ -47,7 +46,7 @@ class HistoryActivity : QuitLockActivity() {
                 setPadding(0, dp(5), 0, dp(5))
             }
             row.addView(
-                text(if (day == today) clock else "$day\n$clock", 12f, R.color.text_muted).apply { typeface = Typeface.MONOSPACE },
+                text(if (day == today) clock else "$day\n$clock", 12f, R.color.text_muted).apply { typeface = Fonts.mono(this@HistoryActivity) },
                 LinearLayout.LayoutParams(dp(78), WRAP_CONTENT),
             )
             row.addView(text(words.describe(entry), 14f, R.color.text), LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))

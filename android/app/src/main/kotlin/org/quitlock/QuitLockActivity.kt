@@ -264,24 +264,6 @@ abstract class QuitLockActivity : Activity() {
         }
     }
 
-    /** A round, text-only button: [label] is a symbol, [description] what TalkBack says. */
-    internal fun iconButton(label: String, description: Int, onClick: () -> Unit) = TextView(this).apply {
-        text = label
-        textSize = 22f
-        gravity = Gravity.CENTER
-        setTextColor(getColor(R.color.text))
-        contentDescription = getString(description)
-        minWidth = dp(48)
-        minHeight = dp(48)
-        background = RippleDrawable(ColorStateList.valueOf(getColor(R.color.ripple)), null, rounded(R.color.surface, 99))
-        isClickable = true
-        isFocusable = true
-        setOnClickListener {
-            trace.debug("button tapped", "screen" to this@QuitLockActivity.javaClass.simpleName, "button" to getString(description))
-            onClick()
-        }
-    }
-
     internal fun factRow(label: String, value: String) = LinearLayout(this).apply {
         orientation = LinearLayout.HORIZONTAL
         setPadding(0, dp(4), 0, dp(4))

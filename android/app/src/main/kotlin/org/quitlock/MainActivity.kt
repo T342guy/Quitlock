@@ -3,18 +3,20 @@ package org.quitlock
 import android.app.AlertDialog
 import android.content.Intent
 import android.content.res.ColorStateList
-import android.graphics.Typeface
+import android.graphics.drawable.RippleDrawable
 import android.net.Uri
 import android.os.Bundle
 import android.os.SystemClock
 import android.text.Editable
 import android.text.InputType
 import android.text.TextWatcher
+import android.view.Gravity
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
 import android.view.WindowManager
 import android.widget.Button
 import android.widget.EditText
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ProgressBar
 import android.widget.TextView
@@ -43,10 +45,11 @@ class MainActivity : QuitLockActivity() {
     private val enforcer get() = core.enforcer
     private val words by lazy { EventWords(this) }
 
-    private lateinit var statePill: TextView
-    private lateinit var detailView: TextView
-    private lateinit var factsView: LinearLayout
+    private lateinit var state: StateHeader
+    private lateinit var checkRow: LinearLayout
+    private lateinit var checkIcon: ImageView
     private lateinit var checkView: TextView
+    private lateinit var checkChevron: ImageView
     private lateinit var problemView: TextView
     private lateinit var armButton: Button
     private lateinit var uninstallButton: Button
@@ -171,40 +174,51 @@ class MainActivity : QuitLockActivity() {
             devPill = pill(getString(R.string.dev_pill), R.color.danger, R.color.danger_soft)
             header.addView(devPill)
         }
-        header.addView(iconButton("⚙", R.string.settings_title) { startActivity(Intent(this, SettingsActivity::class.java)) })
+        header.addView(iconButton(R.drawable.ic_settings, R.string.settings_title) { startActivity(Intent(this, SettingsActivity::class.java)) })
 
-        // Status.
-        val status = card(column)
-        statePill = pill("", R.color.idle, R.color.idle_soft).apply { textSize = 15f }
-        status.addView(statePill, LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT))
-        detailView = text("", 15f, R.color.text).apply { setPadding(0, dp(10), 0, 0) }
-        status.addView(detailView)
-        factsView = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(0, dp(6), 0, 0) }
-        status.addView(factsView)
-        checkView = text("", 14f, R.color.text_muted).apply { setPadding(0, dp(10), 0, 0); shown(false) }
-        checkView.setOnClickListener { startActivity(Intent(this, ChecksActivity::class.java)) }
-        status.addView(checkView)
-        problemView = text("", 14f, R.color.danger).apply { setPadding(0, dp(8), 0, 0); shown(false) }
+        // The state: always at the top, and never hidden.
+        state = StateHeader(this, column)
+        val status = state.root
+        checkIcon = icon(R.drawable.ic_checks, R.color.armed, 22).apply { (layoutParams as LinearLayout.LayoutParams).marginEnd = dp(10) }
+        checkView = text("", 16f, R.color.armed).apply { typeface = Fonts.semibold(this@MainActivity) }
+        checkChevron = icon(R.drawable.ic_chevron, R.color.armed, 20)
+        checkRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            minimumHeight = dp(48)
+            setPadding(dp(8), 0, dp(8), 0)
+            background = RippleDrawable(ColorStateList.valueOf(getColor(R.color.ripple)), null, rounded(R.color.surface, 10))
+            setOnClickListener { startActivity(Intent(this@MainActivity, ChecksActivity::class.java)) }
+            addView(checkIcon)
+            addView(checkView, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
+            addView(checkChevron)
+            shown(false)
+        }
+        status.addView(checkRow, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { setMargins(-dp(8), dp(8), -dp(8), -dp(8)) })
+        problemView = text("", 14f, R.color.danger).apply { setPadding(0, dp(12), 0, 0); shown(false) }
         status.addView(problemView)
         armButton = button(status, R.string.button_arm, Style.PRIMARY, ::confirmArm)
         uninstallButton = button(status, R.string.button_uninstall, Style.PRIMARY, ::offerUninstall)
 
         // Countdown.
-        pendingCard = card(column, accent = R.color.pending)
-        pendingCard.addView(text(getString(R.string.pending_title).uppercase(), 12f, R.color.pending, bold = true).apply { letterSpacing = 0.08f })
-        pendingWhat = text("", 16f, R.color.text, bold = true).apply { setPadding(0, dp(6), 0, dp(8)) }
-        pendingCard.addView(pendingWhat)
-        pendingCard.addView(text(getString(R.string.pending_takes_effect), 13f, R.color.text_muted))
-        pendingTime = text("", 32f, R.color.pending, bold = true).apply { typeface = Typeface.create(Typeface.MONOSPACE, Typeface.BOLD) }
-        pendingCard.addView(pendingTime)
+        val (countdown, counting) = bandedCard(column, R.drawable.ic_hourglass, getString(R.string.pending_title), R.color.pending, R.color.pending_soft)
+        pendingCard = countdown
+        pendingWhat = text("", 19f, R.color.text, bold = true)
+        counting.addView(pendingWhat)
+        counting.addView(text(getString(R.string.pending_takes_effect), 14f, R.color.text_muted).apply { setPadding(0, dp(16), 0, 0) })
+        pendingTime = text("", 40f, R.color.text).apply {
+            typeface = Fonts.mono(this@MainActivity)
+            fontFeatureSettings = "tnum"
+        }
+        counting.addView(pendingTime)
         pendingBar = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
             max = 1000
-            progressTintList = ColorStateList.valueOf(getColor(R.color.pending))
-            progressBackgroundTintList = ColorStateList.valueOf(getColor(R.color.pending_soft))
+            progressTintList = ColorStateList.valueOf(getColor(R.color.amber))
+            progressBackgroundTintList = ColorStateList.valueOf(getColor(R.color.sunken))
             importantForAccessibility = android.view.View.IMPORTANT_FOR_ACCESSIBILITY_NO
         }
-        pendingCard.addView(pendingBar, LinearLayout.LayoutParams(MATCH_PARENT, dp(8)).apply { topMargin = dp(8) })
-        cancelButton = button(pendingCard, R.string.button_cancel_pending, Style.SECONDARY, ::confirmCancel)
+        counting.addView(pendingBar, LinearLayout.LayoutParams(MATCH_PARENT, dp(8)).apply { topMargin = dp(12) })
+        cancelButton = button(counting, R.string.button_cancel_pending, Style.SECONDARY, ::confirmCancel)
 
         // A change waiting for approval, and how to approve it.
         people = PeopleViews(this, column, withWaiting = true, withPeople = false)
@@ -219,20 +233,26 @@ class MainActivity : QuitLockActivity() {
 
         // Computer: one line, and the one tap an armed phone may need.
         computerCard = card(column)
-        computerText = text("", 14f, R.color.text_muted)
+        computerCard.addView(LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            addView(icon(R.drawable.ic_usb, R.color.accent, 22).apply { (layoutParams as LinearLayout.LayoutParams).marginEnd = dp(10) })
+            addView(sectionTitle(R.string.section_computer))
+        })
+        computerText = text("", 14f, R.color.text_muted).apply { setPadding(0, dp(8), 0, 0) }
         computerCard.addView(computerText)
         debugButton = button(computerCard, getString(R.string.button_debugging_on, duration(DebugWindow.LIMIT_MS)), Style.SECONDARY, ::toggleDebugging)
         importButton = button(computerCard, R.string.button_import, Style.SECONDARY, ::pickBundle)
 
         // The other screens.
         val more = card(column).apply { setPadding(dp(8), dp(4), dp(8), dp(4)) }
-        peopleRow = navRow(more, R.string.section_people) { startActivity(Intent(this, PeopleActivity::class.java)) }.first
-        navRow(more, R.string.section_checks) { startActivity(Intent(this, ChecksActivity::class.java)) }.let { (row, value) ->
+        peopleRow = navRow(more, R.string.section_people, R.drawable.ic_people) { startActivity(Intent(this, PeopleActivity::class.java)) }.first
+        navRow(more, R.string.section_checks, R.drawable.ic_checks) { startActivity(Intent(this, ChecksActivity::class.java)) }.let { (row, value) ->
             checksRow = row
             checksValue = value
         }
-        navRow(more, R.string.section_history) { startActivity(Intent(this, HistoryActivity::class.java)) }
-        leaveRow = navRow(more, R.string.section_leave) { startActivity(Intent(this, LeaveActivity::class.java)) }.first
+        navRow(more, R.string.section_history, R.drawable.ic_history) { startActivity(Intent(this, HistoryActivity::class.java)) }
+        leaveRow = navRow(more, R.string.section_leave, R.drawable.ic_leave) { startActivity(Intent(this, LeaveActivity::class.java)) }.first
 
         // Read once here, so the first frame is right; from then on, on the worker.
         snap = snapshot()
@@ -327,13 +347,14 @@ class MainActivity : QuitLockActivity() {
         val lifecycle = s.lifecycle
         val armed = lifecycle == Lifecycle.ARMED
 
+        // Petrol and a lock when armed; grey and an open lock before.
         when (s.stage) {
-            SetupStage.NOT_OWNER -> setPill(R.string.state_not_owner, R.color.idle, R.color.idle_soft)
-            SetupStage.NO_KEYS -> setPill(R.string.state_no_keys, R.color.unarmed, R.color.unarmed_soft)
-            SetupStage.READY -> setPill(R.string.state_unarmed, R.color.unarmed, R.color.unarmed_soft)
-            SetupStage.ARMED -> setPill(R.string.state_armed, R.color.armed, R.color.armed_soft)
+            SetupStage.NOT_OWNER -> state.show(getString(R.string.state_not_owner), R.drawable.ic_unlock, R.color.idle, R.color.idle_soft, R.color.bg)
+            SetupStage.NO_KEYS -> state.show(getString(R.string.state_no_keys), R.drawable.ic_unlock, R.color.idle, R.color.idle_soft, R.color.bg)
+            SetupStage.READY -> state.show(getString(R.string.state_unarmed), R.drawable.ic_unlock, R.color.idle, R.color.idle_soft, R.color.bg)
+            SetupStage.ARMED -> state.show(getString(R.string.state_armed), R.drawable.ic_lock, R.color.armed, R.color.armed_soft, R.color.on_accent)
         }
-        detailView.text = when (s.stage) {
+        state.detail.text = when (s.stage) {
             SetupStage.NOT_OWNER -> when {
                 !s.removed -> getString(R.string.detail_not_owner)
                 s.removedDnsHost != null -> getString(R.string.detail_removed) + "\n\n" + getString(R.string.detail_removed_dns, s.removedDnsHost)
@@ -352,18 +373,12 @@ class MainActivity : QuitLockActivity() {
         )
         if (facts != shownFacts) {
             shownFacts = facts
-            factsView.removeAllViews()
-            facts.forEach { (label, value) -> factsView.addView(factRow(label, value)) }
+            state.showFacts(facts)
         }
-        checkView.shown(armed)
+        checkRow.shown(armed)
         if (armed) {
-            if (s.problems.isEmpty()) {
-                checkView.text = "✓  " + getString(R.string.check_ok)
-                checkView.setTextColor(getColor(R.color.armed))
-            } else {
-                checkView.text = "⚠  " + resources.getQuantityString(R.plurals.check_problems, s.problems.size, s.problems.size)
-                checkView.setTextColor(getColor(R.color.danger))
-            }
+            if (s.problems.isEmpty()) showCheck(getString(R.string.check_ok), R.color.armed, opens = true)
+            else showCheck(resources.getQuantityString(R.plurals.check_problems, s.problems.size, s.problems.size), R.color.danger, opens = true)
         }
         val problems = listOfNotNull(
             s.updateError?.let { getString(R.string.update_failed, it) },
@@ -431,13 +446,16 @@ class MainActivity : QuitLockActivity() {
         return "%d:%02d".format(seconds / 60, seconds % 60)
     }
 
-    private fun setPill(label: Int, fg: Int, bg: Int) {
-        val text = getString(label)
-        statePill.text = "●  $text"
-        // TalkBack reads the state, not the dot.
-        statePill.contentDescription = text
-        statePill.setTextColor(getColor(fg))
-        statePill.background = rounded(bg, 99)
+    /** The line under the facts: the self-check's result, which [opens] the Checks screen. */
+    private fun showCheck(value: String, color: Int, opens: Boolean) {
+        checkRow.shown(true)
+        checkView.text = value
+        checkView.setTextColor(getColor(color))
+        checkIcon.drawable.setTint(getColor(color))
+        checkChevron.drawable.setTint(getColor(color))
+        checkChevron.shown(opens)
+        checkRow.isClickable = opens
+        checkRow.isFocusable = opens
     }
 
     /** Check and repair now, while someone is looking; the result shows on the next read. */
@@ -589,9 +607,7 @@ class MainActivity : QuitLockActivity() {
     }
 
     private fun arm() {
-        checkView.shown(true)
-        checkView.setText(R.string.arm_working)
-        checkView.setTextColor(getColor(R.color.text_muted))
+        showCheck(getString(R.string.arm_working), R.color.text_muted, opens = false)
         background({
             try {
                 core.arm()

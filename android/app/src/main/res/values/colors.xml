@@ -15,7 +15,6 @@
     <color name="armed">#1A4F63</color>        <!-- petrol: armed -->
     <color name="armed_soft">#DCEAEE</color>   <!-- petrol-soft -->
     <color name="unarmed">#875000</color>      <!-- amber-ink: waiting, caution -->
-    <color name="unarmed_soft">#FAEAD0</color> <!-- amber-soft -->
     <color name="amber">#E8A23A</color>        <!-- amber: a countdown's bar, never text -->
     <color name="idle">#4E5A5E</color>         <!-- ink-muted: not armed, not set up -->
     <color name="idle_soft">#EBE8E1</color>    <!-- surface-sunken -->

@@ -269,7 +269,11 @@
 
     <string name="waiting_phone_secret">Making the PIN or password on %1$s\'s key their phone PIN or password</string>
     <string name="waiting_title">Waiting for approval</string>
-    <string name="waiting_who">Approved by: %1$s\nStill needs: %2$s\nExpires in %3$s</string>
+    <string name="waiting_expires">Expires in %1$s</string>
+    <!-- The approval bar, as TalkBack reads it: the count, then who. -->
+    <string name="approvals_said">%1$s. Approved by: %2$s. Still needs: %3$s.</string>
+    <string name="approval_owner">Owner</string>
+    <string name="approval_partner">Partner</string>
     <string name="waiting_blocked_pending">Everyone has approved, but another change is counting down. This one starts when that one ends or is cancelled.</string>
     <string name="waiting_config">A config change</string>
     <string name="waiting_update">An update of the QuitLock app</string>
@@ -331,8 +335,8 @@
     <string name="ev_partner_ready_stopped">Stopped waiting for a partner key</string>
 
     <!-- Shared -->
-    <string name="dev_pill">DEV</string>
-    <string name="dev_pill_tester">DEV · TESTER MODE</string>
+    <string name="dev_pill">Dev</string>
+    <string name="dev_pill_tester">Dev · tester mode</string>
     <string name="back">Back</string>
     <string name="on">on</string>
     <string name="off">off</string>
@@ -438,6 +442,10 @@
     <string name="propose_send">Approve and send</string>
     <string name="propose_reset">Start again</string>
     <string name="propose_needs_secret">A change made on the phone is approved with your phone PIN or password, so that nobody else holding the phone can make one. It is the one on your key: send it from your computer first (People, Send the owner\'s; or quitlock phone-secret send).</string>
+    <plurals name="approvals_count">
+        <item quantity="one">%1$d of %2$d approval</item>
+        <item quantity="other">%1$d of %2$d approvals</item>
+    </plurals>
     <plurals name="check_problems">
         <item quantity="one">%1$d problem found · tap for details</item>
         <item quantity="other">%1$d problems found · tap for details</item>

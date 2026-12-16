@@ -1,11 +1,14 @@
 package org.quitlock
 
 import android.app.AlertDialog
+import android.view.ViewGroup.LayoutParams.MATCH_PARENT
+import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
 import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.TextView
 import org.quitlock.core.Rule
 import org.quitlock.core.Approval
+import org.quitlock.core.ApprovalTally
 import org.quitlock.core.Body
 import org.quitlock.core.BundleProcessor.Proof
 import org.quitlock.core.Config
@@ -40,8 +43,9 @@ class PeopleViews(
     private val pad get() = approvals.pad
     private val words = ConfigWords(host)
 
-    private val waitingCard: LinearLayout = host.card(column, accent = R.color.pending)
+    private val waitingCard: LinearLayout
     private val waitingWhat: TextView
+    private val approvalBar = ApprovalBar(host)
     private val waitingDetail: TextView
     private val waitingWho: TextView
     private val waitingBlocked: TextView
@@ -66,19 +70,21 @@ class PeopleViews(
     private var waiting: WaitingInfo? = null
 
     init {
-        waitingCard.addView(host.text(host.getString(R.string.waiting_title).uppercase(), 12f, R.color.pending, bold = true).apply { letterSpacing = 0.08f })
-        waitingWhat = host.text("", 16f, R.color.text, bold = true).apply { setPadding(0, host.dp(6), 0, 0) }
-        waitingCard.addView(waitingWhat)
-        waitingDetail = host.text("", 14f, R.color.text).apply { setPadding(0, host.dp(6), 0, 0) }
-        waitingCard.addView(waitingDetail)
-        waitingWho = host.text("", 14f, R.color.text_muted).apply { setPadding(0, host.dp(8), 0, 0) }
-        waitingCard.addView(waitingWho)
-        waitingBlocked = host.text("", 13f, R.color.danger).apply { setPadding(0, host.dp(6), 0, 0) }
-        waitingCard.addView(waitingBlocked)
-        approveOwner = host.button(waitingCard, R.string.approve_as_owner, QuitLockActivity.Style.PRIMARY) { approve(Role.OWNER) }
-        approvePartner = host.button(waitingCard, R.string.approve_as_partner, QuitLockActivity.Style.PRIMARY) { approve(Role.PARTNER) }
-        confirmPartner = host.button(waitingCard, R.string.confirm_partner_key, QuitLockActivity.Style.PRIMARY) { confirmPartnerKey() }
-        cancelWaiting = host.button(waitingCard, R.string.cancel_waiting, QuitLockActivity.Style.SECONDARY) { confirmCancelWaiting() }
+        val (card, waitingBody) = host.bandedCard(column, R.drawable.ic_approvals, host.getString(R.string.waiting_title), R.color.pending, R.color.pending_soft)
+        waitingCard = card
+        waitingWhat = host.text("", 19f, R.color.text, bold = true)
+        waitingBody.addView(waitingWhat)
+        waitingDetail = host.text("", 14f, R.color.text).apply { setPadding(0, host.dp(4), 0, 0) }
+        waitingBody.addView(waitingDetail)
+        waitingBody.addView(approvalBar, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = host.dp(12) })
+        waitingWho = host.text("", 14f, R.color.text_muted).apply { setPadding(0, host.dp(10), 0, 0) }
+        waitingBody.addView(waitingWho)
+        waitingBlocked = host.text("", 14f, R.color.danger).apply { setPadding(0, host.dp(6), 0, 0) }
+        waitingBody.addView(waitingBlocked)
+        approveOwner = host.button(waitingBody, R.string.approve_as_owner, QuitLockActivity.Style.PRIMARY) { approve(Role.OWNER) }
+        approvePartner = host.button(waitingBody, R.string.approve_as_partner, QuitLockActivity.Style.PRIMARY) { approve(Role.PARTNER) }
+        confirmPartner = host.button(waitingBody, R.string.confirm_partner_key, QuitLockActivity.Style.PRIMARY) { confirmPartnerKey() }
+        cancelWaiting = host.button(waitingBody, R.string.cancel_waiting, QuitLockActivity.Style.SECONDARY) { confirmCancelWaiting() }
 
         peopleCard = host.card(column)
         peopleCard.addView(host.sectionTitle(R.string.section_people))
@@ -187,7 +193,11 @@ class PeopleViews(
         waitingDetail.shown(waitingDetail.text.isNotEmpty())
         val approved = w.approved.sortedBy { it.wire }.joinToString(", ") { whoApproved(it, w) }.ifEmpty { host.getString(R.string.nobody) }
         val needs = w.needs.sortedBy { it.wire }.joinToString(", ") { whoNeeds(it, w) }.ifEmpty { host.getString(R.string.nobody) }
-        waitingWho.text = host.getString(R.string.waiting_who, approved, needs, host.duration((w.payload.expires - System.currentTimeMillis()).coerceAtLeast(0)))
+        // The bar shows who approved; TalkBack reads it as the same words as before.
+        val tally = ApprovalTally.of(w.approved, w.needs, w.partnersSigned, w.partnersNeeded, people?.partnerKeys.orEmpty())
+        val count = host.resources.getQuantityString(R.plurals.approvals_count, tally.required, tally.approved, tally.required)
+        approvalBar.show(tally, count, host.getString(R.string.approvals_said, count, approved, needs))
+        waitingWho.text = host.getString(R.string.waiting_expires, host.duration((w.payload.expires - System.currentTimeMillis()).coerceAtLeast(0)))
         waitingBlocked.shown(w.blockedBy != null)
         val blocked = w.blockedBy
         if (blocked == ResultCode.PENDING_ACTION_EXISTS) waitingBlocked.setText(R.string.waiting_blocked_pending)

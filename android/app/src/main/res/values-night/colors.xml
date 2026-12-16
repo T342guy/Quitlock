@@ -13,7 +13,6 @@
     <color name="armed">#79BFCF</color>
     <color name="armed_soft">#13323B</color>
     <color name="unarmed">#F0B14D</color>
-    <color name="unarmed_soft">#3A2A12</color>
     <color name="amber">#F0B14D</color>
     <color name="idle">#A0ABAE</color>
     <color name="idle_soft">#090D0F</color>

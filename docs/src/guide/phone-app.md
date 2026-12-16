@@ -6,15 +6,15 @@ title: "The phone app"
 
 From the top:
 
-- **Status:** one of four states, each with one sentence on what comes next.
+- **Status:** one of four states in large type, each with one sentence on what comes next. Armed shows a closed lock on blue-green; the others an open lock on grey.
   - **Not set up:** QuitLock is not the device owner. Run `quitlock setup` on your computer.
   - **Almost set up:** QuitLock is the device owner, but your computer has not sent your key and settings yet. Run `quitlock setup` again.
   - **Not armed:** ready. Nothing is enforced until you tap **Arm**.
   - **Armed.**
 
-  Below the state: the mode, delay and DNS filter, shown only once your settings have reached the phone; and, when armed, one self-check line. Tap it for the details.
-- **Counting down:** a loosening change waiting out the delay, with the time left and **Cancel this change**, which drops it at once and needs nothing.
-- **Waiting for approval:** a change that still needs someone, with what it changes, who has approved and who still needs to, Approve buttons and Cancel.
+  Below the state: the mode, delay and DNS filter, shown only once your settings have reached the phone; and, when armed, one self-check line, such as **All protections in place**. Tap it for the details.
+- **Counting down:** a loosening change waiting out the delay, with the time left, a bar that fills as it runs, and **Cancel this change**, which drops it at once and needs nothing.
+- **Waiting for approval:** a change that still needs someone, with what it changes, then an **approval bar**: how many approvals it has of how many it needs ("1 of 2 approvals"), and a circle for each person, with a check once they have approved. The owner is marked Owner, and each partner by the start of their key's fingerprint, as on the People screen. Then when it expires, the Approve buttons and Cancel. TalkBack reads the bar as one sentence: who has approved and who still needs to.
 - **Computer:** whether a computer is connected. On an armed phone, **Allow USB debugging (5 min)** for a computer that cannot use the USB accessory ([Everyday use](everyday.md#reaching-the-phone)); while it is on, the time left and **Turn off USB debugging**. **Import bundle from file** is here too.
 - A short list of other screens:
   - **People:** the owner and every partner (up to ten), their key fingerprints and phone PINs, and the partners' rule in words; **Add a partner**, then **Add another partner**.
@@ -22,7 +22,7 @@ From the top:
   - **History:** recent changes from the event log. `quitlock log pull` shows all of it.
   - **Leave or recover:** how to leave, Request exit, Pair a new key, and Remove now (when not armed, and in dev builds).
 
-The state and any countdown are always on the main screen, and cannot be hidden. The ⚙ button opens Settings.
+The state and any countdown are always on the main screen, and cannot be hidden. The settings button at the top right opens Settings.
 
 If the main screen will not open, or has crashed twice in 10 minutes, QuitLock opens **Recovery** instead; long-pressing QuitLock's icon offers it too. It shows the state and the device ID, and has the ways out on a plain screen of its own: **Import bundle from file**, **Pair a new key**, **Remove now** (when not armed), and **Leave or recover**. It lifts no protection by itself ([Leaving](leaving.md#the-app-stops-working)).
 
@@ -45,10 +45,10 @@ None of these can loosen protection.
 > [!NOTE]
 > These are for testing QuitLock, not for real use.
 
-A **dev build** shows DEV at the top, can be removed instantly even when armed, and has **Developer tools** in Settings:
+A **dev build** shows Dev at the top, can be removed instantly even when armed, and has **Developer tools** in Settings:
 
 - **Open developer tools**: the app's inner state, the event log with its chain checked, and buttons to finish or shorten a countdown and to run checks.
-- **Tester mode**: the dev build then behaves as a release, and shows DEV · TESTER MODE ([Building](../dev/building.md#tester-mode)). It can be switched while armed.
+- **Tester mode**: the dev build then behaves as a release, and shows Dev · tester mode ([Building](../dev/building.md#tester-mode)). It can be switched while armed.
 - **Disarm now (dev build)**: undoes every setting at once and keeps the keys and config, so the phone can be armed again.
 - **Remove now (dev build)**: removes QuitLock at once, armed or not, in tester mode too.
 

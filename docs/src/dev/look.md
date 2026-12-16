@@ -64,3 +64,10 @@ The phone app has the icons it uses as vector drawables, `android/app/src/main/r
 
 The mark, a padlock whose round body is the bowl of a Q with an amber keyhole, is painted the same way on a 32-unit grid (`paint_logo` on the desktop, `ic_mark.xml` on the phone).
 
+## The phone's parts
+
+The phone app builds its screens in code on the platform's views. The small parts every screen uses (text, cards, buttons, rows) are in `QuitLockActivity.kt`, and the larger ones in `Look.kt`:
+
+- **The state header,** at the top of the main screen: a disc with a lock, the state in large type, what it means, and the settings that matter. Petrol when armed, grey before.
+- **A banded card,** with a band of a few words across its top, as for "Counting down" and "Waiting for approval". The time left is in the mono face over an amber bar.
+- **The approval bar,** in the card of a change waiting for approval: how many approvals it has of how many it needs, and a disc with a check for each person who approved. The counting is `ApprovalTally` in `android/core`, with the same cases as the desktop's `desktop/core/src/tally.rs`. TalkBack reads the bar as one sentence.

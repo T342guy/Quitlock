@@ -30,7 +30,7 @@ It needs Rust 1.95 or newer for the CLI and the desktop app, and a JDK (17 or ne
 | Arming without a managed browser or an enrolled key | Allowed | Refused | Refused |
 | Candidate browsers ([Browsers](../guide/browsers.md)) | Allowed | Allowed | Suspended unless in `browser_allowlist` |
 | Other browsers QuitLock cannot configure | Allowed | Suspended unless in `browser_allowlist` | Suspended unless in `browser_allowlist` |
-| Marked on its screen | DEV | DEV · TESTER MODE | Nothing |
+| Marked on its screen | Dev | Dev · tester mode | Nothing |
 
 The release certificate's SHA-256 is compiled into the release CLI and desktop app (`QUITLOCK_RELEASE_CERT_SHA256` at build time). A program built without it provisions dev builds only, and says so.
 

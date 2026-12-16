@@ -33,6 +33,10 @@ ANDROID_HOME=~/Android/Sdk scripts/emulator-test.sh
 
 The script refuses to run against anything that is not an emulator. Emulators have no Chrome and no USB accessory; what they cannot show is in [Manual checks](manual-checks.md).
 
+## In CI
+
+The **Device tests** workflow (`.github/workflows/device-tests.yml`) runs the same script on GitHub, on AOSP emulators at API 29 and 36, after each push to `dev` or `main` that touches `android/`, `protocol/` or the script, and by hand from the Actions tab (**Run workflow**). It allows an hour. It is not a required check yet: emulators on shared runners are slow and sometimes fail for reasons of their own, so read a failure's log before merging over it. Its first runs are still to come (added 2026-12-15), and may need fixes to the workflow.
+
 ## Developer tools
 
 A dev build has Settings, Developer tools: the app's state (enrolment, keys, the config in force, the pending action, the connection and debugging window's inner state), the event log with its chain checked and a filter by kind, and buttons to finish or shorten a countdown, drop the waiting change, end the partner-ready window, clear phone-secret lockouts, and run the self-check, the drift check, policy re-apply and upkeep. They change the dev build's own state directly, so they are for testing flows quickly, not for checking that the rules hold.

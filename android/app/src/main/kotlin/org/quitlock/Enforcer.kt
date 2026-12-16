@@ -6,7 +6,6 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.pm.PackageManager
 import android.os.Build
-import android.os.Bundle
 import android.os.UserManager
 import android.provider.Settings
 import dev.t342.tracemark.Level
@@ -15,7 +14,6 @@ import dev.t342.tracemark.logger
 import org.quitlock.core.Browsers
 import org.quitlock.core.Config
 import org.quitlock.core.Json
-import org.quitlock.core.Hostnames
 import org.quitlock.core.Lifecycle
 
 /** The developer log (docs/src/dev/debugging.md): steps, results and the reasons for failures. */
@@ -41,6 +39,10 @@ class Enforcer(context: Context, private val adbManaged: Boolean? = null, browse
     private val admin = ComponentName(appContext, QuitLockAdminReceiver::class.java)
     val store = StateStore(appContext)
     private val log = Events.get(appContext)
+
+    /** The filter itself ([PrivateDns]) and the browsers' managed configuration ([BrowserPolicy]). */
+    private val privateDns = PrivateDns(appContext, dpm, admin)
+    private val browserPolicy = BrowserPolicy(dpm, admin) { config }
 
     /** App rules (docs/src/design/enforcement.md, "App rules"), applied while armed. */
     val apps = AppGuard(appContext, browsersSuspended) { config }
@@ -135,14 +137,14 @@ class Enforcer(context: Context, private val adbManaged: Boolean? = null, browse
 
         // DNS first: it is the one step that can fail for outside reasons
         // (no network, bad host), and at this point nothing else is applied.
-        val dns = applyDns(uncheckedFallback = false)
+        val dns = privateDns.apply(config.dnsHost, uncheckedFallback = false)
         if (dns != Result.Ok) {
-            releaseDns()
+            privateDns.release()
             return armRefused(dns)
         }
         try {
             applyRestrictions()
-            applyBrowsers()
+            browserPolicy.apply()
             // Everything installed now is accepted; only the blocklist applies to it.
             apps.takeBaseline()
             apps.enforce()
@@ -185,11 +187,11 @@ class Enforcer(context: Context, private val adbManaged: Boolean? = null, browse
             trace.debug("config change: not armed, nothing to enforce")
             return true // Nothing is enforced yet.
         }
-        val dnsWasInPlace = dnsInPlace(config.dnsHost)
-        val dns = dnsWasInPlace || applyDns(uncheckedFallback = true) == Result.Ok
-        applyBrowsers()
+        val dnsWasInPlace = privateDns.inPlace(config.dnsHost)
+        val dns = dnsWasInPlace || privateDns.apply(config.dnsHost, uncheckedFallback = true) == Result.Ok
+        browserPolicy.apply()
         val appProblems = apps.enforce()
-        val browsers = browsersInPlace()
+        val browsers = browserPolicy.inPlace()
         trace.info(
             "config change applied", "dns_host" to config.dnsHost, "dns_was_in_place" to dnsWasInPlace, "dns_ok" to dns,
             "browsers_ok" to browsers, "app_problems" to appProblems.size,
@@ -265,10 +267,10 @@ class Enforcer(context: Context, private val adbManaged: Boolean? = null, browse
 
         step("Private DNS") {
             val host = config.dnsHost
-            val dnsSet = dnsInPlace(host)
+            val dnsSet = privateDns.inPlace(host)
             if (!dnsSet || !restricted(UserManager.DISALLOW_CONFIG_PRIVATE_DNS)) {
                 val what = if (!dnsSet) "Private DNS was not set to $host" else "Private DNS settings were not locked"
-                repaired(what, applyDns(uncheckedFallback = true) == Result.Ok)
+                repaired(what, privateDns.apply(config.dnsHost, uncheckedFallback = true) == Result.Ok)
             }
         }
 
@@ -286,9 +288,9 @@ class Enforcer(context: Context, private val adbManaged: Boolean? = null, browse
         }
 
         step("browsers") {
-            if (!browsersInPlace()) {
-                applyBrowsers()
-                repaired("A browser's configuration had changed", browsersInPlace())
+            if (!browserPolicy.inPlace()) {
+                browserPolicy.apply()
+                repaired("A browser's configuration had changed", browserPolicy.inPlace())
             }
             if (browserRequired && !managedBrowserInstalled) problems += "No supported browser is installed"
         }
@@ -369,12 +371,7 @@ class Enforcer(context: Context, private val adbManaged: Boolean? = null, browse
         if (lifecycle != Lifecycle.ARMED) return emptyList()
         val found = mutableListOf<String>()
         if (proxySet()) found += "proxy"
-        val resolver = appContext.contentResolver
-        if (Settings.Global.getString(resolver, PRIVATE_DNS_MODE) != MODE_HOSTNAME ||
-            !restricted(UserManager.DISALLOW_CONFIG_PRIVATE_DNS)
-        ) {
-            found += "private_dns"
-        }
+        if (!privateDns.hostSetAndLocked()) found += "private_dns"
         if (!RESTRICTIONS.all(::restricted)) found += "restrictions"
         if (!autoTimeOn()) found += "auto_time"
         if (!dpm.isUninstallBlocked(admin, appContext.packageName)) found += "uninstall_block"
@@ -513,7 +510,7 @@ class Enforcer(context: Context, private val adbManaged: Boolean? = null, browse
         }
         step("apps") { apps.releaseAll() }
         for (name in Browsers.configured.sorted()) {
-            step("browser $name") { dpm.setApplicationRestrictions(admin, name, Bundle.EMPTY) }
+            step("browser $name") { browserPolicy.clear(name) }
         }
         // Private DNS is the one step that may not take (unaffiliated users
         // block both ways of setting it). It must not hold the removal up:
@@ -521,10 +518,10 @@ class Enforcer(context: Context, private val adbManaged: Boolean? = null, browse
         var dnsLeft: String? = null
         step("dns_lock") { dpm.clearUserRestriction(admin, UserManager.DISALLOW_CONFIG_PRIVATE_DNS) }
         try {
-            if (releaseDns() != Result.Ok) dnsLeft = currentDnsHost()
+            if (privateDns.release() != Result.Ok) dnsLeft = privateDns.currentHost()
         } catch (e: RuntimeException) {
             trace.warn("releasing Private DNS threw", cause = e)
-            dnsLeft = currentDnsHost()
+            dnsLeft = privateDns.currentHost()
         }
         for (restriction in RESTRICTIONS + UserManager.DISALLOW_DEBUGGING_FEATURES) {
             step(restriction) { dpm.clearUserRestriction(admin, restriction) }
@@ -545,13 +542,6 @@ class Enforcer(context: Context, private val adbManaged: Boolean? = null, browse
         if (key == store.loggedTeardownFailure) return
         store.loggedTeardownFailure = key
         log.record("teardown_failed", mapOf("failed" to Json.Arr(failed.map { Json.Str(it.take(300)) })))
-    }
-
-    /** The Private DNS host now set, if the mode is a specific host. */
-    private fun currentDnsHost(): String? {
-        val resolver = appContext.contentResolver
-        if (Settings.Global.getString(resolver, PRIVATE_DNS_MODE) != MODE_HOSTNAME) return null
-        return Settings.Global.getString(resolver, PRIVATE_DNS_SPECIFIER) ?: ""
     }
 
     // --- Restrictions (docs/src/design/enforcement.md, "Restrictions applied at arm") ---
@@ -583,52 +573,6 @@ class Enforcer(context: Context, private val adbManaged: Boolean? = null, browse
             @Suppress("DEPRECATION")
             dpm.autoTimeRequired
         }
-
-    // --- Browsers (docs/src/design/enforcement.md, "Browsers") ---
-
-    /**
-     * The managed configuration every managed browser gets for the current
-     * config. Keys are Chromium policy names, which Chrome and the other
-     * Chromium-based browsers in [Browsers] read.
-     */
-    private fun browserPolicy(): Bundle {
-        val config = config
-        return Bundle().apply {
-            // 1 = incognito disabled, 0 = available.
-            putInt("IncognitoModeAvailability", if (config.disableIncognito) 1 else 0)
-            putBoolean("ForceGoogleSafeSearch", config.forceSafeSearch)
-            // Chrome's adult-site filter, from Google's own classification:
-            // 0 = off, 1 = filter adult sites. Listed in chrome://policy on
-            // Android (S20 FE, 2026-12-14); docs/src/dev/platform-facts.md.
-            putInt("SafeSitesFilterBehavior", if (config.safeSites) 1 else 0)
-            // The browser's own DNS-over-HTTPS would bypass the system resolver.
-            putString("DnsOverHttpsMode", "off")
-            putStringArray("URLBlocklist", config.urlBlocklist.sorted().toTypedArray())
-            putStringArray("URLAllowlist", config.urlAllowlist.sorted().toTypedArray())
-        }
-    }
-
-    /**
-     * Set for every browser in [Browsers.configured], installed or not: a
-     * browser installed later then has its configuration before it first
-     * opens (docs/src/dev/platform-facts.md, item 2).
-     */
-    private fun applyBrowsers() {
-        val policy = browserPolicy()
-        for (name in Browsers.configured.sorted()) dpm.setApplicationRestrictions(admin, name, policy)
-    }
-
-    private fun browsersInPlace(): Boolean {
-        val want = browserPolicy()
-        return Browsers.configured.all { name ->
-            val have = dpm.getApplicationRestrictions(admin, name)
-            have.keySet() == want.keySet() && want.keySet().all { key ->
-                @Suppress("DEPRECATION") // Bundle.get: the values are plain types.
-                val (a, b) = want.get(key) to have.get(key)
-                if (a is Array<*> && b is Array<*>) a.contentEquals(b) else a == b
-            }
-        }
-    }
 
     // --- adb (docs/src/design/connecting.md) ---
 
@@ -694,96 +638,6 @@ class Enforcer(context: Context, private val adbManaged: Boolean? = null, browse
     private fun wirelessAdbOn(): Boolean =
         Settings.Global.getInt(appContext.contentResolver, ADB_WIFI_ENABLED, 0) != 0
 
-    // --- DNS (docs/src/design/enforcement.md, "DNS") ---
-
-    /**
-     * Point Private DNS at the filtering host and lock the setting.
-     *
-     * The documented call tests the resolver first, from inside this process.
-     * That test is the only reason the app holds the INTERNET permission; no
-     * other code here opens a network connection.
-     *
-     * [uncheckedFallback]: when restoring a setting that drifted, a failed
-     * test (no network, DNS over TLS blocked) must not leave the phone
-     * unfiltered. The settings are then written directly, without the test,
-     * which fails closed. Arming never uses the fallback: it should refuse a
-     * host that does not work.
-     */
-    private fun applyDns(uncheckedFallback: Boolean): Result {
-        val host = config.dnsHost
-        if (!Hostnames.isValid(host)) {
-            trace.error("Private DNS host is not a valid hostname", "host" to host)
-            return Result.Failed(Reason.DNS_INVALID_HOST, host)
-        }
-        trace.info("setting Private DNS", "host" to host, "unchecked_fallback" to uncheckedFallback)
-
-        val checked: Result = try {
-            when (val code = dpm.setGlobalPrivateDnsModeSpecifiedHost(admin, host)) {
-                DevicePolicyManager.PRIVATE_DNS_SET_NO_ERROR -> Result.Ok
-                DevicePolicyManager.PRIVATE_DNS_SET_ERROR_HOST_NOT_SERVING -> Result.Failed(Reason.DNS_NOT_SERVING)
-                else -> Result.Failed(Reason.DNS_SETTING_FAILED, "code $code")
-            }
-        } catch (e: IllegalArgumentException) {
-            trace.error("Private DNS: the platform rejected the host", "host" to host, cause = e)
-            return Result.Failed(Reason.DNS_INVALID_HOST, e.message)
-        } catch (e: SecurityException) {
-            // Seen when unaffiliated users or profiles exist.
-            trace.warn("Private DNS: documented call refused (other users or profiles?)", cause = e)
-            Result.Failed(Reason.DNS_SETTING_FAILED, e.message)
-        }
-
-        if (checked != Result.Ok) {
-            trace.warn("Private DNS: resolver test failed", "result" to checked, "will_write_directly" to uncheckedFallback)
-            if (!uncheckedFallback) return checked
-            if (!writeDnsSettings(MODE_HOSTNAME, host)) {
-                trace.error("Private DNS: direct write refused too")
-                return checked
-            }
-        }
-        if (!dnsInPlace(host)) {
-            trace.error("Private DNS: setting did not take effect", "mode" to Settings.Global.getString(appContext.contentResolver, PRIVATE_DNS_MODE))
-            return Result.Failed(Reason.DNS_SETTING_FAILED, "setting did not take effect")
-        }
-        dpm.addUserRestriction(admin, UserManager.DISALLOW_CONFIG_PRIVATE_DNS)
-        trace.info("Private DNS set and locked", "host" to host, "via_resolver_test" to (checked == Result.Ok))
-        return Result.Ok
-    }
-
-    /**
-     * Write the Private DNS settings directly. No resolver test, and not
-     * blocked by extra users. Undocumented for these two settings, so it is
-     * only ever a fallback; see docs/src/dev/platform-facts.md, item 12.
-     */
-    private fun writeDnsSettings(mode: String, host: String): Boolean = try {
-        dpm.setGlobalSetting(admin, PRIVATE_DNS_SPECIFIER, host)
-        dpm.setGlobalSetting(admin, PRIVATE_DNS_MODE, mode)
-        true
-    } catch (e: SecurityException) {
-        trace.warn("Private DNS: writing the settings directly was refused", "mode" to mode, cause = e)
-        false
-    }
-
-    private fun dnsInPlace(host: String): Boolean {
-        val resolver = appContext.contentResolver
-        return Settings.Global.getString(resolver, PRIVATE_DNS_MODE) == MODE_HOSTNAME &&
-            Settings.Global.getString(resolver, PRIVATE_DNS_SPECIFIER) == host
-    }
-
-    private fun releaseDns(): Result {
-        dpm.clearUserRestriction(admin, UserManager.DISALLOW_CONFIG_PRIVATE_DNS)
-        val documented = try {
-            dpm.setGlobalPrivateDnsModeOpportunistic(admin) == DevicePolicyManager.PRIVATE_DNS_SET_NO_ERROR
-        } catch (e: SecurityException) {
-            // Thrown when unaffiliated users exist. Teardown must not be blockable.
-            false
-        }
-        if (!documented) writeDnsSettings(MODE_AUTOMATIC, "")
-        val mode = Settings.Global.getString(appContext.contentResolver, PRIVATE_DNS_MODE)
-        trace.info("Private DNS released", "documented_call_ok" to documented, "mode_now" to mode)
-        return if (mode == MODE_AUTOMATIC) Result.Ok
-        else Result.Failed(Reason.DNS_SETTING_FAILED, "setting did not take effect")
-    }
-
     companion object {
         const val CHROME = Browsers.CHROME
 
@@ -809,11 +663,6 @@ class Enforcer(context: Context, private val adbManaged: Boolean? = null, browse
             UserManager.DISALLOW_CONFIG_DATE_TIME,
         )
 
-        // Settings.Global keys; the constants are hidden in the SDK.
-        private const val PRIVATE_DNS_MODE = "private_dns_mode"
-        private const val PRIVATE_DNS_SPECIFIER = "private_dns_specifier"
-        private const val MODE_HOSTNAME = "hostname"
-        private const val MODE_AUTOMATIC = "opportunistic"
         /**
          * Where the proxy actually in force is kept. A proxy set from an adb
          * shell (`settings put global http_proxy`) is copied here by the

@@ -2,11 +2,11 @@
 title: "Look and feel"
 ---
 
-The desktop app follows the owner's design system (2026-12-16), and the phone app moves to it next. This page lists what the code must keep in step: the colours, the type and the shapes. [Decisions](decisions.md#made-for-the-new-look-2026-12-16) says why.
+Both apps follow the owner's design system (2026-12-16). This page lists what the code must keep in step between them: the colours, the type, the shapes and the icons. [Decisions](decisions.md#made-for-the-new-look-2026-12-16) says why.
 
 ## Colours
 
-The desktop app's are in `desktop/gui/src/theme/palette.rs`. Each token has a light and a dark value; the system's setting chooses.
+The desktop app's are in `desktop/gui/src/theme/palette.rs`, the phone app's in `android/app/src/main/res/values/colors.xml` (light) and `values-night/colors.xml` (dark), where a comment beside each colour names its token. Each token has a light and a dark value; the system's setting chooses, and the phone's Settings can also fix one.
 
 | Token | For | Light | Dark |
 |---|---|---|---|
@@ -33,7 +33,7 @@ The desktop app's are in `desktop/gui/src/theme/palette.rs`. Each token has a li
 
 ## Type
 
-Atkinson Hyperlegible Next (Regular, SemiBold, Bold) and Atkinson Hyperlegible Mono (Medium), from the Braille Institute, built into the program. Where the files come from, and their hashes: `desktop/gui/assets/fonts/README.md`.
+Atkinson Hyperlegible Next (Regular, SemiBold, Bold) and Atkinson Hyperlegible Mono (Medium), from the Braille Institute, built into both apps. Where the files come from, and their hashes: `desktop/gui/assets/fonts/README.md`. The phone app has copies in `android/app/src/main/res/font/`, and a desktop test fails if they differ. On the phone the theme sets the font for every text, dialogs too, and `Look.kt` has the weights.
 
 | Style | Size | Weight | For |
 |---|---|---|---|
@@ -46,17 +46,21 @@ Atkinson Hyperlegible Next (Regular, SemiBold, Bold) and Atkinson Hyperlegible M
 | label | 13 | semibold | tags and badges |
 | timer | 40 | mono, medium | the time left |
 
-Words are in sentence case, buttons and badges too.
+Words are in sentence case, buttons and badges too. The phone keeps the same sizes in sp, so they grow with the phone's font size, with buttons at 16 and the state at 30 to fit a narrow screen.
 
 ## Shapes
 
 - **Spacing** on a 4 px grid.
 - **Corners:** 6 for tags and text fields, 10 for buttons and notices, 16 for cards and dialogs.
 - **Outlines, not shadows.** Only what floats, a dialog or a menu, has a shadow.
-- **Buttons** are 40 px high. One filled button per screen; the others are outlined.
+- **Buttons** are 40 px high on the desktop and 48 dp on the phone, for a finger. One filled button per screen; the others are outlined.
+- **Dialogs** on the phone are the platform's, given the look by a dialog theme (`Theme.QuitLock.Dialog` in `themes.xml`), so how each behaves is unchanged.
 
 ## Icons
 
 Simple line icons on a 24-unit grid, stroked 1.75 wide with round ends and joins, in the style the design system names (Lucide), but drawn for QuitLock. Each is a short SVG path in `desktop/gui/src/theme/icons.rs`. The desktop app reads the path and paints it; a new icon only needs its path, and the test there checks that it reads whole and stays on the grid.
 
-The mark, a padlock whose round body is the bowl of a Q with an amber keyhole, is painted the same way on a 32-unit grid (`paint_logo`).
+The phone app has the icons it uses as vector drawables, `android/app/src/main/res/drawable/ic_*.xml`, each holding the same path. An icon changed in one app is copied to the other by hand.
+
+The mark, a padlock whose round body is the bowl of a Q with an amber keyhole, is painted the same way on a 32-unit grid (`paint_logo` on the desktop, `ic_mark.xml` on the phone).
+

@@ -1,6 +1,6 @@
 # Fonts
 
-Atkinson Hyperlegible Next and Atkinson Hyperlegible Mono, from the Braille Institute, under the SIL Open Font License 1.1 (the `OFL-*.txt` files here). The desktop app builds them in; the phone app has the same files in `android/app/src/main/res/font/`.
+Atkinson Hyperlegible Next and Atkinson Hyperlegible Mono, from the Braille Institute, under the SIL Open Font License 1.1 (the `OFL-*.txt` files here). The desktop app builds them in. The phone app has the same files in `android/app/src/main/res/font/`, renamed as Android needs (`atkinson_regular.ttf`, `atkinson_semibold.ttf`, `atkinson_bold.ttf`, `atkinson_mono.ttf`); a test in `src/theme/fonts.rs` checks that they stay the same.
 
 | File | From | SHA-256 |
 |---|---|---|

@@ -70,3 +70,28 @@ impl Weight for RichText {
         self.family(bold())
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Both apps show the same letters: the phone app's copies of the fonts
+    /// (android/app/src/main/res/font/) are byte for byte the desktop's.
+    #[test]
+    fn the_phone_has_the_same_fonts() {
+        let phone = concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../../android/app/src/main/res/font/"
+        );
+        let pairs = [
+            ("atkinson_regular.ttf", REGULAR),
+            ("atkinson_semibold.ttf", SEMIBOLD),
+            ("atkinson_bold.ttf", BOLD),
+            ("atkinson_mono.ttf", MONO),
+        ];
+        for (name, desktop) in pairs {
+            let copy = std::fs::read(format!("{phone}{name}")).expect("the phone's font is there");
+            assert!(copy == desktop, "{name} differs from the desktop's font");
+        }
+    }
+}

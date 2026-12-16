@@ -1,21 +1,25 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Dark theme: the same tokens as values/colors.xml. -->
 <resources>
-    <color name="bg">#0E1014</color>
-    <color name="surface">#181B21</color>
-    <color name="outline">#2A2F38</color>
-    <color name="text">#ECEEF2</color>
-    <color name="text_muted">#9AA2B1</color>
-    <color name="accent">#7C9CFF</color>
-    <color name="on_accent">#0E1014</color>
-    <color name="armed">#3DD68C</color>
-    <color name="armed_soft">#12301F</color>
-    <color name="unarmed">#F5B841</color>
-    <color name="unarmed_soft">#33270E</color>
-    <color name="idle">#9CA3AF</color>
-    <color name="idle_soft">#23262D</color>
-    <color name="pending">#B79CFF</color>
-    <color name="pending_soft">#261D3F</color>
-    <color name="danger">#FF6B6B</color>
-    <color name="danger_soft">#3A1818</color>
+    <color name="bg">#0E1416</color>
+    <color name="surface">#162024</color>
+    <color name="sunken">#090D0F</color>
+    <color name="outline">#24323A</color>
+    <color name="line_strong">#5F6E74</color>
+    <color name="text">#ECEFEC</color>
+    <color name="text_muted">#A0ABAE</color>
+    <color name="accent">#79BFCF</color>
+    <color name="on_accent">#06161B</color>
+    <color name="armed">#79BFCF</color>
+    <color name="armed_soft">#13323B</color>
+    <color name="unarmed">#F0B14D</color>
+    <color name="unarmed_soft">#3A2A12</color>
+    <color name="amber">#F0B14D</color>
+    <color name="idle">#A0ABAE</color>
+    <color name="idle_soft">#090D0F</color>
+    <color name="pending">#F0B14D</color>
+    <color name="pending_soft">#3A2A12</color>
+    <color name="danger">#F08A74</color>
+    <color name="danger_soft">#3D1B15</color>
     <color name="ripple">#33FFFFFF</color>
 </resources>

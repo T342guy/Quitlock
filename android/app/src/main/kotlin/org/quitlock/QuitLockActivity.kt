@@ -7,7 +7,6 @@ import android.content.Context
 import android.content.Intent
 import android.content.res.ColorStateList
 import android.content.res.Configuration
-import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.RippleDrawable
 import android.os.Build
@@ -19,6 +18,8 @@ import android.view.View
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
 import android.widget.Button
+import android.widget.FrameLayout
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
@@ -39,9 +40,10 @@ private val trace = logger("Screens")
 
 /**
  * What every QuitLock screen shares: the look (built in code on the
- * platform's views, so the app needs no UI library; colours from
- * res/values(-night)/colors.xml), the theme setting, one worker thread for
- * slow work, and results from other activities.
+ * platform's views, so the app needs no UI library; the design system's
+ * colours from res/values(-night)/colors.xml, its larger parts in Look.kt),
+ * the theme setting, one worker thread for slow work, and results from
+ * other activities.
  */
 abstract class QuitLockActivity : Activity() {
     internal val core: Core by lazy { Core.get(this) }
@@ -159,15 +161,16 @@ abstract class QuitLockActivity : Activity() {
         text = value
         textSize = size
         setTextColor(getColor(color))
-        if (bold) setTypeface(typeface, Typeface.BOLD)
+        typeface = if (bold) Fonts.bold(this@QuitLockActivity) else Fonts.regular(this@QuitLockActivity)
         setLineSpacing(0f, 1.15f)
     }
 
     internal fun sectionTitle(label: Int) = sectionTitle(getString(label))
 
+    /** A card's title, in sentence case like every other word. */
     internal fun sectionTitle(label: String) =
-        text(label.uppercase(), 12f, R.color.text_muted, bold = true).apply {
-            letterSpacing = 0.08f
+        text(label, 19f, R.color.text, bold = true).apply {
+            setPadding(0, 0, 0, dp(2))
             isAccessibilityHeading = true
         }
 
@@ -177,40 +180,43 @@ abstract class QuitLockActivity : Activity() {
         if (stroke != null) setStroke(dp(strokeWidth), getColor(stroke))
     }
 
+    /** A raised card with a hairline edge; [accent] draws the edge in that colour instead. */
     internal fun card(parent: LinearLayout, accent: Int? = null) = LinearLayout(this).apply {
         orientation = LinearLayout.VERTICAL
-        setPadding(dp(16), dp(14), dp(16), dp(14))
+        setPadding(dp(16), dp(16), dp(16), dp(16))
         background = rounded(R.color.surface, 16, accent ?: R.color.outline, if (accent != null) 2 else 1)
-        parent.addView(this, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { bottomMargin = dp(10) })
+        parent.addView(this, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { bottomMargin = dp(12) })
     }
 
     /**
-     * A row that opens another screen: [label], a value on the right (set
-     * through the returned view), and a chevron. Returns the row and its value.
+     * A row that opens another screen: an [icon] on a tile if given, [label],
+     * a value on the right (set through the returned view), and a chevron.
+     * Returns the row and its value.
      */
-    internal fun navRow(parent: LinearLayout, label: Int, onClick: () -> Unit): Pair<LinearLayout, TextView> {
+    internal fun navRow(parent: LinearLayout, label: Int, icon: Int? = null, onClick: () -> Unit): Pair<LinearLayout, TextView> {
         val value = text("", 14f, R.color.text_muted)
         val row = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            minimumHeight = dp(48)
-            setPadding(dp(4), 0, dp(4), 0)
+            minimumHeight = dp(52)
+            setPadding(dp(8), 0, dp(4), 0)
             background = RippleDrawable(ColorStateList.valueOf(getColor(R.color.ripple)), null, rounded(R.color.surface, 10))
             isClickable = true
             isFocusable = true
             setOnClickListener { onClick() }
+            if (icon != null) addView(iconTile(icon))
             addView(text(getString(label), 16f, R.color.text), LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
             addView(value)
-            addView(text("›", 22f, R.color.text_muted).apply { setPadding(dp(10), 0, 0, dp(2)) })
+            addView(icon(R.drawable.ic_chevron, R.color.text_muted, 20).apply { (layoutParams as LinearLayout.LayoutParams).marginStart = dp(8) })
         }
         parent.addView(row, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
         return row to value
     }
 
-    internal fun pill(label: String, fg: Int, bg: Int) = text(label, 12f, fg, bold = true).apply {
+    /** A rounded badge, such as "Dev". */
+    internal fun pill(label: String, fg: Int, bg: Int) = this.label(label, fg).apply {
         setPadding(dp(12), dp(5), dp(12), dp(5))
         background = rounded(bg, 99)
-        letterSpacing = 0.04f
     }
 
     internal enum class Style { PRIMARY, SECONDARY, DANGER }
@@ -218,20 +224,24 @@ abstract class QuitLockActivity : Activity() {
     internal fun button(parent: LinearLayout, label: Int, style: Style, onClick: () -> Unit) =
         button(parent, getString(label), style, onClick)
 
+    /**
+     * A button 48 dp high: [Style.PRIMARY] filled in petrol (one a screen),
+     * [Style.SECONDARY] outlined, [Style.DANGER] tinted brick.
+     */
     internal fun button(parent: LinearLayout, label: String, style: Style, onClick: () -> Unit) = Button(this).apply {
         text = label
         isAllCaps = false
-        textSize = 15f
-        setTypeface(typeface, Typeface.BOLD)
+        textSize = 16f
+        typeface = Fonts.semibold(this@QuitLockActivity)
         stateListAnimator = null
         minHeight = dp(48)
         val (fill, fg, stroke) = when (style) {
             Style.PRIMARY -> Triple(R.color.accent, R.color.on_accent, null)
-            Style.SECONDARY -> Triple(R.color.surface, R.color.accent, R.color.outline)
+            Style.SECONDARY -> Triple(R.color.surface, R.color.text, R.color.line_strong)
             Style.DANGER -> Triple(R.color.danger_soft, R.color.danger, null)
         }
         setTextColor(getColor(fg))
-        background = RippleDrawable(ColorStateList.valueOf(getColor(R.color.ripple)), rounded(fill, 14, stroke), null)
+        background = RippleDrawable(ColorStateList.valueOf(getColor(R.color.ripple)), rounded(fill, 10, stroke), null)
         setOnClickListener {
             trace.debug("button tapped", "screen" to this@QuitLockActivity.javaClass.simpleName, "button" to label)
             onClick()
@@ -239,7 +249,22 @@ abstract class QuitLockActivity : Activity() {
         parent.addView(this, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = dp(10) })
     }
 
-    /** A round, text-only button for a header: [label] is a symbol, [description] what TalkBack says. */
+    /** A header button with a line icon (res/drawable/ic_*.xml); [description] is what TalkBack says. */
+    internal fun iconButton(drawable: Int, description: Int, onClick: () -> Unit) = FrameLayout(this).apply {
+        addView(icon(drawable, R.color.text, 24), FrameLayout.LayoutParams(dp(24), dp(24), Gravity.CENTER))
+        contentDescription = getString(description)
+        minimumWidth = dp(48)
+        minimumHeight = dp(48)
+        background = RippleDrawable(ColorStateList.valueOf(getColor(R.color.ripple)), null, rounded(R.color.surface, 10))
+        isClickable = true
+        isFocusable = true
+        setOnClickListener {
+            trace.debug("button tapped", "screen" to this@QuitLockActivity.javaClass.simpleName, "button" to getString(description))
+            onClick()
+        }
+    }
+
+    /** A round, text-only button: [label] is a symbol, [description] what TalkBack says. */
     internal fun iconButton(label: String, description: Int, onClick: () -> Unit) = TextView(this).apply {
         text = label
         textSize = 22f
@@ -268,9 +293,10 @@ abstract class QuitLockActivity : Activity() {
         visibility = if (visible) View.VISIBLE else View.GONE
     }
 
+    /** A button that cannot be pressed yet fades, but its words stay readable. */
     internal fun Button.usable(enabled: Boolean) {
         isEnabled = enabled
-        alpha = if (enabled) 1f else 0.45f
+        alpha = if (enabled) 1f else 0.6f
     }
 
     /** The screen's header row: on screens other than the main one, a back arrow before the title. */
@@ -290,10 +316,15 @@ abstract class QuitLockActivity : Activity() {
             gravity = Gravity.CENTER_VERTICAL
             setPadding(0, 0, 0, dp(14))
         }
-        if (back) header.addView(iconButton("←", R.string.back, ::finish))
+        if (back) header.addView(iconButton(R.drawable.ic_back, R.string.back, ::finish))
+        // The main screen opens with the QuitLock mark.
+        if (!back) header.addView(ImageView(this).apply {
+            setImageResource(R.drawable.ic_mark)
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+        }, LinearLayout.LayoutParams(dp(28), dp(28)).apply { marginStart = dp(4) })
         header.addView(
-            text(title, if (back) 21f else 24f, R.color.text, bold = true).apply {
-                setPadding(dp(if (back) 8 else 4), 0, dp(4), 0)
+            text(title, if (back) 21f else 20f, R.color.text, bold = true).apply {
+                setPadding(dp(if (back) 8 else 10), 0, dp(4), 0)
                 isAccessibilityHeading = true
             },
             LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f),

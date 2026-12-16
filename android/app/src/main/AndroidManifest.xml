@@ -201,6 +201,11 @@
                 android:value="Keeps the app answering the QuitLock computer program over USB while it is connected, and keeps a short, user-opened USB debugging window alive until it closes, so that USB debugging is always turned off again." />
         </service>
 
+        <!-- Ends a debugging window if the process died (WindowAlarm); only QuitLock's own alarm sends to it. -->
+        <receiver
+            android:name=".WindowAlarmReceiver"
+            android:exported="false" />
+
         <!-- Receives the installer's report on an update; only the system sends to it. -->
         <receiver
             android:name=".UpdateResultReceiver"

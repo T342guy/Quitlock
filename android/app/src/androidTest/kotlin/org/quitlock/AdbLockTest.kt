@@ -44,15 +44,18 @@ class AdbLockTest {
             val window = DebugWindow(Device.context, core, limitOverrideMs = 1500)
             expect("window opens", window.open())
             expect("adb on during the window", unlocked())
+            expect("the window's alarm is set", WindowAlarmReceiver.isSet(Device.context))
             expect("self-check leaves an open window alone", enforcer.selfCheck().isEmpty() && unlocked())
             Thread.sleep(3000)
             expect("time limit closed the window", window.remainingMs == null && !DebugWindow.isOpen)
             expect("adb off after time limit", locked())
+            expect("the alarm is cancelled with the window", !WindowAlarmReceiver.isSet(Device.context))
 
             expect("second window opens", window.open())
             expect("adb on in second window", unlocked())
             window.close()
             expect("adb off after turning it off", locked())
+            expect("no alarm left after turning it off", !WindowAlarmReceiver.isSet(Device.context))
 
             // Serving the computer over the USB accessory or a wake-up never touches adb.
             Links.get(Device.context).wake()

@@ -46,7 +46,7 @@ QuitLock never records browsing or app use (invariant 4). There is nothing of th
 | Install a modified QuitLock | An update must be signed with the installed app's certificate, is a loosening change, and waits out the delay (invariant 10) | — |
 | Lose or "lose" the key | Re-pairing replaces keys but cannot loosen anything; loosening still waits | — |
 | Use a computer the phone is plugged into | Over the USB accessory, the computer gets only the connection protocol, and only while the phone is unlocked. With USB debugging, see the next section | With USB debugging, a window of at most 5 minutes |
-| Kill QuitLock's process | A foreground service keeps it alive while it serves a computer or a debugging window is open; jobs, the boot receiver and app open run the self-check otherwise | — |
+| Kill QuitLock's process | A foreground service keeps it alive while it serves a computer or a debugging window is open; jobs, the boot receiver and app open run the self-check otherwise; a window whose process died is ended by a one-off job and, should the shell cancel that, by an alarm ([Connecting](connecting.md)) | Whether a shell can cancel the alarm is not yet checked on a phone |
 | Doze, or restricting QuitLock's battery use | QuitLock asks to be left out of battery optimization before arming. Settings cannot restrict a device owner; only adb can, and that is tampering ([platform facts](../dev/platform-facts.md), item 16) | If the user declines the exemption, the self-check says so on every check |
 | Another network that blocks DNS over TLS | Fails closed: no name resolution on that network | No internet there ([known limits](../guide/limits.md)) |
 | Another device | Not covered | Known limit |

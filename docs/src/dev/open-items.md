@@ -8,9 +8,6 @@ What has not been checked yet, and what is known to be missing. Decisions waitin
 
 Fixes and checks found in the review of 2026-12-14, not yet made. Each gives the problem, the proposed fix and what it needs.
 
-- [ ] **A second fallback that closes the debugging window.** If QuitLock's process dies during a window (a crash, or memory pressure), a one-off job closes it about a minute after the 5-minute limit. An adb shell in that window can cancel QuitLock's jobs (`cmd jobscheduler cancel`), and if the process also dies, adb then stays on until the next boot or until QuitLock is opened. Unlikely, since `am force-stop` is ignored and `am kill` leaves the foreground service alone, but it is the one way a window could outlast its limit.
-  - **Fix:** also set an inexact alarm (`AlarmManager.set`, no new permission) for the end of each window, in `DebugWindow`, that runs the same close. `cmd jobscheduler cancel` does not touch alarms.
-  - **Needs:** a test beside `AdbLockTest`; a check that the shell cannot cancel another app's alarm; [Platform facts](platform-facts.md), item 16, and the [threat model](../design/threat-model.md) updated.
 - [ ] **Make a system proxy useless in browsers.** A global proxy is the one change an adb shell can make that gets around the DNS filter, and Android turns a stored `http_proxy` back into a global proxy at every boot, before QuitLock's boot check clears it ([Platform facts](platform-facts.md), item 16).
   - **Fix:** add Chromium's `ProxyMode` policy, set to `direct`, to the managed configuration every configured browser gets, so it ignores a system proxy.
   - **Needs:** first, confirm in Chrome's policy list that `ProxyMode` applies on Android (not yet confirmed: the policy pages could not be read when this was written). Then a phone test as in [Testing a browser](../guide/browsers.md#testing-a-browser): `chrome://policy` and `vivaldi://policy` show it, and with a proxy set the browser still loads pages directly.

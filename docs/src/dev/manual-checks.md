@@ -41,6 +41,7 @@ Use a phone you can wipe. Where an item says "release build", a dev build in [te
 - [ ] **Turn off.** Allow USB debugging, then tap Turn off USB debugging, on the screen and in the notification. Expected: adb goes at once.
 - [ ] **adb authorisation survives** ([platform facts](platform-facts.md), item 14). Open a second window. Expected: no new "Allow USB debugging?" prompt on the phone.
 - [ ] **Wireless debugging** ([platform facts](platform-facts.md), item 16). If the phone offers it: try to turn it on during a window. Expected: the window closes, and wireless debugging is off afterwards.
+- [ ] **The window's alarm** (added 2026-12-15). Open a window, then run `adb shell dumpsys alarm | grep -A3 org.quitlock`. Expected: one alarm for `WindowAlarmReceiver`, about six minutes ahead. Look through `adb shell cmd alarm help` for anything that removes another app's alarm, and try it. Expected: none does; if one does, the window closes or the alarm is still listed. Tap Turn off: the alarm is gone. Record the result in [platform facts](platform-facts.md), item 16.
 - [ ] **Shell commands the emulators lack.** During a window, look at `adb shell cmd -l` for manufacturer services, and try any that look as if they could change networking, apps or policy. Expected: either refused, or the window closes. Add what is found to [platform facts](platform-facts.md), item 16.
 
 ## The main screen

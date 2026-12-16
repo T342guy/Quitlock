@@ -23,7 +23,7 @@ An armed phone in a release build has adb off (invariant 13). For a computer tha
 2. While it is open, the app checks every second for what an adb shell could change against it: a proxy, an app installed over USB, a suspended app released, its own checks cancelled or restricted. On finding one it closes the window at once.
 3. It closes when the timer runs out, on **Turn off USB debugging** (on the screen or in the notification), or on tampering. Closing turns adb off, puts the restriction back and runs the full self-check.
 
-Opening and closing are both in the event log (`debug_window_open`, `debug_window_close` with the reason), so a partner can see how often it was used. If the app's process dies with the window open, a one-off background job turns adb off when the limit passes, and the next start logs the window as closed.
+Opening and closing are both in the event log (`debug_window_open`, `debug_window_close` with the reason), so a partner can see how often it was used. If the app's process dies with the window open, a one-off background job turns adb off when the limit passes, and the next start logs the window as closed. An inexact alarm, set a minute after the limit, does the same should the job have been cancelled from the window's own adb shell.
 
 [Platform facts](../dev/platform-facts.md), item 16, lists what an adb shell can and cannot change.
 

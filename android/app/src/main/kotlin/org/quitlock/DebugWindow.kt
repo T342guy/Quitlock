@@ -80,8 +80,10 @@ class DebugWindow internal constructor(
                 enforcer.openAdbForSession()
                 timeout = timer.schedule({ close("time_limit") }, limitMs, TimeUnit.MILLISECONDS)
                 Events.get(appContext).record("debug_window_open", mapOf("limit_ms" to Json.Num(limitMs)))
-                // If the process dies with adb on, this run turns it off.
+                // If the process dies with adb on, this run turns it off,
+                // and the alarm too, should a shell cancel the job.
                 UpkeepJob.scheduleAfterSession(appContext, limitMs)
+                WindowAlarmReceiver.set(appContext, limitMs)
                 watch = TamperWatch(appContext, enforcer) { what, pkg -> tampered(what, pkg) }
                 trace.info("debugging window open: adb on, tamper watch running")
             } catch (e: Exception) {
@@ -117,6 +119,7 @@ class DebugWindow internal constructor(
             // If this throws, upkeep below (and every later one) tries again:
             // the self-check turns adb off whenever no window is open.
             quietly { enforcer.closeAdbAfterSession() }
+            quietly { WindowAlarmReceiver.cancel(appContext) }
             quietly { enforcer.apps.sessionsClosed(System.currentTimeMillis()) }
             quietly { enforcer.store.sessionOpenedAt = null }
             quietly {

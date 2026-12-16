@@ -4,6 +4,15 @@ title: "Changelog"
 
 QuitLock was built in milestones. Each entry says what it added; the reasons for choices along the way are in [Decisions](decisions.md), and what is still unchecked in [Open items](open-items.md). The full record is in the git history.
 
+## 30. A new look, the approval bar (2026-12-16)
+
+- **Both apps follow the owner's design system:** petrol for armed, amber for waiting, brick for lowering protection, grey for not armed; Atkinson Hyperlegible Next and Mono built in, the same files in both apps; line icons drawn for QuitLock; outlines rather than shadows; sentence case ([Look and feel](look.md), [Decisions](decisions.md#made-for-the-new-look-2026-12-16)).
+- **The desktop app:** a rail with icons and a connection pill; centred pages with titles; the Phone page's state header, countdown and cards; a stepper for Set up.
+- **The phone app:** the main screen's state header, a countdown card with a mono timer and an amber bar, icons beside the computer card and the list of screens, a PIN pad with round keys, and dialogs styled by a theme. The PIN pad keeps every protection. Not yet seen on a phone: a [manual check](manual-checks.md#the-main-screen) covers it.
+- **The approval bar:** wherever a change waits for approval (the phone's main screen, the desktop Phone and Approvals pages), how many approvals it has of how many it needs, and a circle for the owner and each partner, ticked once they have approved. It is counted from what the phone already reports, the same way in `desktop/core` and `android/core`, so there is no protocol change.
+- **The desktop app stops looking for the phone after 2 minutes,** and says why; it goes on while only Linux's USB access is missing, so a replug after writing the udev rule still connects ([The desktop app](../guide/desktop-app.md#connecting)).
+- **A device test for several partners:** a loosening change signed by the owner waits for any one of two partners, and partners alone never loosen without the owner ([Testing](testing.md)).
+
 ## 29. Getting ready for 1.0.0 (2026-12-15)
 
 - **Releases:** the signing key is used in a job of its own that runs no build, the tag must match the desktop programs' version, and Gradle checks the checksums of the libraries the APK ships ([Releasing](releasing.md), [Decisions](decisions.md#made-for-the-first-release-2026-12-15)).

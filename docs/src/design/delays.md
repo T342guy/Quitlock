@@ -19,3 +19,11 @@ title: "Delays and the clock"
 **Re-pair delay** (partner mode only): the longer of the config's tier and 72 hours, before a key paired on the phone can be enrolled. Without it the owner could drop the partner at once. In solo mode a re-pair needs no wait, since a new key can still loosen nothing without waiting out the delay.
 
 Phone-secret lockouts are measured by the same rules, so changing the clock does not shorten them ([Authorisation](authorisation.md#phone-secrets)).
+
+## Clock changes
+
+A countdown is brought up to date, and saved as a checkpoint, each time something reads it: the main screen, a computer, the periodic check every 15 minutes. Across a reboot it is credited the wall-clock time since the last checkpoint. So a forward jump of the wall clock that nothing has seen before a power-off would count as time spent switched off.
+
+To close that, the app listens for Android's "time set" broadcast (`ACTION_TIME_CHANGED`) and saves a checkpoint at once: of the delay's countdown, of any phone-secret lockout and of the partner-ready window. The jump is then behind the checkpoint and earns nothing, even after a reboot. Date and time settings are locked while armed and automatic time is forced on, so the clock can be set only by the system: from network time (NTP), which a router the person controls could answer with a future time.
+
+Still open: a jump made while the phone boots, before the boot receiver's own checkpoint; and how much time spent switched off should count at all ([Decisions](../dev/decisions.md#crediting-time-spent-switched-off-2026-12-14)).

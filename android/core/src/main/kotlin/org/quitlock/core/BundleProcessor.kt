@@ -461,6 +461,25 @@ class BundleProcessor(
         emit("re_pair", mapOf("step" to Json.Str("cancelled")))
     }
 
+    /**
+     * Bring the short countdowns kept here (phone-secret lockouts, the
+     * partner-ready window) up to date and save them, as [DelayEngine.current]
+     * does for the delay. Called when the wall clock is set, so that a jump
+     * followed by a reboot is not credited (docs/src/design/delays.md,
+     * "Clock changes"). Saves nothing when nothing moved.
+     */
+    @Synchronized
+    fun checkpointClocks() {
+        val enrolment = store.load()
+        val updated = enrolment.copy(
+            lockouts = enrolment.lockouts.mapValues { (_, lockout) -> lockout.copy(wait = lockout.wait?.advancedTo(clock)) },
+            partnerReady = enrolment.partnerReady?.advancedTo(clock),
+        )
+        if (updated == enrolment) return
+        store.save(updated)
+        trace.debug("short countdowns checkpointed", "lockouts" to updated.lockouts.size, "partner_ready" to (updated.partnerReady != null))
+    }
+
     // --- People: phone secrets, approvals on the phone, adding a partner ---
 
     /**

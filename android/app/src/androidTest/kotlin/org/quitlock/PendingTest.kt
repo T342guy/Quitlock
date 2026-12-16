@@ -52,6 +52,18 @@ class PendingTest {
     }
 
     @Test
+    fun aClockSetForwardIsNotCreditedAtTheNextReboot() {
+        assertNotNull(core.engine.start(PendingKind.EXIT, Json.Obj(emptyMap()), 12 * hour))
+        clock.wall += 10 * hour
+        // What ClockReceiver does when Android says the clock was set.
+        assertEquals(12 * hour, ClockReceiver.checkpoint(core))
+        // A reboot right after: no time passed, so nothing is credited.
+        clock.boot++
+        clock.elapsed = 1_000
+        assertEquals(12 * hour, core.engine.current()!!.countdown.remainingMs)
+    }
+
+    @Test
     fun aDueActionThatThrowsDoesNotStopTheSelfCheck() {
         // Damaged data: applying it throws every time.
         assertNotNull(core.engine.start(PendingKind.KEY_ADD, Json.Obj(emptyMap()), hour))

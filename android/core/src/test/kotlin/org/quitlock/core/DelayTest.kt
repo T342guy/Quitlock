@@ -76,6 +76,17 @@ class DelayTest {
     }
 
     @Test
+    fun aWallClockJumpNothingCheckpointsIsCreditedAtTheNextReboot() {
+        // Why the app saves a checkpoint the moment the clock is set
+        // (ClockReceiver): with no look at the countdown between a jump and a
+        // reboot, the jump counts as time spent powered off.
+        engine.start(PendingKind.EXIT, nothing, 12 * hour)
+        clock.wall += 10 * hour
+        clock.reboot(offMs = 0, upMs = 0)
+        assertEquals(2 * hour, remaining())
+    }
+
+    @Test
     fun movingTheWallClockBackLosesNothingAndGainsNothing() {
         engine.start(PendingKind.EXIT, nothing, 3 * hour)
         clock.pass(hour)

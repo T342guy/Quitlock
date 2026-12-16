@@ -272,6 +272,10 @@ What rests on documentation and kernel source, to be checked on phones ([Manual 
 
 On a Galaxy S20 FE (Android 13), a dev build streaming its log stopped sending once QuitLock was in the background, and started again as soon as the app was opened. That matches Android's cached apps freezer (Android 11 and later), which stops the threads of a process with nothing in the foreground: the stream's sending thread and its timer were frozen, not killed. LinkService now stays in the foreground, with a notification, while the stream is on, which keeps the process out of the cached state. **Not checked yet that this keeps it sending** ([manual check](manual-checks.md)). Enforcement does not depend on it: policies are set in Android, and the periodic check runs from WorkManager.
 
+### 24. The clock-set broadcast (read 2026-12-15)
+
+Android's list of implicit broadcasts that still reach receivers declared in the manifest, despite the limits of Android 8, includes `ACTION_TIME_CHANGED` (`android.intent.action.TIME_SET`) and `ACTION_TIMEZONE_CHANGED`. It is a protected broadcast: only the system can send it. QuitLock's `ClockReceiver` listens for it to checkpoint countdowns ([Delays](../design/delays.md#clock-changes)). From Android's documentation only; **not yet seen on a phone or emulator** ([manual check](manual-checks.md#changes-over-time-release-build)). A stopped app gets no broadcasts, but QuitLock is opened during setup and Android ignores `am force-stop` for a device owner (item 16).
+
 ## Other findings
 
 - **`DISALLOW_ADD_MANAGED_PROFILE` is always in force on a device with a device owner,** armed or not, and clearing it as device owner has no effect (API 36 and API 29 emulators). The app still applies it at arm, which is harmless, and it goes away when device owner is cleared.

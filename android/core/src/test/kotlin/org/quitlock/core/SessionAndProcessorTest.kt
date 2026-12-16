@@ -936,6 +936,22 @@ class SessionAndProcessorTest {
     }
 
     @Test
+    fun aClockCheckpointKeepsAJumpOutOfALockoutAcrossAReboot() {
+        val rig = Rig(vector("config_loosening_solo_valid"))
+        rig.addPartnerPin()
+        repeat(4) { rig.processor.checkSecret(Role.PARTNER, "000000") }
+        assertEquals(SecretCheck.Wrong(30_000), rig.processor.checkSecret(Role.PARTNER, "000000"))
+        // The clock is set forward, and the app checkpoints (ClockReceiver).
+        rig.clock.wall += 10 * HOUR
+        rig.processor.checkpointClocks()
+        // A reboot at once: the monotonic clock restarts, and only the wall
+        // clock can say how long the phone was off, which is no time at all.
+        rig.clock.boot++
+        rig.clock.elapsed = 500
+        assertTrue(rig.processor.checkSecret(Role.PARTNER, PARTNER_PIN) is SecretCheck.Locked)
+    }
+
+    @Test
     fun removingAPhoneSecretNeedsIt() {
         val rig = Rig(vector("config_loosening_solo_valid"))
         rig.giveOwnerPin()

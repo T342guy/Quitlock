@@ -20,7 +20,7 @@ Loggers are declared with `logger("core.BundleProcessor")` (or `logger<T>()`). N
 | `Enforcer` (also `PrivateDns`, `BrowserPolicy`) | Arm (the inputs, each refusal and its reason, a rollback), config changes, the self-check (drift found and whether it was repaired, steps that threw), teardown step by step, adb on and off, Private DNS (the resolver test, the fallback, the result), the browsers' configuration applied (Debug, policy names only) |
 | `Links`, `LinkReceiver`, `AccessoryActivity`, `LinkService` | adb wake-ups and listening, connections accepted, refused and ended, the USB accessory opening and closing, the foreground service |
 | `DebugWindow`, `TamperWatch` | Windows opened and closed with their reason, tampering found, a window left open by a process that died |
-| `UpkeepJob`, `BootReceiver` | Periodic and boot runs, the job being stopped by the system |
+| `UpkeepJob`, `BootReceiver`, `ClockReceiver` | Periodic and boot runs, the job being stopped by the system, the wall clock being set (at most once a minute) |
 | `AppGuard` | New apps judged (with the facts the rules used), apps suspended, released, refused by the system or kept because the phone needs them; a system query that failed (browsers, app roles, a store's certificate) |
 | `Updater` | Why an update APK was refused, staging, the installer session and its result |
 | `StateStore` | Damaged state, restores from the backup copy, failed writes |

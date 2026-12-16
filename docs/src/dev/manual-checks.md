@@ -74,6 +74,7 @@ Use a phone you can wipe. Where an item says "release build", a dev build in [te
 
 - [ ] **A delayed update.** With a release armed on the `short` tier, send `quitlock update` with a newer release APK. Expected: a 3-hour countdown, then the app updates itself without a prompt and restarts, still armed.
 - [ ] **A countdown across a reboot and a clock change.** Start an exit, reboot partway, and try to change the time. Expected: the time is locked, and the countdown carries on from where it was.
+- [ ] **The clock receiver** (dev build, not armed; added 2026-12-15). Run `adb logcat -s ClockReceiver`, then in the phone's Settings turn automatic time off and set the time a day ahead. Expected: "the wall clock was set; countdown checkpointed" at once, with `pending=none`. Then turn automatic time back on: the line comes again (at most once a minute). Record the result in [Platform facts](platform-facts.md), item 24. The checkpoint itself is covered by `PendingTest` and `DelayTest`.
 - [ ] **The exit.** Let an exit finish. Expected: teardown, then Android's uninstall prompt; all settings back as [Leaving](../guide/leaving.md) says.
 
 ## Added in milestone 13 (any build unless noted)

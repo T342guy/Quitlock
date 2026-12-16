@@ -332,6 +332,72 @@ fn request_exit_asks_first_then_for_the_key() {
     ));
 }
 
+/// The update fixture: a signed release APK of version 1.2.3 (core's tests/fixtures/README.md).
+fn update_apk() -> std::path::PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../core/tests/fixtures/signed-release-1.2.3.apk.bin")
+}
+
+#[test]
+fn an_update_from_a_file_is_checked_then_signed() {
+    let dir = tempfile::tempdir().unwrap();
+    let store = KeyStore::at(dir.path());
+    let (owner, _) = keys::create(&store, "mine", PASSWORD.as_bytes()).unwrap();
+    let mut h = window(&store, Page::Phone, egui::Theme::Light);
+    h.run_steps(4);
+    connect_to(
+        &mut h,
+        phone_state(|hello, s| {
+            hello.app_version = "1.2.2".into();
+            s.state = "armed".into();
+            s.owner_keys = vec![owner.public_key];
+        }),
+    );
+    click(&mut h, "Update from a file…");
+    assert!(h.state().file_picker.is_some());
+    h.state_mut().file_picker = None;
+    // As the file picker hands it over.
+    h.state_mut().phone.update_apk_chosen(update_apk());
+    wait_for_label(&mut h, "Update QuitLock on the phone?");
+    h.get_by_label_contains("Version 1.2.2 to 1.2.3");
+    click(&mut h, "Update");
+    h.get_by_label("Sign the update");
+    let Some((_, Then::Deliver(deliver))) = &h.state().key_dialog else {
+        panic!("the key dialog should be open to sign the update");
+    };
+    assert_eq!(
+        deliver.bundle_type,
+        quitlock_core::bundle::BundleType::Update
+    );
+    assert_eq!(
+        deliver.apk.as_ref().map(|a| a.len()),
+        Some(std::fs::read(update_apk()).unwrap().len())
+    );
+    assert!(!deliver.save);
+}
+
+#[test]
+fn an_older_update_is_refused_before_signing() {
+    let dir = tempfile::tempdir().unwrap();
+    let store = KeyStore::at(dir.path());
+    let (owner, _) = keys::create(&store, "mine", PASSWORD.as_bytes()).unwrap();
+    let mut h = window(&store, Page::Phone, egui::Theme::Light);
+    h.run_steps(4);
+    connect_to(
+        &mut h,
+        phone_state(|hello, s| {
+            hello.app_version = "2.0.0".into();
+            s.state = "armed".into();
+            s.owner_keys = vec![owner.public_key];
+        }),
+    );
+    h.state_mut().phone.update_apk_chosen(update_apk());
+    wait_for_label(&mut h, "This APK cannot update the phone");
+    h.get_by_label_contains("older than the phone's 2.0.0");
+    assert!(h.query_by_label("Update QuitLock on the phone?").is_none());
+    assert!(h.state().key_dialog.is_none());
+}
+
 #[test]
 fn a_refresh_keeps_what_is_being_typed_in_settings() {
     let dir = tempfile::tempdir().unwrap();

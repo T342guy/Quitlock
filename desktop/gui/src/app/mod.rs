@@ -153,6 +153,8 @@ pub enum Opening {
     BundleToSign,
     BundleToSend,
     Apk,
+    /// An APK to update the phone with.
+    UpdateApk,
     Invite,
     PartnerReply,
     KeyFile,
@@ -496,6 +498,7 @@ impl App {
                     Opening::BundleToSign => ("Open a change to approve", &["qlb"]),
                     Opening::BundleToSend => ("Open a change to send to the phone", &["qlb"]),
                     Opening::Apk => ("Choose the QuitLock APK", &["apk"]),
+                    Opening::UpdateApk => ("Choose the QuitLock APK to update to", &["apk"]),
                     Opening::Invite => ("Open the invite from the owner", &["json"]),
                     Opening::PartnerReply => ("Open your partner's reply", &["qlb"]),
                     Opening::KeyFile => ("Choose a key file to import", &["qlkey"]),
@@ -606,6 +609,10 @@ impl App {
             }
             FileUse::Open(Opening::Apk) => {
                 self.setup.apk_chosen(path.to_path_buf());
+                None
+            }
+            FileUse::Open(Opening::UpdateApk) => {
+                self.phone.update_apk_chosen(path.to_path_buf());
                 None
             }
             FileUse::Open(Opening::Invite) => self.people.invite_opened(path),

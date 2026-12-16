@@ -18,9 +18,16 @@ use crate::theme;
 pub struct Page {
     /// Asking "request exit?": Some(true) as a draft to approve on the phone.
     confirm_exit: Option<bool>,
+    /// The app's version, and its updates.
+    update: crate::update::Card,
 }
 
 impl Page {
+    /// An APK was chosen to update the phone with.
+    pub fn update_apk_chosen(&mut self, path: std::path::PathBuf) {
+        self.update.file_chosen(path);
+    }
+
     pub fn ui(&mut self, ui: &mut egui::Ui, shared: &Shared) -> Vec<Intent> {
         let mut intents = Vec::new();
         ScrollArea::vertical()
@@ -37,6 +44,8 @@ impl Page {
                         }
                         overview(ui, shared, snap, &mut intents);
                         if snap.status.has_keys() {
+                            ui.add_space(12.0);
+                            self.update.ui(ui, shared, snap, &mut intents);
                             ui.add_space(12.0);
                             self.leave_card(ui, shared, snap, &mut intents);
                         }
@@ -142,6 +151,7 @@ impl Page {
                         body: Value::object::<String>([]),
                         needs_partner: s.partnered(),
                         save: choice == Choice::Other,
+                        apk: None,
                     };
                     intents.push(if draft {
                         Intent::Draft(deliver)

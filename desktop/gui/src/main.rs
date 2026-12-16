@@ -17,6 +17,7 @@ mod settings;
 mod setup;
 mod task;
 mod theme;
+mod update;
 
 use std::sync::Arc;
 

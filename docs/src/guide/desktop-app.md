@@ -27,6 +27,7 @@ The phone's state (not set up, almost set up, not armed, armed) and what it mean
 - **A change waiting for approval:** who has approved it and who still must. **Review it** opens Approvals.
 - **The self-check**, on an armed phone.
 - **People:** the owner keys and every partner key, marked when one of them is on this computer, which kind of phone lock each person has, and the partners' rule in words.
+- **QuitLock app:** the version on the phone. **Update from GitHub…** downloads the latest release and checks it against the release's checksums; **Update from a file…** takes an APK you have. Before anything is signed, the app checks what the phone would check: the same app, the release build's signature, and a version that is not older. It shows both versions and asks first. Sending the version the phone already has is allowed, but says so. On an armed phone the update waits out the delay and can be cancelled on the phone until then; in partner mode the partners approve it too. A dev build cannot update itself.
 - **Leave QuitLock:** **Request exit…** signs an exit with your key; **Request exit, to approve on the phone…** sends it unsigned, to approve with your phone PIN or password. Either asks first. On an armed phone the exit waits out the delay and can be cancelled on the phone until then; in partner mode the partners approve it too, as many as the rule says ([Leaving](leaving.md)).
 
 ## Settings
@@ -85,4 +86,4 @@ The app has its own file browser: **Up**, **Home**, the working folder, a folder
 
 ## What needs the CLI
 
-The desktop app covers everyday use. These stay in the CLI ([CLI reference](cli-reference.md)): updates (`quitlock update`), the live dashboard (`quitlock dash`), writing changes to a file instead of sending them (`--to-file`, including a re-pair with `quitlock enrol --to-file --device-id`), and the udev rule (`quitlock setup --udev`).
+The desktop app covers everyday use. These stay in the CLI ([CLI reference](cli-reference.md)): the live dashboard (`quitlock dash`), writing changes to a file instead of sending them (`--to-file`, including a re-pair with `quitlock enrol --to-file --device-id`), and the udev rule (`quitlock setup --udev`).

@@ -62,6 +62,7 @@ impl Page {
                     },
                     needs_partner: true,
                     save: false,
+                    apk: None,
                 },
             ),
             Confirm::RemovePartner(_) => (
@@ -76,6 +77,7 @@ impl Page {
                     body: Value::object::<String>([]),
                     needs_partner: true,
                     save: false,
+                    apk: None,
                 },
             ),
             Confirm::SetRule(rule) => {
@@ -96,6 +98,7 @@ impl Page {
                         body: Value::object([("rule", rule.to_value())]),
                         needs_partner: !stricter,
                         save: false,
+                        apk: None,
                     },
                 )
             }
@@ -120,6 +123,7 @@ impl Page {
                     body: phone::key_body(&entry.public_key, "owner"),
                     needs_partner: s.partnered(),
                     save: false,
+                    apk: None,
                 },
             ),
             Confirm::RemoveOwner(key) => (
@@ -135,6 +139,7 @@ impl Page {
                     body: phone::key_body(key, "owner"),
                     needs_partner: s.partnered(),
                     save: false,
+                    apk: None,
                 },
             ),
         };

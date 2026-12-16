@@ -431,7 +431,7 @@ mod tests {
         // Expected values from `aapt2 dump badging` on the APKs these
         // manifests were taken from (tests/fixtures/README.md).
         assert_eq!(
-            manifest(&fixture("release-1.2.3-manifest.zip.bin")).unwrap(),
+            manifest(&fixture("signed-release-1.2.3.apk.bin")).unwrap(),
             Manifest {
                 package: "org.quitlock".into(),
                 version_code: Some(1_002_003),

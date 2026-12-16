@@ -251,6 +251,26 @@ mod tests {
     }
 
     #[test]
+    fn a_real_apk_is_read_and_planned() {
+        // tests/fixtures/README.md: a release manifest, version 1.2.3, signed.
+        let apk = std::fs::read(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/tests/fixtures/signed-release-1.2.3.apk.bin"
+        ))
+        .unwrap();
+        let planned = plan(&apk, &hello("release", "1.2.2")).unwrap();
+        assert_eq!(
+            (planned.apk_version.as_str(), planned.compared),
+            ("1.2.3", Compared::Newer)
+        );
+        assert_eq!(
+            hex::encode(planned.facts.signer),
+            "f516ba6ee2de7892829262a2cf6b24eea638de50acad379fa582191ad37f0246"
+        );
+        assert!(refusal(plan(&apk, &hello("release", "1.3.0"))).contains("older"));
+    }
+
+    #[test]
     fn an_update_ahead_of_this_program_is_noticed() {
         let far = judge(
             facts(Some(true)),

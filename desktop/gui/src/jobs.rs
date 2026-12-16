@@ -2,6 +2,7 @@
 //! ([`quitlock_core::watch`]); what comes back is an [`Answer`].
 
 use std::path::PathBuf;
+use std::sync::Arc;
 
 use quitlock_core::bundle::{self, Body, BundleType, Envelope, Role};
 use quitlock_core::change;
@@ -45,6 +46,8 @@ pub struct Deliver {
     /// Save it for the partners to sign, instead of sending it: enough of
     /// them may make it apply at once, and sending starts the delay.
     pub save: bool,
+    /// An update's APK, sent (or saved) after the bundle.
+    pub apk: Option<Arc<Vec<u8>>>,
 }
 
 /// The note for a change saved for partners to sign.
@@ -179,6 +182,7 @@ pub fn approve(link: &mut Link, signer: Signer, bytes: Vec<u8>, local: Vec<Known
 /// Sign `deliver` with `signer` (none: a draft, approved on the phone with
 /// the owner's phone PIN or password) and send it.
 pub fn deliver(link: &mut Link, signer: Option<Signer>, deliver: Deliver) -> Answer {
+    let apk = deliver.apk.as_deref().map(Vec::as_slice);
     if deliver.save {
         return Answer::File(
             (|| {
@@ -197,7 +201,7 @@ pub fn deliver(link: &mut Link, signer: Option<Signer>, deliver: Deliver) -> Ans
                     name: phone::bundle_file_name(deliver.bundle_type, sealed.created)
                         .display()
                         .to_string(),
-                    bytes: sealed.bytes,
+                    bytes: sealed.with_apk(apk),
                     note: SAVED_FOR_PARTNERS.into(),
                 })
             })()
@@ -217,7 +221,7 @@ pub fn deliver(link: &mut Link, signer: Option<Signer>, deliver: Deliver) -> Ans
                 deliver.body,
                 deliver.needs_partner,
             )?;
-            let effect = phone::effect(&phone::send(link, &sealed, None)?)?;
+            let effect = phone::effect(&phone::send(link, &sealed, apk)?)?;
             let mut text = phone::effect_text(&effect);
             if signer.is_none() {
                 text.push_str(" Approve it on the phone with your phone PIN or password.");
@@ -227,7 +231,7 @@ pub fn deliver(link: &mut Link, signer: Option<Signer>, deliver: Deliver) -> Ans
                     text.push_str(" A partner far away can approve it from a file: save it next and send it to them.");
                     Some((
                         phone::bundle_file_name(deliver.bundle_type, sealed.created),
-                        sealed.bytes.clone(),
+                        sealed.with_apk(apk),
                     ))
                 }
                 _ => None,

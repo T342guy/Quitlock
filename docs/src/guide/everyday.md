@@ -51,11 +51,13 @@ With the default settings, an app installed from anywhere but the Play Store or 
 
 ## Updating the app
 
+In the desktop app: **Phone**, then under **QuitLock app**, **Update from GitHub…** or **Update from a file…**. With the CLI:
+
 ```
 quitlock update --github     # or: quitlock update <apk>
 ```
 
-An update is a loosening change too: while armed it waits out the delay and can be cancelled on the phone. The phone installs it only if it is the same app, signed with the same key, and not an older version; it then installs without asking and restarts. The CLI shows both versions ("1.0.0 to 1.0.1") and checks the same things first, so a delay never ends in a refusal; it also refuses the version the phone already has, unless you add `--reinstall`. `--github` checks the download against the release's `SHA256SUMS` (set `GH_TOKEN` for a private repository). A dev build cannot update itself; reinstall it with `adb install -t -r`.
+An update is a loosening change too: while armed it waits out the delay and can be cancelled on the phone. The phone installs it only if it is the same app, signed with the same key, and not an older version; it then installs without asking and restarts. The desktop app and the CLI show both versions ("1.0.0 to 1.0.1") and check the same things first, so a delay never ends in a refusal. The CLI refuses the version the phone already has, unless you add `--reinstall`; the desktop app asks. `--github` checks the download against the release's `SHA256SUMS` (set `GH_TOKEN` for a private repository). A dev build cannot update itself; reinstall it with `adb install -t -r`.
 
 ## Drafts
 

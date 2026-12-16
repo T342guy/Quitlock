@@ -32,6 +32,7 @@ pub mod rule;
 pub mod session;
 pub mod status;
 pub mod style;
+pub mod udev;
 pub mod update;
 pub mod watch;
 

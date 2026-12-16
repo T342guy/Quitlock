@@ -12,6 +12,8 @@ use crate::adb::{Adb, PhoneProblem};
 #[cfg(target_os = "linux")]
 use crate::aoa;
 use crate::session::{self, Session};
+#[cfg(target_os = "linux")]
+use crate::udev;
 
 pub const RELEASE_SOCKET: &str = "org.quitlock.session";
 pub const DEV_SOCKET: &str = "org.quitlock.dev.session";
@@ -88,25 +90,6 @@ impl Waiting {
             Waiting::Adb => "waiting for adb to see the phone",
         }
     }
-}
-
-/// Where the udev rule goes.
-pub const UDEV_RULES_PATH: &str = "/etc/udev/rules.d/70-quitlock.rules";
-
-/// udev rules that let the logged-in user open the phone over USB: the
-/// accessory itself, plus each phone maker's vendor ID in `vendors`, which
-/// the CLI needs to switch the phone into accessory mode.
-pub fn udev_rules(vendors: &[u16]) -> String {
-    let mut rules = String::new();
-    for vendor in vendors {
-        if *vendor != 0x18d1 {
-            rules.push_str(&format!(
-                "SUBSYSTEM==\"usb\", ATTR{{idVendor}}==\"{vendor:04x}\", TAG+=\"uaccess\"\n"
-            ));
-        }
-    }
-    rules.push_str("SUBSYSTEM==\"usb\", ATTR{idVendor}==\"18d1\", TAG+=\"uaccess\"\n");
-    rules
 }
 
 /// A connection's byte stream, whichever way it goes.
@@ -446,9 +429,10 @@ fn over_usb(
                     vendor = format_args!("{vendor:04x}"),
                     "no permission to open the phone over USB"
                 );
-                let rules = udev_rules(&[vendor]);
+                let commands = udev::commands(&udev::udev_rules(&[vendor]));
                 return Err(format!(
-                    "this computer does not let you use the phone over USB. Allow it with a udev rule, then plug the phone in again:\n\n    sudo tee {UDEV_RULES_PATH} <<'EOF'\n{rules}EOF\n    sudo udevadm control --reload-rules\n\n(`quitlock setup --udev` can do this for you.)"
+                    "{}. Allow it with a udev rule, then plug the phone in again:\n\n{commands}\n(`quitlock setup --udev` can do this for you.)",
+                    udev::NO_ACCESS
                 ));
             }
             aoa::Step::Idle(aoa::State::Nothing) => {

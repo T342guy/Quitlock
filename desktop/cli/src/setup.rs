@@ -274,10 +274,9 @@ fn usb_access(asked: bool) -> Result<(), AnyError> {
 
 #[cfg(target_os = "linux")]
 fn install_udev(vendors: &[u16]) -> Result<(), AnyError> {
-    use std::io::Write;
-    use std::process::{Command, Stdio};
-    let path = quitlock_core::link::UDEV_RULES_PATH;
-    let rules = quitlock_core::link::udev_rules(vendors);
+    use quitlock_core::udev::{self, Elevate};
+    let path = udev::UDEV_RULES_PATH;
+    let rules = udev::udev_rules(vendors);
     println!();
     println!("  The rule, for {path}:");
     for line in rules.lines() {
@@ -290,27 +289,8 @@ fn install_udev(vendors: &[u16]) -> Result<(), AnyError> {
         println!("  To do it yourself later: quitlock setup --udev");
         return Ok(());
     }
-    let mut tee = Command::new("sudo")
-        .args(["tee", path])
-        .stdin(Stdio::piped())
-        .stdout(Stdio::null())
-        .spawn()
-        .map_err(|e| format!("could not run sudo: {e}"))?;
-    tee.stdin
-        .take()
-        .ok_or("could not write to sudo")?
-        .write_all(rules.as_bytes())?;
-    if !tee.wait()?.success() {
-        return Err(format!("could not write {path}").into());
-    }
-    for args in [
-        &["udevadm", "control", "--reload-rules"][..],
-        &["udevadm", "trigger", "--subsystem-match=usb"][..],
-    ] {
-        let ok = Command::new("sudo").args(args).status()?.success();
-        if !ok {
-            ui::warn(format!("`sudo {}` failed", args.join(" ")));
-        }
+    for warning in udev::install(&rules, Elevate::Sudo)? {
+        ui::warn(warning);
     }
     ui::ok(format!(
         "Wrote {path}. Unplug the phone and plug it in again."

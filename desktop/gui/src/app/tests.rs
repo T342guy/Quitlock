@@ -480,6 +480,43 @@ fn closing_while_work_runs_asks_first() {
     assert!(!ask_to_close(&mut h), "closing anyway lets the window go");
 }
 
+#[cfg(target_os = "linux")]
+#[test]
+fn a_connection_without_usb_access_offers_the_udev_rule() {
+    use quitlock_core::aoa::Access;
+    use quitlock_core::udev::NO_ACCESS;
+    let dir = tempfile::tempdir().unwrap();
+    let store = KeyStore::at(dir.path());
+    let mut h = window(&store, Page::Phone, egui::Theme::Light);
+    h.run_steps(4);
+    {
+        let app = h.state_mut();
+        app.conn = Conn::Lost(format!("{NO_ACCESS}. Allow it with a udev rule."));
+        // What a Samsung phone that this user may not open looks like.
+        app.phone.usb().checked(Access::Denied(vec![0x04e8]), true);
+    }
+    h.run_steps(4);
+    h.get_by_label("Allow USB access");
+    h.get_by_label_contains("ATTR{idVendor}==\"04e8\"");
+    h.get_by_label_contains("allow it below");
+    click(&mut h, "Allow USB access…");
+    h.get_by_label("Write the udev rule?");
+    // Not "Write the rule": that would run pkexec on this computer.
+    click(&mut h, "Cancel");
+    assert!(h.query_by_label("Write the udev rule?").is_none());
+
+    // With no pkexec, the commands to type instead.
+    h.state_mut().phone.usb().checked(Access::NoPhone, false);
+    h.run_steps(4);
+    assert!(h.query_by_label("Allow USB access…").is_none());
+    h.get_by_label_contains("sudo udevadm control --reload-rules");
+
+    // Connected again: the card goes.
+    h.state_mut().conn = Conn::Connecting(None);
+    h.run_steps(4);
+    assert!(h.query_by_label("Allow USB access").is_none());
+}
+
 #[test]
 fn a_refresh_keeps_what_is_being_typed_in_settings() {
     let dir = tempfile::tempdir().unwrap();

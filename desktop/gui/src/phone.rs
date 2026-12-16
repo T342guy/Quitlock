@@ -20,6 +20,9 @@ pub struct Page {
     confirm_exit: Option<bool>,
     /// The app's version, and its updates.
     update: crate::update::Card,
+    /// The udev rule, offered when a connection fails for want of it.
+    #[cfg(target_os = "linux")]
+    usb: crate::usb::Card,
 }
 
 impl Page {
@@ -44,10 +47,14 @@ impl Page {
             .show(ui, |ui| {
                 ui.set_max_width(860.0);
                 match shared.snap {
-                    None => connect_card(ui, shared, &mut intents),
+                    None => {
+                        connect_card(ui, shared, &mut intents);
+                        self.usb_card(ui, shared);
+                    }
                     Some(snap) => {
                         if !shared.connected() {
                             connect_card(ui, shared, &mut intents);
+                            self.usb_card(ui, shared);
                             ui.add_space(12.0);
                             theme::muted(ui, "Last read from the phone:");
                         }
@@ -62,6 +69,30 @@ impl Page {
                 }
             });
         intents
+    }
+
+    /// On Linux, the udev rule, while the connection fails for want of it.
+    fn usb_card(&mut self, ui: &mut egui::Ui, shared: &Shared) {
+        #[cfg(target_os = "linux")]
+        {
+            if no_usb_access(shared.conn) {
+                ui.add_space(12.0);
+                self.usb.ui(ui);
+            } else if self.usb.started() && !matches!(shared.conn, Conn::Connecting(_)) {
+                // Connected, stopped or failing for another reason: check
+                // afresh next time. A retry's brief "connecting" keeps it,
+                // so a question on show stays.
+                self.usb = crate::usb::Card::default();
+            }
+        }
+        #[cfg(not(target_os = "linux"))]
+        let _ = (ui, shared);
+    }
+
+    /// The USB access card, for tests.
+    #[cfg(all(test, target_os = "linux"))]
+    pub fn usb(&mut self) -> &mut crate::usb::Card {
+        &mut self.usb
     }
 
     fn leave_card(
@@ -213,9 +244,18 @@ fn connect_card(ui: &mut egui::Ui, shared: &Shared, intents: &mut Vec<Intent>) {
                 }
             }
             Conn::Lost(why) => {
+                // The card below shows the rule and can write it.
+                let why = if cfg!(target_os = "linux") && no_usb_access(shared.conn) {
+                    format!(
+                        "{}: allow it below, then plug the phone in again.",
+                        quitlock_core::udev::NO_ACCESS
+                    )
+                } else {
+                    why.clone()
+                };
                 theme::notice(ui, p.unarmed, p.unarmed_soft, |ui| {
                     ui.label(RichText::new("Not connected yet").color(p.unarmed).strong());
-                    ui.add(egui::Label::new(capitalised(why)).wrap());
+                    ui.add(egui::Label::new(capitalised(&why)).wrap());
                     ui.horizontal(|ui| {
                         ui.spinner();
                         theme::muted(ui, "Trying again by itself every few seconds.");
@@ -481,4 +521,9 @@ fn suspended_card(
             });
         }
     });
+}
+
+/// The connection fails because this user may not open the phone over USB.
+fn no_usb_access(conn: &Conn) -> bool {
+    matches!(conn, Conn::Lost(why) if why.contains(quitlock_core::udev::NO_ACCESS))
 }

@@ -16,7 +16,7 @@ If that does not help, find your problem below.
 The desktop app and the CLI say what is wrong. Besides the checks above:
 
 - **"did not answer over adb":** QuitLock on the phone is missing or older than the CLI. `quitlock update` cannot help, since it needs the app to answer. On a phone not set up yet, `quitlock setup` installs the matching app. On a phone where QuitLock is already the device owner, install the APK of the same version as the CLI over adb: `adb install -r quitlock-<version>.apk` (`adb install -t -r` for a dev build). It must be signed by the same key as the app on the phone.
-- **Linux:** if the CLI says this computer may not open the phone over USB, run `quitlock setup --udev`, then unplug and replug.
+- **Linux:** if this computer may not open the phone over USB, use **Allow USB access…** on the desktop app's Phone page ([USB access on Linux](desktop-app.md#usb-access-on-linux)) or run `quitlock setup --udev`, then unplug and replug.
 - The first time over the USB accessory, Android asks which app to open for the QuitLock CLI. Choose QuitLock and tick **Always**. If you dismissed it, unplug and plug in again.
 - **Windows,** or `--transport adb`, on an armed phone: in QuitLock, tap **Allow USB debugging (5 min)** first.
 

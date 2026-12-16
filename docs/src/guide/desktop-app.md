@@ -9,7 +9,7 @@ title: "The desktop app"
 ## Starting it
 
 - **Windows:** download `quitlock-gui-<version>-windows-x86_64.exe` and run it.
-- **Linux:** download `quitlock-gui-<version>-linux-x86_64`, `chmod +x` it and run it from your desktop. It needs a desktop session (X11 or Wayland) with OpenGL, which every desktop has. The USB accessory needs the udev rule from [Installing](install.md); the app does not install it, since that needs `sudo`: run `quitlock setup --udev` once.
+- **Linux:** download `quitlock-gui-<version>-linux-x86_64`, `chmod +x` it and run it from your desktop. It needs a desktop session (X11 or Wayland) with OpenGL, which every desktop has. The USB accessory needs a udev rule; the app offers to write it when a connection needs it ([USB access on Linux](#usb-access-on-linux)).
 
 Both use the same keys as the CLI (`%APPDATA%\quitlock\keys` on Windows, `~/.config/quitlock/keys` on Linux, or `QUITLOCK_KEY_DIR`). Setting a phone up needs adb, found on your path, as for the CLI. `quitlock-gui --page settings` opens on a given page: `phone`, `settings`, `approvals`, `people`, `history` or `setup`.
 
@@ -85,10 +85,14 @@ While setup uses the phone, the rest of the window leaves it alone. When it is d
 
 If you close the window while the app is still sending something to the phone, setting a phone up or downloading an update, it asks first. Closing then stops that work part way: you would not see whether a change reached the phone, and a setup stopped part way can leave the phone half set up. **Cancel** keeps the window open. If the work finishes while the question is up, the question goes away and the window stays open, so you can see how it went.
 
+## USB access on Linux
+
+An armed phone talks to a Linux computer over USB without adb, as a USB accessory, and Linux lets only programs with permission open it. If a connection fails because this computer does not let you use the phone over USB, the Phone page shows a card with the udev rule that gives you permission, for `/etc/udev/rules.d/70-quitlock.rules`. **Allow USB access…** asks first, then your computer asks for an administrator's password in a window of its own, and the rule is written and loaded. Unplug the phone and plug it in again: the app connects by itself. If the computer has no `pkexec` (the program that shows the password window), or you would rather do it yourself, the card shows the commands to run in a terminal.
+
 ## Opening and saving files
 
 The app has its own file browser: **Up**, **Home**, the working folder, a folder typed in (Enter goes there) and, on Windows, each drive. It never overwrites a file; choose another name.
 
 ## What needs the CLI
 
-The desktop app covers everyday use. These stay in the CLI ([CLI reference](cli-reference.md)): the live dashboard (`quitlock dash`), writing changes to a file instead of sending them (`--to-file`, including a re-pair with `quitlock enrol --to-file --device-id`), and the udev rule (`quitlock setup --udev`).
+The desktop app covers everyday use. These stay in the CLI ([CLI reference](cli-reference.md)): the live dashboard (`quitlock dash`) and writing changes to a file instead of sending them (`--to-file`, including a re-pair with `quitlock enrol --to-file --device-id`).

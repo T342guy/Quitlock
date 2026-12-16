@@ -18,6 +18,8 @@ mod setup;
 mod task;
 mod theme;
 mod update;
+#[cfg(target_os = "linux")]
+mod usb;
 
 use std::sync::Arc;
 

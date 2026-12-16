@@ -274,9 +274,10 @@ impl fmt::Display for PhoneProblem {
                 "adb reports the phone offline. Unplug it and plug it in again (or turn USB debugging \
                  off and on), then run this again.",
             ),
-            PhoneProblem::NoPermissions => f.write_str(
-                "this computer does not let you use the phone over USB. Run `quitlock setup --udev`, \
-                 plug the phone in again, then run this again.",
+            PhoneProblem::NoPermissions => write!(
+                f,
+                "{}. Run `quitlock setup --udev`, plug the phone in again, then run this again.",
+                crate::udev::NO_ACCESS
             ),
             PhoneProblem::Other => f.write_str(
                 "adb sees the phone but cannot use it yet. Unplug it and plug it in again, then run this again.",

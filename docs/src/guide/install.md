@@ -26,7 +26,7 @@ QuitLock comes in two programs for your computer. They do the same job and use t
 Then go on to [Setting up a phone](setup.md).
 
 > [!NOTE]
-> **Linux:** an armed phone is reached over the USB accessory, which needs a one-off permission rule. The desktop app cannot install it, since that needs administrator rights. Run `quitlock setup --udev` once with the CLI, or see the next section.
+> **Linux:** an armed phone is reached over the USB accessory, which needs a one-off permission rule. When a connection fails for want of it, the desktop app's Phone page shows the rule and offers **Allow USB access…**, which asks for your password in a window and writes it ([USB access on Linux](desktop-app.md#usb-access-on-linux)). The CLI's `quitlock setup --udev` does the same in a terminal.
 
 ## With the command line
 

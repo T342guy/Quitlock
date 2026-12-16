@@ -70,6 +70,7 @@ status=0
 run org.quitlock.ArmTest || status=1
 run org.quitlock.PolicyTest || status=1
 run org.quitlock.PendingTest || status=1
+run org.quitlock.PartnersTest || status=1
 run org.quitlock.LinksTest || status=1
 run org.quitlock.UpdateTest || status=1
 run org.quitlock.AppRulesTest || status=1

@@ -83,15 +83,13 @@ pub fn enrolled_keys_in(status: &Value) -> Result<EnrolledKeys, Error> {
         .iter()
         .map(|v| key(v).ok_or("the phone reported a malformed key"))
         .collect::<Result<Vec<_>, _>>()?;
-    let partners = match (status.get("partner_keys"), status.get("partner_key")) {
-        (Some(Value::Array(keys)), _) => keys
+    let partners = match status.get("partner_keys") {
+        Some(Value::Array(keys)) => keys
             .iter()
             .map(|v| key(v).ok_or("the phone reported a malformed partner key"))
             .collect::<Result<Vec<_>, _>>()?,
-        (Some(_), _) => return Err("the phone reported malformed partner keys".into()),
-        // An app from before several partners.
-        (None, Some(v)) => vec![key(v).ok_or("the phone reported a malformed partner key")?],
-        (None, None) => Vec::new(),
+        Some(_) => return Err("the phone reported malformed partner keys".into()),
+        None => Vec::new(),
     };
     Ok((owners, partners))
 }

@@ -92,10 +92,8 @@ impl PhoneStatus {
                 Some(Value::Array(keys)) => keys.iter().filter_map(key).collect(),
                 _ => Vec::new(),
             },
-            partner_keys: match (status.get("partner_keys"), status.get("partner_key")) {
-                (Some(Value::Array(keys)), _) => keys.iter().filter_map(key).collect(),
-                // An app from before several partners.
-                (None, Some(one)) => key(one).into_iter().collect(),
+            partner_keys: match status.get("partner_keys") {
+                Some(Value::Array(keys)) => keys.iter().filter_map(key).collect(),
                 _ => Vec::new(),
             },
             rule: status.get("rule").and_then(Rule::parse),
@@ -296,7 +294,7 @@ mod tests {
             ("state", s("armed")),
             ("mode", s("partner")),
             ("owner_keys", Value::strings(["11".repeat(32)])),
-            ("partner_key", s(&"22".repeat(32))),
+            ("partner_keys", Value::strings(["22".repeat(32)])),
             ("dns_host", s("family.example")),
             ("delay_tier", s("long")),
             ("self_check", Value::strings(["proxy"])),
@@ -323,7 +321,6 @@ mod tests {
         assert_eq!(s.stage(), Stage::Armed);
         assert!(s.partnered() && s.has_settings());
         assert_eq!(s.owner_keys, vec![[0x11; 32]]);
-        // An app from before several partners reports one key.
         assert_eq!(s.partner_keys, vec![[0x22; 32]]);
         assert_eq!(s.rule_in_force(), Some(Rule::default()));
         assert_eq!(s.self_check.as_deref(), Some(&["proxy".to_string()][..]));

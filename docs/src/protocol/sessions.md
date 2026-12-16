@@ -65,7 +65,7 @@ A reader treats any other reason as a plain end of the connection.
 |---|---|
 | `protocol` | Connection protocol version. `2` since 2026-12-01, when the phone began sending `BYE` with a reason and serving without a tap; the CLI refuses any other. |
 | `app_version` | The app's version name. |
-| `build` | `release` or `dev` (tester mode included). Older apps may say `tester`. |
+| `build` | `release` or `dev` (tester mode included) |
 | `device_id` | 32 hex characters, or the empty string before enrolment. |
 | `state` | `not_owner` (installed, not yet device owner), `unarmed` or `armed`. |
 | `mode` | `none` (no keys), `solo` or `partner`. |
@@ -85,7 +85,7 @@ The answer to `{"op":"status"}`:
 |---|---|
 | `state`, `mode` | As in the hello. |
 | `owner_keys` | The enrolled owner public keys, 64 hex characters each; empty before enrolment. Added 2026-11-15. |
-| `partner_keys` | The enrolled partner public keys, 64 hex characters each; present only when there are any. Replaced `partner_key` (a single key) on 2026-12-03; a CLI still reads that. |
+| `partner_keys` | The enrolled partner public keys, 64 hex characters each; present only when there are any. |
 | `rule` | The partners' rule in force ([The partners' rule](verification.md#the-partners-rule)); present only in partner mode. Added 2026-12-03. |
 | `dns_host`, `delay_tier` | From the enrolled config. Absent until a config has been enrolled; never defaults. |
 | `self_check` | A list of strings, one per problem the last self-check found while armed; empty if every policy was in place. Reading status runs no check. |

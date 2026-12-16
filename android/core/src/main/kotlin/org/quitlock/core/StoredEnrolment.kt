@@ -21,7 +21,11 @@ package org.quitlock.core
 object StoredEnrolment {
     const val DEVICE_ID = "device_id"
     const val OWNER_KEYS = "owner_keys"
-    /** Before several partners: one key. Still read, written no more. */
+    /**
+     * One partner key, from development builds before several partners;
+     * never released. Not read as a key: found, it is damage, which assumes
+     * a partner. Always cleared on save.
+     */
     const val PARTNER_KEY = "partner_key"
     const val PARTNER_KEYS = "partner_keys"
     const val RULE = "rule"
@@ -74,8 +78,9 @@ object StoredEnrolment {
                 keys.ifEmpty { null }
             } else keys
         }
-        val oldPartnerKey = field<Bytes?>(PARTNER_KEY, null, null) { (it as? String)?.let { t -> key(t, 32) } }
-        val partnerKeys = field(PARTNER_KEYS, listOfNotNull(oldPartnerKey), emptyList()) { raw ->
+        // Strict rather than dropped: a phone with this left over may have had a partner.
+        if (values[PARTNER_KEY] != null) damaged += PARTNER_KEY
+        val partnerKeys = field(PARTNER_KEYS, emptyList(), emptyList()) { raw ->
             val parts = (raw as? String)?.split(',')?.filter { it.isNotEmpty() } ?: return@field null
             val keys = parts.mapNotNull { key(it, 32) }.distinct()
             // Keep the readable ones, but say a key was lost: damage assumes a partner anyway.

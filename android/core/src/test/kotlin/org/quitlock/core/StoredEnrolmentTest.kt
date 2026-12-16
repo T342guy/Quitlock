@@ -31,19 +31,17 @@ class StoredEnrolmentTest {
     }
 
     @Test
-    fun aPhoneFromBeforeSeveralPartnersKeepsItsPartner() {
-        // Stored by an app that had one partner key, and no rule.
+    fun aLeftoverSinglePartnerKeyIsDamageAndIsCleared() {
+        // Stored by a development build that had one partner key, never released.
         val values = StoredEnrolment.encode(whole.copy(partnerKeys = emptyList(), rule = null)).toMutableMap()
         values.remove(StoredEnrolment.PARTNER_KEYS)
         values[StoredEnrolment.PARTNER_KEY] = partner.toHex()
         val back = decode(values)
-        assertEquals(emptyList(), back.damaged)
-        assertEquals(listOf(partner), back.enrolment.partnerKeys)
-        assertEquals(Rule.DEFAULT, back.enrolment.ruleInForce)
-        // Written back in the new form only.
-        val again = StoredEnrolment.encode(back.enrolment)
-        assertEquals(null, again[StoredEnrolment.PARTNER_KEY])
-        assertEquals(partner.toHex(), again[StoredEnrolment.PARTNER_KEYS])
+        assertEquals(listOf(StoredEnrolment.PARTNER_KEY), back.damaged)
+        assertEquals(emptyList(), back.enrolment.partnerKeys)
+        // Damage assumes a partner, so nothing is looser than before.
+        assertTrue(back.enrolment.damaged)
+        assertEquals(null, StoredEnrolment.encode(back.enrolment)[StoredEnrolment.PARTNER_KEY])
     }
 
     @Test

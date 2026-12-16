@@ -176,10 +176,6 @@ fn lifecycle(entry: &Entry) -> Option<Words> {
                 "Disarmed instantly, setup kept (dev build)".to_string(),
                 Tone::Alert,
             ),
-            "tester_override" => (
-                "Removed at once with the tester code (an old tester build)".to_string(),
-                Tone::Alert,
-            ),
             _ => ("Removed instantly (dev build)".to_string(), Tone::Alert),
         },
         "tester_mode" => (

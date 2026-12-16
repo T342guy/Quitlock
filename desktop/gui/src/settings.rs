@@ -384,28 +384,29 @@ impl Page {
     }
 
     pub fn ui(&mut self, ui: &mut egui::Ui, shared: &Shared) -> Vec<Intent> {
+        theme::column(ui, theme::WIDE_PAGE_WIDTH, |ui| self.page(ui, shared))
+    }
+
+    /// The page: its header, then the editor and the review beside it.
+    fn page(&mut self, ui: &mut egui::Ui, shared: &Shared) -> Vec<Intent> {
         let mut intents = Vec::new();
-        ui.horizontal(|ui| {
-            ui.heading("Settings");
-            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                if let Some(editor) = &self.editor
-                    && theme::secondary(ui, "Save as file…", true)
-                {
-                    intents.push(Intent::Save {
-                        purpose: "Save these settings".into(),
-                        name: "quitlock.toml".into(),
-                        bytes: editor.draft.to_toml().into_bytes(),
-                        note: Some(
-                            "Open it here later, or send it with `quitlock config push`.".into(),
-                        ),
-                    });
-                }
-                if theme::secondary(ui, "Open file…", true) {
-                    intents.push(Intent::Open(Opening::Config));
-                }
-            });
+        theme::page_header(ui, "Settings", None, |ui| {
+            if let Some(editor) = &self.editor
+                && theme::secondary(ui, "Save as file…", true)
+            {
+                intents.push(Intent::Save {
+                    purpose: "Save these settings".into(),
+                    name: "quitlock.toml".into(),
+                    bytes: editor.draft.to_toml().into_bytes(),
+                    note: Some(
+                        "Open it here later, or send it with `quitlock config push`.".into(),
+                    ),
+                });
+            }
+            if theme::secondary(ui, "Open file…", true) {
+                intents.push(Intent::Open(Opening::Config));
+            }
         });
-        ui.add_space(6.0);
         if self.editor.is_none() {
             let mut start_fresh = false;
             theme::card(ui, |ui| {
@@ -437,6 +438,7 @@ impl Page {
         egui::Panel::right("review")
             .exact_size(330.0)
             .resizable(false)
+            .show_separator_line(false)
             .frame(egui::Frame::new().inner_margin(egui::Margin {
                 left: 16,
                 ..Default::default()

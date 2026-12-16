@@ -3,7 +3,7 @@
 
 use std::path::Path;
 
-use eframe::egui::{self, RichText, ScrollArea};
+use eframe::egui::{self, RichText};
 use quitlock_core::bundle::Envelope;
 use quitlock_core::keystore::{Entry, KeyStore};
 use quitlock_core::phone::{self, roles};
@@ -138,18 +138,14 @@ impl Page {
 
     pub fn ui(&mut self, ui: &mut egui::Ui, shared: &Shared) -> Vec<Intent> {
         let mut intents = Vec::new();
-        ui.heading("Approvals");
-        ui.add_space(6.0);
-        ScrollArea::vertical()
-            .auto_shrink([false, false])
-            .show(ui, |ui| {
-                ui.set_max_width(860.0);
-                self.on_phone(ui, shared, &mut intents);
-                ui.add_space(14.0);
-                self.send_card(ui, shared, &mut intents);
-                ui.add_space(14.0);
-                self.file_card(ui, shared, &mut intents);
-            });
+        theme::page(ui, |ui| {
+            theme::page_header(ui, "Approvals", None, |_| {});
+            self.on_phone(ui, shared, &mut intents);
+            ui.add_space(14.0);
+            self.send_card(ui, shared, &mut intents);
+            ui.add_space(14.0);
+            self.file_card(ui, shared, &mut intents);
+        });
         intents
     }
 

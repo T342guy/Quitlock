@@ -17,6 +17,7 @@ use zeroize::Zeroizing;
 
 use crate::dialogs::{FileAnswer, FilePicker, KeyAnswer, KeyDialog, PhoneHash};
 use crate::jobs::{self, Answer, Deliver, FileOut};
+use crate::theme::icons::Icon;
 use crate::{approvals, history, people, phone, settings, setup, theme};
 
 mod closing;
@@ -37,13 +38,13 @@ pub enum Page {
     Setup,
 }
 
-const PAGES: [(Page, &str, &str); 6] = [
-    (Page::Phone, "📱", "Phone"),
-    (Page::Settings, "⚙", "Settings"),
-    (Page::Approvals, "✔", "Approvals"),
-    (Page::People, "👤", "People"),
-    (Page::History, "🕘", "History"),
-    (Page::Setup, "✚", "Set up"),
+const PAGES: [(Page, Icon, &str); 6] = [
+    (Page::Phone, Icon::Phone, "Phone"),
+    (Page::Settings, Icon::Settings, "Settings"),
+    (Page::Approvals, Icon::Approvals, "Approvals"),
+    (Page::People, Icon::People, "People"),
+    (Page::History, Icon::History, "History"),
+    (Page::Setup, Icon::Setup, "Set up"),
 ];
 
 /// The connection, as the window shows it.
@@ -693,22 +694,22 @@ impl eframe::App for App {
         let mut intents = Vec::new();
 
         egui::Panel::left("rail")
-            .exact_size(190.0)
+            .exact_size(frame::RAIL_WIDTH)
             .resizable(false)
             .frame(
                 Frame::new()
                     .fill(p.surface)
                     .stroke(Stroke::new(1.0, p.outline))
-                    .inner_margin(Margin::symmetric(10, 6)),
+                    .inner_margin(Margin::symmetric(12, 0)),
             )
             .show(ui, |ui| self.rail(ui));
 
         egui::Panel::top("connection")
             .frame(
                 Frame::new()
-                    .fill(p.surface)
+                    .fill(p.bg)
                     .stroke(Stroke::new(1.0, p.outline))
-                    .inner_margin(Margin::symmetric(18, 10)),
+                    .inner_margin(Margin::symmetric(32, 12)),
             )
             .show(ui, |ui| {
                 if let Some(intent) = self.top_bar(ui) {
@@ -717,32 +718,9 @@ impl eframe::App for App {
             });
 
         egui::CentralPanel::default()
-            .frame(
-                Frame::new()
-                    .fill(p.bg)
-                    .inner_margin(Margin::symmetric(24, 18)),
-            )
+            .frame(Frame::new().fill(p.bg))
             .show(ui, |ui| {
-                if let Some(banner) = &self.banner {
-                    let (fg, bg) = if banner.good {
-                        (p.armed, p.armed_soft)
-                    } else {
-                        (p.danger, p.danger_soft)
-                    };
-                    let mut close = false;
-                    theme::notice(ui, fg, bg, |ui| {
-                        ui.horizontal(|ui| {
-                            ui.add(egui::Label::new(RichText::new(&banner.text).color(fg)).wrap());
-                            ui.with_layout(egui::Layout::right_to_left(egui::Align::Min), |ui| {
-                                close = ui.small_button("×").clicked();
-                            });
-                        });
-                    });
-                    if close {
-                        self.banner = None;
-                    }
-                    ui.add_space(10.0);
-                }
+                self.banner(ui);
                 let shared = Shared {
                     snap: self.snap.as_deref(),
                     conn: &self.conn,

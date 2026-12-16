@@ -54,3 +54,9 @@ Words are in sentence case, buttons and badges too.
 - **Corners:** 6 for tags and text fields, 10 for buttons and notices, 16 for cards and dialogs.
 - **Outlines, not shadows.** Only what floats, a dialog or a menu, has a shadow.
 - **Buttons** are 40 px high. One filled button per screen; the others are outlined.
+
+## Icons
+
+Simple line icons on a 24-unit grid, stroked 1.75 wide with round ends and joins, in the style the design system names (Lucide), but drawn for QuitLock. Each is a short SVG path in `desktop/gui/src/theme/icons.rs`. The desktop app reads the path and paints it; a new icon only needs its path, and the test there checks that it reads whole and stays on the grid.
+
+The mark, a padlock whose round body is the bowl of a Q with an amber keyhole, is painted the same way on a 32-unit grid (`paint_logo`).

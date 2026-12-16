@@ -15,38 +15,38 @@ pub struct Page {
 
 impl Page {
     pub fn ui(&mut self, ui: &mut egui::Ui, shared: &Shared) -> Vec<Intent> {
+        theme::column(ui, theme::WIDE_PAGE_WIDTH, |ui| self.page(ui, shared))
+    }
+
+    /// The page: its header, the entries, and the chosen one's details beside them.
+    fn page(&mut self, ui: &mut egui::Ui, shared: &Shared) -> Vec<Intent> {
         let mut intents = Vec::new();
         let p = theme::palette(ui.ctx());
         let Some(snap) = shared.snap else {
-            ui.heading("History");
+            theme::page_header(ui, "History", None, |_| {});
             theme::card(ui, |ui| {
                 ui.label("Connect to the phone to read its history.");
             });
             return intents;
         };
-        ui.horizontal(|ui| {
-            ui.heading("History");
-            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                if theme::secondary(ui, "Save a copy…", !snap.lines.is_empty()) {
-                    let name = format!(
-                        "quitlock-log-{}.txt",
-                        files::compact_time(files::now_ms().unwrap_or(0))
-                    );
-                    intents.push(Intent::Save {
-                        purpose: "Save the history (quitlock log verify checks it)".into(),
-                        name,
-                        note: Some(
-                            "`quitlock log verify` on that file checks its hash chain.".into(),
-                        ),
-                        bytes: snap
-                            .lines
-                            .iter()
-                            .map(|l| format!("{l}\n"))
-                            .collect::<String>()
-                            .into_bytes(),
-                    });
-                }
-            });
+        theme::page_header(ui, "History", None, |ui| {
+            if theme::secondary(ui, "Save a copy…", !snap.lines.is_empty()) {
+                let name = format!(
+                    "quitlock-log-{}.txt",
+                    files::compact_time(files::now_ms().unwrap_or(0))
+                );
+                intents.push(Intent::Save {
+                    purpose: "Save the history (quitlock log verify checks it)".into(),
+                    name,
+                    note: Some("`quitlock log verify` on that file checks its hash chain.".into()),
+                    bytes: snap
+                        .lines
+                        .iter()
+                        .map(|l| format!("{l}\n"))
+                        .collect::<String>()
+                        .into_bytes(),
+                });
+            }
         });
         match &snap.chain {
             Chain::Empty => theme::muted(ui, "The history is empty."),
@@ -79,6 +79,7 @@ impl Page {
         egui::Panel::right("history-detail")
             .exact_size(360.0)
             .resizable(false)
+            .show_separator_line(false)
             .frame(egui::Frame::new().inner_margin(egui::Margin {
                 left: 14,
                 ..Default::default()

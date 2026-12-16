@@ -1,7 +1,7 @@
 //! The Phone page: connect in one click, then the phone's state, any
 //! countdown or change waiting for approval, its self-check and its people.
 
-use eframe::egui::{self, ProgressBar, RichText, ScrollArea};
+use eframe::egui::{self, ProgressBar, RichText};
 use quitlock_core::bundle::BundleType;
 use quitlock_core::cjson::Value;
 use quitlock_core::eventlog;
@@ -42,32 +42,30 @@ impl Page {
 
     pub fn ui(&mut self, ui: &mut egui::Ui, shared: &Shared) -> Vec<Intent> {
         let mut intents = Vec::new();
-        ScrollArea::vertical()
-            .auto_shrink([false, false])
-            .show(ui, |ui| {
-                ui.set_max_width(860.0);
-                match shared.snap {
-                    None => {
+        theme::page(ui, |ui| {
+            theme::page_header(ui, "Phone", None, |_| {});
+            match shared.snap {
+                None => {
+                    connect_card(ui, shared, &mut intents);
+                    self.usb_card(ui, shared);
+                }
+                Some(snap) => {
+                    if !shared.connected() {
                         connect_card(ui, shared, &mut intents);
                         self.usb_card(ui, shared);
+                        ui.add_space(12.0);
+                        theme::muted(ui, "Last read from the phone:");
                     }
-                    Some(snap) => {
-                        if !shared.connected() {
-                            connect_card(ui, shared, &mut intents);
-                            self.usb_card(ui, shared);
-                            ui.add_space(12.0);
-                            theme::muted(ui, "Last read from the phone:");
-                        }
-                        overview(ui, shared, snap, &mut intents);
-                        if snap.status.has_keys() {
-                            ui.add_space(12.0);
-                            self.update.ui(ui, shared, snap, &mut intents);
-                            ui.add_space(12.0);
-                            self.leave_card(ui, shared, snap, &mut intents);
-                        }
+                    overview(ui, shared, snap, &mut intents);
+                    if snap.status.has_keys() {
+                        ui.add_space(12.0);
+                        self.update.ui(ui, shared, snap, &mut intents);
+                        ui.add_space(12.0);
+                        self.leave_card(ui, shared, snap, &mut intents);
                     }
                 }
-            });
+            }
+        });
         intents
     }
 

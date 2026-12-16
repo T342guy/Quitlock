@@ -5,7 +5,7 @@
 
 use std::path::Path;
 
-use eframe::egui::{self, RichText, ScrollArea};
+use eframe::egui::{self, RichText};
 use quitlock_core::bundle::{BundleType, ParsedPayload, Role};
 use quitlock_core::cjson::Value;
 use quitlock_core::files;
@@ -191,30 +191,25 @@ impl Page {
 
     pub fn ui(&mut self, ui: &mut egui::Ui, shared: &Shared) -> Vec<Intent> {
         let mut intents = Vec::new();
-        ui.heading("People");
-        ui.add_space(6.0);
-        ScrollArea::vertical()
-            .auto_shrink([false, false])
-            .show(ui, |ui| {
-                ui.set_max_width(860.0);
-                self.keys_card(ui, shared, &mut intents);
+        theme::page(ui, |ui| {
+            theme::page_header(ui, "People", None, |_| {});
+            self.keys_card(ui, shared, &mut intents);
+            ui.add_space(14.0);
+            self.partner_card(ui, shared, &mut intents);
+            if shared.snap.is_some_and(|s| s.status.partnered()) {
                 ui.add_space(14.0);
-                self.partner_card(ui, shared, &mut intents);
-                if shared.snap.is_some_and(|s| s.status.partnered()) {
-                    ui.add_space(14.0);
-                    self.rule_card(ui, shared);
-                }
-                let connected_owner = shared.connected() && !shared.owner_keys_here().is_empty();
-                if connected_owner {
-                    ui.add_space(14.0);
-                    self.owner_keys_card(ui, shared);
-                }
-                if shared.connected() && (connected_owner || !shared.partner_keys_here().is_empty())
-                {
-                    ui.add_space(14.0);
-                    self.secret_card(ui, shared, &mut intents);
-                }
-            });
+                self.rule_card(ui, shared);
+            }
+            let connected_owner = shared.connected() && !shared.owner_keys_here().is_empty();
+            if connected_owner {
+                ui.add_space(14.0);
+                self.owner_keys_card(ui, shared);
+            }
+            if shared.connected() && (connected_owner || !shared.partner_keys_here().is_empty()) {
+                ui.add_space(14.0);
+                self.secret_card(ui, shared, &mut intents);
+            }
+        });
         self.confirm_dialog(ui, shared, &mut intents);
         intents
     }

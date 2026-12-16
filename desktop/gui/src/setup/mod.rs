@@ -4,7 +4,7 @@
 
 use std::path::PathBuf;
 
-use eframe::egui::{self, RichText, ScrollArea};
+use eframe::egui::{self, RichText};
 use quitlock_core::config::{self, Config};
 use quitlock_core::github;
 use quitlock_core::keys::{self, Signer};
@@ -142,18 +142,19 @@ impl Page {
     pub fn ui(&mut self, ui: &mut egui::Ui, shared: &Shared) -> Vec<Intent> {
         let mut intents = Vec::new();
         self.poll();
-        ui.heading("Set up a phone");
-        ui.add_space(4.0);
-        self.stepper(ui);
-        ui.add_space(10.0);
-        ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| {
-            ui.set_max_width(820.0);
+        theme::page(ui, |ui| {
+            theme::page_header(ui, "Set up a phone", None, |_| {});
+            self.stepper(ui);
+            ui.add_space(10.0);
             match self.step {
                 Step::Key => self.key_step(ui, shared),
                 Step::Phone => self.phone_step(ui, &mut intents),
                 Step::App => self.app_step(ui, &mut intents),
                 Step::Settings => {
-                    theme::muted(ui, "These go to the phone with your key. The recommended ones are filled in; change what you like. You can change them later from Settings, and loosening then waits out the delay.");
+                    theme::muted(
+                        ui,
+                        "These go to the phone with your key. The recommended ones are filled in; change what you like. You can change them later from Settings, and loosening then waits out the delay.",
+                    );
                     ui.add_space(6.0);
                     self.editor.ui(ui);
                     ui.add_space(10.0);

@@ -2,10 +2,11 @@
 //! phone app's (docs/src/dev/look.md), light or dark as the system is.
 
 mod fonts;
+pub mod icons;
 mod palette;
 mod widgets;
 
-pub use fonts::Weight;
+pub use fonts::{Weight, semibold};
 pub use palette::{DARK, LIGHT, Palette};
 pub use widgets::*;
 

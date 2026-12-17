@@ -4,6 +4,13 @@ title: "Changelog"
 
 QuitLock was built in milestones. Each entry says what it added; the reasons for choices along the way are in [Decisions](decisions.md), and what is still unchecked in [Open items](open-items.md). The full record is in the git history.
 
+## 31. Partners easy to find, the PIN panel (2026-12-16)
+
+- **Add a partner everywhere it is looked for:** on the phone's main screen until there is one, first among People's buttons; in the desktop app at the top of People (and on the Phone page, and when setup is done), opening a short guide for in person or far away. **Be someone's partner** does the same for whoever helps, from People and from the first page of setup ([Partners](../guide/partner.md#adding-a-partner)).
+- **Phone PINs and passwords in a panel with the keyboard open:** the phone's own keyboard while every keyboard turned on came with the phone, QuitLock's own keys (now full width) when a downloaded one is on. Screen capture is blocked while the panel is open, and it closes when its screen is left ([Authorisation](../design/authorisation.md#phone-secrets), [platform facts](platform-facts.md), item 28, [Decisions](decisions.md#the-phone)). Not yet seen on a phone: a [manual check](manual-checks.md#secrets-and-screens) covers it.
+- **The type-ARM and address boxes open with the keyboard up.**
+- **Device tests fixed for CI:** the network check uses a TCP connection, since the emulators there get no reply to ping, and the app-rule tests allow for a browser that comes with the system image ([Testing](testing.md#in-ci)).
+
 ## 30. A new look, the approval bar (2026-12-16)
 
 - **Both apps follow the owner's design system:** petrol for armed, amber for waiting, brick for lowering protection, grey for not armed; Atkinson Hyperlegible Next and Mono built in, the same files in both apps; line icons drawn for QuitLock; outlines rather than shadows; sentence case ([Look and feel](look.md), [Decisions](decisions.md#made-for-the-new-look-2026-12-16)).

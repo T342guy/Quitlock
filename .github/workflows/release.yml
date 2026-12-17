@@ -301,9 +301,26 @@ jobs:
           path: changes.md
           if-no-files-found: error
 
+  advisories:
+    name: Security advisories
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install Rust ${{ env.RUST_VERSION }}
+        run: rustup toolchain install "$RUST_VERSION" --profile minimal && rustup default "$RUST_VERSION"
+      # From its release binary, checksum pinned in the script: no Docker build.
+      - name: Install cargo-deny
+        run: |
+          scripts/install-cargo-deny.sh "$RUNNER_TEMP/bin"
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+      # No release while a RustSec advisory is open against a crate the
+      # desktop programs use (desktop/deny.toml).
+      - name: RustSec advisories
+        run: scripts/retry-on-network-error.sh cargo deny --manifest-path desktop/Cargo.toml --locked check advisories
+
   publish:
     name: Draft release
-    needs: [version, sign, cli, gui, notes]
+    needs: [version, sign, cli, gui, notes, advisories]
     runs-on: ubuntu-latest
     permissions:
       contents: write

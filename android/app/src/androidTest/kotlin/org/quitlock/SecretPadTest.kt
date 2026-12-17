@@ -2,9 +2,11 @@ package org.quitlock
 
 import android.accessibilityservice.AccessibilityServiceInfo
 import android.content.Intent
+import android.os.Build
 import android.text.InputType
 import android.view.View
 import android.view.ViewGroup
+import android.view.WindowInsets
 import android.view.WindowManager
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
@@ -77,14 +79,31 @@ class SecretPadTest {
         assertTrue("typed text seen: $texts", texts.none { t -> '●' in t || typed in t })
     }
 
-    /** The phone's keyboard is on screen, waiting up to [ms]. */
-    private fun keyboardShown(ms: Long = 5_000): Boolean {
-        val until = System.currentTimeMillis() + ms
-        while (System.currentTimeMillis() < until) {
-            if (automation.windows.any { it.type == AccessibilityWindowInfo.TYPE_INPUT_METHOD }) return true
-            Thread.sleep(200)
+    /**
+     * Whether the phone's keyboard is on screen, as the window [view] is in
+     * sees it (from API 30) and as an accessibility service does. The two
+     * are reported apart, so a failure says which one missed it.
+     */
+    private fun keyboardSeen(view: View): Pair<Boolean?, Boolean> {
+        var insets: Boolean? = null
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            instrumentation.runOnMainSync { insets = view.rootWindowInsets?.isVisible(WindowInsets.Type.ime()) == true }
         }
-        return false
+        return insets to automation.windows.any { it.type == AccessibilityWindowInfo.TYPE_INPUT_METHOD }
+    }
+
+    /**
+     * Polls [keyboardSeen] for up to [ms] until [shown] says the keyboard is
+     * up. Returns whether it did, and what each signal said last.
+     */
+    private fun waitForKeyboard(view: View, ms: Long, shown: (insets: Boolean?, accessibility: Boolean) -> Boolean): Pair<Boolean, String> {
+        val until = System.currentTimeMillis() + ms
+        var seen = keyboardSeen(view)
+        while (!shown(seen.first, seen.second) && System.currentTimeMillis() < until) {
+            Thread.sleep(200)
+            seen = keyboardSeen(view)
+        }
+        return shown(seen.first, seen.second) to "window insets: ${seen.first ?: "n/a below API 30"}, accessibility: ${seen.second}"
     }
 
     private fun main() = Intent(Device.context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
@@ -113,7 +132,9 @@ class SecretPadTest {
             settle()
             val keys = shown<Button>().filter { it.text.length == 1 && it.text[0].isDigit() }
             assertEquals("the keypad is showing", 10, keys.size)
-            assertFalse("no keyboard app opened", keyboardShown(1_000))
+            // Either signal seeing a keyboard is enough to fail here.
+            val (opened, how) = waitForKeyboard(keys.first(), 1_000) { insets, accessibility -> insets == true || accessibility }
+            assertFalse("no keyboard app opened ($how)", opened)
 
             events.clear()
             instrumentation.runOnMainSync {
@@ -142,7 +163,9 @@ class SecretPadTest {
             )
             val window = field.rootView.layoutParams as WindowManager.LayoutParams
             assertTrue("the panel is marked secure", window.flags and WindowManager.LayoutParams.FLAG_SECURE != 0)
-            assertTrue("the phone's keyboard opened by itself", keyboardShown())
+            // What the panel's own window sees, where it can tell.
+            val (opened, how) = waitForKeyboard(field, 5_000) { insets, accessibility -> insets ?: accessibility }
+            assertTrue("the phone's keyboard opened by itself ($how)", opened)
             if (Device.isOwner) assertTrue("capture blocked while open", Device.dpm.getScreenCaptureDisabled(Device.admin))
 
             events.clear()

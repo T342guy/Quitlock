@@ -288,9 +288,27 @@ abstract class QuitLockActivity : Activity() {
 
     /** Show [dialog] with the keyboard already open for [input], so there is nothing to tap first. */
     internal fun showWithKeyboard(dialog: AlertDialog, input: android.widget.EditText) {
-        input.requestFocus()
         dialog.window?.setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE)
         dialog.show()
+        openKeyboard(dialog.window, input)
+    }
+
+    /**
+     * Opens the phone's keyboard for [field] in [window], just shown. Asked
+     * for at once, showSoftInput is ignored: the window gets focus only
+     * later. From API 30 the window's insets controller opens it, and applies
+     * the request once the window gains control of the keyboard; on API 29,
+     * where that controller is missing, showSoftInput with the window's
+     * "always visible" mode, which works there (platform facts, item 28).
+     */
+    internal fun openKeyboard(window: android.view.Window?, field: android.widget.EditText) {
+        field.requestFocus()
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            window?.insetsController?.show(android.view.WindowInsets.Type.ime())
+        } else {
+            getSystemService(android.view.inputmethod.InputMethodManager::class.java).showSoftInput(field, 0)
+        }
+        trace.debug("keyboard asked for", "api" to Build.VERSION.SDK_INT)
     }
 
     internal fun View.shown(visible: Boolean) {

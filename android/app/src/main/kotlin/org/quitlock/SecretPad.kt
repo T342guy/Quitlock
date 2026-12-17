@@ -20,7 +20,6 @@ import android.view.WindowManager
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
 import android.view.inputmethod.EditorInfo
-import android.view.inputmethod.InputMethodManager
 import android.widget.EditText
 import android.widget.LinearLayout
 import dev.t342.tracemark.logger
@@ -143,12 +142,7 @@ class SecretPad(private val host: QuitLockActivity, private val ownKeysOnly: Boo
             )
         }
         blockCapture(host, true)
-        dialog.setOnShowListener {
-            if (field != null) {
-                field.requestFocus()
-                host.getSystemService(InputMethodManager::class.java).showSoftInput(field, InputMethodManager.SHOW_IMPLICIT)
-            }
-        }
+        dialog.setOnShowListener { if (field != null) host.openKeyboard(dialog.window, field) }
         dialog.setOnDismissListener {
             field?.text?.clear()
             own?.clear()

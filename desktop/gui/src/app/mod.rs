@@ -105,6 +105,8 @@ pub enum Intent {
     Disconnect,
     Refresh,
     Go(Page),
+    /// Open People with this partner guide showing.
+    Guide(crate::people::Guide),
     /// Sign (or, as a draft, not) and send these settings.
     SendConfig {
         config: Config,
@@ -501,6 +503,10 @@ impl App {
             Intent::Disconnect => self.watch.disconnect(),
             Intent::Refresh => self.watch.refresh(),
             Intent::Go(page) => self.page = page,
+            Intent::Guide(guide) => {
+                self.page = Page::People;
+                self.people.open_guide(guide);
+            }
             Intent::SendConfig {
                 config,
                 draft: true,
@@ -777,5 +783,7 @@ fn unreadable_keys(store: &KeyStore) -> Option<Banner> {
     })
 }
 
+#[cfg(test)]
+mod guide_tests;
 #[cfg(test)]
 mod tests;

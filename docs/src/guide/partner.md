@@ -11,7 +11,7 @@ A phone can have up to ten partners: two group leaders, say. With more than one,
 
 ## Adding a partner
 
-On the phone: People, **Add a partner**. There are two ways:
+On the phone, tap **Add a partner** on the main screen (or in People). In the desktop app, People, **Add a partner** walks you through the same steps. There are two ways:
 
 - **Their computer, in person.** The phone waits 10 minutes for a key. Plug it into your partner's computer, unlock it, and they run `quitlock partner join` (or `quitlock setup`, then "Be someone's partner"; or, in the desktop app, People, then **Join as the partner**). It makes their key, with its recovery phrase, and sends it. The phone and their computer show the same fingerprint, such as `266B 5A11 059C 338D`; you check them and confirm on the phone. While the phone is still plugged in, they can press **Send the partner's…** in People (or run `quitlock phone-secret send --partner`), so that they can also approve on the phone with their key's PIN or password.
 - **Their computer, far away.** You run `quitlock partner invite` and send them the file it writes. They run `quitlock partner join <invite>`, which makes their key and writes a reply file to send back. You run `quitlock partner accept <reply>`. Then compare fingerprints over a call. The desktop app does each step in People: **Write an invite…**, **Join from an invite…**, **Open their reply…** ([The desktop app](desktop-app.md#people)).

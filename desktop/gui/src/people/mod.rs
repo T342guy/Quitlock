@@ -23,7 +23,10 @@ use crate::keymaker::KeyMaker;
 use crate::theme::{self, Weight};
 
 mod confirm;
+mod guide;
 mod partners;
+
+pub use guide::Guide;
 
 /// Choosing a key to act with: one on this computer, or a new one.
 struct KeyPick {
@@ -120,6 +123,8 @@ pub struct Page {
     add_owner: usize,
     /// The rule being edited, until sent.
     pub(crate) rule_edit: Option<Rule>,
+    /// The partner guide showing, and where in it.
+    guide: Option<(Guide, guide::Way)>,
 }
 
 impl Page {
@@ -135,6 +140,7 @@ impl Page {
             confirm: None,
             add_owner: 0,
             rule_edit: None,
+            guide: None,
         }
     }
 
@@ -211,6 +217,7 @@ impl Page {
             }
         });
         self.confirm_dialog(ui, shared, &mut intents);
+        self.guide_dialog(ui, shared, &mut intents);
         intents
     }
 

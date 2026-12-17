@@ -19,9 +19,9 @@ use super::*;
 use crate::demo::phone_state;
 use crate::keymaker::tests::{type_into, wait_until};
 
-const PASSWORD: &str = "correct horse battery";
+pub(super) const PASSWORD: &str = "correct horse battery";
 
-fn window(store: &KeyStore, page: Page, theme: egui::Theme) -> Harness<'static, App> {
+pub(super) fn window(store: &KeyStore, page: Page, theme: egui::Theme) -> Harness<'static, App> {
     let store = KeyStore::at(store.dir());
     Harness::builder()
         .with_size([1080.0, 820.0])
@@ -30,12 +30,12 @@ fn window(store: &KeyStore, page: Page, theme: egui::Theme) -> Harness<'static, 
 }
 
 /// Show `snap` as if it had just been read over a connection.
-fn connect_to(h: &mut Harness<'_, App>, snap: Box<Snapshot>) {
+pub(super) fn connect_to(h: &mut Harness<'_, App>, snap: Box<Snapshot>) {
     h.state_mut().show_phone(snap);
     h.run_steps(4);
 }
 
-fn click(h: &mut Harness<'_, App>, label: &str) {
+pub(super) fn click(h: &mut Harness<'_, App>, label: &str) {
     // Bring it into view first: a click lands where it is drawn.
     h.get_by_label(label).scroll_to_me();
     h.run_steps(4);

@@ -20,12 +20,14 @@ impl Page {
             );
             ui.add_space(6.0);
             let Some(snap) = shared.snap else {
-                ui.label("To add a partner to your phone, or to join a phone in person, connect to it first.");
+                self.be_partner_button(ui);
+                ui.label("To add a partner to your phone, connect to it first.");
                 self.invite_section(ui, shared, intents);
                 return;
             };
             let s = &snap.status;
             if !s.has_keys() {
+                self.be_partner_button(ui);
                 ui.label("The phone is not set up yet: it has no owner key.");
                 self.invite_section(ui, shared, intents);
                 return;
@@ -35,6 +37,29 @@ impl Page {
             let wants_key =
                 snap.hello.partner_ready || (s.partner_keys.is_empty() && s.partner_lock.is_some());
             let can_remove = !mine.is_empty() && shared.connected() && !shared.busy;
+            let another = phone::another_partner_refusal(s);
+            let can_add = !mine.is_empty()
+                && !snap.hello.partner_ready
+                && (!s.partnered() || another.is_none());
+            if can_add {
+                let label = if s.partnered() {
+                    "Add another partner"
+                } else {
+                    "Add a partner"
+                };
+                if theme::primary(ui, label, true) {
+                    self.open_guide(Guide::AddPartner);
+                }
+                if s.partnered() {
+                    theme::muted(
+                        ui,
+                        "Your partners approve the new one too, as the phone's rule says, and then it waits out the phone's delay.",
+                    );
+                }
+                ui.add_space(6.0);
+            } else if mine.is_empty() && !wants_key && shared.partner_keys_here().is_empty() {
+                self.be_partner_button(ui);
+            }
             for (i, partner) in s.partner_keys.iter().enumerate() {
                 ui.horizontal(|ui| {
                     theme::field(
@@ -98,7 +123,6 @@ impl Page {
                     }
                 });
             }
-            let another = phone::another_partner_refusal(s);
             if s.partnered() && s.partner_keys.is_empty() && !mine.is_empty() {
                 ui.add_space(6.0);
                 if theme::secondary(ui, "Remove the partner…", can_remove) {
@@ -112,41 +136,21 @@ impl Page {
                 ui.add_space(4.0);
                 theme::muted(ui, format!("Another partner cannot join now: {why}"));
             }
-            if !mine.is_empty()
-                && !snap.hello.partner_ready
-                && (!s.partnered() || another.is_none())
-            {
-                ui.add_space(4.0);
-                ui.label(
-                    RichText::new(if s.partnered() {
-                        "Add another partner"
-                    } else {
-                        "Add a partner"
-                    })
-                    .semibold(),
-                );
-                ui.label("•  In person: on the phone, tap Add a partner, then With your partner's computer, in person. Your partner plugs the phone into their computer and joins in QuitLock's People page there.");
-                ui.label("•  Far away: write an invite and send it to them. They join from it and send you back a reply, which you accept here.");
-                if s.partnered() {
-                    ui.label("•  Your partners approve the new one too, as the phone's rule says, and then it waits out the phone's delay.");
-                }
-                ui.horizontal(|ui| {
-                    if theme::secondary(ui, "Write an invite…", shared.connected() && !shared.busy)
-                    {
-                        intents.push(Intent::Invite(mine[0].public_key));
-                    }
-                    if theme::secondary(ui, "Open their reply…", true) {
-                        intents.push(Intent::Open(Opening::PartnerReply));
-                    }
-                });
+            if can_add {
                 self.reply_section(ui, shared, snap, &mine, intents);
-            } else if mine.is_empty() && !wants_key {
-                ui.label("To be this phone's partner in person, its owner first taps Add a partner on it.");
             }
             if mine.is_empty() {
                 self.invite_section(ui, shared, intents);
             }
         });
+    }
+
+    /// For someone helping another person: the guide to being their partner.
+    fn be_partner_button(&mut self, ui: &mut egui::Ui) {
+        if theme::primary(ui, "Be someone's partner", true) {
+            self.open_guide(Guide::BePartner);
+        }
+        ui.add_space(6.0);
     }
 
     // --- The partners' rule ----------------------------------------------------

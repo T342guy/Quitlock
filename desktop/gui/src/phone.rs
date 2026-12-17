@@ -514,6 +514,11 @@ fn overview(
             theme::field(ui, "Owner's phone lock", lock(&s.owner_lock));
             if s.partnered() {
                 theme::field(ui, "Partner's phone lock", lock(&s.partner_lock));
+            } else if !shared.owner_keys_here().is_empty() && !snap.hello.partner_ready {
+                ui.add_space(6.0);
+                if theme::secondary(ui, "Add a partner…", true) {
+                    intents.push(Intent::Guide(crate::people::Guide::AddPartner));
+                }
             }
         });
     }

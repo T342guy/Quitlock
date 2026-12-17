@@ -362,14 +362,22 @@ mod tests {
             "/tests/fixtures/signed-release-1.2.3.apk.bin"
         ))
         .unwrap();
+        assert_eq!(
+            hex::encode(release::update_facts(&apk).unwrap().signer),
+            "f516ba6ee2de7892829262a2cf6b24eea638de50acad379fa582191ad37f0246"
+        );
+        // The release workflow runs the tests with the release certificate's
+        // hash compiled in; this APK is signed with a test key, so such a
+        // build refuses it, as a release program must.
+        if apk::release_cert_sha256().is_some() {
+            let refused = refusal(plan(&apk, &hello("release", "1.2.2")));
+            assert!(refused.contains("release certificate"), "{refused}");
+            return;
+        }
         let planned = plan(&apk, &hello("release", "1.2.2")).unwrap();
         assert_eq!(
             (planned.apk_version.as_str(), planned.compared),
             ("1.2.3", Compared::Newer)
-        );
-        assert_eq!(
-            hex::encode(planned.facts.signer),
-            "f516ba6ee2de7892829262a2cf6b24eea638de50acad379fa582191ad37f0246"
         );
         assert!(refusal(plan(&apk, &hello("release", "1.3.0"))).contains("older"));
     }

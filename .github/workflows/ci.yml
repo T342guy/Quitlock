@@ -41,6 +41,15 @@ jobs:
       - run: cargo clippy --workspace --all-targets --locked -- -D warnings
       # Includes the check that protocol/vectors matches the generator.
       - run: cargo test --workspace --locked
+      # Again as the release workflow runs them: with a release certificate
+      # hash compiled in, which changes what the programs accept (the test
+      # APKs are signed with test keys). Any hash will do. Without this, a
+      # test that assumes a development build fails first at a release tag.
+      - name: Tests as a release build
+        if: runner.os == 'Linux'
+        env:
+          QUITLOCK_RELEASE_CERT_SHA256: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        run: cargo test --workspace --locked
 
   deny:
     name: Dependencies (cargo-deny)

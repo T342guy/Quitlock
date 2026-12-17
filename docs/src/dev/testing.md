@@ -14,7 +14,7 @@ scripts/check-invariants.sh                                   # permissions, no 
 scripts/check-docs.sh                                         # the book builds, its links resolve, every page is listed (after npm ci in docs/)
 ```
 
-CI runs all of these, except the two network tests, on every push to `main` and `dev` and on pull requests; the desktop tests run on Linux and Windows.
+CI runs all of these, except the two network tests, on every push to `main` and `dev` and on pull requests; the desktop tests run on Linux and Windows. On Linux they run a second time with a release certificate hash compiled in, as the release workflow builds and tests the programs: a test that only holds in a development build would otherwise fail first at a release tag. To do the same locally, set `QUITLOCK_RELEASE_CERT_SHA256` to any 64 hex digits.
 
 ## What is tested where
 

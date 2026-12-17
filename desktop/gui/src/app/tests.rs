@@ -376,6 +376,19 @@ fn update_apk() -> std::path::PathBuf {
         .join("../core/tests/fixtures/signed-release-1.2.3.apk.bin")
 }
 
+/// Whether this build refused [update_apk] for its signature. The release
+/// workflow runs these tests with the release certificate's hash compiled
+/// in, and the test APK is signed with a test key: such a build refuses it
+/// before checking anything else, as a release program must.
+fn refused_for_its_signature(h: &mut Harness<'_, App>) -> bool {
+    if quitlock_core::apk::release_cert_sha256().is_none() {
+        return false;
+    }
+    wait_for_label(h, "This APK cannot update the phone");
+    h.get_by_label_contains("not signed with the release certificate");
+    true
+}
+
 #[test]
 fn an_update_from_a_file_is_checked_then_signed() {
     let dir = tempfile::tempdir().unwrap();
@@ -396,6 +409,9 @@ fn an_update_from_a_file_is_checked_then_signed() {
     h.state_mut().file_picker = None;
     // As the file picker hands it over.
     h.state_mut().phone.update_apk_chosen(update_apk());
+    if refused_for_its_signature(&mut h) {
+        return;
+    }
     wait_for_label(&mut h, "Update QuitLock on the phone?");
     h.get_by_label_contains("Version 1.2.2 to 1.2.3");
     click(&mut h, "Update");
@@ -430,6 +446,9 @@ fn an_older_update_is_refused_before_signing() {
         }),
     );
     h.state_mut().phone.update_apk_chosen(update_apk());
+    if refused_for_its_signature(&mut h) {
+        return;
+    }
     wait_for_label(&mut h, "This APK cannot update the phone");
     h.get_by_label_contains("older than the phone's 2.0.0");
     assert!(h.query_by_label("Update QuitLock on the phone?").is_none());

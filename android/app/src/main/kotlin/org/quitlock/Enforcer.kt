@@ -532,6 +532,8 @@ class Enforcer(context: Context, private val adbManaged: Boolean? = null, browse
             step("auto_time") { dpm.setAutoTimeRequired(admin, false) }
         }
         step("uninstall_block") { dpm.setUninstallBlocked(admin, appContext.packageName, false) }
+        // Set only while a phone PIN or password is typed (SecretPad); never left behind.
+        step("screen_capture") { dpm.setScreenCaptureDisabled(admin, false) }
 
         return failed to dnsLeft
     }

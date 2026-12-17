@@ -38,7 +38,7 @@ Both are loosening changes: they wait out the delay, and in partner mode need yo
 
 ## Phone PINs and passwords
 
-Your key's PIN or password is also your **phone PIN or password**: the one you type on the phone to approve things there. There is only one to remember. Setting up the phone sends it, as a scrambled copy (a hash) that cannot be turned back into the PIN or password. It is typed on QuitLock's own keypad, which no keyboard app sees, in a window that screenshots show as black. Five wrong tries are free; after that each try waits longer, up to an hour, and nothing is ever wiped.
+Your key's PIN or password is also your **phone PIN or password**: the one you type on the phone to approve things there. There is only one to remember. Setting up the phone sends it, as a scrambled copy (a hash) that cannot be turned back into the PIN or password. You type it in a panel that opens with the phone's keyboard, in a window that screenshots show as black. If a keyboard you downloaded is turned on, QuitLock shows its own keys instead, so no keyboard app sees it. Five wrong tries are free; after that each try waits longer, up to an hour, and nothing is ever wiped.
 
 The phone never lets anyone choose one on the phone itself, so nobody who picks up the phone can set one for you. A partner's comes from their own key the same way, once they have joined: in the desktop app, People, **Send the partner's…** (or `quitlock phone-secret send --partner`).
 

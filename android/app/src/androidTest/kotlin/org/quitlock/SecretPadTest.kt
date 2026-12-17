@@ -2,35 +2,50 @@ package org.quitlock
 
 import android.accessibilityservice.AccessibilityServiceInfo
 import android.content.Intent
+import android.text.InputType
 import android.view.View
 import android.view.ViewGroup
+import android.view.WindowManager
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
 import android.view.inspector.WindowInspector
 import android.widget.Button
+import android.widget.EditText
+import androidx.lifecycle.Lifecycle
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
+import org.junit.Assume.assumeTrue
+import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.quitlock.core.SecretKind
 import java.util.concurrent.CopyOnWriteArrayList
 
 /**
- * The secret keypad as an accessibility service sees it, when that service
- * asks to see views marked not important too (docs/src/dev/platform-facts.md, item 19): no key
- * labels, nothing typed, no clicks.
+ * The phone PIN or password panel as an accessibility service sees it, when
+ * that service asks to see views marked not important too
+ * (docs/src/dev/platform-facts.md, item 19): no key labels, nothing typed, no
+ * clicks. With the phone's keyboard and with QuitLock's own keys.
  */
 @RunWith(AndroidJUnit4::class)
 class SecretPadTest {
+    private val instrumentation = InstrumentationRegistry.getInstrumentation()
+    private val automation = instrumentation.uiAutomation
+    private val events = CopyOnWriteArrayList<String>()
 
-    private fun buttonsIn(view: View): List<Button> = when (view) {
-        is Button -> listOf(view)
-        is ViewGroup -> (0 until view.childCount).flatMap { buttonsIn(view.getChildAt(it)) }
+    private fun <T : View> viewsIn(view: View, type: Class<T>): List<T> = when {
+        type.isInstance(view) -> listOf(type.cast(view)!!)
+        view is ViewGroup -> (0 until view.childCount).flatMap { viewsIn(view.getChildAt(it), type) }
         else -> emptyList()
     }
+
+    private inline fun <reified T : View> shown(): List<T> = WindowInspector.getGlobalWindowViews().flatMap { viewsIn(it, T::class.java) }
 
     private fun textsIn(node: AccessibilityNodeInfo?): List<String> {
         if (node == null) return emptyList()
@@ -38,48 +53,91 @@ class SecretPadTest {
         return own + (0 until node.childCount).flatMap { textsIn(node.getChild(it)) }
     }
 
-    @Test
-    fun keysAndWhatIsTypedAreHiddenFromAccessibilityServices() {
-        val instrumentation = InstrumentationRegistry.getInstrumentation()
-        val automation = instrumentation.uiAutomation
+    private fun settle() {
+        instrumentation.waitForIdleSync()
+        Thread.sleep(500)
+    }
+
+    /** Nothing typed reached accessibility, though the panel's title did. */
+    private fun assertNothingLeaked(title: String, typed: String) {
+        val seen = events.toList()
+        assertTrue("clicks reported: $seen", seen.none { it.startsWith("TYPE_VIEW_CLICKED") })
+        // The whole of it: the main screen's own refreshes may carry digits.
+        assertTrue("typing reported: $seen", seen.none { typed in it || '●' in it })
+        val texts = automation.windows.flatMap { textsIn(it.root) }
+        // The service does see the panel, so it would see the keys if they leaked.
+        assertTrue("panel not seen: $texts", title in texts)
+        assertTrue("key labels seen: $texts", texts.none { it.length == 1 && it[0].isDigit() })
+        assertTrue("typed text seen: $texts", texts.none { t -> '●' in t || typed in t })
+    }
+
+    private fun main() = Intent(Device.context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+
+    @Before
+    fun setUp() {
         automation.serviceInfo = automation.serviceInfo.apply {
             flags = flags or AccessibilityServiceInfo.FLAG_INCLUDE_NOT_IMPORTANT_VIEWS or
                 AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS
         }
-        val events = CopyOnWriteArrayList<String>()
         automation.setOnAccessibilityEventListener { e: AccessibilityEvent ->
             events += "${AccessibilityEvent.eventTypeToString(e.eventType)} ${e.className} ${e.text.joinToString("|")}"
         }
-        try {
-            val intent = Intent(Device.context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            ActivityScenario.launch<MainActivity>(intent).use { scenario ->
-                scenario.onActivity { SecretPad(it).ask("Keypad test", null, SecretKind.PIN) {} }
-                instrumentation.waitForIdleSync()
-                Thread.sleep(500)
-                val keys = WindowInspector.getGlobalWindowViews().flatMap { buttonsIn(it) }
-                    .filter { it.text.length == 1 && it.text[0].isDigit() }
-                assertEquals("the keypad is showing", 10, keys.size)
+    }
 
-                events.clear()
-                instrumentation.runOnMainSync {
-                    keys.first { it.text == "7" }.performClick()
-                    keys.first { it.text == "3" }.performClick()
-                }
-                instrumentation.waitForIdleSync()
-                Thread.sleep(500)
+    @After
+    fun tearDown() {
+        automation.setOnAccessibilityEventListener(null)
+        if (Device.isOwner) SecretPad.blockCapture(Device.context, false)
+    }
 
-                val seen = events.toList()
-                assertTrue("clicks reported: $seen", seen.none { it.startsWith("TYPE_VIEW_CLICKED") })
-                assertTrue("typing reported: $seen", seen.none { '7' in it || '3' in it || '●' in it })
+    @Test
+    fun ownKeysAndWhatIsTypedAreHiddenFromAccessibilityServices() {
+        ActivityScenario.launch<MainActivity>(main()).use { scenario ->
+            scenario.onActivity { SecretPad(it, ownKeysOnly = true).ask("Keypad test", null, SecretKind.PIN) {} }
+            settle()
+            val keys = shown<Button>().filter { it.text.length == 1 && it.text[0].isDigit() }
+            assertEquals("the keypad is showing", 10, keys.size)
 
-                val texts = automation.windows.flatMap { textsIn(it.root) }
-                // The service does see the dialog, so it would see the keys if they leaked.
-                assertTrue("dialog not seen: $texts", "Keypad test" in texts)
-                assertTrue("key labels seen: $texts", texts.none { it.length == 1 && it[0].isDigit() })
-                assertTrue("typed text seen: $texts", texts.none { '●' in it })
+            events.clear()
+            instrumentation.runOnMainSync {
+                keys.first { it.text == "7" }.performClick()
+                keys.first { it.text == "3" }.performClick()
             }
-        } finally {
-            automation.setOnAccessibilityEventListener(null)
+            settle()
+            assertNothingLeaked("Keypad test", "73")
+        }
+    }
+
+    @Test
+    fun thePhonesKeyboardFieldHidesWhatIsTypedAndBlocksCapture() {
+        // The AOSP images' keyboard came with them; a downloaded one would mean QuitLock's own keys.
+        assumeTrue("a downloaded keyboard is on", Keyboards.downloadedOn(Device.context) == 0)
+        ActivityScenario.launch<MainActivity>(main()).use { scenario ->
+            scenario.onActivity { SecretPad(it).ask("Keyboard test", null, SecretKind.PIN) {} }
+            settle()
+            val field = shown<EditText>().singleOrNull()
+            assertNotNull("the field is showing", field)
+            field!!
+            assertEquals(
+                "a number pad that hides what is typed",
+                InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_VARIATION_PASSWORD,
+                field.inputType,
+            )
+            val window = field.rootView.layoutParams as WindowManager.LayoutParams
+            assertTrue("the panel is marked secure", window.flags and WindowManager.LayoutParams.FLAG_SECURE != 0)
+            if (Device.isOwner) assertTrue("capture blocked while open", Device.dpm.getScreenCaptureDisabled(Device.admin))
+
+            events.clear()
+            instrumentation.runOnMainSync { field.setText("7319") }
+            settle()
+            assertNothingLeaked("Keyboard test", "7319")
+
+            // Leaving the screen closes the panel, forgets what was typed and lifts the block.
+            scenario.moveToState(Lifecycle.State.CREATED)
+            settle()
+            assertEquals("", field.text.toString())
+            scenario.onActivity { assertEquals(null, it.openSecret) }
+            if (Device.isOwner) assertFalse("capture allowed again", Device.dpm.getScreenCaptureDisabled(Device.admin))
         }
     }
 }

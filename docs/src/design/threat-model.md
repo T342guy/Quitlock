@@ -13,7 +13,7 @@ So the goal is not that QuitLock cannot be removed. It is that **every way out i
 Also considered, more briefly:
 
 - **A partner**, who can approve loosening changes but must never be able to trap the user. They cannot block an exit forever: re-pairing (with its 72-hour wait in partner mode) and a new key's signed exit always remain.
-- **Someone else holding the phone** (a thief, a curious friend). QuitLock is not anti-theft. It does not lock the phone, and Android's own screen lock is what protects it. What matters here is that such a person cannot approve changes in the user's name. That needs a key file and its passphrase, or a phone PIN typed on QuitLock's own screen.
+- **Someone else holding the phone** (a thief, a curious friend). QuitLock is not anti-theft. It does not lock the phone, and Android's own screen lock is what protects it. What matters here is that such a person cannot approve changes in the user's name. That needs a key file and its passphrase, or that person's phone PIN typed on QuitLock's own screen.
 - **Software on the phone or computer**: keyboard apps, accessibility services, other apps, malware on the computer. See "Secrets" below.
 
 Out of scope: a state-level attacker, physical attacks on the phone's hardware, flashing the phone's firmware, and compromise of Android itself or of the DNS provider.
@@ -72,7 +72,7 @@ What is left: a few shell commands were not tried ([platform facts](../dev/platf
 |---|---|---|
 | Key (Ed25519 private key) | A file on the user's computer | Encrypted with a key derived from a password (at least 10 characters) or PIN (at least 8 digits) by Argon2id. A PIN is weak against someone who copies the file, and the CLI says so |
 | Recovery phrase (24 words) | Wherever the user writes it | Nothing but where it is kept. It *is* the key. The guide says to keep it on paper or in a password manager |
-| Phone PIN or password | The key's own PIN or password. Only an Argon2id hash on the phone, in the app's private storage, with the same settings as the key file, sent signed by that key | Set only from the key, never on the phone. Typed on QuitLock's own keypad (no keyboard app sees it), in a window that is black in screenshots and recordings, with its keys hidden from accessibility services and touches ignored while another app draws over it. Wrong guesses slow down, up to an hour per try, and never wipe. The hash is kept out of cloud backups and transfers to a new phone ([Platform facts](../dev/platform-facts.md), item 25) |
+| Phone PIN or password | The key's own PIN or password. Only an Argon2id hash on the phone, in the app's private storage, with the same settings as the key file, sent signed by that key | Set only from the key, never on the phone. Typed on the phone's keyboard only while every keyboard turned on came with the phone, otherwise on QuitLock's own keys, so no downloaded keyboard sees it; in a panel that is black in screenshots and recordings, with screen capture blocked phone-wide while it is open, what is typed hidden from accessibility services and autofill, and touches ignored while another app draws over it. Wrong guesses slow down, up to an hour per try, and never wipe. The hash is kept out of cloud backups and transfers to a new phone ([Platform facts](../dev/platform-facts.md), item 25) |
 | Release signing key | GitHub Actions secrets of the project only | Never on a developer machine ([Releasing](../dev/releasing.md)) |
 
 The phone stores public keys only. No secret leaves the device it was made on, except a bundle's signature.

@@ -73,6 +73,11 @@ Use a phone you can wipe. Where an item says "release build", a dev build in [te
 
 - [ ] **Argon2id timing** ([platform facts](platform-facts.md), item 21). On a low-end phone, check a phone PIN (approve a draft). Expected: a few seconds at most.
 - [ ] **The phone PIN or password comes from the key** (added 2026-12-14). Set up a phone with the desktop app and a new key. Expected: setup says the key's PIN or password is the phone's too; People on the phone shows it set; approving a draft on the phone takes the key's PIN or password and refuses another. On the phone, People offers no way to set one, only to remove it, and its button explains how to send one. Then in the desktop app, People, **Send the owner's…**: the phone says it changed. With a partner joined in person, **Send the partner's…** on their computer: the partner can approve on the phone. Repeat setup with `quitlock setup` and with `quitlock phone-secret send`.
+- [ ] **The PIN and password panel** (added 2026-12-16; [platform facts](platform-facts.md), item 28). Approve a draft on the phone with a PIN, then with a password. Expected: a panel rises from the bottom with Samsung Keyboard already open, a number pad for the PIN; the panel sits on top of the keyboard, with Cancel and OK reachable; the keyboard's Done key is OK; dots show for every character, never the last one typed. Then:
+  - Start a screen recording first and type. Expected: the recording shows nothing of the panel or of the keyboard while the panel is open, and screenshots are refused; both work again once it closes.
+  - Turn on a downloaded keyboard (Gboard from the Play Store, say) in Settings, even without choosing it. Expected: the panel shows QuitLock's own keys and says why. Turn it off: the phone's keyboard is back.
+  - Go home while the panel is open, then come back. Expected: the panel is gone.
+  - With TalkBack on, open the panel and type. Expected: nothing typed is read out.
 - [ ] **An accessibility service's screenshot** ([platform facts](platform-facts.md), item 18). With a test accessibility service using `takeScreenshot` (API 30 and later), capture the PIN screen. Expected: the keypad area is black.
 
 ## Changes over time (release build)

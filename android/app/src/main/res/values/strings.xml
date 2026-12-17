@@ -244,7 +244,8 @@
     <string name="secret_kind_pin">PIN</string>
     <string name="secret_kind_password">password</string>
     <string name="secret_space">space</string>
-    <string name="secret_prompt">For %1$s. This screen uses its own keys, so no keyboard app sees what you type.</string>
+    <string name="secret_prompt">For %1$s.</string>
+    <string name="secret_own_keys">A keyboard you downloaded is turned on, so QuitLock uses its own keys here: no keyboard app sees what you type.</string>
     <string name="secret_remove">Remove it</string>
     <string name="secret_wrong">That is not right.</string>
     <string name="secret_wait">Next try in %1$s.</string>

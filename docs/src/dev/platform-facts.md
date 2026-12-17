@@ -293,6 +293,17 @@ From Google's [developer verification guide](https://developer.android.com/devel
 
 **Not answered by either page:** whether verification applies to an update of an app already installed, and to an install that a device owner commits through `PackageInstaller`, which is how QuitLock updates itself; and how and when the system checks. If such updates were refused on a certified phone where verification is in force, an armed phone could only be updated with `adb install -r` in a debugging window (recorded as outside QuitLock's own update) or after an exit. Registering the package for full distribution would settle it.
 
+### 28. Keyboards and the PIN panel (read 2026-12-16)
+
+From Android's reference pages, for the phone PIN and password panel ([Authorisation](../design/authorisation.md#phone-secrets)):
+
+- **A device owner cannot switch a downloaded keyboard off.** [`setPermittedInputMethods`](https://developer.android.com/reference/android/app/admin/DevicePolicyManager#setPermittedInputMethods(android.content.ComponentName,%20java.util.List%3Cjava.lang.String%3E)): "Any non-system input method service that's currently enabled must be included in the list", and the call returns `false` otherwise. "System input methods are always available to the user." So QuitLock does not restrict keyboards. The panel asks `InputMethodManager.getEnabledInputMethodList()` each time it opens, and uses the phone's keyboard only if every keyboard on it is a system app (`ApplicationInfo.FLAG_SYSTEM`). From API 30 that list is filtered by package visibility, "except for the currently connected IME"; `QUERY_ALL_PACKAGES` makes it complete.
+- **Accessibility services may be given passwords.** The deprecation note on `Settings.Secure.ACCESSIBILITY_SPEAK_PASSWORD` (API 26) says "Apps should ignore this setting and provide complete information to accessibility at all times." So the field keeps the accessibility delegate of item 19 rather than relying on the password input type.
+- **`FLAG_SECURE` names only its own window:** "treat the content of the window as secure, preventing it from appearing in screenshots". Nothing is said of the keyboard, which is a window of its own, so key presses might show in a recording. While the panel is open, QuitLock also calls `setScreenCaptureDisabled(admin, true)`, and lifts it when the panel closes, at the app's start and at teardown.
+- `EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING` asks the keyboard not to learn from the field, but "the flag is not a guarantee, and some IMEs may not respect it".
+
+Read from the reference only; **not yet seen on a phone**: that a recording made while the panel is open shows nothing of the keyboard, and how Samsung Keyboard behaves ([manual check](manual-checks.md#secrets-and-screens)). `SecretPadTest` checks the rest on the emulators.
+
 ## Other findings
 
 - **`DISALLOW_ADD_MANAGED_PROFILE` is always in force on a device with a device owner,** armed or not, and clearing it as device owner has no effect (API 36 and API 29 emulators). The app still applies it at arm, which is harmless, and it goes away when device owner is cleared.

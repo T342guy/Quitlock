@@ -146,6 +146,16 @@ abstract class QuitLockActivity : Activity() {
         super.onPause()
     }
 
+    /** The phone PIN or password panel showing, if one is ([SecretPad]). */
+    internal var openSecret: android.app.Dialog? = null
+
+    override fun onStop() {
+        // Leaving the screen closes it and forgets what was typed: turning on
+        // another keyboard, for one, means leaving for Settings.
+        openSecret?.dismiss()
+        super.onStop()
+    }
+
     override fun onDestroy() {
         trace.debug("screen closed", "screen" to javaClass.simpleName, "finishing" to isFinishing)
         worker.shutdown()

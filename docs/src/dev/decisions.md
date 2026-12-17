@@ -26,9 +26,19 @@ Arming goes ahead; the self-check then reports it on every check, and a tap asks
 
 The enrolment after a re-pair carries a config, so it replaces the config as well as the keys. While armed it may only keep or tighten the config in force, so this cannot loosen anything. No better option found; kept.
 
+### A partner far away and a change made on the phone (2026-12-17)
+
+A change proposed on the phone waits as an unsigned draft, with the owner's approval recorded by the phone. A partner far away has no way to approve it: the desktop app offers a copy for a far-away partner only when the owner sends a change from the computer, and its Approvals refuse to approve an unsigned file. Such a change can be approved on the phone with the partner's phone PIN, or in person on their computer. One way to close the gap: on the owner's computer, offer the waiting change as a file, and let a partner approve a draft that is waiting on the phone with the owner's approval already given there. The phone would check it as it does every approval. Left for the owner to decide.
+
 ### `looks_like_android` matches cameras (milestone 12)
 
 The CLI looks for a phone by its MTP, PTP or adb interface. A PTP camera matches too, and is then sent AOA request 51, which it should stall. Harmless as far as is known; narrowing the match would miss phones in PTP mode.
+
+## Made for partners (2026-12-17)
+
+- **A first partner's phone PIN goes with their key** (owner decision). Joining in person in the desktop app has **Also approve on the phone itself**, ticked by default, for a phone with no partner yet. Before, the partner had to find **Send the partner's…** afterwards, and on the owner's first test nobody did, so the phone offered no Approve as the partner. The phone takes a partner `phone_secret` only from its one enrolled partner key, so the app seals it while the key is unlocked, holds it in memory only (never on disk), and sends it once the phone reports the key enrolled. A day later, or once the key is cancelled or the phone gains another partner or a partner phone PIN, it is dropped with a message. The CLI prints the command for it instead of holding anything.
+- **One Approvals card for change files.** Which of the two cards to use depended on the role and on how far the change had got. One card opens any change file and offers what applies: approve with a key that has not signed, send to the phone it was made for, or both. An unsigned file can be sent (it is a draft to approve on the phone) but not approved, as before: a partner approves only what the owner has signed.
+- **The phone's People screen shows the waiting change,** so a partner key that arrives while the owner is there is confirmed without going back. A new partner key is always confirmed by its fingerprint first, then by a tap or the owner's phone PIN, as the phone allows.
 
 ## Made for CI (2026-12-16)
 

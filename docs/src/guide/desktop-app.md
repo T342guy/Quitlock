@@ -47,24 +47,27 @@ The **Review** panel compares your edits with the phone's settings as you go: ea
 
 **Waiting on the phone** shows the change waiting for approval, with the same approval bar, described in full. If a partner key is on this computer, **Approve as a partner, with '*name*'** asks for its PIN or password and approves it. Otherwise the page says how partners can approve; the owner approves on the phone with their phone PIN or password. Nothing changes until it is approved, and it can be dropped on the phone.
 
-**Send a change from a file** is for the owner: open a `.qlb` file, such as one your partner approved and sent back, check what it does, and send it to the phone. The CLI's `quitlock send` does the same.
+**A change in a file**, **Open a change file…**, opens a `.qlb` file and shows what it does, each signature on it, and what can be done with it here:
 
-**Approve a change sent as a file** is for a partner far away: open the `.qlb` file the owner sent, check what it does, approve it with your key and save the approved file to send back. The CLI's `quitlock partner sign` does the same.
+- **Approve with '*name*'**, for a key on this computer that has not signed it yet: for a partner far away, a change the owner sent. It asks for the key's PIN or password and saves the approved file to send back. The CLI's `quitlock partner sign` does the same.
+- **Send it to the phone**, when the phone it was made for is connected: for the owner, a change your partner approved and sent back. The CLI's `quitlock send` does the same.
+
+It says why when it cannot do one of these: the file carries no signature yet, has expired, was made for another phone, or carries an app update whose APK is not the one signed.
 
 ## People
 
 - **Keys on this computer:** each key, its fingerprint and whether it is an owner or partner key on the connected phone. **Make a key** and **Restore from a recovery phrase** work as in setup. **Recovery phrase…** shows a key's 24 words again, after its PIN or password. **Save a copy…** writes the key's encrypted file, still locked by its PIN or password, as a backup or for another computer; **Import a key file…** reads one. Each key has its own PIN or password: one key's never opens another.
 - **Partners:** up to ten, each with a key of their own.
-  - **Add a partner** (or **Add another partner**), at the top of the card when your owner key is on this computer, opens a short guide. It asks whether your partner is with you, then shows the steps for that way: in person, or far away with **Write an invite…** and **Open their reply…**.
+  - **Add a partner** (or **Add another partner**), at the top of the card when your owner key is on this computer, opens a short guide. It asks whether your partner is with you, then shows the steps for that way: in person, or far away with **Write an invite…** and **Open their reply…**. **Open my partner's reply…** beside it opens a reply without the guide.
   - **Be someone's partner**, on a computer without the owner's key, does the same for whoever is helping: in person, or far away with **Open their invite…**.
   - With the owner's key on this computer too, **Join as the partner** and **Join from an invite…** still work, with a warning. That is for trying partner mode with a second key ([Trying it yourself first](partner.md#trying-it-yourself-first)), or a computer two people share.
-  - *Joining in person:* when the owner has tapped **Add a partner** (or **Add another partner**), then **With your partner's computer, in person**, on the phone, plug it into the partner's computer and connect. **Join as the partner** uses a key on that computer, or makes one, and sends it. Check that the phone shows the same fingerprint; the owner confirms there.
-  - *Far away:* the owner, connected, presses **Write an invite…** and sends the file. The partner, with no phone needed, presses **Join from an invite…**, chooses or makes a key and saves a reply to send back. The owner opens it with **Open their reply…**, ticks that the partner read out the same fingerprint, and presses **Enrol them as the partner**.
+  - *Joining in person:* when the owner has tapped **Add a partner** (or **Add another partner**), then **With your partner's computer, in person**, on the phone, plug it into the partner's computer and connect. **Join as the partner** uses a key on that computer, or makes one, and sends it. Check that the phone shows the same fingerprint; the owner confirms there. For a first partner, **Also approve on the phone itself**, ticked unless you untick it, sends the key's PIN or password as the partner's phone PIN or password once the owner has confirmed; keep the phone connected until the app says so. Until then the card shows the key waiting on the phone instead of the join form.
+  - *Far away:* the owner, connected, presses **Write an invite…** and sends the file. The partner, with no phone needed, presses **Join from an invite…**, chooses or makes a key and saves a reply to send back. The owner opens it with **Open my partner's reply…**, ticks that the partner read out the same fingerprint, and presses **Enrol them as the partner**.
   - Another partner joins the same way, approved by the partners already there as the rule says, and waits out the delay.
   - **Remove…** beside each partner key, for the owner. It needs partners' approval, as the rule says, and waits out the delay on an armed phone. A partner with only a phone PIN or password has **Remove the partner…** instead.
   - **What your partners decide:** the rule in words. **Change this…** edits it: how many partners a loosening change needs, how many make one apply at once, and how many may tighten without the owner. **Send the new rule…** sends it; a weaker rule waits out the delay.
 - **Owner keys:** add another of your keys as an owner key (a backup on another computer), or remove one. On an armed phone both wait out the delay.
-- **Phone PIN or password:** each person's is the PIN or password of their key, and setting up the phone sends the owner's. **Send the owner's…** sends it again, for example after rebuilding your key under a new one; a partner, with the phone plugged into their computer, presses **Send the partner's…**.
+- **Phone PIN or password:** each person's is the PIN or password of their key; setting up the phone sends the owner's, and joining in person can send the partner's. The card says whether each one is on the phone. **Send the owner's…** sends it again, for example after rebuilding your key under a new one; a partner, with the phone plugged into their computer, presses **Send the partner's…**.
 
 ## History
 

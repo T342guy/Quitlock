@@ -50,7 +50,7 @@ The rules in full, as the phone checks them: [Who may do what](../protocol/verif
 
 ## Phone secrets
 
-- **A phone secret is the PIN or password of that person's key.** Their computer hashes it with Argon2id (64 MiB, 3 passes) and sends only the hash, its salt and parameters, in a `phone_secret` bundle signed by that same key. Setting up the phone sends the owner's; `quitlock phone-secret send` (or People, Send, in the desktop app) sends it again, and is how a partner sends theirs. One PIN or password to remember per person, and nobody holding the phone can choose one for someone else.
+- **A phone secret is the PIN or password of that person's key.** Their computer hashes it with Argon2id (64 MiB, 3 passes) and sends only the hash, its salt and parameters, in a `phone_secret` bundle signed by that same key. Setting up the phone sends the owner's, and so does setting up again a phone that has the key already; joining in person from the desktop app can send a first partner's ([Becoming a partner](#becoming-a-partner)); `quitlock phone-secret send` (or People, Send, in the desktop app) sends one again. One PIN or password to remember per person, and nobody holding the phone can choose one for someone else.
 - **The phone never sets one.** It only checks one, or removes one with that one. A bundle that sets a phone secret must be signed by that role's key: it never waits for an approval on the phone, so a phone secret cannot replace itself. Owner decision of 2026-12-14 ([decisions](../dev/decisions.md)).
 - So that every key's PIN or password can be typed on the phone too, a key file's is a PIN of 8 to 32 digits or a password of 10 to 128 printable ASCII characters. The phone itself accepts a PIN of at least 6 digits or a password of at least 8 characters, and a hash made with at least 64 MiB and 3 passes.
 - The phone stores only that hash with its salt and parameters, in the app's private storage. Nothing else on the phone, and nothing sent to a computer, contains the secret or the hash. The hash is as hard to guess from as the key file itself, since both use the same Argon2id settings.
@@ -85,12 +85,12 @@ Each way gives the phone a partner at once, since adding a partner tightens prot
 
 | How | Steps |
 |---|---|
-| **CLI, in person** | On the phone: Add a partner, then With your partner's computer, in person. The phone waits 10 minutes for a partner key. It is plugged into the partner's computer, unlocked, and the partner runs `quitlock partner join`. Their CLI creates the key and sends it. The phone and the partner's CLI show the same fingerprint, and the owner confirms on the phone: with the owner phone secret if there is one, otherwise with a tap. |
+| **CLI, in person** | On the phone: Add a partner, then With your partner's computer, in person. The phone waits 10 minutes for a partner key. It is plugged into the partner's computer, unlocked, and the partner runs `quitlock partner join`. Their CLI creates the key and sends it. The phone and the partner's CLI show the same fingerprint, and the owner confirms on the phone (Confirm the new partner, which shows the fingerprint first): with the owner phone secret if there is one, otherwise with a tap. |
 | **CLI, remote** | The owner runs `quitlock partner invite`, which writes an invite file naming the phone, and sends it. The partner runs `quitlock partner join <invite>`, which creates their key and writes a reply file to send back. The owner runs `quitlock partner accept <reply>`, which adds the owner's signature and sends it. Both then compare fingerprints over a call. |
 
 A remote partner cannot see the phone. The owner could enrol a second key of their own as the "partner" and read out its fingerprint. Checking the phone in person once is the only proof the partner has.
 
-Once they have joined, a partner sends their key's PIN or password to the phone as their phone secret, with `quitlock phone-secret send --partner` (or People, Send the partner's, in the desktop app). On a phone with more than one partner key, partners approve with their keys only: a phone secret would not say whose it is.
+A partner sends their key's PIN or password to the phone as their phone secret once their key is enrolled, since the phone takes a partner phone secret only from its one partner key. Joining in person from the desktop app does it in the same step, for a first partner unless they untick it: while the key is unlocked the app hashes its PIN or password and seals the `phone_secret` bundle, keeps it in memory only, and sends it once the phone's status shows the key as its one partner key. It gives up, and says so, if the owner has not confirmed within a day, cancels the key, or the phone gains another partner or a partner phone secret meanwhile. Otherwise, and with the CLI, the partner sends it later with `quitlock phone-secret send --partner` (or People, Send the partner's, in the desktop app). On a phone with more than one partner key, partners approve with their keys only: a phone secret would not say whose it is.
 
 A partner known only by a phone secret can still add a key in person, with `quitlock partner join` approved by that phone secret on the phone. No new partner can be added that way any more; the phone still honours one that was.
 
@@ -100,7 +100,7 @@ A partner known only by a phone secret can still add a key in person, with `quit
 |---|---|---|---|
 | **On the phone** | With the phone | Their phone secret | Typed on the phone |
 | **In person, CLI** | With the phone | Their computer | The phone is plugged into their computer; `quitlock partner review` fetches the waiting change, shows it, signs it and sends the signature back |
-| **Remote, CLI** | Anywhere | Their computer | A file: the owner sends it, the partner runs `quitlock partner sign <file>` and sends it back, and the owner sends it with `quitlock send` or imports it on the phone |
+| **Remote, CLI** | Anywhere | Their computer | A file: the owner sends it, the partner runs `quitlock partner sign <file>` (or opens it in the desktop app's Approvals) and sends it back, and the owner sends it with `quitlock send` (or the same Approvals card) or imports it on the phone. A change made on the phone cannot go this way yet ([open question](../dev/decisions.md#a-partner-far-away-and-a-change-made-on-the-phone-2026-12-17)) |
 
 `partner review` and `partner sign` show the same summary as `quitlock inspect` and require typing `yes`. A bundle that needs the partner expires after 7 days; one sent at once, after 24 hours.
 

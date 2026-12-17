@@ -4,6 +4,17 @@ title: "Changelog"
 
 QuitLock was built in milestones. Each entry says what it added; the reasons for choices along the way are in [Decisions](decisions.md), and what is still unchecked in [Open items](open-items.md). The full record is in the git history.
 
+## 33. Smoother partners (2026-12-17)
+
+- **The phone's PIN panel shows dots:** on the phone's own keyboard it showed a password in clear, because making the field one line replaced its dots ([Platform facts](platform-facts.md), item 30). A device test now types into it and checks that only dots are drawn.
+- **A partner's phone PIN in the same step:** joining in person in the desktop app sends the first partner's key PIN or password as their phone PIN once the owner has confirmed their key, so they can approve on the phone without a step of their own ([Partners](../guide/partner.md#adding-a-partner), [Decisions](decisions.md#made-for-partners-2026-12-17)). While the key waits, the desktop app says so instead of offering to join again.
+- **Confirming and approving where you are:** the phone's People screen shows the waiting change too; a new partner key is always confirmed by its fingerprint first; and the waiting card says how someone without a phone PIN approves instead ([The phone app](../guide/phone-app.md)).
+- **Far away:** **Open my partner's reply…** sits beside **Add a partner** in People, and the phone's directions name the real steps.
+- **One Approvals card for change files,** which offers whatever can be done with the file: approve it, send it, or both. Its signature marks are now drawn; they were empty boxes ([The desktop app](../guide/desktop-app.md#approvals)).
+- **Proposing on the phone** says up front when the owner's phone PIN is missing, says how the partners approve a change that waits for them, and returns to the main screen. The Leave screen says why Request exit is missing.
+- **Setup always leaves the owner's phone PIN:** setting up a phone that already has the key now sends it too, and the desktop app's People says whether each phone PIN is on the phone.
+- Not yet seen on a phone: a [manual check](manual-checks.md#partners-added-2026-12-16-release-build-or-tester-mode) covers it. A partner far away still cannot approve a change made on the phone ([open question](decisions.md#a-partner-far-away-and-a-change-made-on-the-phone-2026-12-17)).
+
 ## 32. CI that fails for real reasons (2026-12-16)
 
 - **Downloads:** Gradle keeps a cache for `dev`, where work is pushed, not only for `main`; the first Gradle step of each job and the advisory database fetch are tried again, at most twice, when the network failed, and only then. cargo-deny runs from its release binary with a pinned checksum, not a Docker image built on each run ([Testing](testing.md#downloads)).

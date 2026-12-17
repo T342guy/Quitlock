@@ -13,8 +13,8 @@ A phone can have up to ten partners: two group leaders, say. With more than one,
 
 On the phone, tap **Add a partner** on the main screen (or in People). In the desktop app, People, **Add a partner** walks you through the same steps. There are two ways:
 
-- **Their computer, in person.** The phone waits 10 minutes for a key. Plug it into your partner's computer, unlock it, and they run `quitlock partner join` (or `quitlock setup`, then "Be someone's partner"; or, in the desktop app, People, then **Join as the partner**). It makes their key, with its recovery phrase, and sends it. The phone and their computer show the same fingerprint, such as `266B 5A11 059C 338D`; you check them and confirm on the phone. While the phone is still plugged in, they can press **Send the partner's…** in People (or run `quitlock phone-secret send --partner`), so that they can also approve on the phone with their key's PIN or password.
-- **Their computer, far away.** You run `quitlock partner invite` and send them the file it writes. They run `quitlock partner join <invite>`, which makes their key and writes a reply file to send back. You run `quitlock partner accept <reply>`. Then compare fingerprints over a call. The desktop app does each step in People: **Write an invite…**, **Join from an invite…**, **Open their reply…** ([The desktop app](desktop-app.md#people)).
+- **Their computer, in person.** The phone waits 10 minutes for a key. Plug it into your partner's computer, unlock it, and they run `quitlock partner join` (or `quitlock setup`, then "Be someone's partner"; or, in the desktop app, People, then **Join as the partner**). It makes their key, with its recovery phrase, and sends it. The phone and their computer show the same fingerprint, such as `266B 5A11 059C 338D`; you check them and tap **Confirm the new partner** on the phone (on the main screen, or in People). In the desktop app, **Also approve on the phone itself** is ticked for a first partner: once you have confirmed, their computer sends their key's PIN or password too, so they can approve on the phone as well. Keep the phone plugged in until it says so. With the CLI, they run `quitlock phone-secret send --partner` once you have confirmed.
+- **Their computer, far away.** You run `quitlock partner invite` and send them the file it writes. They run `quitlock partner join <invite>`, which makes their key and writes a reply file to send back. You run `quitlock partner accept <reply>`. Then compare fingerprints over a call. The desktop app does each step in People: **Add a partner**, then **My partner is far away** and **Write an invite…**; **Join from an invite…** for your partner; and **Open my partner's reply…** ([The desktop app](desktop-app.md#people)).
 
 Your partner cannot see the phone from far away. Only checking it in person once proves that it is really your phone and that they are its partner: you could otherwise have enrolled a second key of your own and read out its fingerprint.
 
@@ -23,8 +23,8 @@ Your partner cannot see the phone from far away. Only checking it in person once
 To see how partner mode works before asking someone, be your own partner with a second key on the same computer. Do it before you arm, so the phone stays easy to change, and remove the test partner afterwards.
 
 1. In the desktop app, open **People** and press **Make a key**. Give it another name, such as "test partner", and its own PIN or password.
-2. **In person:** keep the phone plugged into this computer. On the phone, tap **Add a partner**, then **With your partner's computer, in person**. Within a few seconds the desktop app's People page shows **Join as the partner**. Choose the test key, press **Join as the partner**, and confirm on the phone.
-3. **Or far away:** press **Add a partner**, then **My partner is far away**, then **Write an invite…**, and save the file. Press **Join from an invite…**, open that file, choose the test key and save the reply. Then press **Add a partner** again, **My partner is far away**, **Open their reply…**, open the reply, tick the box and press **Enrol them as the partner**.
+2. **In person:** keep the phone plugged into this computer. On the phone, tap **Add a partner**, then **With your partner's computer, in person**. Within a few seconds the desktop app's People page shows **Join as the partner**. Choose the test key, leave **Also approve on the phone itself** ticked, press **Join as the partner**, and tap **Confirm the new partner** on the phone. The desktop app then sends the test key's PIN or password, and the phone offers **Approve as the partner**.
+3. **Or far away:** press **Add a partner**, then **My partner is far away**, then **Write an invite…**, and save the file. Press **Join from an invite…**, open that file, choose the test key and save the reply. Then press **Open my partner's reply…**, open the reply, tick the box and press **Enrol them as the partner**.
 
 To finish, press **Remove…** beside the test key, and approve the removal with that key under **Approvals**. A partner key belongs on the partner's own computer: the app warns when it is on yours.
 
@@ -36,9 +36,9 @@ You run the command as usual, for example `quitlock config push looser.toml`. Th
 
 ## Approving, three ways
 
-1. **On the phone:** they tap **Approve as the partner** and type their phone PIN or password.
-2. **In person, with their computer:** plug the phone into it, unlock it, and they run `quitlock partner review`. It shows the change in plain words, asks them to type `yes`, and sends their signature.
-3. **Far away:** send them the file; it holds no secrets. They run `quitlock partner sign <file>`, which shows the same summary and adds their signature. They send it back and you run `quitlock send <file>`.
+1. **On the phone:** they tap **Approve as the partner** and type their phone PIN or password. Without one on the phone, the waiting change says how they approve instead.
+2. **In person, with their computer:** plug the phone into it, unlock it, and they approve it in the desktop app under Approvals, or run `quitlock partner review`. It shows the change in plain words, asks them to confirm, and sends their signature.
+3. **Far away:** send them the file; it holds no secrets. In the desktop app they open it under Approvals, **Open a change file…**, approve it and save it (or run `quitlock partner sign <file>`). They send it back, and you open it the same way and send it to the phone (or run `quitlock send <file>`). A change proposed on the phone itself cannot go as a file yet: your partner approves it on the phone or in person.
 
 The phone holds one waiting change at a time, and it expires after 7 days. Approval does not shorten the delay, unless the phone's rule lets enough partners make it apply at once (off unless you turn it on): once both of you have approved, a loosening change still waits it out and can still be cancelled. A config change names the config it replaces, so what your partner is shown is exactly what the phone will change; if the phone's config has moved on since, the change is dropped.
 
@@ -60,7 +60,7 @@ The **rule** has three numbers. `quitlock partner list` and the desktop app's Pe
 
 You are always needed to loosen. Change the rule with `quitlock partner rule --delayed 1 --at-once 2 --tighten 2` or in People, **Change this…**. A rule that asks no less of your partners applies at once with your key; one that asks less needs your partners as the present rule says, and always waits out the delay.
 
-**Getting it applied at once.** A change sent with enough approvals for the delay starts counting down, and more approvals cannot stop it. So collect the signatures first: in the desktop app choose **Save it for my partners to sign**; each partner opens the file under Approvals, **Approve a change sent as a file**, and passes it on; then send it under Approvals, **Send a change from a file**. With the CLI: `--to-file`, `quitlock partner sign`, `quitlock send`.
+**Getting it applied at once.** A change sent with enough approvals for the delay starts counting down, and more approvals cannot stop it. So collect the signatures first: in the desktop app choose **Save it for my partners to sign**; each partner opens the file under Approvals, **Open a change file…**, approves it and passes it on; then open it the same way and send it to the phone. With the CLI: `--to-file`, `quitlock partner sign`, `quitlock send`.
 
 ## Removing a partner
 

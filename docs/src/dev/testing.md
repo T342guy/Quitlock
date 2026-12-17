@@ -46,7 +46,7 @@ Each class is cut off after 8 minutes. **A class that fails runs once more** ([D
 - **Annotations,** at the top of the run's page, readable by anyone: one for each failed or flaky class, with each failing test and the first line of its error, and one when the emulator stopped answering or would not take device owner. GitHub's API gives them without signing in too (`/repos/<owner>/<repo>/check-runs/<job id>/annotations`), unlike the job log.
 - **The job summary:** every class, its result and how long it took.
 - **The log:** each class in a group of its own, its output as it came.
-- **The artifact** `device-tests-api-<level>`, on a failed job, kept 14 days: each failed try's output, logcat, `dumpsys device_policy` and a screenshot (black where a window is marked secure).
+- **The artifact** `device-tests-api-<level>`, on a failed job or one with a flaky class, kept 14 days: each failed try's output, logcat, `dumpsys device_policy` and a screenshot (black where a window is marked secure).
 
 ### Downloads
 

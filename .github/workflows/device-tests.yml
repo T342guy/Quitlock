@@ -82,9 +82,11 @@ jobs:
           emulator-boot-timeout: 300
           script: scripts/emulator-test.sh
       # Each failed try's output, logcat, device policy state and screen,
-      # kept by the script (docs/src/dev/testing.md, "Reading a failed run").
+      # kept by the script (docs/src/dev/testing.md, "Reading a failed run"):
+      # when the job failed, and when a class passed only on its second try,
+      # as a failed try leaves a logcat.
       - name: Keep what shows why
-        if: failure()
+        if: ${{ !cancelled() && (failure() || hashFiles('android/build/device-tests/*.logcat.txt') != '') }}
         uses: actions/upload-artifact@v7
         with:
           name: device-tests-api-${{ matrix.api }}

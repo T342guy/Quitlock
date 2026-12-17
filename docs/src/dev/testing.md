@@ -50,7 +50,7 @@ Each class is cut off after 8 minutes. **A class that fails runs once more** ([D
 
 ### Downloads
 
-Steps that download fail now and then on shared runners, for reasons that have nothing to do with the commit. Gradle keeps a cache for `dev` as well as `main` (the action keeps one only for the default branch unless told otherwise). The first Gradle step of each job, and the advisory database fetch, go through `scripts/retry-on-network-error.sh`: at most three tries, and only when the output names a network problem, so a compile error or a failing test fails at once. cargo-deny comes from its release binary, its checksum pinned in `scripts/install-cargo-deny.sh`. The preview of the next release's notes never fails a run.
+Steps that download fail now and then on shared runners, for reasons that have nothing to do with the commit. Gradle keeps a cache for `dev` as well as `main` (the action keeps one only for the default branch unless told otherwise). The first Gradle step of each job, and the advisory database fetch, go through `scripts/retry-on-network-error.sh`: at most three tries, and only when the output names a network problem, so a compile error or a failing test fails at once. Each retry, and a failure, is an annotation with what went wrong (Gradle's own "What went wrong" text, or the output's last lines). cargo-deny comes from its release binary, its checksum pinned in `scripts/install-cargo-deny.sh`. The preview of the next release's notes never fails a run.
 
 ## Developer tools
 

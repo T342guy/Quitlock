@@ -680,7 +680,10 @@ class Enforcer(context: Context, private val adbManaged: Boolean? = null, browse
          * One lock for applying and checking policy in the whole process, so
          * the tamper watch never sees policy half-way through a change
          * QuitLock is making itself. Taken before [AppGuard]'s lock, never after.
+         * Internal for the device tests, which hold it while they change policy
+         * behind QuitLock's back and run the self-check, so that background
+         * upkeep cannot repair the change first.
          */
-        private val POLICY_LOCK = Any()
+        internal val POLICY_LOCK = Any()
     }
 }

@@ -109,13 +109,17 @@ class PolicyTest {
     fun selfCheckRestoresEachRestriction() {
         assertEquals(Enforcer.Result.Ok, enforcer.arm())
         for (restriction in liftable) {
-            Device.dpm.clearUserRestriction(Device.admin, restriction)
-            assertFalse(restriction, Device.restricted(restriction))
-            assertEquals(restriction, 1, enforcer.selfCheck().size)
+            Device.holdingPolicy {
+                Device.dpm.clearUserRestriction(Device.admin, restriction)
+                assertFalse(restriction, Device.restricted(restriction))
+                assertEquals(restriction, 1, enforcer.selfCheck().size)
+            }
             assertTrue(restriction, Device.restricted(restriction))
         }
-        Device.dpm.setUninstallBlocked(Device.admin, Device.context.packageName, false)
-        assertEquals(1, enforcer.selfCheck().size)
+        Device.holdingPolicy {
+            Device.dpm.setUninstallBlocked(Device.admin, Device.context.packageName, false)
+            assertEquals(1, enforcer.selfCheck().size)
+        }
         assertTrue(Device.dpm.isUninstallBlocked(Device.admin, Device.context.packageName))
         assertEquals(emptyList<String>(), enforcer.selfCheck())
     }
@@ -123,10 +127,12 @@ class PolicyTest {
     @Test
     fun selfCheckRestoresChromePolicy() {
         assertEquals(Enforcer.Result.Ok, enforcer.arm())
-        Device.dpm.setApplicationRestrictions(Device.admin, Enforcer.CHROME, Bundle().apply {
-            putInt("IncognitoModeAvailability", 0)
-        })
-        assertEquals(1, enforcer.selfCheck().size)
+        Device.holdingPolicy {
+            Device.dpm.setApplicationRestrictions(Device.admin, Enforcer.CHROME, Bundle().apply {
+                putInt("IncognitoModeAvailability", 0)
+            })
+            assertEquals(1, enforcer.selfCheck().size)
+        }
         assertEquals(1, chrome.getInt("IncognitoModeAvailability", -1))
         assertEquals("off", chrome.getString("DnsOverHttpsMode"))
     }
@@ -134,10 +140,11 @@ class PolicyTest {
     @Test
     fun selfCheckClearsAGlobalProxy() {
         assertEquals(Enforcer.Result.Ok, enforcer.arm())
-        Device.dpm.setRecommendedGlobalProxy(Device.admin, ProxyInfo.buildDirectProxy("192.0.2.1", 8080))
-        assertEquals("192.0.2.1", Settings.Global.getString(Device.context.contentResolver, PROXY_HOST))
-
-        assertEquals(1, enforcer.selfCheck().size)
+        Device.holdingPolicy {
+            Device.dpm.setRecommendedGlobalProxy(Device.admin, ProxyInfo.buildDirectProxy("192.0.2.1", 8080))
+            assertEquals("192.0.2.1", Settings.Global.getString(Device.context.contentResolver, PROXY_HOST))
+            assertEquals(1, enforcer.selfCheck().size)
+        }
         assertTrue(Settings.Global.getString(Device.context.contentResolver, PROXY_HOST).isNullOrEmpty())
         assertEquals(emptyList<String>(), enforcer.selfCheck())
     }

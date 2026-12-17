@@ -305,6 +305,10 @@ From Android's reference pages, for the phone PIN and password panel ([Authorisa
 
 Read from the reference only; **not yet seen on a phone**: that a recording made while the panel is open shows nothing of the keyboard, and how Samsung Keyboard behaves ([manual check](manual-checks.md#secrets-and-screens)). `SecretPadTest` checks the rest on the emulators.
 
+### 29. When a periodic job runs (read 2026-12-16)
+
+[`JobInfo.Builder.setPeriodic`](https://developer.android.com/reference/android/app/job/JobInfo.Builder#setPeriodic(long)): the job recurs "not more than once per period. You have no control over when within this interval this job will be executed". The page does not single out the first period, so the periodic job that arming schedules may run seconds later, and upkeep and the self-check with it. QuitLock relies on nothing about that timing: the self-check takes one lock (`POLICY_LOCK`) wherever it runs from, and repairs whatever has drifted. The device tests that change policy behind QuitLock's back hold the lock until their own self-check has looked (`Device.holdingPolicy`). `ArmTest` once failed on the API 29 emulator without it (CI, 2026-12-16): its self-check found nothing to repair, most likely because background upkeep had repaired it first.
+
 ## Other findings
 
 - **`DISALLOW_ADD_MANAGED_PROFILE` is always in force on a device with a device owner,** armed or not, and clearing it as device owner has no effect (API 36 and API 29 emulators). The app still applies it at arm, which is harmless, and it goes away when device owner is cleared.

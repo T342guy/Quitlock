@@ -63,10 +63,12 @@ class AdbLockTest {
             expect("self-check clean meanwhile", enforcer.selfCheck().isEmpty() && locked())
 
             // As if the app had been killed with debugging allowed: adb on, no window known.
-            Device.dpm.clearUserRestriction(Device.admin, UserManager.DISALLOW_DEBUGGING_FEATURES)
-            Device.dpm.setGlobalSetting(Device.admin, Settings.Global.ADB_ENABLED, "1")
-            expect("drift set up", unlocked())
-            expect("self-check reports adb left on", enforcer.selfCheck().size == 1)
+            Device.holdingPolicy {
+                Device.dpm.clearUserRestriction(Device.admin, UserManager.DISALLOW_DEBUGGING_FEATURES)
+                Device.dpm.setGlobalSetting(Device.admin, Settings.Global.ADB_ENABLED, "1")
+                expect("drift set up", unlocked())
+                expect("self-check reports adb left on", enforcer.selfCheck().size == 1)
+            }
             expect("self-check turned adb off", locked())
 
             verdict = "PASS $steps"

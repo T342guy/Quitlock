@@ -29,10 +29,28 @@ object Device {
         get() = context.getSystemService(UserManager::class.java)
             .hasUserRestriction(UserManager.DISALLOW_DEBUGGING_FEATURES)
 
+    /**
+     * Runs [block] holding the enforcer's policy lock, for a test that changes
+     * policy behind QuitLock's back and then runs the self-check. Arming
+     * schedules the periodic job, and Android picks when in its first 15
+     * minutes it runs, which can be at once (platform facts, item 29); so can
+     * upkeep after an install. Their self-check, which takes the same lock,
+     * would otherwise repair the change before the test's own one saw it.
+     */
+    fun <T> holdingPolicy(block: () -> T): T = synchronized(Enforcer.POLICY_LOCK) { block() }
+
     /** Put an owned device back to UNARMED with no policy, without giving up ownership. */
     fun resetToUnarmed() {
         check(isOwner) { NOT_OWNER }
+        // Before taking the policy lock: closing runs upkeep, which takes
+        // Core's lock and then the policy lock, so the other way round could
+        // deadlock with upkeep running in the background.
         DebugWindow.peek()?.close()
+        holdingPolicy { releasePolicy() }
+    }
+
+    /** What [resetToUnarmed] undoes, with the policy lock held. */
+    private fun releasePolicy() {
         val store = StateStore(context)
         store.armed = false
         store.removing = false

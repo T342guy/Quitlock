@@ -204,11 +204,12 @@ class AppRulesTest {
         enforcer.selfCheck()
         assertTrue(suspended(HIDDEN))
         // If an earlier test started the long-lived instance, its install
-        // watcher may still be working; let it finish so it does not repair
-        // the drift before the self-check under test sees it.
-        Thread.sleep(3000)
-        Device.dpm.setPackagesSuspended(Device.admin, arrayOf(HIDDEN), false)
-        val problems = enforcer.selfCheck()
+        // watcher may still be working: the lock keeps it from repairing the
+        // drift before the self-check under test sees it.
+        val problems = Device.holdingPolicy {
+            Device.dpm.setPackagesSuspended(Device.admin, arrayOf(HIDDEN), false)
+            enforcer.selfCheck()
+        }
         assertTrue(problems.toString(), problems.any { "unsuspended" in it && HIDDEN in it })
         assertTrue(suspended(HIDDEN))
     }

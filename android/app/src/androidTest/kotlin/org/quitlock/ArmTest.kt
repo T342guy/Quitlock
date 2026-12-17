@@ -70,10 +70,11 @@ class ArmTest {
     @Test
     fun selfCheckRestoresALiftedLock() {
         assertEquals(Enforcer.Result.Ok, enforcer.arm())
-        Device.dpm.clearUserRestriction(Device.admin, UserManager.DISALLOW_CONFIG_PRIVATE_DNS)
-        assertFalse(Device.dnsLocked)
-
-        assertEquals(1, enforcer.selfCheck().size)
+        Device.holdingPolicy {
+            Device.dpm.clearUserRestriction(Device.admin, UserManager.DISALLOW_CONFIG_PRIVATE_DNS)
+            assertFalse(Device.dnsLocked)
+            assertEquals(1, enforcer.selfCheck().size)
+        }
         assertTrue(Device.dnsLocked)
         assertEquals(emptyList<String>(), enforcer.selfCheck())
     }
@@ -81,10 +82,11 @@ class ArmTest {
     @Test
     fun selfCheckRestoresChangedDns() {
         assertEquals(Enforcer.Result.Ok, enforcer.arm())
-        Device.dpm.setGlobalSetting(Device.admin, "private_dns_mode", "opportunistic")
-        assertEquals("opportunistic", Device.dnsMode)
-
-        assertEquals(1, enforcer.selfCheck().size)
+        Device.holdingPolicy {
+            Device.dpm.setGlobalSetting(Device.admin, "private_dns_mode", "opportunistic")
+            assertEquals("opportunistic", Device.dnsMode)
+            assertEquals(1, enforcer.selfCheck().size)
+        }
         assertEquals("hostname", Device.dnsMode)
         assertEquals(Defaults.DNS_HOST, Device.dnsHost)
     }
@@ -104,11 +106,12 @@ class ArmTest {
     fun selfCheckRestoresDnsEvenWhenOffline() {
         assertEquals(Enforcer.Result.Ok, enforcer.arm())
         Device.setOffline(true)
-        Device.dpm.setGlobalSetting(Device.admin, "private_dns_mode", "opportunistic")
-        assertEquals("opportunistic", Device.dnsMode)
-
         // The resolver cannot be tested now, and the filter must come back anyway.
-        assertEquals(1, enforcer.selfCheck().size)
+        Device.holdingPolicy {
+            Device.dpm.setGlobalSetting(Device.admin, "private_dns_mode", "opportunistic")
+            assertEquals("opportunistic", Device.dnsMode)
+            assertEquals(1, enforcer.selfCheck().size)
+        }
         assertEquals("hostname", Device.dnsMode)
         assertEquals(Defaults.DNS_HOST, Device.dnsHost)
         assertTrue(Device.dnsLocked)

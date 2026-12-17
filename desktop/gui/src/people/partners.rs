@@ -102,19 +102,34 @@ impl Page {
                         .filter(|e| !s.owner_keys.contains(&e.public_key))
                         .cloned()
                         .collect();
+                    // A phone PIN or password is for a single partner only.
+                    let first = s.partner_keys.is_empty() && s.partner_lock.is_none();
+                    if first && !self.join.maker.started() {
+                        ui.checkbox(
+                            &mut self.join_pin,
+                            "Also approve on the phone itself, with my key's PIN or password",
+                        );
+                        theme::muted(
+                            ui,
+                            "Once the owner has confirmed your key on the phone, this computer sends the phone a hash of it, signed by your key. Leave it unticked to approve only from your computer.",
+                        );
+                        ui.add_space(4.0);
+                    }
+                    let phone_pin = first && self.join_pin;
                     let ready = shared.connected() && !shared.busy;
                     match self.join.ui(ui, &offered, "Join as the partner", ready) {
                         Some(Picked::Existing(entry)) => intents.push(Intent::Unlock {
                             keys: vec![entry],
                             title: "Join as the partner".into(),
                             explain: "Your key signs its own enrolment, which proves to the phone that you hold it.".into(),
-                            then: Then::JoinInPerson,
+                            then: Then::JoinInPerson { phone_pin },
                         }),
-                        Some(Picked::Made(signer)) => {
+                        Some(Picked::Made(signer, hashed)) => {
                             intents.push(Intent::KeysChanged);
                             intents.push(Intent::Signed {
                                 signer,
-                                then: Then::JoinInPerson,
+                                then: Then::JoinInPerson { phone_pin },
+                                hashed: hashed.filter(|_| phone_pin),
                             });
                         }
                         None => {}
@@ -303,11 +318,12 @@ impl Page {
                             .into(),
                     then: Then::JoinFromInvite(Box::new(invite.clone())),
                 }),
-                Some(Picked::Made(signer)) => {
+                Some(Picked::Made(signer, _)) => {
                     intents.push(Intent::KeysChanged);
                     intents.push(Intent::Signed {
                         signer,
                         then: Then::JoinFromInvite(Box::new(invite.clone())),
+                        hashed: None,
                     });
                 }
                 None => {}

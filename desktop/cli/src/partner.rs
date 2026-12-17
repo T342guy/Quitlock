@@ -182,6 +182,13 @@ fn join_in_person(reach: &Reach, store: &KeyStore, key: &str) -> Result<(), AnyE
                 println!(
                     "  `quitlock partner review` on their computer, and then it waits out the delay."
                 );
+            } else if !partner_lock {
+                // A phone PIN or password is for a single partner, and the
+                // phone takes it only from an enrolled partner key.
+                println!(
+                    "  Once it is confirmed, to approve on the phone itself too, run `quitlock phone-secret send --partner`:"
+                );
+                println!("  your key's PIN or password becomes your phone PIN or password.");
             }
         }
         Ok(())

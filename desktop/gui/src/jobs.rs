@@ -17,6 +17,9 @@ use quitlock_core::phone::{self, DAY_MS, Effect, PARTNER_DAYS, device_id_of};
 use quitlock_core::phone_secret::Hashed;
 use quitlock_core::status::PhoneStatus;
 
+use crate::dialogs::PhoneHash;
+use crate::people::HeldSecret;
+
 /// What a job found.
 pub enum Answer {
     /// Something was sent; the text says what became of it.
@@ -25,6 +28,15 @@ pub enum Answer {
     Waiting(Result<Option<WaitingView>, String>),
     /// A file to save, made from what the phone said.
     File(Result<FileOut, String>),
+    /// A partner joined in person.
+    Joined(Result<Joined, String>),
+}
+
+/// A partner key sent in person, and the partner's phone PIN or password,
+/// sealed, to send once the owner has confirmed the key.
+pub struct Joined {
+    pub sent: Sent,
+    pub held: Option<HeldSecret>,
 }
 
 /// A file for the person to save, and what to tell them once it is saved.
@@ -261,9 +273,12 @@ pub fn phone_secret(link: &mut Link, signer: Signer, role: Role, hashed: Hashed)
 }
 
 /// In person, as the partner: give the phone `signer`'s key, signed by
-/// that key to prove it is held. The phone must be waiting for one.
-pub fn join_in_person(link: &mut Link, signer: Signer) -> Answer {
-    Answer::Sent(
+/// that key to prove it is held. The phone must be waiting for one. With
+/// `hashed`, the key's PIN or password hashed for the phone, the first
+/// partner's phone PIN or password is sealed too, for the app to send once
+/// the key is enrolled: the phone takes it only from a partner key.
+pub fn join_in_person(link: &mut Link, signer: Signer, hashed: Option<PhoneHash>) -> Answer {
+    Answer::Joined(
         (|| {
             let hello = link.session.hello.clone();
             if hello.state == "not_owner" || hello.mode == "none" {
@@ -311,12 +326,53 @@ pub fn join_in_person(link: &mut Link, signer: Signer) -> Answer {
                 Effect::Delayed { .. } => format!("Your key, fingerprint {print}, is accepted and joins after the phone's delay."),
                 _ => format!("You are now a partner on this phone. Your key's fingerprint: {print}."),
             };
-            Ok::<_, quitlock_core::Error>(Sent {
-                text,
-                partner_copy: None,
+            // A phone PIN or password is for a single partner only.
+            let first = status.partner_keys.is_empty() && status.partner_lock.is_none();
+            let (text, held) = match hashed {
+                // The key went already: a failure here must not hide that.
+                Some(Ok(hashed)) if first => match HeldSecret::seal(&signer.key, &hello.device_id, &hashed) {
+                    Ok(held) => (
+                        format!("{text} Once your key is confirmed, this computer sends your phone PIN or password too: keep the phone connected until it says so."),
+                        Some(held),
+                    ),
+                    Err(e) => (
+                        format!("{text} Your phone PIN or password could not be prepared ({e}): once you are the partner, send it from People, Send the partner's…"),
+                        None,
+                    ),
+                },
+                Some(Err(why)) => (
+                    format!("{text} Your key's PIN or password cannot be the phone's ({why}), so you approve from your computer, under Approvals."),
+                    None,
+                ),
+                _ => (text, None),
+            };
+            Ok::<_, quitlock_core::Error>(Joined {
+                sent: Sent {
+                    text,
+                    partner_copy: None,
+                },
+                held,
             })
         })()
         .map_err(|e| e.to_string()),
+    )
+}
+
+/// Send the partner's phone PIN or password held since they joined in
+/// person ([`join_in_person`]), now their key is enrolled.
+pub fn send_held_secret(link: &mut Link, bytes: Vec<u8>) -> Answer {
+    Answer::Sent(
+        (|| {
+            let result = link.session.send_bundle(&bytes, None)?;
+            phone::effect(&result)?;
+            Ok::<_, quitlock_core::Error>(Sent {
+                text: "Your key is confirmed, and its PIN or password is now the partner's phone PIN or password: you can approve on the phone itself too.".into(),
+                partner_copy: None,
+            })
+        })()
+        .map_err(|e| {
+            format!("your phone PIN or password was not sent ({e}). Send it from People, Send the partner's…")
+        }),
     )
 }
 

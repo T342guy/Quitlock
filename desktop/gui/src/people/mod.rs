@@ -17,16 +17,19 @@ use quitlock_core::phone;
 use quitlock_core::rule::Rule;
 
 use crate::app::{Banner, Intent, Opening, Shared, Then};
-use crate::dialogs::Choice;
+use crate::dialogs::{Choice, PhoneHash};
 use crate::jobs::Deliver;
 use crate::keymaker::KeyMaker;
 use crate::theme::{self, Weight};
 
 mod confirm;
 mod guide;
+mod join;
 mod partners;
 
 pub use guide::Guide;
+use join::Due;
+pub use join::HeldSecret;
 
 /// Choosing a key to act with: one on this computer, or a new one.
 struct KeyPick {
@@ -38,8 +41,8 @@ struct KeyPick {
 enum Picked {
     /// A key on this computer: unlock it next.
     Existing(Entry),
-    /// A key just made, still unlocked.
-    Made(Box<Signer>),
+    /// A key just made, still unlocked, and its PIN or password hashed for the phone.
+    Made(Box<Signer>, Option<PhoneHash>),
 }
 
 impl KeyPick {
@@ -58,7 +61,8 @@ impl KeyPick {
         enabled: bool,
     ) -> Option<Picked> {
         if self.maker.started() {
-            return self.maker.ui(ui, action).map(|s| Picked::Made(Box::new(s)));
+            let made = self.maker.ui(ui, action);
+            return made.map(|s| Picked::Made(Box::new(s), self.maker.take_phone_secret()));
         }
         if self.choice > offered.len() {
             self.choice = 0;
@@ -73,9 +77,10 @@ impl KeyPick {
         ui.radio_value(&mut self.choice, offered.len(), "Make a new key");
         ui.add_space(6.0);
         if self.choice == offered.len() {
-            ui.add_enabled_ui(enabled, |ui| self.maker.ui(ui, action))
-                .inner
-                .map(|s| Picked::Made(Box::new(s)))
+            let made = ui
+                .add_enabled_ui(enabled, |ui| self.maker.ui(ui, action))
+                .inner;
+            made.map(|s| Picked::Made(Box::new(s), self.maker.take_phone_secret()))
         } else if theme::primary(ui, action, enabled) {
             Some(Picked::Existing(offered[self.choice].clone()))
         } else {
@@ -116,6 +121,11 @@ pub struct Page {
     maker: Option<KeyMaker>,
     made: Option<String>,
     join: KeyPick,
+    /// Joining in person also sends the key's PIN or password as the
+    /// partner's phone PIN or password.
+    join_pin: bool,
+    /// That PIN or password, sealed, until the owner confirms the key.
+    held: Option<HeldSecret>,
     invite: Option<OpenedInvite>,
     invite_pick: KeyPick,
     reply: Option<Reply>,
@@ -134,6 +144,8 @@ impl Page {
             maker: None,
             made: None,
             join: KeyPick::new(store, "partner"),
+            join_pin: true,
+            held: None,
             invite: None,
             invite_pick: KeyPick::new(store, "partner"),
             reply: None,
@@ -150,6 +162,31 @@ impl Page {
         self.invite_pick = KeyPick::new(&self.store, "partner");
         self.invite = None;
         self.reply = None;
+    }
+
+    /// Hold a partner's phone PIN or password until their key is enrolled.
+    pub fn hold(&mut self, held: Option<HeldSecret>) {
+        if held.is_some() {
+            self.held = held;
+        }
+    }
+
+    /// The held phone PIN or password, once it is time to send it; or why
+    /// it was given up. None while it waits, or when nothing is held.
+    pub fn take_held(
+        &mut self,
+        device_id: &str,
+        status: &quitlock_core::status::PhoneStatus,
+        now: u64,
+    ) -> Option<Result<Vec<u8>, &'static str>> {
+        match self.held.as_ref()?.due(device_id, status, now) {
+            Due::Wait => None,
+            Due::Send => self.held.take().map(|held| Ok(held.bytes)),
+            Due::Drop(why) => {
+                self.held = None;
+                Some(Err(why))
+            }
+        }
     }
 
     pub fn invite_opened(&mut self, path: &Path) -> Option<Banner> {

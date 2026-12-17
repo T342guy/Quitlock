@@ -76,8 +76,9 @@ pub enum Then {
     Deliver(Deliver),
     /// As the owner, enrol the partner whose reply this is.
     AcceptPartner(Vec<u8>),
-    /// As the partner, in person: give the phone this key.
-    JoinInPerson,
+    /// As the partner, in person: give the phone this key; and, when
+    /// `phone_pin`, its PIN or password as the partner's phone PIN or password.
+    JoinInPerson { phone_pin: bool },
     /// As the partner, far away: write the reply to this invite.
     JoinFromInvite(Box<Invite>),
     /// Show the key's recovery phrase.
@@ -91,7 +92,7 @@ impl Then {
         match self {
             Then::ShowPhrase => "Unlock and show",
             Then::Setup => "Unlock",
-            Then::JoinInPerson => "Unlock and join",
+            Then::JoinInPerson { .. } => "Unlock and join",
             Then::JoinFromInvite(_) => "Unlock and write the reply",
             Then::PhoneSecret(_) => "Unlock and send",
             _ => "Unlock and sign",
@@ -123,10 +124,12 @@ pub enum Intent {
         explain: String,
         then: Then,
     },
-    /// A key just made, still unlocked: do `then` with it.
+    /// A key just made, still unlocked: do `then` with it. `hashed` is its
+    /// PIN or password hashed for the phone, when `then` needs it.
     Signed {
         signer: Box<Signer>,
         then: Then,
+        hashed: Option<PhoneHash>,
     },
     /// Send this change unsigned, to approve on the phone.
     Draft(Deliver),
@@ -383,6 +386,7 @@ impl App {
                     }
                     self.settings.phone_read(&snap);
                     self.approvals.phone_read(&snap);
+                    self.send_held(&snap);
                     self.snap = Some(snap);
                 }
                 Update::Lost { why, retrying } => {
@@ -416,8 +420,37 @@ impl App {
         }
     }
 
+    /// A partner's phone PIN or password held since they joined in person:
+    /// send it once the phone shows their key enrolled.
+    fn send_held(&mut self, snap: &Snapshot) {
+        let now = quitlock_core::files::now_ms().unwrap_or(0);
+        match self
+            .people
+            .take_held(&snap.hello.device_id, &snap.status, now)
+        {
+            Some(Ok(bytes)) => {
+                tracing::info!("sending the partner's phone PIN or password held since joining");
+                self.run(move |link| jobs::send_held_secret(link, bytes));
+            }
+            Some(Err(why)) => {
+                tracing::info!(why, "held partner phone PIN or password dropped");
+                self.banner = Some(Banner {
+                    good: false,
+                    text: format!(
+                        "Your phone PIN or password was not sent: {why}. Once you are the partner, send it from People, Send the partner's…"
+                    ),
+                });
+            }
+            None => {}
+        }
+    }
+
     fn answer(&mut self, answer: Answer) {
         match answer {
+            Answer::Joined(Ok(joined)) => {
+                self.answer(Answer::Sent(Ok(joined.sent)));
+                self.people.hold(joined.held);
+            }
             Answer::Sent(Ok(sent)) => {
                 tracing::info!(text = %sent.text, partner_copy = sent.partner_copy.is_some(), "sent");
                 self.banner = Some(Banner {
@@ -442,7 +475,7 @@ impl App {
                 }
                 self.watch.refresh();
             }
-            Answer::Sent(Err(why)) | Answer::File(Err(why)) => {
+            Answer::Sent(Err(why)) | Answer::File(Err(why)) | Answer::Joined(Err(why)) => {
                 tracing::warn!(%why, "not done");
                 self.banner = Some(Banner {
                     good: false,
@@ -551,7 +584,11 @@ impl App {
                 explain,
                 then,
             } => self.unlock(keys, &title, &explain, then),
-            Intent::Signed { signer, then } => self.unlocked(ctx, *signer, then, None),
+            Intent::Signed {
+                signer,
+                then,
+                hashed,
+            } => self.unlocked(ctx, *signer, then, hashed),
             Intent::Draft(deliver) => self.run(move |link| jobs::deliver(link, None, deliver)),
             Intent::Invite(owner) => self.run(move |link| jobs::invite(link, owner)),
             Intent::SendFile(bytes) => self.run(move |link| jobs::send_file(link, bytes)),

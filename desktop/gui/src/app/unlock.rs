@@ -9,8 +9,12 @@ impl App {
             return;
         }
         let mut dialog = KeyDialog::new(&self.store, keys, title, explain.into()).verb(then.verb());
-        // Setup sends the owner's phone PIN or password right after enrolling.
-        if matches!(then, Then::PhoneSecret(_) | Then::Setup) {
+        // Setup sends the owner's phone PIN or password right after enrolling,
+        // and a partner joining in person may send theirs.
+        if matches!(
+            then,
+            Then::PhoneSecret(_) | Then::Setup | Then::JoinInPerson { phone_pin: true }
+        ) {
             dialog = dialog.hashing_for_phone();
         }
         self.key_dialog = Some((dialog, then));
@@ -76,7 +80,9 @@ impl App {
             Then::AcceptPartner(reply) => {
                 self.run(move |link| jobs::accept_partner(link, signer, reply));
             }
-            Then::JoinInPerson => self.run(move |link| jobs::join_in_person(link, signer)),
+            Then::JoinInPerson { .. } => {
+                self.run(move |link| jobs::join_in_person(link, signer, hashed))
+            }
             Then::JoinFromInvite(invite) => match jobs::reply_to_invite(&signer, &invite) {
                 Ok(out) => {
                     self.people.sent();

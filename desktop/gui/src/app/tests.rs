@@ -245,13 +245,57 @@ fn joining_in_person_signs_with_the_chosen_key() {
         }),
     );
     h.get_by_label("Join as the partner, in person");
+    // The first partner may approve on the phone too: ticked by default.
+    h.get_by_label(PHONE_PIN_BOX);
     click(&mut h, "Join as the partner");
+    assert!(matches!(
+        h.state().key_dialog,
+        Some((_, Then::JoinInPerson { phone_pin: true }))
+    ));
     unlock_with(&mut h, PASSWORD, "Unlock and join");
     // The made-up connection is not real, so the job finds no phone: what
     // matters is that it was asked for, with the key unlocked.
     wait_until(&mut h, "the job's answer", |h| h.state().banner.is_some());
     let banner = h.state().banner.as_ref().unwrap();
     assert!(banner.text.contains("not connected"), "{}", banner.text);
+}
+
+const PHONE_PIN_BOX: &str = "Also approve on the phone itself, with my key's PIN or password";
+
+#[test]
+fn the_phone_pin_at_joining_is_for_a_first_partner_and_can_be_left_out() {
+    let dir = tempfile::tempdir().unwrap();
+    let store = KeyStore::at(dir.path());
+    keys::create(&store, "partner", PASSWORD.as_bytes()).unwrap();
+    let mut h = window(&store, Page::People, egui::Theme::Light);
+    h.run_steps(4);
+    connect_to(
+        &mut h,
+        phone_state(|hello, s| {
+            hello.partner_ready = true;
+            s.owner_keys = vec![[9; 32]];
+        }),
+    );
+    click(&mut h, PHONE_PIN_BOX);
+    click(&mut h, "Join as the partner");
+    assert!(matches!(
+        h.state().key_dialog,
+        Some((_, Then::JoinInPerson { phone_pin: false }))
+    ));
+    h.state_mut().key_dialog = None;
+
+    // A second partner: a phone PIN or password is for a single partner.
+    connect_to(
+        &mut h,
+        phone_state(|hello, s| {
+            hello.partner_ready = true;
+            s.mode = "partner".into();
+            s.owner_keys = vec![[9; 32]];
+            s.partner_keys = vec![[3; 32]];
+        }),
+    );
+    h.get_by_label("Join as the partner, in person");
+    assert!(h.query_by_label(PHONE_PIN_BOX).is_none());
 }
 
 #[test]

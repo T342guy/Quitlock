@@ -271,7 +271,8 @@ class ConfigActivity : QuitLockActivity() {
             .setView(frame)
             .setPositiveButton(android.R.string.ok, null)
             .setNegativeButton(R.string.cancel, null)
-            .show()
+            .create()
+        showWithKeyboard(dialog, input)
         dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
             val problem = accept(input.text.toString().trim())
             if (problem == null) {

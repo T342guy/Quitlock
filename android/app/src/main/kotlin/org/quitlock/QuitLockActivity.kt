@@ -281,6 +281,13 @@ abstract class QuitLockActivity : Activity() {
         addView(text(value, 14f, R.color.text).apply { setTextIsSelectable(true) }, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
     }
 
+    /** Show [dialog] with the keyboard already open for [input], so there is nothing to tap first. */
+    internal fun showWithKeyboard(dialog: AlertDialog, input: android.widget.EditText) {
+        input.requestFocus()
+        dialog.window?.setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE)
+        dialog.show()
+    }
+
     internal fun View.shown(visible: Boolean) {
         visibility = if (visible) View.VISIBLE else View.GONE
     }

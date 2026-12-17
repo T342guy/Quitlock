@@ -594,7 +594,8 @@ class MainActivity : QuitLockActivity() {
             .setView(frame)
             .setPositiveButton(R.string.button_arm) { _, _ -> arm() }
             .setNegativeButton(R.string.cancel, null)
-            .show()
+            .create()
+        showWithKeyboard(dialog, input)
         val confirm = dialog.getButton(AlertDialog.BUTTON_POSITIVE)
         confirm.isEnabled = false
         input.addTextChangedListener(object : TextWatcher {

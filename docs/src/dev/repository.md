@@ -17,7 +17,7 @@ title: "Repository"
 | `protocol/vectors/` | Test vectors shared by both test suites ([Test vectors](../protocol/vectors.md)) |
 | `docs/` | This book, built with Starlight: `docs/src/` its pages, each with a `title` in its front matter, and `SUMMARY.md` the sidebar's order; `docs/astro.config.mjs` its settings; `docs/wrangler.jsonc` how Cloudflare serves it, for production and each branch's preview; `docs/site/` the Markdown plugins, sidebar reader and stylesheet; `docs/public/` files served as they are |
 | `SECURITY.md` | How to report a vulnerability |
-| `scripts/` | `build.sh`, `check-invariants.sh`, `check-docs.sh`, `check-commits.sh` (commit subjects), `emulator-test.sh`, `verify-release.sh`; `hooks/` the optional commit-msg hook ([Contributing](contributing.md#commits)) |
+| `scripts/` | `build.sh`, `check-invariants.sh`, `check-docs.sh`, `check-commits.sh` (commit subjects), `emulator-test.sh` (its helpers in `lib/`), `verify-release.sh`; for CI, `retry-on-network-error.sh` and `install-cargo-deny.sh` ([Testing](testing.md#downloads)); `hooks/` the optional commit-msg hook ([Contributing](contributing.md#commits)) |
 | `cliff.toml` | How git-cliff writes release notes from commit subjects ([Contributing](contributing.md#release-notes)) |
 | `CLAUDE.md` | Guidance for AI coding agents working in this repository |
 | `.github/workflows/` | `ci.yml` on pushes to `main` and `dev` and on pull requests, including the commit-message check and a preview of the release notes; `codeql.yml` scans the code; `release.yml` on version tags; Cloudflare Workers Builds deploys this book from `main` to quitlock.org, and a preview of each other branch, with the settings in `docs/wrangler.jsonc` |

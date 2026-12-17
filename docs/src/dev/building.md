@@ -69,7 +69,7 @@ The desktop programs live in one Rust workspace, `desktop/`, with one `Cargo.loc
 - **Banned crates:** a second TLS or HTTP stack (OpenSSL, native-tls, reqwest, hyper) or an async runtime. The only network code is the GitHub download and the DNS filter check, both through ureq and rustls ([Decisions](decisions.md)).
 - **Sources:** crates.io only.
 
-CI runs it on every push, and `scripts/check-invariants.sh` runs it when cargo-deny is installed.
+CI runs it on every push, with advisories in a job of their own (**Security advisories**), and a release waits for the advisory check too. `scripts/check-invariants.sh` runs it when cargo-deny is installed.
 
 The phone app is built from four libraries besides Android itself: Bouncy Castle, Tracemark (from JitPack, which builds it from its Git tag the first time anyone asks), the Kotlin standard library and its annotations. Gradle checks each of them against a SHA-256 in `android/gradle/verification-metadata.xml` and stops the build if one differs, so a library swapped on its way cannot reach the APK. Build tools, Gradle plugins and test libraries are trusted without a checksum, which keeps the file short. `scripts/check-invariants.sh` fails when a library in `android/app` or `android/core` has no entry.
 

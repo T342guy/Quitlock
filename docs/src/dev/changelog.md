@@ -4,6 +4,14 @@ title: "Changelog"
 
 QuitLock was built in milestones. Each entry says what it added; the reasons for choices along the way are in [Decisions](decisions.md), and what is still unchecked in [Open items](open-items.md). The full record is in the git history.
 
+## 32. CI that fails for real reasons (2026-12-16)
+
+- **Downloads:** Gradle keeps a cache for `dev`, where work is pushed, not only for `main`; the first Gradle step of each job and the advisory database fetch are tried again, at most twice, when the network failed, and only then. cargo-deny runs from its release binary with a pinned checksum, not a Docker image built on each run ([Testing](testing.md#downloads)).
+- **Advisories in their own job,** Security advisories, still failing; releases check them too ([Decisions](decisions.md#made-for-ci-2026-12-16)).
+- **Device tests:** a class that fails runs once more, and passing then is flagged **Flaky**; failures and flaky passes are annotations anyone can read on the run page, the job summary lists every class, and a failed job keeps each failed try's output, logcat, device policy state and screenshot. The script waits for the emulator to finish starting, tries device owner three times, checks the network first, stops when the emulator stops answering and gives each class 8 minutes; the emulator gets more cores and memory ([Testing](testing.md#in-ci)).
+- **The PIN panel test** lets the phone's keyboard label its own keys for screen readers, and checks that the keyboard opens by itself and that none opens over QuitLock's own keys.
+- **The release-notes preview** never fails a run.
+
 ## 31. Partners easy to find, the PIN panel (2026-12-16)
 
 - **Add a partner everywhere it is looked for:** on the phone's main screen until there is one, first among People's buttons; in the desktop app at the top of People (and on the Phone page, and when setup is done), opening a short guide for in person or far away. **Be someone's partner** does the same for whoever helps, from People and from the first page of setup ([Partners](../guide/partner.md#adding-a-partner)).

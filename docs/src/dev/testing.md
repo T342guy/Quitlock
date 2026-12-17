@@ -31,13 +31,26 @@ An AOSP image without Google services has no accounts, so the dev build can be m
 ANDROID_HOME=~/Android/Sdk scripts/emulator-test.sh
 ```
 
-The script refuses to run against anything that is not an emulator. Emulators have no Chrome and no USB accessory; what they cannot show is in [Manual checks](manual-checks.md).
+The script refuses to run against anything that is not an emulator. Emulators have no Chrome and no USB accessory; what they cannot show is in [Manual checks](manual-checks.md). It works as in CI, below: a failed class runs once more, and each try's output, with the logcat, device policy state and a screenshot of a failed one, is kept in `android/build/device-tests/`.
 
 ## In CI
 
-The **Device tests** workflow (`.github/workflows/device-tests.yml`) runs the same script on GitHub, on AOSP emulators at API 29 and 36, after each push to `dev` or `main` that touches `android/`, `protocol/` or the script, and by hand from the Actions tab (**Run workflow**). It allows an hour. It is not a required check yet: emulators on shared runners are slow and sometimes fail for reasons of their own, so read a failure's log before merging over it. Its first run (2026-12-16) found that the emulator gets no reply to `ping` there, so the tests that go offline check the network with a TCP connection to the DNS filter's Private DNS port instead, the connection arming itself needs.
+The **Device tests** workflow (`.github/workflows/device-tests.yml`) runs the same script on GitHub, on AOSP emulators at API 29 and 36, after each push to `dev` or `main` that touches `android/`, `protocol/` or the scripts it uses, and by hand from the Actions tab (**Run workflow**). It allows 45 minutes. It is not a required check yet: emulators on shared runners are slow and sometimes fail for reasons of their own, so read a failure's log before merging over it. Its first run (2026-12-16) found that the emulator gets no reply to `ping` there, so the tests that go offline check the network with a TCP connection to the DNS filter's Private DNS port instead, the connection arming itself needs.
 
-The log names each test class as it starts and shows its output as it comes, so a class that hangs is easy to find; the script cuts one off after 15 minutes and goes on with the rest. If the emulator refuses to make the app device owner, the script lists the emulator's users and accounts, which Android refuses it for.
+The emulator gets three of the runner's four cores and 4 GB of memory, with the spell checker off. The script waits until it has finished starting, then makes the app device owner, up to three tries: Android once refused for accounts that were gone on the next run, and the script lists the emulator's users and accounts after a refusal. Then `NetworkReadyTest`: if the emulator cannot reach the DNS filter, the script stops there with one message, rather than failing every network test in turn.
+
+Each class is cut off after 8 minutes. **A class that fails runs once more** ([Decisions](decisions.md#made-for-ci-2026-12-16)): passing then counts as a pass, with a **Flaky** warning naming the first failure, and failing twice fails the run. The removal tests are not tried twice, since a second try would start from wherever the first left the phone. Read a flaky warning all the same: an intermittent failure can be a real race in the app.
+
+### Reading a failed run
+
+- **Annotations,** at the top of the run's page, readable by anyone: one for each failed or flaky class, with each failing test and the first line of its error, and one when the emulator stopped answering or would not take device owner. GitHub's API gives them without signing in too (`/repos/<owner>/<repo>/check-runs/<job id>/annotations`), unlike the job log.
+- **The job summary:** every class, its result and how long it took.
+- **The log:** each class in a group of its own, its output as it came.
+- **The artifact** `device-tests-api-<level>`, on a failed job, kept 14 days: each failed try's output, logcat, `dumpsys device_policy` and a screenshot (black where a window is marked secure).
+
+### Downloads
+
+Steps that download fail now and then on shared runners, for reasons that have nothing to do with the commit. Gradle keeps a cache for `dev` as well as `main` (the action keeps one only for the default branch unless told otherwise). The first Gradle step of each job, and the advisory database fetch, go through `scripts/retry-on-network-error.sh`: at most three tries, and only when the output names a network problem, so a compile error or a failing test fails at once. cargo-deny comes from its release binary, its checksum pinned in `scripts/install-cargo-deny.sh`. The preview of the next release's notes never fails a run.
 
 ## Developer tools
 

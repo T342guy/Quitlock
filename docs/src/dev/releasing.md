@@ -118,6 +118,7 @@ The release signing key never exists on a developer machine ([Building](building
 4. The workflow then:
    - checks that the tag matches `desktop/Cargo.toml`;
    - runs the tests;
+   - checks the desktop programs' dependencies against the RustSec advisories, and makes no draft while one is open;
    - builds the release APK and checks that it is the release package, at that version, not test-only;
    - signs it in a job of its own, the only one that can read the signing secrets, which checks out no code and runs no build, and checks the signature against `QUITLOCK_RELEASE_CERT_SHA256`;
    - builds the CLI and the desktop app for Linux and Windows with the hash compiled in, and checks it is there;

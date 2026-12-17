@@ -30,6 +30,11 @@ The enrolment after a re-pair carries a config, so it replaces the config as wel
 
 The CLI looks for a phone by its MTP, PTP or adb interface. A PTP camera matches too, and is then sent AOA request 51, which it should stall. Harmless as far as is known; narrowing the match would miss phones in PTP mode.
 
+## Made for CI (2026-12-16)
+
+- **A device test class that fails is run once more** (owner, 2026-12-16). Passing the second time counts, with a **Flaky** warning that names the first failure; failing twice fails the run. Emulators on shared runners stall for reasons of their own, and the retry keeps those from turning runs red, while the warning keeps an intermittent real failure in sight. Rejected: retrying only hangs and crashes, or never retrying. The removal tests are never tried twice ([Testing](testing.md#in-ci)).
+- **A new RustSec advisory still fails CI** (owner, 2026-12-16), in a job of its own, **Security advisories**, so a red there plainly reports a dependency, not the commit. Releases wait for the same check, which they lacked. Rejected: only a warning on ordinary pushes.
+
 ## Made for the new look (2026-12-16)
 
 - **The owner's design system is the look of both apps** (owner, 2026-12-16): petrol for armed, amber for waiting, brick for lowering protection, grey for not armed, outlines rather than shadows, sentence case. It replaced a first proposal with a green accent. The tokens are in [Look and feel](look.md).

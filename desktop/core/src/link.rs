@@ -151,6 +151,16 @@ pub struct Link {
 }
 
 impl Link {
+    /// A link over `stream`, already connected: for [`crate::fake_phone`].
+    #[cfg(test)]
+    pub(crate) fn over_tcp(stream: TcpStream) -> Result<Link, session::Error> {
+        Ok(Link {
+            session: Session::start(Stream::Tcp(stream))?,
+            via: Via::Adb,
+            forward: None,
+        })
+    }
+
     /// Say goodbye to the phone and remove any forward.
     pub fn finish(self) {
         tracing::debug!(via = %self.via, "closing the connection");

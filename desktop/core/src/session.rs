@@ -58,7 +58,11 @@ impl From<std::io::Error> for Error {
     }
 }
 
-fn write_frame(out: &mut impl Write, frame_type: FrameType, body: &[u8]) -> Result<(), Error> {
+pub(crate) fn write_frame(
+    out: &mut impl Write,
+    frame_type: FrameType,
+    body: &[u8],
+) -> Result<(), Error> {
     if body.len() > MAX_FRAME {
         return Err(Error::Protocol(format!(
             "{frame_type:?} of {} bytes is more than a frame can carry ({MAX_FRAME} bytes)",

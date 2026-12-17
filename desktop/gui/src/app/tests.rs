@@ -877,3 +877,23 @@ fn a_change_file_offers_only_what_can_be_done_with_it() {
     assert!(h.query_by_label("Approve with 'mine'").is_none());
     h.get_by_label("Send it to the phone");
 }
+
+#[test]
+fn people_says_whose_phone_pin_is_on_the_phone() {
+    let dir = tempfile::tempdir().unwrap();
+    let store = KeyStore::at(dir.path());
+    let (owner, _) = keys::create(&store, "mine", PASSWORD.as_bytes()).unwrap();
+    let mut h = window(&store, Page::People, egui::Theme::Light);
+    h.run_steps(4);
+    connect_to(
+        &mut h,
+        phone_state(|_, s| {
+            s.mode = "partner".into();
+            s.owner_keys = vec![owner.public_key];
+            s.partner_keys = vec![[3; 32]];
+            s.owner_lock = Some("password".into());
+        }),
+    );
+    h.get_by_label("on the phone (a password)");
+    h.get_by_label("not on the phone: approved from a computer only");
+}

@@ -663,7 +663,7 @@ impl Page {
                     ui.label(RichText::new("Done").color(p.armed).semibold().size(17.0));
                     ui.label(text);
                     ui.label("Next: sign back in to your accounts on the phone (Settings > Accounts), then tap Arm in QuitLock when you are ready.");
-                    ui.label("Before arming, set your phone PIN or password in QuitLock (People). It lets you request exit on the phone itself, so leaving never depends on this computer, its key or the cable.");
+                    ui.label("On the phone, your key's PIN or password is your phone PIN or password too. It approves changes and requests exit on the phone itself, so leaving never depends on this computer, its key or the cable.");
                     ui.label("If you like, add a partner: someone you trust who must approve with you before protection loosens. Now or later, from People.");
                 });
                 ui.add_space(8.0);

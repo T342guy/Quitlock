@@ -244,6 +244,9 @@ pub(super) fn set_up(
                     ),
                 };
                 done(&text);
+                if hashed.is_some() {
+                    done("Your key's PIN or password is your phone PIN or password too.");
+                }
                 text
             }
         })

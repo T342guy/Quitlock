@@ -176,6 +176,16 @@ pub(crate) fn enrol(
                 key: signing_key.clone(),
             };
             push_config(link, Some(&signer), &config, None)?;
+            // The phone may have taken the key but not the PIN or password.
+            if phone_ok.is_ok() {
+                phone_secret::deliver(
+                    link,
+                    &signer,
+                    device_id_of(&hello)?,
+                    bundle::Role::Owner,
+                    &secret,
+                )?;
+            }
             return Ok((hello.state == "armed", false));
         }
         let re_pair = hello.pairing;

@@ -13,6 +13,8 @@ pub mod cjson;
 pub mod config;
 pub mod dnscheck;
 pub mod eventlog;
+#[cfg(test)]
+mod fake_phone;
 pub mod files;
 pub mod github;
 pub mod inspect;

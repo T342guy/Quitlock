@@ -569,7 +569,9 @@ pub enum Enrolled {
 /// settings as a config change; one with other keys is refused.
 ///
 /// [phone_secret], the key's PIN or password hashed, becomes the owner's phone
-/// PIN or password right after a fresh enrolment or re-pair, which clear it.
+/// PIN or password right after a fresh enrolment or re-pair, which clear it,
+/// and on a phone enrolled with this key already, which may lack one (a
+/// setup tried again after the phone took the key but not the PIN).
 pub fn enrol(
     link: &mut Link,
     signer: &crate::keys::Signer,
@@ -594,6 +596,15 @@ pub fn enrol(
             return Err("this phone is enrolled with your key already, so enrolling again cannot add partners or set their rule. Add a partner with `quitlock partner join` (or People in the desktop app), and change the rule with `quitlock partner rule`.".into());
         }
         let sent = crate::change::send_config(link, Some(&signer.key), config)?;
+        if let Some(hashed) = phone_secret {
+            send_phone_secret(
+                link,
+                &signer.key,
+                device_id_of(&hello)?,
+                crate::bundle::Role::Owner,
+                hashed,
+            )?;
+        }
         return Ok(Enrolled::Updated(sent));
     }
     // A re-pair keeps the phone's config: while armed, a different one that
@@ -630,6 +641,69 @@ pub fn enrol(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn enrolling_a_phone_that_has_the_key_still_sends_the_owners_phone_pin() {
+        use crate::fake_phone;
+        use crate::session::FrameType;
+        let key = SigningKey::from_bytes(&[3; 32]);
+        let public = key.verifying_key().to_bytes();
+        let signer = crate::keys::Signer {
+            entry: crate::keystore::Entry {
+                name: "mine".into(),
+                public_key: public,
+                key_id: bundle::key_id(&public),
+            },
+            key,
+        };
+        let config = Config::default_config();
+        let config_json = String::from_utf8(config.to_value().encode().unwrap()).unwrap();
+        let status = format!(
+            r#"{{"mode":"solo","owner_keys":["{}"],"state":"unarmed"}}"#,
+            hex::encode(public)
+        );
+        let (mut link, phone) = fake_phone::connect(&[
+            (
+                FrameType::Hello,
+                fake_phone::hello("000102030405060708090a0b0c0d0e0f"),
+            ),
+            (FrameType::Response, status.clone()),
+            (
+                FrameType::Response,
+                format!(r#"{{"config":{config_json}}}"#),
+            ),
+            (FrameType::Response, status),
+            (
+                FrameType::Result,
+                r#"{"code":"ok","effect":"immediate"}"#.into(),
+            ),
+        ]);
+        let hashed = crate::phone_secret::Hashed::with_salt("7319", &[1; 16]).unwrap();
+        let enrolled = enrol(&mut link, &signer, &[], None, &config, Some(&hashed)).unwrap();
+        assert!(matches!(enrolled, Enrolled::Updated(ref sent) if sent.effect.is_none()));
+        link.finish();
+        let bundles: Vec<Vec<u8>> = phone
+            .join()
+            .unwrap()
+            .into_iter()
+            .filter(|(kind, _)| *kind == FrameType::Bundle as u8)
+            .map(|(_, body)| body)
+            .collect();
+        assert_eq!(
+            bundles.len(),
+            1,
+            "the settings were the same: only the PIN goes"
+        );
+        let (envelope, _) = Envelope::decode(&bundles[0]).unwrap();
+        let payload = bundle::parse_payload(&envelope.payload).unwrap();
+        assert!(matches!(
+            payload.body,
+            bundle::Body::PhoneSecret {
+                role: crate::bundle::Role::Owner,
+                ..
+            }
+        ));
+    }
 
     #[test]
     fn roles_read_naturally() {

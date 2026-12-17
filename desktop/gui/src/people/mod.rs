@@ -414,12 +414,17 @@ impl Page {
     /// The phone PIN or password is the key's own (docs/src/design/authorisation.md):
     /// sending it again is how it is set after a key is rebuilt under a new one.
     fn secret_card(&mut self, ui: &mut egui::Ui, shared: &Shared, intents: &mut Vec<Intent>) {
-        let one_partner = shared
-            .snap
-            .is_some_and(|s| s.status.partner_keys.len() == 1);
+        let status = shared.snap.map(|s| &s.status);
+        let one_partner = status.is_some_and(|s| s.partner_keys.len() == 1);
         theme::card(ui, |ui| {
             theme::title(ui, "Phone PIN or password");
-            ui.label("On the phone, each person approves with the same PIN or password that unlocks their key here. Setting up the phone sends the owner's. Send it again after rebuilding a key under a new PIN or password; a partner sends theirs once they have joined.");
+            ui.label("On the phone, each person approves with the same PIN or password that unlocks their key here. Setting up the phone sends the owner's, and joining in person can send the partner's. Send it again after rebuilding a key under a new PIN or password.");
+            if let Some(s) = status {
+                theme::field(ui, "Owner's", lock_text(s.owner_lock.as_deref()));
+                if s.partnered() {
+                    theme::field(ui, "Partner's", lock_text(s.partner_lock.as_deref()));
+                }
+            }
             let mut send = |role: Role, keys: Vec<Entry>| {
                 intents.push(Intent::Unlock {
                     keys,
@@ -442,6 +447,15 @@ impl Page {
                 }
             });
         });
+    }
+}
+
+/// Whether a role's phone PIN or password is on the phone, in words.
+fn lock_text(kind: Option<&str>) -> &'static str {
+    match kind {
+        Some("pin") => "on the phone (a PIN)",
+        Some(_) => "on the phone (a password)",
+        None => "not on the phone: approved from a computer only",
     }
 }
 

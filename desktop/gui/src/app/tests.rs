@@ -799,3 +799,49 @@ fn the_approval_bar_says_who_approved() {
         h.get_by_label(&said);
     }
 }
+
+/// An exit for the demo phone, signed by each of `keys`, in a file.
+fn exit_file(dir: &Path, keys: &[&ed25519_dalek::SigningKey]) -> std::path::PathBuf {
+    let mut id = [0u8; 16];
+    hex::decode_to_slice("00112233445566778899aabbccddeeff", &mut id).unwrap();
+    let body = Value::object::<String>([]);
+    let mut bytes = phone::seal(
+        id,
+        None,
+        quitlock_core::bundle::BundleType::Exit,
+        body,
+        true,
+    )
+    .unwrap()
+    .bytes;
+    for key in keys {
+        bytes = quitlock_core::bundle::add_signature(&bytes, key).unwrap();
+    }
+    let path = dir.join(format!("exit-{}.qlb", keys.len()));
+    std::fs::write(&path, bytes).unwrap();
+    path
+}
+
+#[test]
+fn a_change_files_signatures_are_marked_in_characters_the_fonts_have() {
+    let dir = tempfile::tempdir().unwrap();
+    let store = KeyStore::at(dir.path().join("keys"));
+    let (_, owner) = keys::create(&store, "mine", PASSWORD.as_bytes()).unwrap();
+    let mut h = window(&store, Page::Approvals, egui::Theme::Light);
+    h.run_steps(4);
+    // egui_kittest fails on any character the fonts lack.
+    let signed = exit_file(dir.path(), &[&owner]);
+    h.state_mut()
+        .chosen(&signed, FileUse::Open(Opening::BundleToSend));
+    h.run_steps(4);
+    h.get_by_label_contains("✔ valid (your key 'mine')");
+
+    let mut bytes = std::fs::read(&signed).unwrap();
+    *bytes.last_mut().unwrap() ^= 1;
+    let tampered = dir.path().join("tampered.qlb");
+    std::fs::write(&tampered, bytes).unwrap();
+    h.state_mut()
+        .chosen(&tampered, FileUse::Open(Opening::BundleToSend));
+    h.run_steps(4);
+    h.get_by_label_contains("× INVALID (your key 'mine')");
+}

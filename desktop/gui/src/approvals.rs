@@ -379,8 +379,11 @@ fn capital(text: &str) -> String {
         .unwrap_or_default()
 }
 
-/// A bundle's description, as the library writes it.
+/// A bundle's description, as the library writes it. Its marks for a
+/// valid and an invalid signature are in none of the fonts here, so they
+/// are swapped for ones that are.
 fn summary(ui: &mut egui::Ui, text: &str) {
+    let text = text.replace('✓', "✔").replace('✗', "×");
     let p = theme::palette(ui.ctx());
     egui::Frame::new()
         .fill(p.bg)

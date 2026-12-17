@@ -37,6 +37,8 @@ The script refuses to run against anything that is not an emulator. Emulators ha
 
 The **Device tests** workflow (`.github/workflows/device-tests.yml`) runs the same script on GitHub, on AOSP emulators at API 29 and 36, after each push to `dev` or `main` that touches `android/`, `protocol/` or the script, and by hand from the Actions tab (**Run workflow**). It allows an hour. It is not a required check yet: emulators on shared runners are slow and sometimes fail for reasons of their own, so read a failure's log before merging over it. Its first run (2026-12-16) found that the emulator gets no reply to `ping` there, so the tests that go offline check the network with a TCP connection to the DNS filter's Private DNS port instead, the connection arming itself needs.
 
+The log names each test class as it starts and shows its output as it comes, so a class that hangs is easy to find; the script cuts one off after 15 minutes and goes on with the rest. If the emulator refuses to make the app device owner, the script lists the emulator's users and accounts, which Android refuses it for.
+
 ## Developer tools
 
 A dev build has Settings, Developer tools: the app's state (enrolment, keys, the config in force, the pending action, the connection and debugging window's inner state), the event log with its chain checked and a filter by kind, and buttons to finish or shorten a countdown, drop the waiting change, end the partner-ready window, clear phone-secret lockouts, and run the self-check, the drift check, policy re-apply and upkeep. They change the dev build's own state directly, so they are for testing flows quickly, not for checking that the rules hold.

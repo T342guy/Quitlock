@@ -52,12 +52,23 @@ fi
 # shell grant it again; the detached one relies on this.
 adb shell cmd deviceidle whitelist "+$APP" >/dev/null
 
-# `am instrument` exits 0 even when tests fail, so read its report.
+# A class that hangs is cut off after 15 minutes, so the rest still run.
+limit=()
+command -v timeout >/dev/null && limit=(timeout 900)
+
+# `am instrument` exits 0 even when tests fail, so read its report. Its
+# output is shown as it comes, so the log names a class that hangs.
 run() {
     local out
-    out=$(adb shell am instrument -w -e class "$1" "$RUNNER" | tr -d '\r')
-    echo "$out"
-    echo "$out" | grep -q '^OK (' || { echo "FAILED: $1" >&2; return 1; }
+    echo "== $1"
+    out=$(${limit[@]+"${limit[@]}"} adb shell am instrument -w -e class "$1" "$RUNNER" | tr -d '\r' | tee /dev/stderr) || true
+    echo "$out" | grep -q '^OK (' && return 0
+    if ! echo "$out" | grep -qE '^(FAILURES!!!|Tests run:)'; then
+        echo "FAILED: $1 gave no report: it hung past the limit, or the emulator stopped answering" >&2
+    else
+        echo "FAILED: $1" >&2
+    fi
+    return 1
 }
 
 # A test that turns adb off cannot report through adb. It is started

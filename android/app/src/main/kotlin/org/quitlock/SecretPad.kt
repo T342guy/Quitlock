@@ -7,7 +7,7 @@ import android.content.Context
 import android.os.Build
 import android.text.InputFilter
 import android.text.InputType
-import android.text.method.TransformationMethod
+import android.text.method.PasswordTransformationMethod
 import android.view.ActionMode
 import android.view.Gravity
 import android.view.Menu
@@ -161,11 +161,13 @@ class SecretPad(private val host: QuitLockActivity, private val ownKeysOnly: Boo
             InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
         }
         // Set after the input type, which brings its own: never show the last character typed.
+        // The input type already makes the field one line. Never call setSingleLine after
+        // this: it swaps any transformation for its own and shows the text in clear
+        // (docs/src/dev/platform-facts.md, item 30).
         transformationMethod = Dots
         imeOptions = EditorInfo.IME_ACTION_DONE or EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING or
             EditorInfo.IME_FLAG_NO_FULLSCREEN or EditorInfo.IME_FLAG_NO_EXTRACT_UI
         filters = arrayOf(InputFilter.LengthFilter(if (kind == SecretKind.PIN) SecretRules.PIN_MAX else SecretRules.PASSWORD_MAX))
-        isSingleLine = true
         gravity = Gravity.CENTER
         textSize = 16f
         letterSpacing = 0.6f
@@ -195,10 +197,24 @@ class SecretPad(private val host: QuitLockActivity, private val ownKeysOnly: Boo
         }
     }
 
-    /** Shows every character as a dot, and never the last one typed (unlike the password default). */
-    private object Dots : TransformationMethod {
-        override fun getTransformation(source: CharSequence, view: View): CharSequence = "●".repeat(source.length)
-        override fun onFocusChanged(view: View, sourceText: CharSequence, focused: Boolean, direction: Int, previouslyFocusedRect: android.graphics.Rect?) = Unit
+    /**
+     * Shows every character as a dot, and never the last one typed (unlike the
+     * password default). A password transformation, so the field keeps the
+     * platform's password treatment: nothing to copy, and read as a password.
+     */
+    private object Dots : PasswordTransformationMethod() {
+        override fun getTransformation(source: CharSequence, view: View): CharSequence = DotsOf(source)
+    }
+
+    /**
+     * [source] as dots. A view of it, not a copy: the field keeps this and
+     * redraws it as the keyboard edits [source] in place.
+     */
+    private class DotsOf(private val source: CharSequence) : CharSequence {
+        override val length: Int get() = source.length
+        override fun get(index: Int): Char = DOT
+        override fun subSequence(startIndex: Int, endIndex: Int): CharSequence = DOT.toString().repeat(endIndex - startIndex)
+        override fun toString(): String = DOT.toString().repeat(length)
     }
 
     /** No menu to cut, copy, paste or share from the field. */
@@ -210,6 +226,9 @@ class SecretPad(private val host: QuitLockActivity, private val ownKeysOnly: Boo
     }
 
     companion object {
+        /** What the panel shows for each character typed. */
+        const val DOT = '●'
+
         /**
          * Block every screen capture on the phone, or lift the block. Only
          * QuitLock's panel window is marked secure, and the keyboard is a

@@ -4,6 +4,7 @@ import android.accessibilityservice.AccessibilityServiceInfo
 import android.content.Intent
 import android.os.Build
 import android.text.InputType
+import android.text.method.PasswordTransformationMethod
 import android.view.View
 import android.view.ViewGroup
 import android.view.WindowInsets
@@ -108,6 +109,33 @@ class SecretPadTest {
 
     private fun main() = Intent(Device.context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
 
+    /**
+     * Types [typed] the way a keyboard does, editing the field's text in
+     * place, and checks the field draws a dot for each character and none of
+     * them. A field that is not a password field, or whose dots do not follow
+     * the text, fails here (docs/src/dev/platform-facts.md, item 30).
+     */
+    private fun assertTypedShowsAsDots(field: EditText, typed: String) {
+        assertTrue("a password field", field.transformationMethod is PasswordTransformationMethod)
+        instrumentation.runOnMainSync {
+            field.text.clear()
+            field.text.append(typed)
+        }
+        settle()
+        var shown = ""
+        instrumentation.runOnMainSync { shown = field.layout?.text?.toString().orEmpty() }
+        assertEquals("what the field shows", SecretPad.DOT.toString().repeat(typed.length), shown)
+    }
+
+    /** Opens the panel for [kind] on the phone's keyboard, and returns its field. */
+    private fun phoneKeyboardField(scenario: ActivityScenario<MainActivity>, kind: SecretKind): EditText {
+        scenario.onActivity { SecretPad(it).ask("Keyboard test", null, kind) {} }
+        settle()
+        val field = shown<EditText>().singleOrNull()
+        assertNotNull("the field is showing", field)
+        return field!!
+    }
+
     @Before
     fun setUp() {
         automation.serviceInfo = automation.serviceInfo.apply {
@@ -151,11 +179,7 @@ class SecretPadTest {
         // The AOSP images' keyboard came with them; a downloaded one would mean QuitLock's own keys.
         assumeTrue("a downloaded keyboard is on", Keyboards.downloadedOn(Device.context) == 0)
         ActivityScenario.launch<MainActivity>(main()).use { scenario ->
-            scenario.onActivity { SecretPad(it).ask("Keyboard test", null, SecretKind.PIN) {} }
-            settle()
-            val field = shown<EditText>().singleOrNull()
-            assertNotNull("the field is showing", field)
-            field!!
+            val field = phoneKeyboardField(scenario, SecretKind.PIN)
             assertEquals(
                 "a number pad that hides what is typed",
                 InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_VARIATION_PASSWORD,
@@ -169,8 +193,7 @@ class SecretPadTest {
             if (Device.isOwner) assertTrue("capture blocked while open", Device.dpm.getScreenCaptureDisabled(Device.admin))
 
             events.clear()
-            instrumentation.runOnMainSync { field.setText("7319") }
-            settle()
+            assertTypedShowsAsDots(field, "7319")
             assertNothingLeaked("Keyboard test", "7319")
 
             // Leaving the screen closes the panel, forgets what was typed and lifts the block.
@@ -179,6 +202,22 @@ class SecretPadTest {
             assertEquals("", field.text.toString())
             scenario.onActivity { assertEquals(null, it.openSecret) }
             if (Device.isOwner) assertFalse("capture allowed again", Device.dpm.getScreenCaptureDisabled(Device.admin))
+        }
+    }
+
+    @Test
+    fun thePhonesKeyboardShowsAPasswordAsDots() {
+        assumeTrue("a downloaded keyboard is on", Keyboards.downloadedOn(Device.context) == 0)
+        ActivityScenario.launch<MainActivity>(main()).use { scenario ->
+            val field = phoneKeyboardField(scenario, SecretKind.PASSWORD)
+            assertEquals(
+                "a keyboard that hides what is typed",
+                InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD,
+                field.inputType,
+            )
+            events.clear()
+            assertTypedShowsAsDots(field, "correct horse 42")
+            assertNothingLeaked("Keyboard test", "correct horse 42")
         }
     }
 }

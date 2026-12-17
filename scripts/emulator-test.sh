@@ -40,7 +40,14 @@ for app in browser plain hidden; do
 done
 adb install -t -r app/build/outputs/apk/debug/app-debug.apk
 adb install -t -r app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
-adb shell dpm set-device-owner "$ADMIN"
+if ! adb shell dpm set-device-owner "$ADMIN"; then
+    # Android refuses while any account or extra user is on the device:
+    # name what is there, so the log says why.
+    echo "Users and accounts on the emulator:" >&2
+    adb shell pm list users >&2 || true
+    adb shell dumpsys account | grep -E 'Accounts:|Account \{|User UserInfo' >&2 || true
+    exit 1
+fi
 # What the user agrees to in a system dialog before arming. Tests with a
 # shell grant it again; the detached one relies on this.
 adb shell cmd deviceidle whitelist "+$APP" >/dev/null

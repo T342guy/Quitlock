@@ -4,6 +4,13 @@ title: "Changelog"
 
 QuitLock was built in milestones. Each entry says what it added; the reasons for choices along the way are in [Decisions](decisions.md), and what is still unchecked in [Open items](open-items.md). The full record is in the git history.
 
+## 34. Version 1.0.0-rc1 (2026-12-17)
+
+- **The release key exists,** and its certificate hash is at the top of [Releasing](releasing.md). It was made on the development computer by the owner's choice ([Decisions](decisions.md#the-release-key-2026-12-17)).
+- **Release candidates:** the release workflow builds tags like `v1.0.0-rc1`, and the app's `versionCode` leaves room below each release for its candidates, so a phone goes from a candidate to its release but never back ([Releasing](releasing.md#making-a-release)). The desktop programs order versions the same way when they check an update.
+- **Version 1.0.0-rc1:** the first signed release will be this candidate, not 1.0.0 ([Decisions](decisions.md#made-for-the-first-release-2026-12-15)).
+- **CI checks every commit on `dev` not yet on `main`,** so a commit whose check failed in a cancelled run cannot slip through, as one did ([Contributing](contributing.md#commits)).
+
 ## 33. Smoother partners (2026-12-17)
 
 - **The phone's PIN panel shows dots:** on the phone's own keyboard it showed a password in clear, because making the field one line replaced its dots ([Platform facts](platform-facts.md), item 30). A device test now types into it and checks that only dots are drawn.

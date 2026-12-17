@@ -12,6 +12,7 @@ on:
       - "android/**"
       - "protocol/**"
       - "scripts/emulator-test.sh"
+      - "scripts/retry-on-network-error.sh"
       - ".github/workflows/device-tests.yml"
   workflow_dispatch:
 
@@ -39,7 +40,12 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
+      # The action keeps its cache only for the default branch (main) unless
+      # told otherwise; work is pushed to dev, so dev keeps one too, and runs
+      # stop downloading every plugin and library afresh.
       - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6
+        with:
+          cache-read-only: ${{ github.ref != 'refs/heads/main' && github.ref != 'refs/heads/dev' }}
       # From the emulator runner's README: lets the emulator use KVM.
       - name: Enable KVM
         run: |
@@ -51,6 +57,7 @@ jobs:
       - name: Build the dev app, its tests and the test apps
         working-directory: android
         run: >-
+          ../scripts/retry-on-network-error.sh
           ./gradlew :app:assembleDebug :app:assembleDebugAndroidTest
           :testapps:browser:assembleDebug :testapps:plain:assembleDebug :testapps:hidden:assembleDebug
       # AOSP images without Google services, as the script needs: they have

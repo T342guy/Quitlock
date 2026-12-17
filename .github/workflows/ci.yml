@@ -64,9 +64,16 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
+      # The action keeps its cache only for the default branch (main) unless
+      # told otherwise; work is pushed to dev, so dev keeps one too, and runs
+      # stop downloading every plugin and library afresh.
       - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6
+        with:
+          cache-read-only: ${{ github.ref != 'refs/heads/main' && github.ref != 'refs/heads/dev' }}
+      # The first Gradle step downloads what the cache lacks: tried again if
+      # that fails for want of the network, and only then.
       - name: Unit tests (shared vectors)
-        run: ./gradlew :core:test
+        run: ../scripts/retry-on-network-error.sh ./gradlew :core:test
       - name: Build dev and unsigned release APKs
         run: ./gradlew :app:assembleDebug :app:assembleRelease
       - name: Invariant checks (source and merged manifests)

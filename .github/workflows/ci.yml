@@ -146,9 +146,12 @@ jobs:
               exit 0
           fi
           scripts/check-commits.sh "$BASE..$HEAD_SHA"
-      # What the next release's notes would say, in the run's summary.
+      # What the next release's notes would say, in the run's summary. Only
+      # informational, and git-cliff is downloaded each time: a failure here
+      # does not fail the job.
       - name: Unreleased changes
         if: github.event_name == 'push'
+        continue-on-error: true
         run: |
           {
               echo "Next version, from the commits: $(npx --yes git-cliff@2.14.2 --bumped-version 2>/dev/null)"

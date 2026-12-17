@@ -1,6 +1,7 @@
 name: Release
 
-# Builds a release from a version tag (vMAJOR.MINOR.PATCH): the signed APK,
+# Builds a release from a version tag (vMAJOR.MINOR.PATCH, or
+# vMAJOR.MINOR.PATCH-rcN for a release candidate): the signed APK,
 # the CLI and the desktop app for Linux and Windows, and SHA256SUMS for all
 # of them, attached to a draft GitHub release. A maintainer reads the draft
 # and publishes it; `quitlock update --github` sees only published releases.
@@ -51,24 +52,29 @@ jobs:
         name: Read the version from the tag
         run: |
           tag="$GITHUB_REF_NAME"
-          if ! [[ "$tag" =~ ^v(0|[1-9][0-9]{0,2})\.(0|[1-9][0-9]{0,2})\.(0|[1-9][0-9]{0,2})$ ]]; then
-              echo "::error::The tag must be vMAJOR.MINOR.PATCH, each 0 to 999 (got $tag)"
+          re='^v(0|[1-9][0-9]?)\.(0|[1-9][0-9]{0,2})\.(0|[1-9][0-9]{0,2})(-rc([1-9][0-9]?))?$'
+          if ! [[ "$tag" =~ $re ]] || (( BASH_REMATCH[1] > 20 || ${BASH_REMATCH[5]:-0} > 98 )); then
+              echo "::error::The tag must be vMAJOR.MINOR.PATCH, or vMAJOR.MINOR.PATCH-rcN for a release candidate: MAJOR 0 to 20, MINOR and PATCH 0 to 999, N 1 to 98 (got $tag)"
               exit 1
           fi
-          major=${BASH_REMATCH[1]} minor=${BASH_REMATCH[2]} patch=${BASH_REMATCH[3]}
+          major=${BASH_REMATCH[1]} minor=${BASH_REMATCH[2]} patch=${BASH_REMATCH[3]} rc=${BASH_REMATCH[5]}
+          [ "$major.$minor.$patch" != 0.0.0 ] || { echo "::error::v0.0.0 is not a valid version"; exit 1; }
+          name="$major.$minor.$patch${rc:+-rc$rc}"
           # Android refuses to update to a lower versionCode, so it follows
-          # the version: 1.2.3 is 1002003. It must be at least 1.
-          code=$(( major * 1000000 + minor * 1000 + patch ))
-          [ "$code" -ge 1 ] || { echo "::error::v0.0.0 is not a valid version"; exit 1; }
+          # the version, with two digits more for the stage: the candidate's
+          # number, or 99 for the release itself. 1.2.3-rc4 is 100200304,
+          # before 1.2.3 at 100200399. Android's limit, 2100000000, caps
+          # MAJOR at 20. Phones run these codes: never lower the scheme.
+          code=$(( ((major * 1000 + minor) * 1000 + patch) * 100 + ${rc:-99} ))
           # The desktop programs show their Cargo version (--version, the
           # side bar, the Windows file details), and setup fetches the APK
           # of that version: the tag must match it.
           cargo=$(sed -n '/^\[workspace.package\]/,/^\[/s/^version = "\(.*\)"/\1/p' desktop/Cargo.toml)
-          if [ "$cargo" != "$major.$minor.$patch" ]; then
+          if [ "$cargo" != "$name" ]; then
               echo "::error::The tag is $tag, but desktop/Cargo.toml says version $cargo. Bump the version first (docs/src/dev/releasing.md)."
               exit 1
           fi
-          echo "name=$major.$minor.$patch" >> "$GITHUB_OUTPUT"
+          echo "name=$name" >> "$GITHUB_OUTPUT"
           echo "code=$code" >> "$GITHUB_OUTPUT"
       - name: Check the certificate hash is set
         run: |

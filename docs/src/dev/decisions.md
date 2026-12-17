@@ -211,7 +211,7 @@ The owner's first armed test on a real phone (Android 13) found the CLI hanging,
 - **One automatic retry** of `dpm set-device-owner` after `Not active admin`.
 - **A dump that cannot be parsed does not block** provisioning; Android checks again when the owner is set.
 - **Releases are drafts** until a maintainer publishes them after checking the files.
-- **`versionCode` from the tag:** MAJOR×1,000,000 + MINOR×1,000 + PATCH, each at most 999.
+- **`versionCode` from the tag:** ((MAJOR×1,000 + MINOR)×1,000 + PATCH)×100 + the stage: a release candidate's number (1 to 98), or 99 for the release, so a candidate comes before its release. MAJOR is at most 20, for Android's limit of 2,100,000,000; MINOR and PATCH at most 999. Until 2026-12-17 it was MAJOR×1,000,000 + MINOR×1,000 + PATCH, which left no room for candidates; no phone ran a release, so it could change. Once phones run a release, no later code may be lower.
 - **The signing key is made on a live system,** backed up offline on two encrypted drives; the secrets live in a `release` environment only `v*` tags may use.
 - **APK signature schemes v2 and v3 only,** so the files inside a signed APK equal those of the unsigned build, which keeps `verify-release.sh` simple.
 - **The Linux CLI is static (musl);** Windows uses MSVC; there is no macOS build.

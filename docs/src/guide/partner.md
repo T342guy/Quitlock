@@ -18,6 +18,16 @@ On the phone, tap **Add a partner** on the main screen (or in People). In the de
 
 Your partner cannot see the phone from far away. Only checking it in person once proves that it is really your phone and that they are its partner: you could otherwise have enrolled a second key of your own and read out its fingerprint.
 
+### Trying it yourself first
+
+To see how partner mode works before asking someone, be your own partner with a second key on the same computer. Do it before you arm, so the phone stays easy to change, and remove the test partner afterwards.
+
+1. In the desktop app, open **People** and press **Make a key**. Give it another name, such as "test partner", and its own PIN or password.
+2. **In person:** keep the phone plugged into this computer. On the phone, tap **Add a partner**, then **With your partner's computer, in person**. Within a few seconds the desktop app's People page shows **Join as the partner**. Choose the test key, press **Join as the partner**, and confirm on the phone.
+3. **Or far away:** press **Add a partner**, then **My partner is far away**, then **Write an invite…**, and save the file. Press **Join from an invite…**, open that file, choose the test key and save the reply. Then press **Add a partner** again, **My partner is far away**, **Open their reply…**, open the reply, tick the box and press **Enrol them as the partner**.
+
+To finish, press **Remove…** beside the test key, and approve the removal with that key under **Approvals**. A partner key belongs on the partner's own computer: the app warns when it is on yours.
+
 ## What changes
 
 Adding a partner takes effect at once, since it only makes things stricter. From then on, a loosening change, an app update, an owner key change and an exit all need both of you. Tightening changes need only you.

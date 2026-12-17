@@ -44,7 +44,7 @@ docs(guide): a plain-language Getting started page
 - **One concern per commit,** small where possible. A change that fixes a bug and adds a feature is two commits.
 - **The body says why,** and what a reader would not see in the diff.
 
-`scripts/check-commits.sh` checks this, and CI runs it on every pull request and push. To have it check each commit as you make it, turn on the project's hook once in your clone:
+`scripts/check-commits.sh` checks this, and CI runs it on every pull request and push: on a push to `main`, the commits it adds; on a push to another branch, every commit not yet on `main`, so none escapes when a newer push cancels a run. A subject already on `main` stays as it is, since rewording it would rewrite the history after it. To have it check each commit as you make it, turn on the project's hook once in your clone:
 
 ```
 git config core.hooksPath scripts/hooks

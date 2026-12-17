@@ -89,6 +89,13 @@ run_detached() {
     echo "$line" | grep -q 'QuitLockTest: PASS' || { echo "FAILED: $1" >&2; return 1; }
 }
 
+# The network first: without the DNS filter every network test would fail
+# in turn, for one reason that is not the app's.
+if ! run org.quitlock.NetworkReadyTest; then
+    echo "The emulator cannot reach the DNS filter's Private DNS port; the device tests need it. Not running them." >&2
+    exit 1
+fi
+
 status=0
 run org.quitlock.ArmTest || status=1
 run org.quitlock.PolicyTest || status=1

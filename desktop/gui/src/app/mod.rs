@@ -160,8 +160,8 @@ pub enum Intent {
 #[derive(Clone, Copy, Debug)]
 pub enum Opening {
     Config,
-    BundleToSign,
-    BundleToSend,
+    /// A change in a file: to approve, or to send as it is.
+    Bundle,
     Apk,
     /// An APK to update the phone with.
     UpdateApk,
@@ -595,8 +595,7 @@ impl App {
             Intent::Open(opening) => {
                 let (purpose, ext): (&str, &[&'static str]) = match opening {
                     Opening::Config => ("Open a settings file", &["toml"]),
-                    Opening::BundleToSign => ("Open a change to approve", &["qlb"]),
-                    Opening::BundleToSend => ("Open a change to send to the phone", &["qlb"]),
+                    Opening::Bundle => ("Open a change file", &["qlb"]),
                     Opening::Apk => ("Choose the QuitLock APK", &["apk"]),
                     Opening::UpdateApk => ("Choose the QuitLock APK to update to", &["apk"]),
                     Opening::Invite => ("Open the invite from the owner", &["json"]),
@@ -722,10 +721,7 @@ impl App {
                 },
             }),
             FileUse::Open(Opening::Config) => self.settings.load_file(path),
-            FileUse::Open(Opening::BundleToSign) => self.approvals.load_file(&self.store, path),
-            FileUse::Open(Opening::BundleToSend) => {
-                self.approvals.load_send_file(&self.store, path)
-            }
+            FileUse::Open(Opening::Bundle) => self.approvals.load_file(&self.store, path),
             FileUse::Open(Opening::Apk) => {
                 self.setup.apk_chosen(path.to_path_buf());
                 None

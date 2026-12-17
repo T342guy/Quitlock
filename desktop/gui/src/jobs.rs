@@ -65,7 +65,7 @@ pub struct Deliver {
 }
 
 /// The note for a change saved for partners to sign.
-const SAVED_FOR_PARTNERS: &str = "Send it to your partners. Each opens it under Approvals, Approve a change sent as a file, and sends it back (or passes it on to the next). With enough signatures, send it to the phone under Approvals, Send a change from a file. It lasts 7 days.";
+const SAVED_FOR_PARTNERS: &str = "Send it to your partners. Each opens it under Approvals, Open a change file, approves it and sends it back (or passes it on to the next). With enough signatures, open it the same way and send it to the phone. It lasts 7 days.";
 
 /// Sign the settings `proposed` with `signer` and save them for the partners
 /// to sign, instead of sending them.

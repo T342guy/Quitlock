@@ -832,7 +832,7 @@ fn a_change_files_signatures_are_marked_in_characters_the_fonts_have() {
     // egui_kittest fails on any character the fonts lack.
     let signed = exit_file(dir.path(), &[&owner]);
     h.state_mut()
-        .chosen(&signed, FileUse::Open(Opening::BundleToSend));
+        .chosen(&signed, FileUse::Open(Opening::Bundle));
     h.run_steps(4);
     h.get_by_label_contains("✔ valid (your key 'mine')");
 
@@ -841,7 +841,39 @@ fn a_change_files_signatures_are_marked_in_characters_the_fonts_have() {
     let tampered = dir.path().join("tampered.qlb");
     std::fs::write(&tampered, bytes).unwrap();
     h.state_mut()
-        .chosen(&tampered, FileUse::Open(Opening::BundleToSend));
+        .chosen(&tampered, FileUse::Open(Opening::Bundle));
     h.run_steps(4);
     h.get_by_label_contains("× INVALID (your key 'mine')");
+}
+
+#[test]
+fn a_change_file_offers_only_what_can_be_done_with_it() {
+    let dir = tempfile::tempdir().unwrap();
+    let store = KeyStore::at(dir.path().join("keys"));
+    let (_, owner) = keys::create(&store, "mine", PASSWORD.as_bytes()).unwrap();
+    let partner = quitlock_core::keyfile::generate().unwrap();
+    let mut h = window(&store, Page::Approvals, egui::Theme::Light);
+    h.run_steps(4);
+    let open = |h: &mut Harness<'_, App>, path: &Path| {
+        h.state_mut().chosen(path, FileUse::Open(Opening::Bundle));
+        h.run_steps(4);
+    };
+
+    // Unsigned: nothing to approve, and no phone to send it to yet.
+    open(&mut h, &exit_file(dir.path(), &[]));
+    h.get_by_label("A change in a file");
+    h.get_by_label_contains("It carries no signature yet");
+    assert!(h.query_by_label("Approve with 'mine'").is_none());
+    h.get_by_label("To send it to the phone, connect to it.");
+
+    // Signed by someone else: this computer's key may approve it.
+    open(&mut h, &exit_file(dir.path(), &[&partner]));
+    h.get_by_label("Approve with 'mine'");
+
+    // Signed by this computer's key already, and the phone it is for is
+    // connected: sending is what is left.
+    connect_to(&mut h, crate::demo::phone("partners").unwrap());
+    open(&mut h, &exit_file(dir.path(), &[&partner, &owner]));
+    assert!(h.query_by_label("Approve with 'mine'").is_none());
+    h.get_by_label("Send it to the phone");
 }

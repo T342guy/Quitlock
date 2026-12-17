@@ -47,7 +47,7 @@ impl App {
                             FilePicker::save("Save the approved change", &name, &["qlb"]),
                             FileUse::Save {
                                 bytes: signed,
-                                note: Some("Send it back to the owner, who sends it to the phone (Approvals, Send a change from a file).".into()),
+                                note: Some("Send it back to the owner, who sends it to the phone (Approvals, Open a change file).".into()),
                             },
                         ));
                     }

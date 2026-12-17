@@ -1,5 +1,6 @@
 //! The Approvals page: the change waiting on the phone, approved here with
-//! the partner key; and changes sent as a file, approved and saved.
+//! the partner key; and a change in a file, approved and saved, or sent to
+//! the phone as it is.
 
 use std::path::Path;
 
@@ -17,21 +18,23 @@ use crate::jobs::{self, WaitingView};
 use crate::theme;
 use crate::theme::icons::Icon;
 
-/// A change opened from a file, to send to the phone as it is.
-struct ToSend {
+/// A change opened from a file: to approve and save, or to send as it is.
+struct OpenedFile {
     path: String,
+    /// The name to save it under once approved.
+    approved_name: String,
     bytes: Vec<u8>,
     summary: String,
+    /// The phone it was made for (hex, as the hello names it).
+    device_id: String,
     expired: bool,
-}
-
-/// A change opened from a file, to approve.
-struct FileChange {
-    name: String,
-    bytes: Vec<u8>,
-    summary: String,
+    /// An update whose APK is not the one signed.
+    wrong_apk: bool,
     needs_partner: bool,
     signer_ids: Vec<[u8; 32]>,
+    /// Why the phone could not take it as it is, if it could not.
+    unsendable: Option<String>,
+    /// An index into the keys that can approve it.
     chosen: usize,
 }
 
@@ -41,8 +44,7 @@ pub struct Page {
     seen: Option<(String, Option<u64>)>,
     asked: bool,
     waiting: Option<Result<Option<WaitingView>, String>>,
-    file: Option<FileChange>,
-    to_send: Option<ToSend>,
+    file: Option<OpenedFile>,
 }
 
 impl Page {
@@ -67,55 +69,21 @@ impl Page {
         self.asked = false;
         self.waiting = None;
         self.file = None;
-        self.to_send = None;
     }
 
-    /// A change to send as it is: one a partner approved and sent back.
-    pub fn load_send_file(&mut self, store: &KeyStore, path: &Path) -> Option<Banner> {
-        let fail = |text: String| Some(Banner { good: false, text });
-        let bytes = match files::read(path) {
-            Ok(b) => b,
-            Err(e) => return fail(e.to_string()),
-        };
-        if let Err(e) = jobs::split_file(&bytes) {
-            return fail(format!(
-                "{} is not a QuitLock change the phone could take: {e}",
-                path.display()
-            ));
-        }
-        let local = keys::local_keys(store).unwrap_or_default();
-        let now = files::now_ms().unwrap_or(0);
-        match inspect::summarise(&bytes, &local, now) {
-            Ok(summary) => {
-                self.to_send = Some(ToSend {
-                    path: path.display().to_string(),
-                    expired: summary.expired,
-                    summary: summary.text,
-                    bytes,
-                });
-                None
-            }
-            Err(e) => fail(e),
-        }
-    }
-
+    /// A change in a file: one the owner sent to approve, or one a partner
+    /// approved and sent back, to send to the phone.
     pub fn load_file(&mut self, store: &KeyStore, path: &Path) -> Option<Banner> {
         let fail = |text: String| Some(Banner { good: false, text });
         let bytes = match files::read(path) {
             Ok(b) => b,
             Err(e) => return fail(e.to_string()),
         };
-        match Envelope::decode(&bytes) {
-            Ok((envelope, _)) if envelope.signatures.is_empty() => {
-                return fail("This change carries no signature yet. The owner signs it first, then sends it to you.".into());
-            }
-            Ok(_) => {}
-            Err(e) => {
-                return fail(format!(
-                    "{} is not a QuitLock change this app can read: {e}",
-                    path.display()
-                ));
-            }
+        if let Err(e) = Envelope::decode(&bytes) {
+            return fail(format!(
+                "{} is not a QuitLock change this app can read: {e}",
+                path.display()
+            ));
         }
         let local = keys::local_keys(store).unwrap_or_default();
         let now = files::now_ms().unwrap_or(0);
@@ -123,15 +91,20 @@ impl Page {
             Ok(s) => s,
             Err(e) => return fail(e),
         };
-        let name = path
+        let approved_name = path
             .file_stem()
             .map(|s| format!("{}-approved.qlb", s.to_string_lossy()))
             .unwrap_or_else(|| "approved.qlb".into());
-        self.file = Some(FileChange {
-            name,
+        self.file = Some(OpenedFile {
+            path: path.display().to_string(),
+            approved_name,
+            unsendable: jobs::split_file(&bytes).err().map(|e| e.to_string()),
+            device_id: hex::encode(summary.payload.device_id),
+            expired: summary.expired,
+            wrong_apk: summary.apk_matches == Some(false),
             needs_partner: summary.needs_partner,
-            signer_ids: summary.signer_ids.clone(),
-            summary: summary.text.clone(),
+            signer_ids: summary.signer_ids,
+            summary: summary.text,
             chosen: 0,
             bytes,
         });
@@ -143,8 +116,6 @@ impl Page {
         theme::page(ui, |ui| {
             theme::page_header(ui, "Approvals", None, |_| {});
             self.on_phone(ui, shared, &mut intents);
-            ui.add_space(14.0);
-            self.send_card(ui, shared, &mut intents);
             ui.add_space(14.0);
             self.file_card(ui, shared, &mut intents);
         });
@@ -253,18 +224,20 @@ impl Page {
         });
     }
 
-    fn send_card(&mut self, ui: &mut egui::Ui, shared: &Shared, intents: &mut Vec<Intent>) {
+    /// A change in a file, and what can be done with it here: approve it
+    /// with a key that has not yet, send it to the phone, or both.
+    fn file_card(&mut self, ui: &mut egui::Ui, shared: &Shared, intents: &mut Vec<Intent>) {
         let p = theme::palette(ui.ctx());
         theme::card(ui, |ui| {
-            theme::title(ui, "Send a change from a file");
+            theme::title(ui, "A change in a file");
             theme::muted(
                 ui,
-                "For the owner: a change your partner approved and sent back, or one made for this phone on another computer.",
+                "A .qlb file: for a partner far away, a change the owner sent you to approve and send back; for the owner, one your partner approved and sent back, to send to the phone.",
             );
-            if theme::secondary(ui, "Open a change to send…", true) {
-                intents.push(Intent::Open(Opening::BundleToSend));
+            if theme::secondary(ui, "Open a change file…", true) {
+                intents.push(Intent::Open(Opening::Bundle));
             }
-            let Some(file) = &self.to_send else {
+            let Some(file) = &mut self.file else {
                 return;
             };
             ui.add_space(6.0);
@@ -278,97 +251,128 @@ impl Page {
                     .color(p.danger),
                 );
             }
-            let mut close = false;
-            ui.horizontal(|ui| {
-                if theme::primary(
-                    ui,
-                    "Send it to the phone",
-                    shared.connected() && !shared.busy && !file.expired,
-                ) {
-                    intents.push(Intent::SendFile(file.bytes.clone()));
-                }
-                close = theme::secondary(ui, "Close", true);
-            });
-            if close {
-                self.to_send = None;
-                return;
-            }
-            if !shared.connected() {
-                theme::muted(ui, "Connect to the phone to send it.");
-            }
-        });
-    }
-
-    fn file_card(&mut self, ui: &mut egui::Ui, shared: &Shared, intents: &mut Vec<Intent>) {
-        let p = theme::palette(ui.ctx());
-        theme::card(ui, |ui| {
-            theme::title(ui, "Approve a change sent as a file");
-            theme::muted(
-                ui,
-                "For a partner far away: the owner sends you a .qlb file; approve it here and send the file back.",
-            );
-            if theme::secondary(ui, "Open a change…", true) {
-                intents.push(Intent::Open(Opening::BundleToSign));
-            }
-            let Some(file) = &mut self.file else {
-                return;
-            };
-            ui.add_space(6.0);
-            summary(ui, &file.summary);
-            if !file.needs_partner {
-                theme::muted(
-                    ui,
-                    "This change does not need a partner's approval: the owner's alone is enough. Signing it does no harm.",
+            if file.wrong_apk {
+                ui.label(
+                    RichText::new("The APK in this file is not the one that was signed: do not approve it or send it.")
+                        .color(p.danger),
                 );
             }
-            let keys: Vec<&Entry> = shared.keys.iter().collect();
-            if keys.is_empty() {
-                ui.label("There is no key on this computer to approve with.");
-                return;
+            ui.add_space(4.0);
+            if file.signer_ids.is_empty() && !shared.keys.is_empty() {
+                theme::muted(
+                    ui,
+                    "It carries no signature yet, so there is nothing to approve: the owner signs a change before sending it to a partner.",
+                );
             }
-            if file.chosen >= keys.len() {
-                file.chosen = 0;
+            let approve = approvable(file, shared.keys);
+            if !approve.is_empty() && !file.expired && !file.wrong_apk {
+                approve_section(ui, file, &approve, intents);
             }
-            if keys.len() > 1 {
-                egui::ComboBox::from_id_salt("approve-key")
-                    .selected_text(keys::label(keys[file.chosen]))
-                    .show_ui(ui, |ui| {
-                        for (i, key) in keys.iter().enumerate() {
-                            ui.selectable_value(&mut file.chosen, i, keys::label(key));
-                        }
-                    });
-            }
-            let key = keys[file.chosen];
-            let refusal = if file
-                .signer_ids
-                .contains(&quitlock_core::bundle::key_id(&key.public_key))
-            {
-                Some(format!(
-                    "This already carries the signature of your key '{}'.",
-                    key.name
-                ))
-            } else {
-                phone::summarise_for_approval(&file.bytes, Vec::new(), &[])
-                    .ok()
-                    .and_then(|s| phone::approval_refusal(&s, key))
-            };
-            if let Some(why) = &refusal {
-                ui.label(RichText::new(why).color(p.danger));
-            }
-            if theme::primary(
-                ui,
-                &format!("Approve with '{}'", key.name),
-                refusal.is_none(),
-            ) {
-                intents.push(Intent::Unlock {
-                    keys: vec![key.clone()],
-                    title: "Approve this file".into(),
-                    explain: "Your signature is added to the file; send it back to the owner, who sends it to the phone.".into(),
-                    then: Then::SignFile(file.bytes.clone(), file.name.clone()),
-                });
+            let close = send_section(ui, file, shared, intents);
+            if close {
+                self.file = None;
             }
         });
     }
+}
+
+/// The keys on this computer that could add their approval to `file`.
+/// Unsigned, it is nobody's change yet: the owner signs first.
+fn approvable<'a>(file: &OpenedFile, keys: &'a [Entry]) -> Vec<&'a Entry> {
+    if file.signer_ids.is_empty() {
+        return Vec::new();
+    }
+    let approval = phone::summarise_for_approval(&file.bytes, Vec::new(), &[]).ok();
+    keys.iter()
+        .filter(|key| {
+            !file
+                .signer_ids
+                .contains(&quitlock_core::bundle::key_id(&key.public_key))
+        })
+        .filter(|key| {
+            approval
+                .as_ref()
+                .is_some_and(|s| phone::approval_refusal(s, key).is_none())
+        })
+        .collect()
+}
+
+fn approve_section(
+    ui: &mut egui::Ui,
+    file: &mut OpenedFile,
+    keys: &[&Entry],
+    intents: &mut Vec<Intent>,
+) {
+    if !file.needs_partner {
+        theme::muted(
+            ui,
+            "This change does not need a partner's approval: the owner's alone is enough. Approving it does no harm.",
+        );
+    }
+    if file.chosen >= keys.len() {
+        file.chosen = 0;
+    }
+    if keys.len() > 1 {
+        egui::ComboBox::from_id_salt("approve-key")
+            .selected_text(keys::label(keys[file.chosen]))
+            .show_ui(ui, |ui| {
+                for (i, key) in keys.iter().enumerate() {
+                    ui.selectable_value(&mut file.chosen, i, keys::label(key));
+                }
+            });
+    }
+    let key = keys[file.chosen];
+    if theme::primary(ui, &format!("Approve with '{}'", key.name), true) {
+        intents.push(Intent::Unlock {
+            keys: vec![key.clone()],
+            title: "Approve this file".into(),
+            explain: "Your signature is added to the file; save it and send it back to the owner, who sends it to the phone.".into(),
+            then: Then::SignFile(file.bytes.clone(), file.approved_name.clone()),
+        });
+    }
+    ui.add_space(4.0);
+}
+
+/// Sending `file` to the connected phone, when it could take it; and the
+/// card's Close. Returns whether Close was pressed.
+fn send_section(
+    ui: &mut egui::Ui,
+    file: &OpenedFile,
+    shared: &Shared,
+    intents: &mut Vec<Intent>,
+) -> bool {
+    let p = theme::palette(ui.ctx());
+    let phone = shared.snap.map(|s| s.hello.device_id.as_str());
+    let why_not = if file.wrong_apk {
+        Some("Not to send: the APK is not the one that was signed.".to_string())
+    } else if let Some(why) = &file.unsendable {
+        Some(format!("The phone could not take it as it is: {why}"))
+    } else if phone.is_some_and(|id| id != file.device_id) {
+        Some("It was made for a different phone from the one connected.".into())
+    } else {
+        None
+    };
+    if let Some(why) = &why_not {
+        ui.label(RichText::new(why).color(p.danger));
+    }
+    let mut close = false;
+    ui.horizontal(|ui| {
+        if why_not.is_none()
+            && phone.is_some()
+            && theme::primary(
+                ui,
+                "Send it to the phone",
+                shared.connected() && !shared.busy && !file.expired,
+            )
+        {
+            intents.push(Intent::SendFile(file.bytes.clone()));
+        }
+        close = theme::secondary(ui, "Close", true);
+    });
+    if why_not.is_none() && phone.is_none() {
+        theme::muted(ui, "To send it to the phone, connect to it.");
+    }
+    close
 }
 
 fn capital(text: &str) -> String {

@@ -17,7 +17,8 @@ From the top:
 - **Waiting for approval:** a change that still needs someone, with what it changes, then an **approval bar**: how many approvals it has of how many it needs ("1 of 2 approvals"), and a circle for each person, with a check once they have approved. The owner is marked Owner, and each partner by the start of their key's fingerprint, as on the People screen. Then when it expires, the Approve buttons and Cancel. TalkBack reads the bar as one sentence: who has approved and who still needs to.
 - **Computer:** whether a computer is connected. On an armed phone, **Allow USB debugging (5 min)** for a computer that cannot use the USB accessory ([Everyday use](everyday.md#reaching-the-phone)); while it is on, the time left and **Turn off USB debugging**. **Import bundle from file** is here too.
 - A short list of other screens:
-  - **People:** the owner and every partner (up to ten), their key fingerprints and phone PINs, and the partners' rule in words; **Add a partner**, then **Add another partner**.
+  - **People:** the owner and every partner (up to ten), their key fingerprints and phone PINs, and the partners' rule in words; **Add a partner** first among its buttons (filled while there is none), then **Add another partner**.
+  - **Add a partner**, once the phone is set up and until it has one: opens People with the two ways to add one, in person or far away ([Partners](partner.md#adding-a-partner)).
   - **Checks and apps:** what the self-check found, a fix for battery optimization, and the apps QuitLock has suspended, each with why and, where a config change can allow it, Allow.
   - **History:** recent changes from the event log. `quitlock log pull` shows all of it.
   - **Leave or recover:** how to leave, Request exit, Pair a new key, and Remove now (when not armed, and in dev builds).

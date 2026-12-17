@@ -245,6 +245,16 @@ abstract class QuitLockActivity : Activity() {
         typeface = Fonts.semibold(this@QuitLockActivity)
         stateListAnimator = null
         minHeight = dp(48)
+        restyle(style)
+        setOnClickListener {
+            trace.debug("button tapped", "screen" to this@QuitLockActivity.javaClass.simpleName, "button" to label)
+            onClick()
+        }
+        parent.addView(this, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = dp(10) })
+    }
+
+    /** Give a [button] another [Style], such as filled while it is the next step. */
+    internal fun Button.restyle(style: Style) {
         val (fill, fg, stroke) = when (style) {
             Style.PRIMARY -> Triple(R.color.accent, R.color.on_accent, null)
             Style.SECONDARY -> Triple(R.color.surface, R.color.text, R.color.line_strong)
@@ -252,11 +262,6 @@ abstract class QuitLockActivity : Activity() {
         }
         setTextColor(getColor(fg))
         background = RippleDrawable(ColorStateList.valueOf(getColor(R.color.ripple)), rounded(fill, 10, stroke), null)
-        setOnClickListener {
-            trace.debug("button tapped", "screen" to this@QuitLockActivity.javaClass.simpleName, "button" to label)
-            onClick()
-        }
-        parent.addView(this, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = dp(10) })
     }
 
     /** A header button with a line icon (res/drawable/ic_*.xml); [description] is what TalkBack says. */

@@ -71,6 +71,7 @@ class MainActivity : QuitLockActivity() {
     private lateinit var importButton: Button
 
     private lateinit var peopleRow: LinearLayout
+    private lateinit var addPartnerRow: LinearLayout
     private lateinit var checksRow: LinearLayout
     private lateinit var checksValue: TextView
     private lateinit var leaveRow: LinearLayout
@@ -247,6 +248,9 @@ class MainActivity : QuitLockActivity() {
         // The other screens.
         val more = card(column).apply { setPadding(dp(8), dp(4), dp(8), dp(4)) }
         peopleRow = navRow(more, R.string.section_people, R.drawable.ic_people) { startActivity(Intent(this, PeopleActivity::class.java)) }.first
+        addPartnerRow = navRow(more, R.string.add_partner, R.drawable.ic_person_add) {
+            startActivity(Intent(this, PeopleActivity::class.java).putExtra(PeopleActivity.EXTRA_ADD_PARTNER, true))
+        }.first
         navRow(more, R.string.section_checks, R.drawable.ic_checks) { startActivity(Intent(this, ChecksActivity::class.java)) }.let { (row, value) ->
             checksRow = row
             checksValue = value
@@ -413,6 +417,8 @@ class MainActivity : QuitLockActivity() {
         renderComputer(s)
 
         peopleRow.shown(s.stage == SetupStage.READY || armed)
+        // Easy to find until there is one; then People has Add another partner.
+        addPartnerRow.shown((s.stage == SetupStage.READY || armed) && people.wantsFirstPartner)
         checksRow.shown(armed)
         checksValue.text = if (s.suspended > 0) resources.getQuantityString(R.plurals.apps_suspended_count, s.suspended, s.suspended) else ""
         leaveRow.shown(lifecycle != Lifecycle.NOT_OWNER)

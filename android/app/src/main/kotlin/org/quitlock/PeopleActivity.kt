@@ -2,14 +2,20 @@ package org.quitlock
 
 import android.os.Bundle
 
-/** Who can approve changes, and their phone PINs or passwords (docs/src/guide/phone-app.md). */
+/**
+ * Who can approve changes, and their phone PINs or passwords (docs/src/guide/phone-app.md).
+ * Opened with [EXTRA_ADD_PARTNER] from the main screen's Add a partner, it
+ * offers the ways to add one as soon as it has read the phone.
+ */
 class PeopleActivity : QuitLockActivity() {
     private lateinit var people: PeopleViews
+    private var addPartnerFirst = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val column = screen(getString(R.string.section_people), back = true)
         people = PeopleViews(this, column, withWaiting = false, withPeople = true)
+        addPartnerFirst = savedInstanceState == null && intent.getBooleanExtra(EXTRA_ADD_PARTNER, false)
     }
 
     private val refresh = object : Runnable {
@@ -23,7 +29,13 @@ class PeopleActivity : QuitLockActivity() {
         background({
             people.load()
             core.enforcer.lifecycle
-        }) { lifecycle -> people.render(lifecycle, busy) }
+        }) { lifecycle ->
+            people.render(lifecycle, busy)
+            if (addPartnerFirst) {
+                addPartnerFirst = false
+                if (people.wantsFirstPartner) people.addPartner()
+            }
+        }
     }
 
     override fun afterWork() {
@@ -40,7 +52,10 @@ class PeopleActivity : QuitLockActivity() {
         super.onPause()
     }
 
-    private companion object {
-        const val REFRESH_MS = 3000L
+    companion object {
+        private const val REFRESH_MS = 3000L
+
+        /** Offer the ways to add a partner on opening. */
+        const val EXTRA_ADD_PARTNER = "org.quitlock.extra.ADD_PARTNER"
     }
 }

@@ -60,6 +60,7 @@ class PeopleViews(
     private val readyText: TextView
     private val ownerSecretButton: Button
     private val addPartnerButton: Button
+    private var addPartnerStyle = QuitLockActivity.Style.PRIMARY
     private val partnerSecretButton: Button
     private val stopReadyButton: Button
     /** Request exit lives on the Leave screen; that screen makes it and hands it over. */
@@ -92,15 +93,24 @@ class PeopleViews(
         peopleCard.addView(ownerRow)
         partnerRow = host.text("", 14f, R.color.text).apply { setPadding(0, host.dp(8), 0, 0) }
         peopleCard.addView(partnerRow)
+        // First of the card's buttons, and filled while there is no partner yet.
+        addPartnerButton = host.button(peopleCard, R.string.add_partner, QuitLockActivity.Style.PRIMARY) { addPartner() }
         readyText = host.text("", 14f, R.color.accent).apply { setPadding(0, host.dp(8), 0, 0) }
         peopleCard.addView(readyText)
         ownerSecretButton = host.button(peopleCard, R.string.owner_secret_how, QuitLockActivity.Style.SECONDARY) { ownerSecret() }
-        addPartnerButton = host.button(peopleCard, R.string.add_partner, QuitLockActivity.Style.SECONDARY) { addPartner() }
         partnerSecretButton = host.button(peopleCard, R.string.partner_secret_how, QuitLockActivity.Style.SECONDARY) { partnerSecret() }
         stopReadyButton = host.button(peopleCard, R.string.stop_partner_ready, QuitLockActivity.Style.SECONDARY) {
             work({ processor.stopPartnerReady() }) {}
         }
     }
+
+    /**
+     * Whether the phone could take its first partner now: it has an owner
+     * and no partner, and is not already waiting for one. The main screen
+     * offers Add a partner then. Read after [load].
+     */
+    val wantsFirstPartner: Boolean
+        get() = people?.let { it.ownerKeys.isNotEmpty() && !it.hasPartner && it.partnerReadyMs == null } == true
 
     /** Read what to show; call off the main thread. */
     fun load() {
@@ -145,6 +155,9 @@ class PeopleViews(
         // Another partner may join while there is room and no partner phone PIN.
         addPartnerButton.shown((!p.hasPartner || p.canAddPartnerKey) && ready == null)
         addPartnerButton.setText(if (p.hasPartner) R.string.add_another_partner else R.string.add_partner)
+        val addStyle = if (p.hasPartner) QuitLockActivity.Style.SECONDARY else QuitLockActivity.Style.PRIMARY
+        if (addStyle != addPartnerStyle) with(host) { addPartnerButton.restyle(addStyle) }
+        addPartnerStyle = addStyle
         // A partner phone PIN or password belongs to the one partner there is.
         partnerSecretButton.shown(p.partnerKeys.size == 1 || p.partnerSecret != null && p.partnerKeys.isNotEmpty())
         partnerSecretButton.setText(if (p.partnerSecret == null) R.string.partner_secret_how else R.string.partner_secret_remove)
@@ -335,7 +348,8 @@ class PeopleViews(
 
     private fun partnerSecret() = secretOf(Role.PARTNER)
 
-    private fun addPartner() {
+    /** Offer the two ways to add a partner: in person, or far away. */
+    fun addPartner() {
         val another = people?.hasPartner == true
         val options = arrayOf(
             host.getString(R.string.add_partner_computer),

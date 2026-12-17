@@ -94,7 +94,7 @@ impl Page {
                         ui.label("The partner has a phone PIN or password and can add a key: approve it on the phone with that PIN or password after joining.");
                     }
                     if !mine.is_empty() {
-                        ui.label(RichText::new("This computer holds the owner's key. A partner's key belongs on the partner's own computer: plug the phone into theirs and join there. Join here only if this computer is the partner's too.").color(p.unarmed));
+                        ui.label(RichText::new("This computer holds the owner's key. A partner's key belongs on the partner's own computer: plug the phone into theirs and join there. Join here only if this computer is the partner's too, or to try partner mode out.").color(p.unarmed));
                     }
                     let offered: Vec<Entry> = shared
                         .keys
@@ -137,9 +137,9 @@ impl Page {
             if can_add {
                 self.reply_section(ui, shared, snap, &mine, intents);
             }
-            if mine.is_empty() {
-                self.invite_section(ui, shared, intents);
-            }
+            // Here too when the owner's key is: an invite opened from a guide
+            // must show, and an owner may try partner mode with a second key.
+            self.invite_section(ui, shared, intents);
         });
     }
 
@@ -249,8 +249,13 @@ impl Page {
         let p = theme::palette(ui.ctx());
         ui.add_space(6.0);
         let Some(opened) = &self.invite else {
+            let prompt = if shared.owner_keys_here().is_empty() {
+                "Far away from the phone?"
+            } else {
+                "Joining as a partner from this computer?"
+            };
             ui.horizontal(|ui| {
-                ui.label("Far away from the phone?");
+                ui.label(prompt);
                 if theme::secondary(ui, "Join from an invite…", true) {
                     intents.push(Intent::Open(Opening::Invite));
                 }
@@ -274,6 +279,13 @@ impl Page {
                 );
             }
             theme::field(ui, "Expires", inspect::format_time(invite.expires));
+            if shared
+                .keys
+                .iter()
+                .any(|e| invite.owner_keys.contains(&e.public_key))
+            {
+                ui.label(RichText::new("This computer holds the owner's key for this invite. A partner's key belongs on the partner's own computer: reply here only if this computer is the partner's too, or to try partner mode out.").color(p.unarmed));
+            }
             ui.label("Being the partner means a change that loosens the owner's protection needs your approval too. Removing you later needs both of you and waits out the phone's delay.");
             ui.add_space(4.0);
             let offered: Vec<Entry> = shared

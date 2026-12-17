@@ -44,7 +44,7 @@ pub(super) fn click(h: &mut Harness<'_, App>, label: &str) {
 }
 
 /// Type the PIN or password into the open key dialog and press its button.
-fn unlock_with(h: &mut Harness<'_, App>, secret: &str, verb: &str) {
+pub(super) fn unlock_with(h: &mut Harness<'_, App>, secret: &str, verb: &str) {
     let field = h.get_by_role(egui::accesskit::Role::PasswordInput);
     field.focus();
     field.type_text(secret);

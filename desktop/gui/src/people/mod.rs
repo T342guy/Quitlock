@@ -160,11 +160,16 @@ impl Page {
         };
         let invite = match Invite::parse(&bytes) {
             Ok(i) => i,
-            Err(e) => return fail(format!("{} is not an invite: {e}", path.display())),
+            Err(e) => {
+                tracing::warn!(%e, "not an invite");
+                return fail(format!("{} is not an invite: {e}", path.display()));
+            }
         };
         if files::now_ms().unwrap_or(0) >= invite.expires {
+            tracing::info!("invite expired");
             return fail("This invite has expired; ask the owner for a new one.".into());
         }
+        tracing::info!(owners = invite.owner_keys.len(), "invite opened");
         self.invite = Some(OpenedInvite {
             path: path.display().to_string(),
             invite,
@@ -180,11 +185,16 @@ impl Page {
         };
         let (partner, payload) = match phone::check_reply(&bytes) {
             Ok(r) => r,
-            Err(e) => return fail(format!("{}: {e}", path.display())),
+            Err(e) => {
+                tracing::warn!(%e, "not a partner's reply");
+                return fail(format!("{}: {e}", path.display()));
+            }
         };
         if files::now_ms().unwrap_or(0) >= payload.expires {
+            tracing::info!("partner's reply expired");
             return fail("This reply has expired; ask your partner to join again.".into());
         }
+        tracing::info!("partner's reply opened");
         self.reply = Some(Reply {
             path: path.display().to_string(),
             bytes,

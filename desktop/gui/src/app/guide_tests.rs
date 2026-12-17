@@ -6,9 +6,10 @@ use egui_kittest::kittest::Queryable;
 use quitlock_core::keys;
 use quitlock_core::keystore::KeyStore;
 
-use super::tests::{PASSWORD, click, connect_to, window};
+use super::tests::{PASSWORD, click, connect_to, unlock_with, window};
 use super::*;
 use crate::demo::phone_state;
+use crate::keymaker::tests::{type_into, wait_until};
 
 /// The file picker is open, for this.
 fn picking(h: &egui_kittest::Harness<'_, App>, wanted: fn(&Opening) -> bool) -> bool {
@@ -155,4 +156,95 @@ fn add_a_partner_tapped_after_connecting_offers_to_join_here() {
     assert!(h.query_by_label_contains("Use my key second").is_some());
     assert!(h.query_by_label_contains("Use my key mine").is_none());
     assert!(h.query_by_label("Add a partner").is_none());
+}
+
+#[test]
+fn an_owner_can_try_partner_mode_far_away_with_a_second_key() {
+    let dir = tempfile::tempdir().unwrap();
+    let store = KeyStore::at(dir.path().join("keys"));
+    let (owner, _) = keys::create(&store, "mine", PASSWORD.as_bytes()).unwrap();
+    let (second, _) = keys::create(&store, "second", PASSWORD.as_bytes()).unwrap();
+    let mut h = window(&store, Page::People, egui::Theme::Light);
+    h.run_steps(4);
+    connect_to(
+        &mut h,
+        phone_state(|_, s| s.owner_keys = vec![owner.public_key]),
+    );
+    // The invite this phone would write (writing it needs a real phone).
+    let now = quitlock_core::files::now_ms().unwrap();
+    let invite = quitlock_core::invite::Invite {
+        device_id: hex::decode("00112233445566778899aabbccddeeff")
+            .unwrap()
+            .try_into()
+            .unwrap(),
+        owner_keys: vec![owner.public_key],
+        created: now,
+        expires: now + quitlock_core::invite::LIFETIME_MS,
+    };
+    let invite_file = dir.path().join("invite.json");
+    std::fs::write(&invite_file, invite.encode()).unwrap();
+
+    // Opening it on the owner's own computer shows it, with a warning.
+    h.get_by_label("Joining as a partner from this computer?");
+    click(&mut h, "Join from an invite…");
+    assert!(picking(&h, |o| matches!(o, Opening::Invite)));
+    let (_, use_) = h.state_mut().file_picker.take().unwrap();
+    h.state_mut().chosen(&invite_file, use_);
+    h.run_steps(4);
+    h.get_by_label("Join from an invite");
+    h.get_by_label_contains("This computer holds the owner's key for this invite");
+    assert!(h.query_by_label_contains("Use my key mine").is_none());
+    h.get_by_label_contains("Use my key second");
+    click(&mut h, "Write my reply");
+    unlock_with(&mut h, PASSWORD, "Unlock and write the reply");
+    wait_until(&mut h, "the reply to save", |h| {
+        h.state().file_picker.is_some()
+    });
+    let reply_file = dir.path().join("reply.qlb");
+    let (_, use_) = h.state_mut().file_picker.take().unwrap();
+    h.state_mut().chosen(&reply_file, use_);
+    h.run_steps(4);
+    assert!(h.state().banner.as_ref().unwrap().good);
+
+    // The owner opens the reply here: for this phone, from the second key.
+    h.state_mut()
+        .chosen(&reply_file, FileUse::Open(Opening::PartnerReply));
+    h.run_steps(4);
+    h.get_by_label("Your partner's reply");
+    assert!(
+        h.query_by_label("This reply was made for a different phone.")
+            .is_none()
+    );
+    let (partner, _) =
+        quitlock_core::phone::check_reply(&std::fs::read(&reply_file).unwrap()).unwrap();
+    assert_eq!(partner, second.public_key);
+}
+
+#[test]
+fn a_file_saved_from_the_guide_is_saved() {
+    let dir = tempfile::tempdir().unwrap();
+    let store = KeyStore::at(dir.path().join("keys"));
+    let (owner, _) = keys::create(&store, "mine", PASSWORD.as_bytes()).unwrap();
+    let mut h = window(&store, Page::People, egui::Theme::Light);
+    h.run_steps(4);
+    connect_to(
+        &mut h,
+        phone_state(|_, s| s.owner_keys = vec![owner.public_key]),
+    );
+    click(&mut h, "Add a partner");
+    click(&mut h, "My partner is far away");
+    // Write an invite leaves the guide open: the picker it brings up must
+    // still take clicks (a real phone would write the invite first).
+    h.state_mut().offer_save(crate::jobs::FileOut {
+        purpose: "Save the invite for your partner".into(),
+        name: "invite.json".into(),
+        bytes: b"{}".to_vec(),
+        note: "Send it to your partner.".into(),
+    });
+    h.run_steps(4);
+    h.get_by_label("Add a partner far away");
+    let target = dir.path().join("invite.json");
+    type_into(&mut h, 1, target.to_str().unwrap());
+    click(&mut h, "Save");
+    assert!(target.exists(), "the picker under the guide took no click");
 }

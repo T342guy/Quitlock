@@ -154,7 +154,7 @@ pub enum Intent {
 }
 
 /// What an opened file is for.
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, Debug)]
 pub enum Opening {
     Config,
     BundleToSign,
@@ -450,7 +450,10 @@ impl App {
                 })
             }
             Answer::Waiting(result) => self.approvals.waiting_read(result),
-            Answer::File(Ok(out)) => self.offer_save(out),
+            Answer::File(Ok(out)) => {
+                tracing::info!(purpose = %out.purpose, "file ready to save");
+                self.offer_save(out);
+            }
         }
     }
 
@@ -643,6 +646,12 @@ impl App {
     }
 
     fn chosen(&mut self, path: &Path, use_: FileUse) {
+        // What kind of file, never its path or a key's name.
+        match &use_ {
+            FileUse::Save { bytes, .. } => tracing::info!(bytes = bytes.len(), "saving a file"),
+            FileUse::Export(_) => tracing::info!("saving a copy of a key"),
+            FileUse::Open(opening) => tracing::info!(?opening, "file opened"),
+        }
         let banner = match use_ {
             FileUse::Save { bytes, note } => Some(match jobs::save(path, &bytes) {
                 Ok(()) => Banner {
@@ -652,10 +661,14 @@ impl App {
                         None => format!("Saved {}.", path.display()),
                     },
                 },
-                Err(e) => Banner {
-                    good: false,
-                    text: format!("Not saved: {e}"),
-                },
+                Err(e) => {
+                    // The error can name the path: the window shows it, the log does not.
+                    tracing::warn!("file not saved");
+                    Banner {
+                        good: false,
+                        text: format!("Not saved: {e}"),
+                    }
+                }
             }),
             FileUse::Export(entry) => Some(match self.store.export(&entry.name, path) {
                 Ok(()) => Banner {

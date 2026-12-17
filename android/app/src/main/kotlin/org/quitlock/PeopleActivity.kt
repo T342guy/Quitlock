@@ -5,7 +5,9 @@ import android.os.Bundle
 /**
  * Who can approve changes, and their phone PINs or passwords (docs/src/guide/phone-app.md).
  * Opened with [EXTRA_ADD_PARTNER] from the main screen's Add a partner, it
- * offers the ways to add one as soon as it has read the phone.
+ * offers the ways to add one as soon as it has read the phone. The change
+ * waiting for approval shows here too, so a partner key that arrives while
+ * the owner is here is confirmed without going back.
  */
 class PeopleActivity : QuitLockActivity() {
     private lateinit var people: PeopleViews
@@ -14,7 +16,7 @@ class PeopleActivity : QuitLockActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val column = screen(getString(R.string.section_people), back = true)
-        people = PeopleViews(this, column, withWaiting = false, withPeople = true)
+        people = PeopleViews(this, column, withWaiting = true, withPeople = true)
         addPartnerFirst = savedInstanceState == null && intent.getBooleanExtra(EXTRA_ADD_PARTNER, false)
     }
 

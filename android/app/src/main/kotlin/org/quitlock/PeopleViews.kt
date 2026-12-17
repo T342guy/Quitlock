@@ -9,6 +9,8 @@ import android.widget.TextView
 import org.quitlock.core.Rule
 import org.quitlock.core.Approval
 import org.quitlock.core.ApprovalTally
+import org.quitlock.core.ApprovalWays
+import org.quitlock.core.ApprovalWays.OwnerWay
 import org.quitlock.core.Body
 import org.quitlock.core.BundleProcessor.Proof
 import org.quitlock.core.Config
@@ -27,9 +29,9 @@ import org.quitlock.core.fingerprint
 
 /**
  * The parts of the screen about people (docs/src/guide/phone-app.md): the change waiting
- * for approval ([withWaiting], on the main screen), and who can approve and
- * how ([withPeople], on the People screen). Phone secrets are checked off
- * the main thread, because the hash is slow on purpose.
+ * for approval ([withWaiting], on the main and People screens), and who can
+ * approve and how ([withPeople], on the People screen). Phone secrets are
+ * checked off the main thread, because the hash is slow on purpose.
  */
 class PeopleViews(
     private val host: QuitLockActivity,
@@ -49,6 +51,7 @@ class PeopleViews(
     private val waitingDetail: TextView
     private val waitingWho: TextView
     private val waitingBlocked: TextView
+    private val waitingHow: TextView
     private val approveOwner: Button
     private val approvePartner: Button
     private val confirmPartner: Button
@@ -82,6 +85,8 @@ class PeopleViews(
         waitingBody.addView(waitingWho)
         waitingBlocked = host.text("", 14f, R.color.danger).apply { setPadding(0, host.dp(6), 0, 0) }
         waitingBody.addView(waitingBlocked)
+        waitingHow = host.text("", 14f, R.color.text).apply { setPadding(0, host.dp(8), 0, 0) }
+        waitingBody.addView(waitingHow)
         approveOwner = host.button(waitingBody, R.string.approve_as_owner, QuitLockActivity.Style.PRIMARY) { approve(Role.OWNER) }
         approvePartner = host.button(waitingBody, R.string.approve_as_partner, QuitLockActivity.Style.PRIMARY) { approve(Role.PARTNER) }
         confirmPartner = host.button(waitingBody, R.string.confirm_partner_key, QuitLockActivity.Style.PRIMARY) { confirmPartnerKey() }
@@ -216,9 +221,20 @@ class PeopleViews(
         if (blocked == ResultCode.PENDING_ACTION_EXISTS) waitingBlocked.setText(R.string.waiting_blocked_pending)
         else if (blocked != null) waitingBlocked.text = host.getString(R.string.waiting_blocked, host.why(blocked))
         val p = people
-        approveOwner.shown(Role.OWNER in w.needs && !w.tapAllowed && p?.ownerSecret != null)
-        approvePartner.shown(Role.PARTNER in w.needs && p?.partnerSecret != null)
-        confirmPartner.shown(Role.OWNER in w.needs && w.tapAllowed)
+        val ways = p?.let { ApprovalWays.of(w, it) }
+        approveOwner.shown(ways?.owner == OwnerWay.SECRET)
+        approvePartner.shown(ways?.partnerHere == true)
+        confirmPartner.shown(ways?.owner == OwnerWay.CONFIRM_PARTNER)
+        // Whoever cannot approve here: how they do it instead.
+        val how = ways?.onComputer.orEmpty().sortedBy { it.wire }.map { role ->
+            when {
+                role == Role.OWNER -> host.getString(R.string.waiting_owner_how)
+                (p?.partnerKeys?.size ?: 0) > 1 -> host.getString(R.string.waiting_partners_how)
+                else -> host.getString(R.string.waiting_partner_how)
+            }
+        }
+        waitingHow.text = how.joinToString("\n\n")
+        waitingHow.shown(how.isNotEmpty())
         listOf(approveOwner, approvePartner, confirmPartner, cancelWaiting).forEach { it.usable(!busy) }
     }
 
@@ -272,6 +288,12 @@ class PeopleViews(
         prove(role, host.getString(R.string.approve_title, roleName(role))) { proof -> processor.approveWaiting(role, proof) }
     }
 
+    /**
+     * A new partner key: the owner checks its fingerprint against the
+     * partner's computer first, then approves with a tap while the phone is
+     * still waiting for a partner key and has no owner phone PIN or
+     * password, and with that PIN or password otherwise.
+     */
     private fun confirmPartnerKey() {
         val w = waiting ?: return
         val key = (w.payload.body as? Body.KeyAdd)?.publicKey ?: return
@@ -279,7 +301,8 @@ class PeopleViews(
             .setTitle(R.string.confirm_partner_key)
             .setMessage(host.getString(R.string.confirm_partner_key_message, fingerprint(key)))
             .setPositiveButton(R.string.confirm_partner_key) { _, _ ->
-                work({ processor.approveWaiting(Role.OWNER, Proof.Tap) }, approvals::report)
+                if (w.tapAllowed) work({ processor.approveWaiting(Role.OWNER, Proof.Tap) }, approvals::report)
+                else approve(Role.OWNER)
             }
             .setNegativeButton(R.string.cancel, null)
             .show()

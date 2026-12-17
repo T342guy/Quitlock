@@ -8,6 +8,7 @@ import android.view.ViewGroup
 import android.view.WindowManager
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
+import android.view.accessibility.AccessibilityWindowInfo
 import android.view.inspector.WindowInspector
 import android.widget.Button
 import android.widget.EditText
@@ -64,11 +65,26 @@ class SecretPadTest {
         assertTrue("clicks reported: $seen", seen.none { it.startsWith("TYPE_VIEW_CLICKED") })
         // The whole of it: the main screen's own refreshes may carry digits.
         assertTrue("typing reported: $seen", seen.none { typed in it || '●' in it })
-        val texts = automation.windows.flatMap { textsIn(it.root) }
+        val windows = automation.windows
+        val texts = windows.flatMap { textsIn(it.root) }
         // The service does see the panel, so it would see the keys if they leaked.
         assertTrue("panel not seen: $texts", title in texts)
-        assertTrue("key labels seen: $texts", texts.none { it.length == 1 && it[0].isDigit() })
+        // The phone's keyboard labels its own keys, as it does for any field,
+        // and screen readers rely on that; QuitLock's windows must not.
+        val ours = windows.filter { it.type != AccessibilityWindowInfo.TYPE_INPUT_METHOD }.flatMap { textsIn(it.root) }
+        assertTrue("key labels seen: $ours", ours.none { it.length == 1 && it[0].isDigit() })
+        // Every window, the keyboard's too: what is typed shows nowhere.
         assertTrue("typed text seen: $texts", texts.none { t -> '●' in t || typed in t })
+    }
+
+    /** The phone's keyboard is on screen, waiting up to [ms]. */
+    private fun keyboardShown(ms: Long = 5_000): Boolean {
+        val until = System.currentTimeMillis() + ms
+        while (System.currentTimeMillis() < until) {
+            if (automation.windows.any { it.type == AccessibilityWindowInfo.TYPE_INPUT_METHOD }) return true
+            Thread.sleep(200)
+        }
+        return false
     }
 
     private fun main() = Intent(Device.context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
@@ -97,6 +113,7 @@ class SecretPadTest {
             settle()
             val keys = shown<Button>().filter { it.text.length == 1 && it.text[0].isDigit() }
             assertEquals("the keypad is showing", 10, keys.size)
+            assertFalse("no keyboard app opened", keyboardShown(1_000))
 
             events.clear()
             instrumentation.runOnMainSync {
@@ -125,6 +142,7 @@ class SecretPadTest {
             )
             val window = field.rootView.layoutParams as WindowManager.LayoutParams
             assertTrue("the panel is marked secure", window.flags and WindowManager.LayoutParams.FLAG_SECURE != 0)
+            assertTrue("the phone's keyboard opened by itself", keyboardShown())
             if (Device.isOwner) assertTrue("capture blocked while open", Device.dpm.getScreenCaptureDisabled(Device.admin))
 
             events.clear()

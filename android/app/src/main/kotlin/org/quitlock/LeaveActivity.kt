@@ -68,7 +68,7 @@ class LeaveActivity : QuitLockActivity() {
 
     private fun render(lifecycle: Lifecycle, enrolment: Enrolment) {
         val armed = lifecycle == Lifecycle.ARMED
-        hint.setText(
+        val base = getString(
             when {
                 !armed -> R.string.leave_unarmed
                 enrolment.damaged -> R.string.state_damaged
@@ -76,6 +76,9 @@ class LeaveActivity : QuitLockActivity() {
                 else -> R.string.leaving_hint
             }
         )
+        // Request exit is approved with the owner's phone PIN or password: say why it is missing.
+        val noRequest = armed && !enrolment.damaged && enrolment.ownerKeys.isNotEmpty() && enrolment.ownerSecret == null
+        hint.text = if (noRequest) base + "\n\n" + getString(R.string.request_exit_needs_secret) else base
         people.render(lifecycle, busy)
         // Damaged storage can lose every owner key; pairing a new one is then the way back.
         rePairButton.shown(

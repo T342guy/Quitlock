@@ -44,6 +44,8 @@ class ConfigActivity : QuitLockActivity() {
     private lateinit var draft: Json.Obj
 
     private var ownerSecret: SecretKind? = null
+    private var partnerSecret = false
+    private var partnerKeys = 0
     private var partnered = false
     private var armed = false
     private var counting = false
@@ -84,6 +86,8 @@ class ConfigActivity : QuitLockActivity() {
             currentJson = json
             current = parsed
             ownerSecret = loaded.enrolment.ownerSecret?.kind
+            partnerSecret = loaded.enrolment.partnerSecret != null
+            partnerKeys = loaded.enrolment.partnerKeys.size
             partnered = loaded.enrolment.hasPartner
             armed = loaded.lifecycle == Lifecycle.ARMED
             counting = loaded.counting
@@ -135,11 +139,14 @@ class ConfigActivity : QuitLockActivity() {
         val proposed = Config.parse(draft) ?: current
         body.removeAllViews()
         body.addView(text(getString(R.string.propose_intro), 14f, R.color.text_muted).apply { setPadding(dp(4), 0, dp(4), dp(12)) })
-        // Say before any editing what the phone would refuse.
+        // Say before any editing what the phone would refuse, or could not take from here.
         if (waiting || counting) {
             card(body, accent = R.color.pending).addView(
                 text(getString(if (waiting) R.string.propose_blocked_waiting else R.string.propose_blocked_counting), 14f, R.color.text)
             )
+        }
+        if (ownerSecret == null) {
+            card(body, accent = R.color.pending).addView(text(getString(R.string.propose_needs_secret), 14f, R.color.text))
         }
 
         val main = card(body)
@@ -199,7 +206,8 @@ class ConfigActivity : QuitLockActivity() {
         if (changes.isNotEmpty()) {
             review.addView(text(outcome(changes.all { it.tightening }), 13f, R.color.text_muted).apply { setPadding(0, dp(8), 0, 0) })
         }
-        button(review, R.string.propose_send, Style.PRIMARY, ::propose).usable(changes.isNotEmpty() && !busy && !refused(changes.all { it.tightening }))
+        button(review, R.string.propose_send, Style.PRIMARY, ::propose)
+            .usable(changes.isNotEmpty() && !busy && ownerSecret != null && !refused(changes.all { it.tightening }))
         if (changes.isNotEmpty()) button(review, R.string.propose_reset, Style.SECONDARY) {
             draft = currentJson
             build()
@@ -322,11 +330,14 @@ class ConfigActivity : QuitLockActivity() {
                 when {
                     result is Approval.Done && result.result.code == ResultCode.OK -> {
                         core.upkeepSoon()
-                        // Done: what is in force, or counting down, shows on the main screen.
+                        // Done: what is in force, waiting or counting down shows on the main screen.
                         AlertDialog.Builder(this)
-                            .setMessage(describe(result.result))
+                            .setMessage(done(result.result))
                             .setPositiveButton(android.R.string.ok, null)
-                            .setOnDismissListener { finish() }
+                            .setOnDismissListener {
+                                startActivity(Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP))
+                                finish()
+                            }
                             .show()
                     }
                     result == Approval.NotNeeded -> message(getString(R.string.waiting_no_changes))
@@ -334,6 +345,14 @@ class ConfigActivity : QuitLockActivity() {
                 }
             }
         }
+    }
+
+    /** What became of a proposal; for one waiting for the partners, how they approve it. */
+    private fun done(result: org.quitlock.core.BundleResult): String = when {
+        !result.waiting || Role.PARTNER !in result.needs -> describe(result)
+        partnerSecret -> getString(R.string.propose_done_partner_here)
+        partnerKeys > 1 -> getString(R.string.propose_done_partners_computer)
+        else -> getString(R.string.propose_done_partner_computer)
     }
 
     override fun busyChanged() {

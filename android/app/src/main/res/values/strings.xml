@@ -113,6 +113,7 @@
     <string name="re_pair_waiting">With the phone plugged in, run “quitlock enrol --key &lt;name&gt;” on your computer. The config on this phone is kept.</string>
     <string name="button_stop_re_pair">Stop waiting</string>
     <string name="leaving_hint_partner">To leave while armed, run “quitlock exit request” on your computer, or tap Request exit; your partner approves it. It waits out the delay and can be cancelled. Lost your key? Pair a new one.</string>
+    <string name="request_exit_needs_secret">Request exit is not offered here because this phone has no owner PIN or password yet. It is the one on your key: send it from your computer (in the QuitLock desktop app, People, Send the owner\'s; or run: quitlock phone-secret send).</string>
     <string name="leaving_hint">To leave while armed, run “quitlock exit request” on your computer, or tap Request exit. It waits out the delay and can be cancelled. Lost your key? Pair a new one.</string>
 
     <string name="section_history">History</string>
@@ -442,6 +443,9 @@
     <string name="propose_refused_counting">This loosens protection, so the phone cannot start it while the other change counts down. Cancel that one on the main screen first, or keep only changes that tighten.</string>
     <string name="propose_applies_now">Every change tightens protection, so it applies as soon as you approve it.</string>
     <string name="propose_waits">This loosens protection. Once you approve it, it waits %1$s and can be cancelled until then.</string>
+    <string name="propose_done_partner_here">Sent. It now waits for your partner: they approve it on this phone, on the main screen, with their phone PIN or password. Then it waits out the delay, unless the phone\'s rule lets their approval apply it at once.</string>
+    <string name="propose_done_partner_computer">Sent. It now waits for your partner: plug this phone into their computer, and they approve it in the QuitLock desktop app, under Approvals (or run: quitlock partner review). Then it waits out the delay, unless the phone\'s rule lets their approval apply it at once.</string>
+    <string name="propose_done_partners_computer">Sent. It now waits for your partners, as the phone\'s rule says: plug this phone into each one\'s computer, and they approve it in the QuitLock desktop app, under Approvals (or run: quitlock partner review). Then it waits out the delay, unless the phone\'s rule lets their approval apply it at once.</string>
     <string name="propose_waits_partner">This loosens protection. Your partner must approve it too; then it waits %1$s and can be cancelled until then.</string>
     <string name="propose_send">Approve and send</string>
     <string name="propose_reset">Start again</string>

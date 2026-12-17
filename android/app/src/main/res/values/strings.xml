@@ -264,7 +264,7 @@
     <string name="add_partner_computer">With your partner\'s computer, in person</string>
     <string name="add_partner_remote">With your partner\'s computer, remotely</string>
     <string name="add_partner_computer_message">This phone now waits 10 minutes for your partner\'s key.\n\nPlug it into your partner\'s computer. In the QuitLock desktop app there, they open People and tap Join as the partner (or run: quitlock partner join).\n\nThis phone will then show their key\'s fingerprint for you to confirm.</string>
-    <string name="add_partner_remote_message">On your computer, in the QuitLock desktop app, open People and tap Write an invite (or run: quitlock partner invite).\n\nSend the file to your partner. They join from it (People, Join from an invite; or quitlock partner join) and send back a reply file, which you accept in People (or with quitlock partner accept). Then compare fingerprints over a call.</string>
+    <string name="add_partner_remote_message">On your computer, in the QuitLock desktop app, open People, tap Add a partner, then My partner is far away, and Write an invite (or run: quitlock partner invite).\n\nSend the file to your partner. They join from it (People, Join from an invite; or quitlock partner join) and send back a reply file. Open it on your computer in People, Open my partner\'s reply (or run: quitlock partner accept), and compare fingerprints over a call before accepting it.</string>
     <string name="partner_ready_text">Waiting for your partner\'s key · %1$s left</string>
     <string name="stop_partner_ready">Stop waiting for a partner key</string>
 

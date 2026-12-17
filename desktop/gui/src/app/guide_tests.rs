@@ -54,6 +54,24 @@ fn an_owner_is_walked_through_adding_a_partner() {
 }
 
 #[test]
+fn a_partners_reply_opens_from_people_without_the_guide() {
+    let dir = tempfile::tempdir().unwrap();
+    let store = KeyStore::at(dir.path());
+    let (owner, _) = keys::create(&store, "mine", PASSWORD.as_bytes()).unwrap();
+    let mut h = window(&store, Page::People, egui::Theme::Light);
+    h.run_steps(4);
+    connect_to(
+        &mut h,
+        phone_state(|_, s| s.owner_keys = vec![owner.public_key]),
+    );
+    click(&mut h, "Open my partner's reply…");
+    assert!(
+        picking(&h, |o| matches!(o, Opening::PartnerReply)),
+        "the reply is asked for"
+    );
+}
+
+#[test]
 fn someone_helping_is_walked_through_becoming_a_partner() {
     let dir = tempfile::tempdir().unwrap();
     let store = KeyStore::at(dir.path());

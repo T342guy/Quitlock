@@ -459,7 +459,7 @@ pub fn reply_to_invite(signer: &Signer, invite: &Invite) -> Result<FileOut, Stri
             name: format!("quitlock-partner-reply-{}.qlb", files::compact_time(now)),
             bytes,
             note: format!(
-                "Send it back to the owner; it holds no secrets. They open People in QuitLock and accept it. Over a call, read out your fingerprint: {}.",
+                "Send it back to the owner; it holds no secrets. In the QuitLock desktop app they open People, Open my partner's reply, and accept it. Over a call, read out your fingerprint: {}.",
                 fingerprint(&signer.entry.public_key)
             ),
         })

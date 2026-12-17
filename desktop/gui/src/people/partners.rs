@@ -45,9 +45,16 @@ impl Page {
                 } else {
                     "Add a partner"
                 };
-                if theme::primary(ui, label, true) {
-                    self.open_guide(Guide::AddPartner);
-                }
+                ui.horizontal_wrapped(|ui| {
+                    if theme::primary(ui, label, true) {
+                        self.open_guide(Guide::AddPartner);
+                    }
+                    // A partner far away sends back a reply file: open it
+                    // from here, without going through the guide again.
+                    if theme::secondary(ui, "Open my partner's reply…", true) {
+                        intents.push(Intent::Open(Opening::PartnerReply));
+                    }
+                });
                 if s.partnered() {
                     theme::muted(
                         ui,

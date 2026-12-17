@@ -57,11 +57,16 @@ limit=()
 command -v timeout >/dev/null && limit=(timeout 900)
 
 # `am instrument` exits 0 even when tests fail, so read its report. Its
-# output is shown as it comes, so the log names a class that hangs.
+# output is shown as it comes, so the log names a class that hangs, and
+# kept in a file to read after: not /dev/stderr, which cannot be opened
+# when it is a socket, as on GitHub's runners.
 run() {
-    local out
+    local file out
+    file=$(mktemp)
     echo "== $1"
-    out=$(${limit[@]+"${limit[@]}"} adb shell am instrument -w -e class "$1" "$RUNNER" | tr -d '\r' | tee /dev/stderr) || true
+    ${limit[@]+"${limit[@]}"} adb shell am instrument -w -e class "$1" "$RUNNER" | tee "$file" || true
+    out=$(tr -d '\r' <"$file")
+    rm -f "$file"
     echo "$out" | grep -q '^OK (' && return 0
     if ! echo "$out" | grep -qE '^(FAILURES!!!|Tests run:)'; then
         echo "FAILED: $1 gave no report: it hung past the limit, or the emulator stopped answering" >&2

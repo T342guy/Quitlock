@@ -5,6 +5,7 @@
 //! installs. This only spares the user a delay that ends in a refusal, and
 //! says why before anything is signed.
 
+use std::cmp::Ordering;
 use std::fmt;
 
 use crate::Error;
@@ -13,28 +14,75 @@ use crate::preflight::{DEV_PACKAGE, RELEASE_PACKAGE};
 use crate::release::{self, UpdateFacts};
 use crate::session::Hello;
 
-/// A version name as releases number them, such as `1.2.3`.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
-pub struct Version(pub u32, pub u32, pub u32);
+/// A version name as releases number them (docs/src/dev/releasing.md):
+/// `1.2.3`, or `1.2.3-rc4` for a release candidate, which comes before
+/// `1.2.3`, as its versionCode does.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Version {
+    pub major: u32,
+    pub minor: u32,
+    pub patch: u32,
+    /// The release candidate's number, from 1; `None` for the release itself.
+    pub rc: Option<u32>,
+}
 
 impl Version {
-    /// `1.2.3`, with or without a leading `v`. Anything else is not a release version.
+    /// `1.2.3` or `1.2.3-rc4`, with or without a leading `v`. Anything else
+    /// is not a release version.
     pub fn parse(text: &str) -> Option<Version> {
-        let mut parts = text.strip_prefix('v').unwrap_or(text).split('.');
-        let mut next = || parts.next()?.parse::<u32>().ok();
-        let version = Version(next()?, next()?, next()?);
-        parts.next().is_none().then_some(version)
+        let text = text.strip_prefix('v').unwrap_or(text);
+        let (release, rc) = match text.split_once("-rc") {
+            Some((release, rc)) => (release, Some(number(rc).filter(|&n| n >= 1)?)),
+            None => (text, None),
+        };
+        let mut parts = release.split('.');
+        let mut next = || number(parts.next()?);
+        let (major, minor, patch) = (next()?, next()?, next()?);
+        parts.next().is_none().then_some(Version {
+            major,
+            minor,
+            patch,
+            rc,
+        })
     }
 
     /// This desktop program's own version.
     pub fn this_program() -> Option<Version> {
         Version::parse(env!("CARGO_PKG_VERSION"))
     }
+
+    /// What orders versions: a release candidate's number, else above any.
+    fn key(&self) -> (u32, u32, u32, u32) {
+        let stage = self.rc.unwrap_or(u32::MAX);
+        (self.major, self.minor, self.patch, stage)
+    }
+}
+
+/// Digits only: `str::parse` would also take a leading `+`.
+fn number(text: &str) -> Option<u32> {
+    let digits = !text.is_empty() && text.bytes().all(|b| b.is_ascii_digit());
+    digits.then(|| text.parse().ok()).flatten()
+}
+
+impl Ord for Version {
+    fn cmp(&self, other: &Self) -> Ordering {
+        self.key().cmp(&other.key())
+    }
+}
+
+impl PartialOrd for Version {
+    fn partial_cmp(&self, other: &Self) -> Option<Ordering> {
+        Some(self.cmp(other))
+    }
 }
 
 impl fmt::Display for Version {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(f, "{}.{}.{}", self.0, self.1, self.2)
+        write!(f, "{}.{}.{}", self.major, self.minor, self.patch)?;
+        match self.rc {
+            Some(rc) => write!(f, "-rc{rc}"),
+            None => Ok(()),
+        }
     }
 }
 
@@ -140,16 +188,72 @@ fn judge(facts: UpdateFacts, manifest: Manifest, hello: &Hello) -> Result<Plan, 
 mod tests {
     use super::*;
 
+    fn v(text: &str) -> Version {
+        Version::parse(text).unwrap_or_else(|| panic!("{text} should parse"))
+    }
+
     #[test]
     fn versions_parse_and_order_like_releases() {
-        assert_eq!(Version::parse("1.2.3"), Some(Version(1, 2, 3)));
-        assert_eq!(Version::parse("v10.0.1"), Some(Version(10, 0, 1)));
-        for bad in ["", "1.2", "1.2.3.4", "1.2.x", "1.2.3-beta", " 1.2.3"] {
+        assert_eq!(
+            Version::parse("v10.0.1"),
+            Some(Version {
+                major: 10,
+                minor: 0,
+                patch: 1,
+                rc: None
+            })
+        );
+        assert_eq!(v("1.0.0-rc2").rc, Some(2));
+        for bad in [
+            "",
+            "1.2",
+            "1.2.3.4",
+            "1.2.x",
+            "1.2.3-beta",
+            " 1.2.3",
+            "1.+2.3",
+            "1.2.3-rc",
+            "1.2.3-rc0",
+            "1.2.3-rc+1",
+            "1.2-rc1",
+            "1.2.3-rc1-rc2",
+        ] {
             assert_eq!(Version::parse(bad), None, "{bad}");
         }
-        assert!(Version(1, 10, 0) > Version(1, 9, 9));
-        assert_eq!(Version(1, 0, 0).to_string(), "1.0.0");
+        assert!(v("1.10.0") > v("1.9.9"));
+        // A release candidate comes before its release, as its versionCode does.
+        let ordered = [
+            "0.9.9",
+            "1.0.0-rc1",
+            "1.0.0-rc2",
+            "1.0.0-rc10",
+            "1.0.0",
+            "1.0.1-rc1",
+        ];
+        for pair in ordered.windows(2) {
+            assert!(v(pair[0]) < v(pair[1]), "{} < {}", pair[0], pair[1]);
+        }
+        for text in ["1.0.0", "1.0.0-rc1"] {
+            assert_eq!(v(text).to_string(), text);
+        }
         assert!(Version::this_program().is_some());
+    }
+
+    #[test]
+    fn a_release_candidate_updates_to_its_release_and_never_back() {
+        let release = judge(
+            facts(Some(true)),
+            release_apk("1.0.0"),
+            &hello("release", "1.0.0-rc1"),
+        )
+        .unwrap();
+        assert_eq!(release.compared, Compared::Newer);
+        let back = refusal(judge(
+            facts(Some(true)),
+            release_apk("1.0.0-rc2"),
+            &hello("release", "1.0.0"),
+        ));
+        assert!(back.contains("older"), "{back}");
     }
 
     fn hello(build: &str, version: &str) -> Hello {

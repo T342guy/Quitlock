@@ -34,13 +34,11 @@ impl Page {
             }
             // Ready for a partner key; or a partner with only a phone PIN or
             // password, who may add a key of their own.
-            let wants_key =
-                snap.hello.partner_ready || (s.partner_keys.is_empty() && s.partner_lock.is_some());
+            let ready = snap.partner_ready();
+            let wants_key = ready || (s.partner_keys.is_empty() && s.partner_lock.is_some());
             let can_remove = !mine.is_empty() && shared.connected() && !shared.busy;
             let another = phone::another_partner_refusal(s);
-            let can_add = !mine.is_empty()
-                && !snap.hello.partner_ready
-                && (!s.partnered() || another.is_none());
+            let can_add = !mine.is_empty() && !ready && (!s.partnered() || another.is_none());
             if can_add {
                 let label = if s.partnered() {
                     "Add another partner"
@@ -90,7 +88,7 @@ impl Page {
                             .color(p.accent)
                             .semibold(),
                     );
-                    if snap.hello.partner_ready {
+                    if ready {
                         ui.label("The phone is waiting for a partner key, for 10 minutes after the owner tapped Add a partner.");
                     } else {
                         ui.label("The partner has a phone PIN or password and can add a key: approve it on the phone with that PIN or password after joining.");

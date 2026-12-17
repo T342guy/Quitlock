@@ -365,6 +365,9 @@ class Links private constructor(context: Context, private val core: Core) {
         people.ownerSecret?.let { secrets["owner"] = Json.Str(it.wire) }
         people.partnerSecret?.let { secrets["partner"] = Json.Str(it.wire) }
         val fields = linkedMapOf<String, Json>("phone_secrets" to Json.Obj(secrets))
+        // Also in the hello, but a computer reads that once per connection:
+        // here it stays current when Add a partner is tapped while connected.
+        fields["partner_ready"] = Json.Bool(people.partnerReadyMs != null)
         processor.waitingInfo()?.let { info ->
             fields["waiting"] = Json.Obj(
                 mapOf(

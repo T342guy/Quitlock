@@ -71,7 +71,7 @@ A reader treats any other reason as a plain end of the connection.
 | `mode` | `none` (no keys), `solo` or `partner`. |
 | `last_seq` | Last accepted sequence number; `0` if none. |
 | `pairing` | `true` while the phone waits for a re-pair enrolment. Added 2026-11-15; a CLI treats a missing key as `false`. |
-| `partner_ready` | `true` while the phone is ready for a partner key ([Who may do what](verification.md#who-may-do-what)). Added 2026-11-15, milestone 9; missing means `false`. |
+| `partner_ready` | `true` while the phone is ready for a partner key ([Who may do what](verification.md#who-may-do-what)). Added 2026-11-15, milestone 9; missing means `false`. The status response says it too, and stays current on a long connection. |
 
 A phone that reports `pairing` accepts one enrolment, which must carry the device ID the phone already has. While armed, its config must be the one in force or tighter, so the CLI sends the config it reads with `{"op":"config"}`.
 
@@ -92,6 +92,7 @@ The answer to `{"op":"status"}`:
 | `pending` | Present only while an action is counting down: `kind` (`config`, `key_add`, `key_remove`, `partner_remove`, `rule`, `exit`, `key_replacement` or `update`), `remaining_ms`, and `deadline` (Unix milliseconds, an estimate). |
 | `phone_secrets` | `owner` and `partner`, each present only when set: `pin` or `password`. Added 2026-11-15, milestone 9; `screen_lock` dropped 2026-12-14. |
 | `waiting` | Present only while a change waits ([Waiting changes](verification.md#waiting-changes)): `type`, `approved` and `needs` (lists of roles), `expires` (Unix milliseconds), `approved_partners` (the partner public keys that signed it) and `partners_needed` (how many more partners must). Added 2026-11-15, milestone 9; the partner fields 2026-12-03. |
+| `partner_ready` | As in the hello, but read with each status, so a computer that stays connected sees the owner tap **Add a partner**. Added 2026-12-16; when it is missing, a reader uses the hello's. |
 | `suspended` | Present only while armed: the apps QuitLock keeps suspended, sorted by package, each `{"package":…,"reason":…}` with the reason as in the [event log](event-log.md)'s `app` entries (`blocklist`, `browser`, `untrusted_source`, `needs_approval`). The history already names these apps; this is the list as it stands. Added 2026-12-15; a reader treats a missing key as no list. |
 
 ## Waiting change

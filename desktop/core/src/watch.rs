@@ -34,6 +34,11 @@ pub struct Snapshot {
 }
 
 impl Snapshot {
+    /// Whether the phone is waiting for a partner key, as last read.
+    pub fn partner_ready(&self) -> bool {
+        self.status.partner_ready_or(self.hello.partner_ready)
+    }
+
     /// Time left on the countdown now, counting from when it was read.
     pub fn remaining_ms(&self) -> Option<u64> {
         let left = self.status.pending.as_ref()?.remaining_ms?;

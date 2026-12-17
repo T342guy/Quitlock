@@ -79,7 +79,7 @@ impl App {
             .snap
             .as_ref()
             .is_some_and(|s| s.status.waiting.is_some());
-        let partner_wanted = self.snap.as_ref().is_some_and(|s| s.hello.partner_ready);
+        let partner_wanted = self.snap.as_ref().is_some_and(|s| s.partner_ready());
         for (page, icon, name) in PAGES {
             let flagged =
                 (page == Page::Approvals && waiting) || (page == Page::People && partner_wanted);

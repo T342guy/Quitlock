@@ -377,6 +377,10 @@ impl App {
                 Update::Waiting(w) => self.conn = Conn::Connecting(Some(w.instruction())),
                 Update::Connected(via) => self.conn = Conn::Connected(via),
                 Update::Data(snap) => {
+                    let was_ready = self.snap.as_ref().is_some_and(|s| s.partner_ready());
+                    if snap.partner_ready() != was_ready {
+                        tracing::info!(ready = !was_ready, "phone waiting for a partner key");
+                    }
                     self.settings.phone_read(&snap);
                     self.approvals.phone_read(&snap);
                     self.snap = Some(snap);

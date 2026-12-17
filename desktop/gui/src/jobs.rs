@@ -279,7 +279,9 @@ pub fn join_in_person(link: &mut Link, signer: Signer) -> Answer {
             }
             // A partner with only a phone PIN or password may add a key of their own.
             let partner_lock = status.partner_keys.is_empty() && status.partner_lock.is_some();
-            if !hello.partner_ready && !partner_lock {
+            // The status, not the hello: the owner may have tapped Add a
+            // partner after this computer connected.
+            if !status.partner_ready_or(hello.partner_ready) && !partner_lock {
                 return Err("the phone is not waiting for a partner key. On the phone, the owner taps Add a partner, then \"With your partner's computer, in person\"; then join again within 10 minutes.".into());
             }
             let (owners, _) = phone::enrolled_keys(link)?;

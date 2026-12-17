@@ -387,7 +387,7 @@ fn overview(
                 .color(p.accent),
             );
         }
-        if snap.hello.partner_ready {
+        if snap.partner_ready() {
             ui.add_space(12.0);
             ui.label(
                 RichText::new("The phone is waiting for a partner key. Your partner plugs it into their computer and joins there, in QuitLock's People page (or with `quitlock partner join`).")
@@ -514,7 +514,7 @@ fn overview(
             theme::field(ui, "Owner's phone lock", lock(&s.owner_lock));
             if s.partnered() {
                 theme::field(ui, "Partner's phone lock", lock(&s.partner_lock));
-            } else if !shared.owner_keys_here().is_empty() && !snap.hello.partner_ready {
+            } else if !shared.owner_keys_here().is_empty() && !snap.partner_ready() {
                 ui.add_space(6.0);
                 if theme::secondary(ui, "Add a partner…", true) {
                     intents.push(Intent::Guide(crate::people::Guide::AddPartner));

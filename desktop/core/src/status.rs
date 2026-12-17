@@ -96,6 +96,9 @@ pub struct PhoneStatus {
     pub waiting: Option<Waiting>,
     /// The apps kept suspended, while armed; empty from an app that does not say.
     pub suspended: Vec<SuspendedApp>,
+    /// Whether the phone is waiting for a partner key; None from an app that
+    /// says so only in the hello. See [`PhoneStatus::partner_ready_or`].
+    pub partner_ready: Option<bool>,
 }
 
 fn text(value: &Value, key: &str) -> Option<String> {
@@ -187,7 +190,19 @@ impl PhoneStatus {
                     u64::from(session::strings(w, "needs").iter().any(|r| r == "partner"))
                 }),
             }),
+            partner_ready: match status.get("partner_ready") {
+                Some(Value::Bool(ready)) => Some(*ready),
+                _ => None,
+            },
         }
+    }
+
+    /// Whether the phone is waiting for a partner key. The hello says so
+    /// too, but it is read once per connection and goes stale when the
+    /// owner taps Add a partner while connected; `from_hello` is for an app
+    /// whose status does not say.
+    pub fn partner_ready_or(&self, from_hello: bool) -> bool {
+        self.partner_ready.unwrap_or(from_hello)
     }
 
     pub fn armed(&self) -> bool {
@@ -429,6 +444,21 @@ mod tests {
         let waiting = s.waiting.unwrap();
         assert_eq!(waiting.approved_partners, vec![[0x33; 32]]);
         assert_eq!(waiting.partners_needed, 1);
+    }
+
+    #[test]
+    fn partner_ready_is_read_with_the_hello_as_fallback() {
+        let ready = PhoneStatus::parse(&obj(vec![("partner_ready", Value::Bool(true))]));
+        assert_eq!(ready.partner_ready, Some(true));
+        // The status is current: a stale hello does not change it.
+        assert!(ready.partner_ready_or(false));
+        let stopped = PhoneStatus::parse(&obj(vec![("partner_ready", Value::Bool(false))]));
+        assert!(!stopped.partner_ready_or(true));
+        // An app that says it only in the hello.
+        let older = PhoneStatus::parse(&obj(vec![("state", s("unarmed"))]));
+        assert_eq!(older.partner_ready, None);
+        assert!(older.partner_ready_or(true));
+        assert!(!older.partner_ready_or(false));
     }
 
     #[test]

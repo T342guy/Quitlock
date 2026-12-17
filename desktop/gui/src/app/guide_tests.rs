@@ -125,3 +125,34 @@ fn finishing_setup_offers_a_partner() {
     assert!(matches!(h.state().page, Page::People));
     h.get_by_label("Is your partner with you?");
 }
+
+#[test]
+fn add_a_partner_tapped_after_connecting_offers_to_join_here() {
+    let dir = tempfile::tempdir().unwrap();
+    let store = KeyStore::at(dir.path());
+    let (owner, _) = keys::create(&store, "mine", PASSWORD.as_bytes()).unwrap();
+    keys::create(&store, "second", PASSWORD.as_bytes()).unwrap();
+    let mut h = window(&store, Page::People, egui::Theme::Light);
+    h.run_steps(4);
+    connect_to(
+        &mut h,
+        phone_state(|_, s| s.owner_keys = vec![owner.public_key]),
+    );
+    assert!(h.query_by_label("Join as the partner, in person").is_none());
+    // The owner taps Add a partner on the phone: the hello, read when this
+    // computer connected, still says no; the next status says yes.
+    connect_to(
+        &mut h,
+        phone_state(|hello, s| {
+            assert!(!hello.partner_ready);
+            s.owner_keys = vec![owner.public_key];
+            s.partner_ready = Some(true);
+        }),
+    );
+    h.get_by_label("Join as the partner, in person");
+    h.get_by_label_contains("This computer holds the owner's key");
+    // The second key is offered, never the phone's owner key.
+    assert!(h.query_by_label_contains("Use my key second").is_some());
+    assert!(h.query_by_label_contains("Use my key mine").is_none());
+    assert!(h.query_by_label("Add a partner").is_none());
+}

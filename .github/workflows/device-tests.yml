@@ -12,6 +12,7 @@ on:
       - "android/**"
       - "protocol/**"
       - "scripts/emulator-test.sh"
+      - "scripts/lib/device-tests.sh"
       - "scripts/retry-on-network-error.sh"
       - ".github/workflows/device-tests.yml"
   workflow_dispatch:

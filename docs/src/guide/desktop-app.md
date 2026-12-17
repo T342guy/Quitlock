@@ -81,7 +81,7 @@ The same five steps as `quitlock setup` ([Setting up a phone](setup.md)):
 4. **Settings:** the recommended ones, to change as you like. The DNS filter is checked from this computer before the last step.
 5. **Set up:** installs QuitLock, makes it the device owner and sends your key and settings, then reads them back. Each step is listed as it happens.
 
-While setup uses the phone, the rest of the window leaves it alone. When it is done, sign back in to your accounts and tap **Arm** on the phone when you are ready.
+While setup uses the phone, the rest of the window leaves it alone. When it is done, sign back in to your accounts and tap **Arm** on the phone when you are ready. **Add a partner…** beside **Go to the phone** opens the partner guide in People. On the first page, **Be someone's partner…** is for someone helping another person, not setting up a phone of their own.
 
 ## Closing the window
 

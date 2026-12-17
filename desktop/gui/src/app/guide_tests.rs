@@ -99,3 +99,29 @@ fn the_phone_page_offers_a_partner_until_there_is_one() {
     h.run_steps(4);
     assert!(h.query_by_label("Add a partner…").is_none());
 }
+
+#[test]
+fn setup_leads_a_helper_to_the_partner_guide() {
+    let dir = tempfile::tempdir().unwrap();
+    let store = KeyStore::at(dir.path());
+    let mut h = window(&store, Page::Setup, egui::Theme::Light);
+    h.run_steps(4);
+    h.get_by_label("Helping someone else?");
+    click(&mut h, "Be someone's partner…");
+    assert!(matches!(h.state().page, Page::People));
+    h.get_by_label("Are you with them and their phone?");
+}
+
+#[test]
+fn finishing_setup_offers_a_partner() {
+    let dir = tempfile::tempdir().unwrap();
+    let store = KeyStore::at(dir.path());
+    let mut h = window(&store, Page::Setup, egui::Theme::Dark);
+    h.run_steps(4);
+    h.state_mut().setup.finished("The phone is set up.");
+    h.run_steps(4);
+    h.get_by_label_contains("If you like, add a partner");
+    click(&mut h, "Add a partner…");
+    assert!(matches!(h.state().page, Page::People));
+    h.get_by_label("Is your partner with you?");
+}

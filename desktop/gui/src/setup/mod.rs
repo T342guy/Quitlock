@@ -14,6 +14,7 @@ use quitlock_core::provision;
 use crate::app::{Intent, Opening, Page as Nav, Shared, Then};
 use crate::dialogs::PhoneHash;
 use crate::keymaker::KeyMaker;
+use crate::people::Guide;
 use crate::settings::Editor;
 use crate::task::{Progress, Task};
 use crate::theme::{self, Weight};
@@ -118,6 +119,13 @@ impl Page {
         }
     }
 
+    /// As if setup had just finished, for tests of what comes after.
+    #[cfg(test)]
+    pub fn finished(&mut self, text: &str) {
+        self.step = Step::Go;
+        self.outcome = Some(Ok(text.into()));
+    }
+
     /// A key was made or restored here: the window should list it.
     pub fn take_keys_changed(&mut self) -> bool {
         std::mem::take(&mut self.keys_changed)
@@ -146,6 +154,16 @@ impl Page {
             theme::page_header(ui, "Set up a phone", None, |_| {});
             self.stepper(ui);
             ui.add_space(10.0);
+            // Someone helping another person set up starts elsewhere.
+            if self.step == Step::Key && !self.maker.started() {
+                ui.horizontal(|ui| {
+                    ui.label("Helping someone else?");
+                    if theme::secondary(ui, "Be someone's partner…", true) {
+                        intents.push(Intent::Guide(Guide::BePartner));
+                    }
+                });
+                ui.add_space(8.0);
+            }
             match self.step {
                 Step::Key => self.key_step(ui, shared),
                 Step::Phone => self.phone_step(ui, &mut intents),
@@ -646,12 +664,22 @@ impl Page {
                     ui.label(text);
                     ui.label("Next: sign back in to your accounts on the phone (Settings > Accounts), then tap Arm in QuitLock when you are ready.");
                     ui.label("Before arming, set your phone PIN or password in QuitLock (People). It lets you request exit on the phone itself, so leaving never depends on this computer, its key or the cable.");
+                    ui.label("If you like, add a partner: someone you trust who must approve with you before protection loosens. Now or later, from People.");
                 });
                 ui.add_space(8.0);
-                if theme::primary(ui, "Go to the phone", true) {
+                let mut next = None;
+                ui.horizontal(|ui| {
+                    if theme::primary(ui, "Go to the phone", true) {
+                        next = Some(Intent::Go(Nav::Phone));
+                    }
+                    if theme::secondary(ui, "Add a partner…", true) {
+                        next = Some(Intent::Guide(Guide::AddPartner));
+                    }
+                });
+                if let Some(next) = next {
                     self.holding = false;
                     intents.push(Intent::Hold(false));
-                    intents.push(Intent::Go(Nav::Phone));
+                    intents.push(next);
                     *self = Page::new(&self.store);
                 }
                 return;

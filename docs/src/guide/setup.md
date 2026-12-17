@@ -16,6 +16,8 @@ Android lets an app become **device owner** ([what is that?](glossary.md#android
 
 Open the [desktop app](desktop-app.md) and choose **Set up**. It takes you through five pages, one step each, and says what it is about to do before doing it.
 
+Helping someone else as their partner? Press **Be someone's partner…** on the first page instead ([Partners](partner.md#adding-a-partner)).
+
 1. **Your key.** Changes to the phone are signed with a key kept on this computer and locked with a PIN or password you choose (a password of 10 characters or more is safer). It also becomes your phone PIN or password, for approving things on the phone. Choose **Make a new key**. It then shows your 24-word **recovery phrase**: write it on paper, and keep it somewhere safe. The app asks for three of the words to check your copy.
 2. **The phone.** Turn on USB debugging:
    1. On the phone, open **Settings**, then **About phone** (on some phones, **About phone**, **Software information**), and tap **Build number** seven times. The phone says you are now a developer.
@@ -63,4 +65,5 @@ quitlock provision --github     # or: quitlock provision <apk>
 - **Sign back in** to your accounts.
 - **Arm** on the phone when you are ready: open QuitLock and tap **Arm**. The phone must be online, and a supported browser installed (Chrome or Vivaldi; see [Browsers](browsers.md)). When it asks whether QuitLock may ignore battery optimization, allow it.
 - Other browsers, including the one that came with the phone (such as Samsung Internet), are suspended once armed unless you add them to `browser_allowlist`. An allowed one is filtered by DNS only.
+- **Add a partner,** if you like: someone you trust who must approve with you before protection loosens. In the desktop app, **Add a partner…** when setup is done, or later in People; on the phone, **Add a partner** on the main screen ([Partners](partner.md)).
 - Then: [Everyday use](everyday.md).

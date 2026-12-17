@@ -12,7 +12,7 @@ What must happen before the first release (added 2026-12-15).
 - [ ] **Partners:** several partners have not been tried at all, on one computer or on two, and one partner only with two key folders on one computer ([manual checks](manual-checks.md#partners-added-2026-12-16-release-build-or-tester-mode)).
 - [ ] **Whether the USB debugging switch can be turned on again while armed.** In tester mode on the S20 FE adb turns off at arming; whether Settings blocks the switch, or lets it on until QuitLock turns it off again, is still to be seen ([manual check](manual-checks.md#the-debugging-window-release-build-armed)).
 - [ ] **Android developer verification and self-updates:** setup over adb is not affected, but whether verification applies when QuitLock installs its own update is not said anywhere ([platform facts](platform-facts.md), item 27). Registering the package for full distribution would settle it.
-- [ ] **The real release key:** make it, back it up offline, set the CI secrets and the certificate hash ([Releasing](releasing.md)), and delete the v0.1.0 test tag and draft with its secrets.
+- [ ] **The real release key:** made on 2026-12-17, with its certificate hash recorded in [Releasing](releasing.md) ([Decisions](decisions.md#the-release-key-2026-12-17)). Still to do: the `release` environment's secrets and the `QUITLOCK_RELEASE_CERT_SHA256` variable, the tag ruleset, a second offline backup, and deleting the v0.1.0 test tag and draft with its secrets.
 - [ ] **The first runs of the Device tests workflow** ([Testing](testing.md#in-ci)), and fixes to it if they fail.
 
 

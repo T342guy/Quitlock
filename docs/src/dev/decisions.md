@@ -34,6 +34,12 @@ A change proposed on the phone waits as an unsigned draft, with the owner's appr
 
 The CLI looks for a phone by its MTP, PTP or adb interface. A PTP camera matches too, and is then sent AOA request 51, which it should stall. Harmless as far as is known; narrowing the match would miss phones in PTP mode.
 
+## The release key (2026-12-17)
+
+Owner decision. The release signing key was made on the development computer, not on a clean live system as [Releasing](releasing.md#making-the-release-key-once) says, and kept on an encrypted portable drive from then on. While it was there, it sat in an ignored file in the repository folder (never committed) on a btrfs drive, where deleting a file does not reliably erase it, on a computer that runs builds with third-party code. No release had been signed yet. The owner accepted that rather than make the key again; the steps in Releasing stay the way for any later key.
+
+Its certificate SHA-256 is `30560cadc73805cf463e45e444bcafc8ba6895991c8789aa8b548ae36c63f7f5`.
+
 ## Made for partners (2026-12-17)
 
 - **A first partner's phone PIN goes with their key** (owner decision). Joining in person in the desktop app has **Also approve on the phone itself**, ticked by default, for a phone with no partner yet. Before, the partner had to find **Send the partner's…** afterwards, and on the owner's first test nobody did, so the phone offered no Approve as the partner. The phone takes a partner `phone_secret` only from its one enrolled partner key, so the app seals it while the key is unlocked, holds it in memory only (never on disk), and sends it once the phone reports the key enrolled. A day later, or once the key is cancelled or the phone gains another partner or a partner phone PIN, it is dropped with a message. The CLI prints the command for it instead of holding anything.

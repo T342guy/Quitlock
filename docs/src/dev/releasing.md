@@ -19,7 +19,7 @@ While the repository is public, each file also has a build provenance attestatio
 
 The release CLI and desktop app carry the SHA-256 of the release signing certificate. Provisioning uses it to refuse an APK that claims to be QuitLock but is signed by anyone else. A program built without it (any local build) provisions dev builds only.
 
-**Release certificate SHA-256:** not yet made. It will be written here once the key exists, and it never changes after that.
+**Release certificate SHA-256:** `30560cadc73805cf463e45e444bcafc8ba6895991c8789aa8b548ae36c63f7f5` (the key was made on 2026-12-17). It never changes. `keytool` writes it in capitals with colons: `30:56:0C:AD:C7:38:05:CF:46:3E:45:E4:44:BC:AF:C8:BA:68:95:99:1C:87:89:AA:8B:54:8A:E3:6C:63:F7:F5`.
 
 ## Checking a release
 
@@ -54,7 +54,7 @@ How reproducible the builds are has been checked locally only, not yet against a
 
 ## Making the release key (once)
 
-The release signing key never exists on a developer machine ([Building](building.md#dev-and-release-builds)). It is made on a system that is not one, put into the repository's secrets, backed up offline, and the system is then shut down.
+The release signing key never exists on a developer machine ([Building](building.md#dev-and-release-builds)). It is made on a system that is not one, put into the repository's secrets, backed up offline, and the system is then shut down. The key in use was made otherwise, by the owner's choice ([Decisions](decisions.md#the-release-key-2026-12-17)); these steps stay the way to make any key after it.
 
 **The package ID is fixed before the first release.** It is `org.quitlock` ([Decisions](decisions.md#package-id)). Android treats a different package ID as a different app, so it cannot change once phones run a release. It is under the project's domain `quitlock.org`, which must stay renewed.
 

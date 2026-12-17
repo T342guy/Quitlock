@@ -36,6 +36,8 @@ pub enum Answer {
 /// sealed, to send once the owner has confirmed the key.
 pub struct Joined {
     pub sent: Sent,
+    /// The partner key sent.
+    pub key: [u8; 32],
     pub held: Option<HeldSecret>,
 }
 
@@ -351,6 +353,7 @@ pub fn join_in_person(link: &mut Link, signer: Signer, hashed: Option<PhoneHash>
                     text,
                     partner_copy: None,
                 },
+                key: signer.entry.public_key,
                 held,
             })
         })()

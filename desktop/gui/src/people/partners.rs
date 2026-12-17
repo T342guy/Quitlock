@@ -82,59 +82,64 @@ impl Page {
             }
             if wants_key {
                 ui.add_space(6.0);
-                theme::notice(ui, p.accent, p.accent_soft, |ui| {
-                    ui.label(
-                        RichText::new("Join as the partner, in person")
-                            .color(p.accent)
-                            .semibold(),
-                    );
-                    if ready {
-                        ui.label("The phone is waiting for a partner key, for 10 minutes after the owner tapped Add a partner.");
-                    } else {
-                        ui.label("The partner has a phone PIN or password and can add a key: approve it on the phone with that PIN or password after joining.");
-                    }
-                    if !mine.is_empty() {
-                        ui.label(RichText::new("This computer holds the owner's key. A partner's key belongs on the partner's own computer: plug the phone into theirs and join there. Join here only if this computer is the partner's too, or to try partner mode out.").color(p.unarmed));
-                    }
-                    let offered: Vec<Entry> = shared
-                        .keys
-                        .iter()
-                        .filter(|e| !s.owner_keys.contains(&e.public_key))
-                        .cloned()
-                        .collect();
-                    // A phone PIN or password is for a single partner only.
-                    let first = s.partner_keys.is_empty() && s.partner_lock.is_none();
-                    if first && !self.join.maker.started() {
-                        ui.checkbox(
-                            &mut self.join_pin,
-                            "Also approve on the phone itself, with my key's PIN or password",
+                // The phone refuses a key while another change waits.
+                if let Some(waiting) = &s.waiting {
+                    self.join_waiting(ui, waiting);
+                } else {
+                    theme::notice(ui, p.accent, p.accent_soft, |ui| {
+                        ui.label(
+                            RichText::new("Join as the partner, in person")
+                                .color(p.accent)
+                                .semibold(),
                         );
-                        theme::muted(
-                            ui,
-                            "Once the owner has confirmed your key on the phone, this computer sends the phone a hash of it, signed by your key. Leave it unticked to approve only from your computer.",
-                        );
-                        ui.add_space(4.0);
-                    }
-                    let phone_pin = first && self.join_pin;
-                    let ready = shared.connected() && !shared.busy;
-                    match self.join.ui(ui, &offered, "Join as the partner", ready) {
-                        Some(Picked::Existing(entry)) => intents.push(Intent::Unlock {
-                            keys: vec![entry],
-                            title: "Join as the partner".into(),
-                            explain: "Your key signs its own enrolment, which proves to the phone that you hold it.".into(),
-                            then: Then::JoinInPerson { phone_pin },
-                        }),
-                        Some(Picked::Made(signer, hashed)) => {
-                            intents.push(Intent::KeysChanged);
-                            intents.push(Intent::Signed {
-                                signer,
-                                then: Then::JoinInPerson { phone_pin },
-                                hashed: hashed.filter(|_| phone_pin),
-                            });
+                        if ready {
+                            ui.label("The phone is waiting for a partner key, for 10 minutes after the owner tapped Add a partner.");
+                        } else {
+                            ui.label("The partner has a phone PIN or password and can add a key: approve it on the phone with that PIN or password after joining.");
                         }
-                        None => {}
-                    }
-                });
+                        if !mine.is_empty() {
+                            ui.label(RichText::new("This computer holds the owner's key. A partner's key belongs on the partner's own computer: plug the phone into theirs and join there. Join here only if this computer is the partner's too, or to try partner mode out.").color(p.unarmed));
+                        }
+                        let offered: Vec<Entry> = shared
+                            .keys
+                            .iter()
+                            .filter(|e| !s.owner_keys.contains(&e.public_key))
+                            .cloned()
+                            .collect();
+                        // A phone PIN or password is for a single partner only.
+                        let first = s.partner_keys.is_empty() && s.partner_lock.is_none();
+                        if first && !self.join.maker.started() {
+                            ui.checkbox(
+                                &mut self.join_pin,
+                                "Also approve on the phone itself, with my key's PIN or password",
+                            );
+                            theme::muted(
+                                ui,
+                                "Once the owner has confirmed your key on the phone, this computer sends the phone a hash of it, signed by your key. Leave it unticked to approve only from your computer.",
+                            );
+                            ui.add_space(4.0);
+                        }
+                        let phone_pin = first && self.join_pin;
+                        let ready = shared.connected() && !shared.busy;
+                        match self.join.ui(ui, &offered, "Join as the partner", ready) {
+                            Some(Picked::Existing(entry)) => intents.push(Intent::Unlock {
+                                keys: vec![entry],
+                                title: "Join as the partner".into(),
+                                explain: "Your key signs its own enrolment, which proves to the phone that you hold it.".into(),
+                                then: Then::JoinInPerson { phone_pin },
+                            }),
+                            Some(Picked::Made(signer, hashed)) => {
+                                intents.push(Intent::KeysChanged);
+                                intents.push(Intent::Signed {
+                                    signer,
+                                    then: Then::JoinInPerson { phone_pin },
+                                    hashed: hashed.filter(|_| phone_pin),
+                                });
+                            }
+                            None => {}
+                        }
+                    });
+                }
             }
             if s.partnered() && s.partner_keys.is_empty() && !mine.is_empty() {
                 ui.add_space(6.0);
@@ -155,6 +160,40 @@ impl Page {
             // Here too when the owner's key is: an invite opened from a guide
             // must show, and an owner may try partner mode with a second key.
             self.invite_section(ui, shared, intents);
+        });
+    }
+
+    /// Joining waits while a change waits on the phone: say for what,
+    /// rather than offer a join the phone would refuse.
+    fn join_waiting(&self, ui: &mut egui::Ui, waiting: &quitlock_core::status::Waiting) {
+        let p = theme::palette(ui.ctx());
+        theme::notice(ui, p.accent, p.accent_soft, |ui| {
+            let Some(key) = self.joined.filter(|_| waiting.kind == "key_add") else {
+                ui.label(
+                    RichText::new("A change is waiting on the phone")
+                        .color(p.accent)
+                        .semibold(),
+                );
+                ui.label("A partner key can join once it is approved or cancelled there. If it is a key just sent from another computer, the owner checks its fingerprint and confirms it on the phone.");
+                return;
+            };
+            ui.label(
+                RichText::new("Your key is waiting on the phone")
+                    .color(p.accent)
+                    .semibold(),
+            );
+            ui.label(format!("Sent your key, fingerprint {}.", fingerprint(&key)));
+            if waiting.needs.iter().any(|r| r == "partner") {
+                ui.label("On the phone, check it shows the same fingerprint, then tap Approve as the partner and type your phone PIN or password.");
+            } else {
+                ui.label("Waiting for the owner: together, check the phone shows the same fingerprint, then the owner confirms it there. If they differ, the owner cancels it.");
+            }
+            if self.held.is_some() {
+                theme::muted(
+                    ui,
+                    "Your phone PIN or password goes as soon as the key is confirmed: keep the phone connected.",
+                );
+            }
         });
     }
 

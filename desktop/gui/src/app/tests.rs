@@ -260,6 +260,43 @@ fn joining_in_person_signs_with_the_chosen_key() {
     assert!(banner.text.contains("not connected"), "{}", banner.text);
 }
 
+#[test]
+fn a_key_waiting_on_the_phone_replaces_the_join_form() {
+    let dir = tempfile::tempdir().unwrap();
+    let store = KeyStore::at(dir.path());
+    let (partner, _) = keys::create(&store, "partner", PASSWORD.as_bytes()).unwrap();
+    let mut h = window(&store, Page::People, egui::Theme::Light);
+    h.run_steps(4);
+    // Still waiting for a partner key, with one already sent.
+    let waiting_key = || {
+        phone_state(|hello, s| {
+            hello.partner_ready = true;
+            s.owner_keys = vec![[9; 32]];
+            s.waiting = Some(Waiting {
+                kind: "key_add".into(),
+                approved: vec!["partner".into()],
+                needs: vec!["owner".into()],
+                expires: Some(1_900_000_000_000),
+                approved_partners: Vec::new(),
+                partners_needed: 0,
+            });
+        })
+    };
+    connect_to(&mut h, waiting_key());
+    assert!(h.query_by_label("Join as the partner").is_none());
+    h.get_by_label("A change is waiting on the phone");
+
+    // Sent from here: it says whose key it is and what happens next.
+    h.state_mut().people.joined(partner.public_key, None);
+    connect_to(&mut h, waiting_key());
+    h.get_by_label("Your key is waiting on the phone");
+    h.get_by_label(&format!(
+        "Sent your key, fingerprint {}.",
+        quitlock_core::inspect::fingerprint(&partner.public_key)
+    ));
+    h.get_by_label_contains("the owner confirms it there");
+}
+
 const PHONE_PIN_BOX: &str = "Also approve on the phone itself, with my key's PIN or password";
 
 #[test]

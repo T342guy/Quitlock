@@ -449,7 +449,7 @@ impl App {
         match answer {
             Answer::Joined(Ok(joined)) => {
                 self.answer(Answer::Sent(Ok(joined.sent)));
-                self.people.hold(joined.held);
+                self.people.joined(joined.key, joined.held);
             }
             Answer::Sent(Ok(sent)) => {
                 tracing::info!(text = %sent.text, partner_copy = sent.partner_copy.is_some(), "sent");

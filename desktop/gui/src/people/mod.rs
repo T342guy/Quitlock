@@ -126,6 +126,8 @@ pub struct Page {
     join_pin: bool,
     /// That PIN or password, sealed, until the owner confirms the key.
     held: Option<HeldSecret>,
+    /// The key last sent to join in person.
+    joined: Option<[u8; 32]>,
     invite: Option<OpenedInvite>,
     invite_pick: KeyPick,
     reply: Option<Reply>,
@@ -146,6 +148,7 @@ impl Page {
             join: KeyPick::new(store, "partner"),
             join_pin: true,
             held: None,
+            joined: None,
             invite: None,
             invite_pick: KeyPick::new(store, "partner"),
             reply: None,
@@ -164,11 +167,11 @@ impl Page {
         self.reply = None;
     }
 
-    /// Hold a partner's phone PIN or password until their key is enrolled.
-    pub fn hold(&mut self, held: Option<HeldSecret>) {
-        if held.is_some() {
-            self.held = held;
-        }
+    /// A partner key went to the phone in person; hold their phone PIN or
+    /// password, if any, until the key is enrolled.
+    pub fn joined(&mut self, key: [u8; 32], held: Option<HeldSecret>) {
+        self.joined = Some(key);
+        self.held = held;
     }
 
     /// The held phone PIN or password, once it is time to send it; or why

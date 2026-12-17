@@ -51,7 +51,7 @@ body:
     id: phone
     attributes:
       label: Phone, Android version and app build
-      placeholder: Pixel 8, Android 16, release 0.1.0
+      placeholder: Pixel 8, Android 16, release 1.0.0-rc1
     validations:
       required: true
   - type: textarea

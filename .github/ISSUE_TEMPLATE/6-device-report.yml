@@ -39,7 +39,7 @@ body:
     attributes:
       label: Versions
       description: The app's (`quitlock status`) and the CLI's or desktop app's (`quitlock --version`).
-      placeholder: app 0.1.0, CLI 0.1.0
+      placeholder: app 1.0.0-rc1, CLI 1.0.0-rc1
     validations:
       required: true
   - type: dropdown

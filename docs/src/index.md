@@ -93,4 +93,4 @@ QuitLock is not a perfect blocker, and does not claim to be. It makes every way 
 <a class="ql-card" href="/dev/contributing"><strong>Development</strong><span>Building, testing, releasing, platform facts and the decisions behind them.</span></a>
 </div>
 
-QuitLock is free software under the GPLv3. The source code and the releases are on [GitHub](https://github.com/T342guy/Quitlock); to report a security problem, see the [security policy](https://github.com/T342guy/Quitlock/security/policy).
+QuitLock is free software under the GPLv3. The source code and the releases are on [GitHub](https://github.com/T342guy/Quitlock), and news is on Bluesky at [@quitlock.org](https://bsky.app/profile/quitlock.org). QuitLock is not on X (Twitter) ([Official accounts](socials/official-accounts.md)). To report a security problem, see the [security policy](https://github.com/T342guy/Quitlock/security/policy).

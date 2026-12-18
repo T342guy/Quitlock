@@ -31,6 +31,10 @@
 - [Release preview](advisories/release-preview.md)
 - [Compatibility reports wanted](advisories/compatibility-reports.md)
 
+# Socials
+
+- [Official accounts](socials/official-accounts.md)
+
 # How it works (technical) <!-- collapsed -->
 
 - [Overview](design/overview.md)

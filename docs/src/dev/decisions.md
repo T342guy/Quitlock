@@ -38,6 +38,13 @@ Android turns its backup service off on a phone with a device owner, and QuitLoc
 
 The CLI looks for a phone by its MTP, PTP or adb interface. A PTP camera matches too, and is then sent AOA request 51, which it should stall. Harmless as far as is known; narrowing the match would miss phones in PTP mode.
 
+## Social media (2026-12-18)
+
+Owner decision. QuitLock's one social media account is on Bluesky, with the project's domain as its handle: [@quitlock.org](https://bsky.app/profile/quitlock.org), tied to quitlock.org by the DNS record `_atproto`. QuitLock has no account on X (Twitter), and the pages say that an account there, or anywhere else, that claims to be QuitLock is not official.
+
+- [Official accounts](../socials/official-accounts.md) is the full list. A new account is added there, and to the header links in `docs/astro.config.mjs`, when it opens.
+- The README, the home page and Questions and answers point to it, as does the Bluesky icon in the site's header.
+
 ## How QuitLock describes itself (2026-12-18)
 
 Owner decision. QuitLock is described by what it does, not by who it is for or what they are leaving behind: it gets in the way of adult content and stays out of the way of everything else. It is not a perfect blocker and does not claim to be. The pages had said it was "for people quitting porn" and spoke of relapses, urges and moments of weakness; the owner asked for a less sensitive framing.

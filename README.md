@@ -13,6 +13,7 @@
   <a href="https://quitlock.org/"><img alt="Documentation: quitlock.org" src="https://img.shields.io/badge/docs-quitlock.org-2f5bea"></a>
   <a href="LICENSE"><img alt="Licence: GPLv3" src="https://img.shields.io/badge/licence-GPLv3-2f5bea"></a>
   <a href="https://quitlock.org/advisories/release-preview.html"><img alt="Status: release preview" src="https://img.shields.io/badge/status-release%20preview-a86200"></a>
+  <a href="https://bsky.app/profile/quitlock.org"><img alt="Bluesky: @quitlock.org" src="https://img.shields.io/badge/Bluesky-%40quitlock.org-0285FF?logo=bluesky&logoColor=white"></a>
 </p>
 
 <p align="center">
@@ -82,6 +83,10 @@ How QuitLock works, its protocol, building, testing and releasing are all in the
 | The documentation | Markdown, built with Starlight | [`docs/src/`](docs/src/index.md) |
 
 To try release behaviour without a release, turn on **tester mode** in a dev build's Settings: it then behaves as a release, and can still be removed at once from Settings ([Building](docs/src/dev/building.md#tester-mode)).
+
+## Follow the project
+
+News is on Bluesky at [@quitlock.org](https://bsky.app/profile/quitlock.org). QuitLock is not on X (Twitter): an account there that says it is QuitLock is not official. Every real account is on [Official accounts](docs/src/socials/official-accounts.md).
 
 ## Security
 

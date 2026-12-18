@@ -189,6 +189,10 @@ Open an issue on [GitHub](https://github.com/T342guy/Quitlock/issues/new/choose)
 
 A way to disarm or remove an armed QuitLock early is a security problem: please report it privately, as the [security policy](https://github.com/T342guy/Quitlock/security/policy) says, never in a public issue.
 
+### Is QuitLock on X (Twitter)?
+
+No. QuitLock's one social media account is on Bluesky, as [@quitlock.org](https://bsky.app/profile/quitlock.org). An account on X, or anywhere else, that says it is QuitLock is not official: do not follow its links or install anything it offers. [Official accounts](../socials/official-accounts.md) lists every real one, and says how to tell.
+
 ### Your question is not here
 
 Ask it with the **Documentation** form on [GitHub](https://github.com/T342guy/Quitlock/issues/new/choose), choosing "Missing". Questions that come up more than once are added to this page.

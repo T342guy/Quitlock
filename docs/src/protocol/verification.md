@@ -1,5 +1,6 @@
 ---
 title: "Verification"
+description: "How the phone checks a bundle before accepting it, step by step, with a result code for each failure, and who may approve what."
 ---
 
 ## Acceptance

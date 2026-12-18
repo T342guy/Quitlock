@@ -1,5 +1,6 @@
 ---
 title: "Look and feel"
+description: "The colours, type, shapes and icons the phone app and the desktop app share, and where each is set in the code."
 ---
 
 Both apps follow the owner's design system (2026-12-16). This page lists what the code must keep in step between them: the colours, the type, the shapes and the icons. [Decisions](decisions.md#made-for-the-new-look-2026-12-16) says why.

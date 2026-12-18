@@ -1,5 +1,6 @@
 ---
 title: "Known limits"
+description: "What QuitLock does not stop, in plain words: a factory reset removes it, what allowed apps show is not filtered, and other devices are not covered."
 ---
 
 > [!TIP]

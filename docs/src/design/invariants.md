@@ -1,5 +1,6 @@
 ---
 title: "Invariants"
+description: "The rules QuitLock keeps in every release build, such as no monitoring and a way out for the holder of the phone, each with its reason and what enforces it."
 ---
 
 These hold in every mode and every build that is not a dev build. A change that would break one is a decision for the project owner, recorded in [Decisions](../dev/decisions.md), never a workaround.

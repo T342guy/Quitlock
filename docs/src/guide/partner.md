@@ -1,5 +1,6 @@
 ---
 title: "Partners"
+description: "A partner is someone you trust who approves every change that weakens protection. How to add one, how they approve, and why more than one helps."
 ---
 
 > [!TIP]

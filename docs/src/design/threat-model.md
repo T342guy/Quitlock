@@ -1,5 +1,6 @@
 ---
 title: "Threat model"
+description: "Who QuitLock defends against, the user acting on impulse, what it protects, how each way around it is handled, and what it does not try to stop."
 ---
 
 QuitLock is a commitment tool. This document says who it defends against, what it protects, how each way around it is handled, and what it does not try to stop. The rules it is built on are the [invariants](invariants.md). The platform facts it relies on, and how each was checked, are in [Platform facts](../dev/platform-facts.md).

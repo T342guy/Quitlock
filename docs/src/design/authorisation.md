@@ -1,5 +1,6 @@
 ---
 title: "Authorisation"
+description: "Who may change what on a QuitLock phone: owner and partner keys, phone secrets, waiting changes, partner approvals, and what counts as tightening."
 ---
 
 Who may change what, and how they show they agree.

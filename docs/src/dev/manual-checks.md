@@ -1,5 +1,6 @@
 ---
 title: "Manual checks"
+description: "What the emulators cannot show: checks to run on a real phone, how to run each one, and what should happen."
 ---
 
 What the emulators cannot show ([Testing](testing.md)). Each item says how to check it and what should happen. When one is done, record the phone, its Android version and the result under the matching item in [Platform facts](platform-facts.md).

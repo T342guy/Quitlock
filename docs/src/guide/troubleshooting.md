@@ -1,5 +1,6 @@
 ---
 title: "Troubleshooting"
+description: "Fixes for common problems. Most are the connection between the computer and the phone: unlock the phone, use a data cable, and plug it in again."
 ---
 
 > [!TIP]

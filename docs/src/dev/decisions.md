@@ -1,5 +1,6 @@
 ---
 title: "Decisions"
+description: "Every decision the design pages do not explain on their own, with its date and reason, including the open ones waiting for the owner."
 ---
 
 Every decision the design pages do not explain on their own, with its date and reason. **Open** ones wait for the project owner; the rest are settled until someone reopens them. When a decision changes, its entry is updated, and the old reasoning is kept in a sentence.

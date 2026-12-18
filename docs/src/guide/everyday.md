@@ -1,5 +1,6 @@
 ---
 title: "Everyday use"
+description: "Living with an armed phone: connecting to look at it, changing a setting, apps that were suspended, and updating the app."
 ---
 
 > [!TIP]

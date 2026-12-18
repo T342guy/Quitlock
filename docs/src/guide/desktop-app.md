@@ -1,5 +1,6 @@
 ---
 title: "The desktop app"
+description: "The desktop app's pages: connect to the phone, see its state, change its settings, approve changes, manage keys and set up a new phone."
 ---
 
 > [!TIP]

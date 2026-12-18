@@ -7,7 +7,7 @@
 #   3. every book page cited in code, scripts or workflows exists, and a heading
 #      cited with it ('docs/src/x.md, "Heading"') is a heading of that page;
 #   4. nothing still points at the retired specification files;
-#   5. every page is in SUMMARY.md.
+#   5. every page is in SUMMARY.md and has a description.
 # Needs Node.js (docs/.node-version), the book's packages (`npm ci` in docs/)
 # and python3.
 set -euo pipefail
@@ -142,6 +142,11 @@ listed = {(src / t.partition("#")[0]).resolve() for t in link.findall(summary)}
 for page in sorted(src.rglob("*.md")):
     if page.name != "SUMMARY.md" and page.resolve() not in listed:
         failures.append(f"{page.relative_to(root)}: not in docs/src/SUMMARY.md, so the sidebar leaves it out")
+    # Without one, search results and link previews show the book's own
+    # description, the same for every page.
+    front = page.read_text(encoding="utf-8").partition("\n---")[0]
+    if page.name != "SUMMARY.md" and not re.search(r"^description:\s*\S", front, re.M):
+        failures.append(f"{page.relative_to(root)}: no description in its front matter")
 
 if failures:
     print("\n".join(failures))

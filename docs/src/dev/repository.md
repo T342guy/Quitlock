@@ -1,5 +1,6 @@
 ---
 title: "Repository"
+description: "What is where in the QuitLock repository: the phone app, the desktop programs, the protocol, the docs and the scripts."
 ---
 
 | Path | Contents |
@@ -15,7 +16,7 @@ title: "Repository"
 | `desktop/cli/` | `quitlock`, the command line: `args.rs` the arguments, `main.rs` signing, sending and dispatch; one file per command or group (`setup.rs`, `provision.rs`, `enrol.rs`, `status.rs`, `config.rs`, `update.rs`, `exit.rs`, `key_files.rs`, `key_change.rs`, `partner.rs`, `phone_secret.rs`, `log.rs`, `offline.rs`); `ui.rs` and `prompt.rs` the terminal, `tui.rs` the dashboard |
 | `desktop/gui/` | `quitlock-gui`, the desktop app (egui): `app/` the window and its connection (`frame.rs` the top bar and rail, `unlock.rs` using an unlocked key, `tests.rs` the window driven as a person would), one file or folder per page (`phone.rs`, `settings.rs`, `people/`, `approvals.rs`, `history.rs`, `setup/`, whose `work.rs` runs on background threads), `jobs.rs` and `task.rs` the work done over the connection and in the background, `keymaker.rs` making and restoring keys, `dialogs.rs` the key and file dialogs, `theme.rs` the colours, `assets/` the icons |
 | `protocol/vectors/` | Test vectors shared by both test suites ([Test vectors](../protocol/vectors.md)) |
-| `docs/` | This book, built with Starlight: `docs/src/` its pages, each with a `title` in its front matter, and `SUMMARY.md` the sidebar's order; `docs/astro.config.mjs` its settings; `docs/wrangler.jsonc` how Cloudflare serves it, for production and each branch's preview; `docs/site/` the Markdown plugins, sidebar reader and stylesheet; `docs/public/` files served as they are |
+| `docs/` | This book, built with Starlight: `docs/src/` its pages, each with a `title` and a `description` in its front matter (the description is what search results and link previews show), and `SUMMARY.md` the sidebar's order; `docs/astro.config.mjs` its settings; `docs/wrangler.jsonc` how Cloudflare serves it, for production and each branch's preview; `docs/site/` the Markdown plugins, sidebar reader and stylesheet; `docs/public/` files served as they are |
 | `SECURITY.md` | How to report a vulnerability |
 | `scripts/` | `build.sh`, `check-invariants.sh`, `check-docs.sh`, `check-commits.sh` (commit subjects), `emulator-test.sh` (its helpers in `lib/`), `verify-release.sh`; for CI, `retry-on-network-error.sh` and `install-cargo-deny.sh` ([Testing](testing.md#downloads)); `hooks/` the optional commit-msg hook ([Contributing](contributing.md#commits)) |
 | `cliff.toml` | How git-cliff writes release notes from commit subjects ([Contributing](contributing.md#release-notes)) |

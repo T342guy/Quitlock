@@ -1,5 +1,6 @@
 ---
 title: "Platform facts"
+description: "The facts about Android and Chrome that QuitLock relies on, each checked against the documentation or an emulator, with when and what was found."
 ---
 
 QuitLock relies on these facts about Android and Chrome. Each was checked against current documentation, and where possible on an emulator, before the code relied on it. This page records the result for each: what was checked, where, when, and what was found.

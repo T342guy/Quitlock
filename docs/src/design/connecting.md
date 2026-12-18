@@ -1,5 +1,6 @@
 ---
 title: "Connecting"
+description: "How the desktop programs reach the phone over USB, through the USB accessory or adb, and why a connection adds convenience, not trust."
 ---
 
 The CLI reaches the app over USB, does its work and disconnects. There is nothing to open on the phone first: the app answers any computer while the phone is **unlocked**, and refuses while it is locked. The wire format is in [Connection protocol](../protocol/sessions.md).

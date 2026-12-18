@@ -1,5 +1,6 @@
 ---
 title: "Testing"
+description: "How QuitLock is tested: what is tested where, on an emulator, in CI, reading a failed run, and the desktop app without a phone."
 ---
 
 From the repository's root; each line can be pasted on its own or all together:

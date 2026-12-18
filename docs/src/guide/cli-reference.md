@@ -1,5 +1,6 @@
 ---
 title: "CLI reference"
+description: "Every quitlock command, from setting a phone up to keys, partners and changes, with the options most commands take."
 ---
 
 `quitlock --help` and `quitlock <command> --help` give the full options of each command; this page is the overview.

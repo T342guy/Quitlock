@@ -1,5 +1,6 @@
 ---
 title: "Setting up a phone"
+description: "Setting up a phone with the desktop app: make QuitLock the device owner, write down your recovery phrase, sign back in to your accounts, and arm."
 ---
 
 > [!TIP]

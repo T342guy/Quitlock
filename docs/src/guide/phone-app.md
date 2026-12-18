@@ -1,5 +1,6 @@
 ---
 title: "The phone app"
+description: "The phone app's screens: the main screen with its state and any countdown, Settings, and proposing a change on the phone."
 ---
 
 > [!TIP]

@@ -1,5 +1,6 @@
 ---
 title: "Debugging"
+description: "Reading the phone app's log and dumps, the live log stream in dev builds, and logging in the desktop programs. Logs never name a site or app you use."
 ---
 
 The phone app logs with [Tracemark](https://github.com/T342guy/tracemark), the owner's own logging library ([Decisions](decisions.md)). This page covers reading the log, the dumps the app writes, and the live log stream in dev builds. The desktop programs log with the `tracing` crate: see [Desktop programs](#desktop-programs).

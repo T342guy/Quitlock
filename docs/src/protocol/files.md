@@ -1,5 +1,6 @@
 ---
 title: "Key files and partner files"
+description: "The files the desktop programs write: the encrypted key file, and the partner invite and reply files."
 ---
 
 ## CLI key file

@@ -1,5 +1,6 @@
 ---
 title: "Contributing"
+description: "How to contribute to QuitLock: issues, the rules for changes, how the docs are written, commit messages and release notes."
 ---
 
 ## Issues

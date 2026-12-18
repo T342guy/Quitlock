@@ -1,5 +1,6 @@
 ---
 title: "Browsers"
+description: "How QuitLock filters browsing: the DNS filter covers every app, Chrome and Vivaldi are configured, and other browsers are suspended."
 ---
 
 > [!TIP]

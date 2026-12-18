@@ -1,5 +1,6 @@
 ---
 title: "Changelog"
+description: "What each milestone of QuitLock added, newest first, with links to the decisions behind it."
 ---
 
 QuitLock was built in milestones. Each entry says what it added; the reasons for choices along the way are in [Decisions](decisions.md), and what is still unchecked in [Open items](open-items.md). The full record is in the git history.

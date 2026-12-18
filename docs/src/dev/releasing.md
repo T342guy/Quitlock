@@ -1,5 +1,6 @@
 ---
 title: "Releasing"
+description: "How QuitLock releases are made and signed, what each release contains, and how anyone can check one."
 ---
 
 How QuitLock releases are made, and how anyone can check one. The workflow is `.github/workflows/release.yml`.

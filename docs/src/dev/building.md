@@ -1,5 +1,6 @@
 ---
 title: "Building"
+description: "Building the CLI, the desktop app and the phone app with scripts/build.sh: dev and release builds, tester mode and dependencies."
 ---
 
 `scripts/build.sh` builds the CLI, the desktop app and the phone app into `dist/`, with a `SHA256SUMS` file:

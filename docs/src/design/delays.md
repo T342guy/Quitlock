@@ -1,5 +1,6 @@
 ---
 title: "Delays and the clock"
+description: "The delays that loosening changes wait out, from 3 to 72 hours, one waiting change at a time, and how clock changes are kept from shortening them."
 ---
 
 | Tier | Duration |

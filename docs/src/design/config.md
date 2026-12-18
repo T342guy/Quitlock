@@ -1,5 +1,6 @@
 ---
 title: "Config"
+description: "The config, which says what an armed phone enforces: each field and what it does. It is not secret, and the phone holds the copy in force."
 ---
 
 The config says what the phone enforces. It is not secret. The phone is the source of truth: `quitlock config pull` fetches the one in force, and the phone's Settings screen shows it.

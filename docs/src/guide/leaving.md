@@ -1,5 +1,6 @@
 ---
 title: "Leaving"
+description: "How to remove QuitLock: at once if it is not armed, or by requesting an exit and waiting out your delay if it is. You can always leave."
 ---
 
 > [!TIP]

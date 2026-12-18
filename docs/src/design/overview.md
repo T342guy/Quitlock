@@ -1,5 +1,6 @@
 ---
 title: "Overview"
+description: "QuitLock's design in brief: the phone app and the desktop programs, no server, who it defends against, and what is out of scope."
 ---
 
 QuitLock has two parts and no server.

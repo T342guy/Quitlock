@@ -1,5 +1,6 @@
 ---
 title: "Enforcement"
+description: "What an armed phone enforces, and how: the DNS filter, restrictions set at arming, browsers, app rules, the self-check, and teardown."
 ---
 
 What an armed phone enforces, and how. Android 10 (API 29) is the minimum; the app targets the current SDK.

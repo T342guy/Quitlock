@@ -1,5 +1,6 @@
 ---
 title: "Test vectors"
+description: "The shared test vectors that the Rust and Kotlin code must both pass, byte for byte, and what each field means."
 ---
 
 `vectors/bundles.json` holds the shared vectors. Each has:

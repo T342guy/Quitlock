@@ -1,5 +1,6 @@
 ---
 title: "Keys, PINs and passwords"
+description: "Your key, its recovery phrase, and phone PINs and passwords: what each one is for, how to back them up, and what to do if one is lost."
 ---
 
 > [!TIP]

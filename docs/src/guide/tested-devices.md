@@ -1,5 +1,6 @@
 ---
 title: "Tested devices"
+description: "The phones and emulators QuitLock has run on, what was checked on each, and how to report a phone of your own."
 ---
 
 > [!TIP]

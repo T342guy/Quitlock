@@ -1,5 +1,6 @@
 ---
 title: "Lifecycle"
+description: "The states a phone goes through, from installed to device owner to armed, how QuitLock is removed in each, and how arming works."
 ---
 
 | State | Meaning | Removal |

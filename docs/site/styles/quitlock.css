@@ -93,24 +93,179 @@
     accent-color: var(--ql-green);
 }
 
-/* The introduction: the logo, badges and the map of the book. */
+/* The home page (docs/src/index.md). Its parts are plain Markdown lists
+   inside a <div> with a class, so the page still reads as a list on GitHub;
+   the rules below turn them into cards, steps and a row of facts. */
+
+/* The hero: less empty space than Starlight's splash page, and a soft glow
+   behind the logo. */
+
+.hero {
+    position: relative;
+}
+
+@media (min-width: 50rem) {
+    .hero {
+        padding-block: clamp(2rem, calc(1rem + 5vmin), 4.5rem);
+    }
+}
 
 .hero > img {
     width: min(60%, 12rem);
     border-radius: 22%;
-    box-shadow: 0 6px 20px rgba(20, 23, 28, 0.25);
+    box-shadow: 0 10px 40px rgba(26, 135, 84, 0.35), 0 4px 12px rgba(20, 23, 28, 0.25);
 }
 
-.ql-badges {
+.hero::before {
+    content: "";
+    position: absolute;
+    inset: 0 0 0 40%;
+    z-index: -1;
+    background: radial-gradient(closest-side, rgba(61, 214, 140, 0.16), transparent);
+    pointer-events: none;
+}
+
+.hero .tagline {
+    color: var(--sl-color-gray-2);
+}
+
+/* The second line of the tagline: what QuitLock is, in smaller type. */
+.ql-hero-note {
+    display: block;
+    margin-top: 0.75rem;
+    font-size: var(--sl-text-base);
+    color: var(--ql-muted);
+}
+
+/* A row of short facts, each with a check mark. */
+
+.ql-facts > ul {
     display: flex;
     flex-wrap: wrap;
-    gap: 6px;
+    gap: 0.5rem;
+    padding: 0;
+    list-style: none;
 }
 
-.ql-badges img {
-    display: block;
-    height: 20px;
+.sl-markdown-content .ql-facts > ul > li {
     margin: 0;
+    padding: 0.3em 0.85em 0.3em 0.7em;
+    border: 1px solid var(--ql-card-border);
+    border-radius: 999px;
+    background: var(--ql-card-bg);
+    font-size: var(--sl-text-sm);
+}
+
+.ql-facts > ul > li::before {
+    content: "✓";
+    margin-inline-end: 0.45em;
+    font-weight: 700;
+    color: var(--ql-ok);
+}
+
+/* Feature cards: each list item is a card, with an icon from
+   docs/public/icons named by the <span class="ql-i NAME"> it starts with. */
+
+.ql-features > ul {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    padding: 0;
+    list-style: none;
+}
+
+.sl-markdown-content .ql-features > ul > li {
+    position: relative;
+    margin: 0;
+    padding: 1em 1.1em 1em 4em;
+    border: 1px solid var(--ql-card-border);
+    border-radius: var(--ql-radius);
+    background: var(--ql-card-bg);
+    font-size: 0.95em;
+    line-height: 1.55;
+    color: var(--ql-muted);
+}
+
+.ql-features > ul > li > strong:first-of-type {
+    display: block;
+    margin-bottom: 0.2em;
+    font-size: 1.05em;
+    color: var(--sl-color-white);
+}
+
+.ql-features .ql-i {
+    position: absolute;
+    top: 1em;
+    left: 1em;
+    width: 2.2em;
+    height: 2.2em;
+    border-radius: 8px;
+    background: var(--sl-color-accent-low);
+}
+
+.ql-features .ql-i::after {
+    content: "";
+    position: absolute;
+    inset: 0.45em;
+    background: var(--sl-color-accent-high);
+    -webkit-mask: var(--icon) center / contain no-repeat;
+    mask: var(--icon) center / contain no-repeat;
+}
+
+:root[data-theme="light"] .ql-features .ql-i::after {
+    background: var(--sl-color-accent);
+}
+
+.ql-i.shield { --icon: url("/icons/shield.svg"); }
+.ql-i.lock { --icon: url("/icons/lock.svg"); }
+.ql-i.browser { --icon: url("/icons/browser.svg"); }
+.ql-i.clock { --icon: url("/icons/clock.svg"); }
+.ql-i.phone { --icon: url("/icons/phone.svg"); }
+.ql-i.eye-off { --icon: url("/icons/eye-off.svg"); }
+.ql-i.people { --icon: url("/icons/people.svg"); }
+.ql-i.exit { --icon: url("/icons/exit.svg"); }
+
+/* Numbered steps, side by side on a wide screen. */
+
+.ql-steps > ol {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+    padding: 0;
+    list-style: none;
+    counter-reset: ql-step;
+}
+
+.sl-markdown-content .ql-steps > ol > li {
+    position: relative;
+    margin: 0;
+    padding: 3.4em 1em 1em;
+    border: 1px solid var(--ql-card-border);
+    border-radius: var(--ql-radius);
+    background: var(--ql-card-bg);
+    font-size: 0.92em;
+    line-height: 1.5;
+    color: var(--ql-muted);
+    counter-increment: ql-step;
+}
+
+.ql-steps > ol > li::before {
+    content: counter(ql-step);
+    position: absolute;
+    top: 0.9em;
+    left: 1em;
+    display: grid;
+    place-items: center;
+    width: 1.9em;
+    height: 1.9em;
+    border-radius: 50%;
+    background: var(--ql-green);
+    color: #fff;
+    font-weight: 700;
+}
+
+.ql-steps > ol > li > strong:first-of-type {
+    color: var(--sl-color-white);
 }
 
 .ql-cards {
@@ -178,14 +333,31 @@
     color: var(--ql-muted);
 }
 
+.ql-cards.three {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+@media (max-width: 900px) {
+    .ql-steps > ol {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .ql-cards.three {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
 @media (max-width: 620px) {
-    .ql-cards {
+    .ql-cards,
+    .ql-cards.three,
+    .ql-features > ul,
+    .ql-steps > ol {
         grid-template-columns: 1fr;
     }
 }
 
 @media print {
-    .ql-cards, .ql-badges {
+    .ql-cards {
         display: none;
     }
 }

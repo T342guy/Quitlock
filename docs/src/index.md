@@ -3,62 +3,94 @@ title: QuitLock
 description: In the way of adult content. Out of the way of everything else. A free, open-source Android app that filters the whole phone and makes itself slow to remove.
 template: splash
 hero:
-  tagline: In the way of adult content. Out of the way of everything else.
+  tagline: In the way of adult content. Out of the way of everything else.<span class="ql-hero-note">A free, open-source Android app that filters the whole phone, locks the filter in place, and makes itself slow to remove.</span>
   image:
     file: ./images/logo.svg
   actions:
     - text: Get started
       link: /guide/getting-started
       icon: right-arrow
-    - text: Install
-      link: /guide/install
+    - text: Questions and answers
+      link: /guide/faq
+      variant: secondary
+    - text: Source on GitHub
+      link: https://github.com/T342guy/Quitlock
       variant: minimal
+      icon: github
 ---
 
-<div class="ql-badges">
-<a href="https://github.com/T342guy/Quitlock/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/T342guy/Quitlock/actions/workflows/ci.yml/badge.svg?branch=main"></a>
-<a href="https://github.com/T342guy/Quitlock/blob/main/LICENSE"><img alt="Licence: GPLv3" src="https://img.shields.io/badge/licence-GPLv3-2f5bea"></a>
-<a href="/dev/manual-checks"><img alt="Status: ready for use, may have issues" src="https://img.shields.io/badge/status-ready%20for%20use%2C%20may%20have%20issues-a86200"></a>
+<div class="ql-facts">
+
+- Android 10 or later
+- Set up from Windows or Linux
+- Free and open source (GPLv3)
+- No account, no server, no monitoring
+
 </div>
 
-QuitLock is a free, open-source Android app that gets in the way of adult content and stays out of the way of everything else. It filters the whole phone, locks the filter in place, and makes itself slow to remove, so a decision made on impulse has hours to pass. It is not a perfect blocker and does not claim to be: it makes every way around it slow, visible and deliberate.
-
-It runs on your own phone, with Android 10 or later. You set it up from a Windows or Linux computer, with the desktop app or the command-line tool.
-
 > [!WARNING]
-> **Ready for use, but may have issues.** QuitLock has been tested on Android emulators and on one real phone, a Samsung Galaxy S20 FE on Android 13, with dev builds ([Tested devices](guide/tested-devices.md)). What is still to be checked on real phones is in [Manual checks](dev/manual-checks.md). Until it has been tried more widely, use it on a phone you could wipe.
+> **Ready for use, but may have issues.** So far QuitLock has run on Android emulators and on one real phone, a Samsung Galaxy S20 FE on Android 13 ([Tested devices](guide/tested-devices.md)). Until it has been tried more widely, use it on a phone you could wipe and set up again.
 
-## In the way of adult content
+## What it does
 
-- **A locked filter for the whole phone.** Every app looks up web addresses through a filtering DNS service that refuses adult sites, and the setting cannot be changed on the phone.
-- **No easy way around it.** VPNs, proxies, and new users and profiles are blocked.
-- **Browsers kept in line.** Chrome and Vivaldi keep SafeSearch on and private browsing off, and follow your own lists of blocked and allowed sites. Browsers QuitLock cannot configure are suspended, and so are apps from outside the Play Store and F-Droid ([Browsers](guide/browsers.md)).
-- **Slow to loosen.** Any change that weakens protection, removing QuitLock included, waits 3 to 72 hours, with a countdown on the phone that anyone can cancel with one tap. A [partner](guide/partner.md), someone you trust, can be asked to approve such changes too.
+QuitLock makes your own phone a much harder place to find adult content, and keeps itself from being switched off or removed on impulse. It does not make leaving impossible: it makes leaving **slow**, so a decision made on impulse has hours to pass.
 
-## Out of the way of everything else
+### In the way of adult content
 
-- **Your phone works as before.** Apps from the Play Store and F-Droid run as normal, apart from browsers QuitLock cannot configure, and there is nothing to tap day to day.
-- **Nothing kept about you.** No account, no server, no monitoring. The phone keeps a history of changes to QuitLock itself, and nothing about what you browse or which apps you use.
-- **Nothing hidden.** QuitLock is always visible on the phone and always shows whether it is on.
-- **Stricter is instant.** A change that only tightens protection applies at once.
-- **Always a way out.** You can always leave after the delay, even if you lose your key ([Leaving](guide/leaving.md)).
+<div class="ql-features">
 
-It is not a perfect blocker. A factory reset removes it, it does not filter what is shown inside apps it allows, and it does not protect your other devices. [Known limits](guide/limits.md) lists them all.
+- <span class="ql-i shield"></span> **A filter for the whole phone.** Every app looks up web addresses through a filtering DNS service that refuses adult sites.
+- <span class="ql-i lock"></span> **Locked in place.** The filter cannot be changed on the phone. VPNs, proxies and new users and profiles, the usual ways around a filter, are blocked.
+- <span class="ql-i browser"></span> **Browsers kept in line.** Chrome and Vivaldi keep SafeSearch on and private browsing off, and follow your own lists of sites. Browsers QuitLock cannot configure are suspended ([Browsers](guide/browsers.md)).
+- <span class="ql-i clock"></span> **Slow to loosen.** Any change that weakens protection, removing QuitLock included, waits 3 to 72 hours, with a countdown on the phone that anyone can cancel with one tap.
 
-## Where to start
+</div>
+
+### Out of the way of everything else
+
+<div class="ql-features">
+
+- <span class="ql-i phone"></span> **Your phone works as before.** Apps from the Play Store and F-Droid run as normal, and there is nothing to tap day to day. A change that only makes protection stricter applies at once.
+- <span class="ql-i eye-off"></span> **Nothing kept about you.** No account, no server, no monitoring. The phone keeps a history of changes to QuitLock itself, and nothing about what you browse or which apps you use.
+- <span class="ql-i people"></span> **A partner, if you want one.** Someone you trust can be asked to approve every loosening change with you. They see the change, never how you use the phone ([Partners](guide/partner.md)).
+- <span class="ql-i exit"></span> **Always a way out.** QuitLock is always visible and always shows whether it is on. You can always leave after the delay, even if you lose your key ([Leaving](guide/leaving.md)).
+
+</div>
+
+## How setting it up works
+
+QuitLock is set up once, from a computer, over a USB cable. The desktop app walks you through it in a window, so no terminal is needed. Plan on about an hour the first time.
+
+<div class="ql-steps">
+
+1. **Install** the QuitLock desktop app and Google's free adb tool on a Windows or Linux computer.
+2. **Connect** the phone: turn on USB debugging and plug it in with a cable that carries data.
+3. **Set up** in the desktop app: it makes your key, installs QuitLock and sends your settings.
+4. **Arm** it: sign back in to your accounts, then open QuitLock on the phone and tap **Arm**.
+
+</div>
+
+[Getting started](guide/getting-started.md) goes through each step in detail, with what to check before you begin.
+
+## What it does not do
+
+QuitLock is not a perfect blocker, and does not claim to be. It makes every way around it slow, visible and deliberate. It does not protect your other devices, it does not filter what is shown inside apps it allows (such as social media), and a factory reset removes it. [Known limits](guide/limits.md) lists them all.
+
+## Where to go next
 
 <div class="ql-cards">
-<a class="ql-card" href="/guide/getting-started"><strong>New to QuitLock? Start here</strong><span>What it does, whether it suits you, and how to set it up with the desktop app, in plain words. No terminal needed.</span></a>
+<a class="ql-card" href="/guide/getting-started"><strong>Getting started</strong><span>Step by step, from what you need to an armed phone, with the desktop app. In plain words; no terminal needed.</span></a>
+<a class="ql-card" href="/guide/faq"><strong>Questions and answers</strong><span>Short answers to what people ask most: which phones, privacy, partners, and how to get out again.</span></a>
+<a class="ql-card" href="/guide/glossary"><strong>Words explained</strong><span>Device owner, adb, armed, keys, recovery phrases and the rest, in plain language.</span></a>
 <a class="ql-card" href="/guide/cli-reference"><strong>Comfortable with a terminal?</strong><span>The <code>quitlock</code> command does everything the desktop app does, and a little more.</span></a>
 </div>
 
-## This book
+### For technical readers
 
-<div class="ql-cards">
-<a class="ql-card" href="/guide/glossary"><strong>Words explained</strong><span>Device owner, adb, armed, keys, recovery phrases and the rest, in plain language.</span></a>
-<a class="ql-card" href="/design/overview"><strong>How it works <em>(technical)</em></strong><span>The design, the rules it never breaks, and every way around it in the threat model.</span></a>
-<a class="ql-card" href="/protocol/bundles"><strong>Protocol <em>(technical)</em></strong><span>Bundles, signatures and the connection format, for checking this client or writing another.</span></a>
-<a class="ql-card" href="/dev/contributing"><strong>Development <em>(technical)</em></strong><span>Building, testing, releasing, platform facts and the decisions behind it.</span></a>
+<div class="ql-cards three">
+<a class="ql-card" href="/design/overview"><strong>How it works</strong><span>The design, the rules it never breaks, and every way around it in the threat model.</span></a>
+<a class="ql-card" href="/protocol/bundles"><strong>Protocol</strong><span>Bundles, signatures and the connection format, for checking this client or writing another.</span></a>
+<a class="ql-card" href="/dev/contributing"><strong>Development</strong><span>Building, testing, releasing, platform facts and the decisions behind them.</span></a>
 </div>
 
-QuitLock is free software under the GPLv3; to report a security problem, see the [security policy](https://github.com/T342guy/Quitlock/security/policy).
+QuitLock is free software under the GPLv3. The source code and the releases are on [GitHub](https://github.com/T342guy/Quitlock); to report a security problem, see the [security policy](https://github.com/T342guy/Quitlock/security/policy).

@@ -25,14 +25,14 @@ hero:
 <a href="/dev/manual-checks"><img alt="Status: ready for use, may have issues" src="https://img.shields.io/badge/status-ready%20for%20use%2C%20may%20have%20issues-a86200"></a>
 </div>
 
-QuitLock is an open-source commitment tool for people quitting porn. An Android app, set up as **device owner**, blocks most adult content and makes its own removal slow. A desktop app and a command-line tool for Linux and Windows set it up and authorise changes over a USB cable.
+QuitLock is an open-source commitment tool that gets in the way of adult content and stays out of the way of everything else. An Android app, set up as **device owner**, blocks most adult content and makes its own removal slow. A desktop app and a command-line tool for Linux and Windows set it up and authorise changes over a USB cable.
 
 > [!WARNING]
 > **Ready for use, but may have issues.** QuitLock has been tested on Android emulators and on one real phone, with a dev build ([Tested devices](guide/tested-devices.md)). What is still to be checked on real phones is in [Manual checks](dev/manual-checks.md). Until it has been tried more widely, use it on a phone you could wipe.
 
 ## What it is and is not
 
-QuitLock is for someone restricting their own phone. The person it guards against is you, during an urge, holding both the phone and the computer. It does not try to be unbreakable; it tries to make every way out slow, visible and deliberate.
+QuitLock is for someone restricting their own phone. The person it guards against is you, acting on impulse, holding both the phone and the computer. It does not try to be unbreakable; it tries to make every way out slow, visible and deliberate.
 
 - **No server, no account, no network protocol.** The app's own code never opens a network connection. It holds the internet permission only because Android's call for setting Private DNS tests the DNS server from inside the app. The only network use anywhere is on the computer: downloading an app update from GitHub when you ask for it, and checking that a DNS filter you chose answers before the phone is told to use it.
 - **No monitoring.** It never records what you browse or which apps you use. The phone keeps a history of changes to QuitLock itself, and nothing else.

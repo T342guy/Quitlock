@@ -3,11 +3,11 @@ title: "Partners"
 ---
 
 > [!TIP]
-> **In short:** a partner is someone you trust, such as a friend, sponsor or group leader. Once you add one, anything that weakens protection, including leaving, needs their approval as well as yours. They can approve on your phone with their own PIN, or from their own computer. Adding a partner is optional.
+> **In short:** a partner is someone you trust, such as a friend or family member. Once you add one, anything that weakens protection, including leaving, needs their approval as well as yours. They can approve on your phone with their own PIN, or from their own computer. Adding a partner is optional.
 
 A partner is someone you trust to approve loosening changes with you. Each partner has a key on their own computer, and can approve with it, or on the phone with the key's PIN or password.
 
-A phone can have up to ten partners: two group leaders, say. With more than one, each partner approves with their own key (a phone PIN or password would not say whose it is), and the phone's **rule** says how many of them a change needs. See [Several partners](#several-partners).
+A phone can have up to ten partners: two friends, say. With more than one, each partner approves with their own key (a phone PIN or password would not say whose it is), and the phone's **rule** says how many of them a change needs. See [Several partners](#several-partners).
 
 ## Adding a partner
 

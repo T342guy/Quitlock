@@ -40,7 +40,7 @@ body:
     id: risk
     attributes:
       label: Could it be used to leave early?
-      description: QuitLock guards someone against themselves during an urge. Could the feature be turned into a quicker or quieter way out, and how might that be stopped?
+      description: QuitLock guards someone against themselves when they act on impulse. Could the feature be turned into a quicker or quieter way out, and how might that be stopped?
   - type: textarea
     id: alternatives
     attributes:

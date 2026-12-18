@@ -34,6 +34,15 @@ A change proposed on the phone waits as an unsigned draft, with the owner's appr
 
 The CLI looks for a phone by its MTP, PTP or adb interface. A PTP camera matches too, and is then sent AOA request 51, which it should stall. Harmless as far as is known; narrowing the match would miss phones in PTP mode.
 
+## How QuitLock describes itself (2026-12-18)
+
+Owner decision. QuitLock is described by what it does, not by who it is for or what they are leaving behind: it gets in the way of adult content and stays out of the way of everything else. It is not a perfect blocker and does not claim to be. The pages had said it was "for people quitting porn" and spoke of relapses, urges and moments of weakness; the owner asked for a less sensitive framing.
+
+- The person the [threat model](../design/threat-model.md) guards against is the user **acting on impulse**, not "during an urge". The meaning is unchanged: the holder of both devices, who knows every secret and wants a quick way out now.
+- No recovery-programme words: a partner is "a friend or family member", not a sponsor or group leader.
+- The pages still say once that QuitLock is for your own phone. Its design (the holder can always leave, nothing hidden) does not suit watching someone else's.
+- The wording rules are in [Contributing](contributing.md#writing). The changelog and older decisions keep their words as history.
+
 ## The release key (2026-12-17)
 
 Owner decision. The release signing key was made on the development computer, not on a clean live system as [Releasing](releasing.md#making-the-release-key-once) says, and kept on an encrypted portable drive from then on. While it was there, it sat in an ignored file in the repository folder (never committed) on a btrfs drive, where deleting a file does not reliably erase it, on a computer that runs builds with third-party code. No release had been signed yet. The owner accepted that rather than make the key again; the steps in Releasing stay the way for any later key.

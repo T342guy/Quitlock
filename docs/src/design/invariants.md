@@ -12,7 +12,7 @@ Any change that weakens protection waits out the current delay tier on the phone
 
 The one exception is the partners' rule ([The partners' rule](../protocol/verification.md#the-partners-rule)): a phone may let a loosening change apply at once when the owner and a set number of partners have all signed it. It is off unless the owner turns it on, it always needs the owner, and a rule change that asks less of the partners always waits out the delay. An owner decision of 2026-12-03 ([Decisions](../dev/decisions.md#made-for-groups-2026-12-03)).
 
-- **Why:** the delay is the whole product. An urge passes; a countdown that can be cancelled with one tap outlasts it.
+- **Why:** the delay is the whole product. An impulse passes; a countdown that can be cancelled with one tap outlasts it.
 - **Enforced by:** the tightening classifier (`Config.isTightening`, defaulting to loosening when unsure) and the delay engine in `android/core`; `Verifier` and `Rule` for the partners' rule; the shared vectors in `protocol/vectors/classifier.json` and `protocol/vectors/bundles.json` (`group_*`, `rule_*`).
 
 ### 2. The holder of the phone can always get out
@@ -33,7 +33,7 @@ The app is always visible in the launcher, always shows whether it is armed, and
 
 The app never records, stores or transmits what the user browses or which apps they use. Logs and dumps of what QuitLock itself did are not monitoring ([Debugging](../dev/debugging.md)), but they never name the user's sites or apps either. It holds `INTERNET` for one reason only: the platform's Private DNS call tests the resolver from inside the calling app and fails without it ([platform facts](../dev/platform-facts.md), item 12). The app's own code opens no network connection, except a dev build's live log stream to a developer's computer, which release builds do not contain (an owner decision of 2026-12-14, [Decisions](../dev/decisions.md)).
 
-- **Why:** a tool for a private struggle must not become a record of it.
+- **Why:** a tool for something private must not become a record of it.
 - **Enforced by:** `scripts/check-invariants.sh`, which fails the build on a permission outside an exact list, on any networking code in the app's source, and on the log stream's library (`tracemark-otlp`) or its caller anywhere but the dev build.
 
 ### 5. Release builds contain no instant-removal code, and no developer tools

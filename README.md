@@ -31,14 +31,14 @@
 
 ---
 
-QuitLock is an open-source commitment tool for people quitting porn. An Android app, set up as **device owner**, blocks most adult content and makes its own removal slow. A desktop app and a command-line tool for Linux and Windows set it up and authorise changes over a USB cable.
+QuitLock is an open-source commitment tool that gets in the way of adult content and stays out of the way of everything else. An Android app, set up as **device owner**, blocks most adult content and makes its own removal slow. A desktop app and a command-line tool for Linux and Windows set it up and authorise changes over a USB cable.
 
 > [!WARNING]
 > **Ready for use, but may have issues.** Tested on Android emulators and on one real phone, a Samsung Galaxy S20 FE on Android 13, with a dev build ([Tested devices](docs/src/guide/tested-devices.md)). What is still to be checked on real phones is in [Manual checks](docs/src/dev/manual-checks.md). Until it has been tried more widely, use it on a phone you could wipe.
 
 ## What it is and is not
 
-QuitLock guards you against yourself, during an urge, holding both the phone and the computer. It does not try to be unbreakable; it makes every way out slow, visible and deliberate.
+QuitLock guards you against yourself, acting on impulse, holding both the phone and the computer. It does not try to be unbreakable; it makes every way out slow, visible and deliberate.
 
 - 🛡️ **Blocks**: adult content through a locked filtering DNS; VPNs and proxies; incognito, with SafeSearch on in Chrome and other supported browsers; apps from outside trusted stores, and browsers it cannot configure.
 - ⏳ **Delays**: every loosening change, an update or an exit waits 3 to 72 hours, with a countdown on the phone that anyone can cancel. A **partner** can be made to approve them too.

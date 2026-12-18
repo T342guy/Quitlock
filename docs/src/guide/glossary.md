@@ -7,11 +7,12 @@ The words you will meet in this guide, in plain language. Technical readers will
 
 ## About QuitLock
 
+- **Commitment tool**: Something you set up now to hold you to a choice later. QuitLock does it by making every way out of it slow, so that a decision made on impulse has time to pass.
 - **Armed**: QuitLock is switched on and enforcing its settings. Before you tap **Arm** on the phone, it is installed but changes nothing.
 - **Delay** (or delay tier): How long a loosening change waits before it happens: 3, 12, 24 or 72 hours. You choose it in the settings. Making the delay shorter is itself a loosening change, so it waits out the old delay.
 - **Countdown**: What the phone shows while a change waits out the delay. Anyone holding the phone can cancel it with one tap, with no password.
 - **Loosening and tightening**: A change that makes protection weaker (allowing an app, removing a blocked site, a shorter delay, leaving) is *loosening*: it waits out the delay. A change that only makes it stronger is *tightening*: it happens at once.
-- **Partner**: Someone you trust, such as a friend, sponsor or group leader, whose approval loosening changes also need. Optional. See [Partners](partner.md).
+- **Partner**: Someone you trust, such as a friend or family member, whose approval loosening changes also need. Optional. See [Partners](partner.md).
 - **Solo mode and partner mode**: Solo mode means only you approve changes. Partner mode means a partner must approve them too.
 - **Self-check**: QuitLock regularly checks that every protection is still in place, puts back anything that was changed, and shows the result on the phone.
 - **History**: The phone's list of changes made to QuitLock itself (armed, settings changed, an exit requested). It never records what you browse or which apps you use.
@@ -29,7 +30,7 @@ The words you will meet in this guide, in plain language. Technical readers will
 - **adb** (Android Debug Bridge): A free tool from Google that lets a computer control an Android phone over USB. QuitLock uses it for setup. See [Installing](install.md).
 - **USB debugging**: The phone setting that lets adb work. It lives in Android's hidden **Developer options**, which you unlock by tapping **Build number** seven times in Settings, About phone. QuitLock turns it off while armed, so nobody can use adb to get around it.
 - **USB accessory**: On Linux, the way the computer talks to an armed phone without USB debugging. The first time, the phone asks which app to open: choose QuitLock and tick **Always**.
-- **DNS filter** (Private DNS): The phone looks up every web address through a DNS service. QuitLock points that lookup at a family-safe filter (CleanBrowsing's, unless you choose another) that refuses adult sites, and locks the setting.
+- **DNS filter** (Private DNS): The phone looks up every web address through a DNS service. QuitLock points that lookup at a filter that refuses adult sites (CleanBrowsing's Family filter, unless you choose another), and locks the setting.
 - **VPN and proxy**: Services that route your internet through somewhere else. They are the usual way around a filter, so QuitLock blocks them.
 - **Suspended app**: An app QuitLock has paused. Its icon is greyed out and it cannot open, but nothing is deleted. Browsers QuitLock cannot control, and apps from outside trusted stores, are suspended.
 - **Supported browser**: A browser QuitLock can configure: for now Chrome and Vivaldi ([Browsers](browsers.md)).

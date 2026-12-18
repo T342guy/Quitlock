@@ -24,7 +24,7 @@ The app holds Android's `INTERNET` permission for a single platform call, explai
 
 ## Who it defends against
 
-The user themselves, during an urge, holding both the phone and the computer. QuitLock does not try to be unbreakable. It tries to make every way out slow, visible and deliberate. The [threat model](threat-model.md) goes through every way out.
+The user themselves, acting on impulse, holding both the phone and the computer. QuitLock does not try to be unbreakable. It tries to make every way out slow, visible and deliberate. The [threat model](threat-model.md) goes through every way out.
 
 ## Keys and the history
 

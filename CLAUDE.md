@@ -4,7 +4,7 @@ Guidance for AI coding agents (and a quick start for anyone) working in this rep
 
 ## What QuitLock is
 
-An open-source commitment tool for people quitting porn. An Android app, set up as **device owner**, blocks most adult content and makes its own removal slow. The desktop app and CLI for Linux and Windows set it up and send signed changes over USB. The person it defends against is the user themselves, during an urge. Read `docs/src/design/overview.md` and `docs/src/design/threat-model.md` before changing behaviour.
+An open-source commitment tool that gets in the way of adult content and stays out of the way of everything else. An Android app, set up as **device owner**, blocks most adult content and makes its own removal slow. The desktop app and CLI for Linux and Windows set it up and send signed changes over USB. The person it defends against is the user themselves, acting on impulse. Read `docs/src/design/overview.md` and `docs/src/design/threat-model.md` before changing behaviour.
 
 **People rely on this to stay locked.** A bug that lets an armed phone be loosened early, or that traps a user with no way out, is the worst kind. Work carefully.
 
@@ -61,6 +61,7 @@ Device-owner behaviour also needs `scripts/emulator-test.sh` (`docs/src/dev/test
 
 - **The book describes QuitLock as it is.** A behaviour change updates the page that describes it, in the same series of commits.
 - **Two readers.** The "Start here" pages (`docs/src/guide/`) are for people who are not technical: plain words, the desktop app first, terms explained in `glossary.md`. Commands and internals go in the CLI reference and the technical groups (How it works, Protocol, Development).
+- **One voice.** Describe QuitLock by what it does, with no recovery-programme words ("porn", "relapse", "urge", "sponsor"): the user acts *on impulse*. The rules: docs/src/dev/contributing.md, "Writing".
 - Pages are plain Markdown that reads on GitHub: a `title` in front matter, relative `.md` links, callouts as `> [!NOTE]`. A new page is listed in `docs/src/SUMMARY.md`. `scripts/check-docs.sh` checks the links and the sidebar.
 - A choice the docs did not settle is recorded in `docs/src/dev/decisions.md`, with its date. A milestone gets an entry in `docs/src/dev/changelog.md`.
 

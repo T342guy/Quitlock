@@ -10,15 +10,15 @@ Welcome to QuitLock! This page explains, without jargon, what QuitLock does, whe
 
 ## What QuitLock is
 
-QuitLock is a free app for Android phones, made for people quitting porn. Most people relapse on their phone, often alone, often at night or in the bathroom. QuitLock makes that phone a much harder place to find adult content, and it keeps itself from being switched off or uninstalled in a moment of weakness.
+QuitLock is a free app for Android phones that gets in the way of adult content and stays out of the way of everything else. You set it up on your own phone, for yourself. It makes that phone a much harder place to find adult content, and keeps itself from being switched off or uninstalled on impulse.
 
-It does not make leaving impossible: you can always remove it. It makes leaving **slow**: any change that weakens the protection, including removing QuitLock, has to wait several hours (you choose between 3 and 72) before it happens. Urges pass; the wait outlasts them. If you change your mind while you wait, one tap cancels the change.
+It is a **commitment tool**: something you set up now to hold you to a choice later. It does not make leaving impossible: you can always remove it. It makes leaving **slow**. Any change that weakens the protection, including removing QuitLock, waits several hours before it happens (you choose between 3 and 72). An impulse passes; the wait outlasts it. If you change your mind while you wait, one tap cancels the change.
 
 ## What it does on your phone
 
 Once QuitLock is **armed** (switched on), it:
 
-- **Filters the whole phone's internet** through a family-safe filter, so most adult sites do not load in any app.
+- **Filters the whole phone's internet,** so most adult sites do not load in any app. The filter is CleanBrowsing's Family filter, unless you choose another.
 - **Locks the filter in place.** VPNs and proxies, the usual ways around a filter, are blocked.
 - **Keeps SafeSearch on and private browsing off** in Chrome and Vivaldi, and can block or allow the sites you list.
 - **Suspends browsers it cannot control,** such as Samsung Internet, Firefox or Opera, and apps installed from outside the Play Store or F-Droid.
@@ -29,7 +29,7 @@ It does **not** watch you. It records nothing about what you browse or which app
 
 ## How it is different from other blockers
 
-Most blocking apps from an app store can be switched off or uninstalled in seconds, which is exactly what an urge asks for. Apps that charge you money to quit still come down to a button you can press. QuitLock works differently:
+Most blocking apps from an app store can be switched off or uninstalled in seconds, which is exactly what an impulse reaches for. Apps that charge a fee to switch off still come down to a button you can press. QuitLock works differently:
 
 - **It is the phone's "device owner".** Android gives one app per phone special powers to manage it, as companies do with work phones. QuitLock uses those powers to lock its settings and to stop Android's normal uninstall. The only ways out are QuitLock's own exit, which waits out the delay, or wiping the phone.
 - **The protection is set in Android itself,** not just inside an app: the phone's own internet filter setting and its browser policies.

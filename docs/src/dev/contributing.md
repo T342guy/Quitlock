@@ -16,6 +16,16 @@ Bugs, ideas and reports of a phone QuitLock ran on go through the [issue forms](
 - **Debug-only code** (instant removal, the developer tools) lives in `android/app/src/debug`, behind an interface in `src/main` and a null stub in `src/release`.
 - **The book describes QuitLock as it is.** A change that alters behaviour updates the page that describes it in the same commit series, and a decision that the docs did not settle goes in [Decisions](decisions.md).
 
+## Writing
+
+The book, the README and the text in the apps speak in one voice ([Decisions](decisions.md#how-quitlock-describes-itself-2026-12-18)).
+
+- **Say what QuitLock does, not who it is for.** It gets in the way of adult content and stays out of the way of everything else. It is not a perfect blocker; it makes every way around it slow, visible and deliberate. Say once, where it matters, that it is for your own phone.
+- **No recovery-programme words.** Not "porn", "relapse", "urge", "weakness", "sponsor" or "struggle". The person QuitLock guards against is the user **acting on impulse**; a partner is a friend, a family member or someone else they trust. "Adult content" and "adult sites" name what the filter blocks.
+- **Two readers.** The "Start here" and "Using QuitLock" pages, all but the CLI reference, are for people who are not technical: plain words, short sentences, the desktop app first, and an **In short** tip at the top. Commands, flags, config keys and adb go in a closing "From the command line" section, or in the [CLI reference](../guide/cli-reference.md) and the technical pages. Words a newcomer may not know are explained in [Words explained](../guide/glossary.md).
+- **Honest about limits.** Every way around QuitLock that the [threat model](../design/threat-model.md) accepts is also in [Known limits](../guide/limits.md), in plain words.
+- **User-facing messages** say what happened and what to do next.
+
 ## Commits
 
 Commit subjects follow [Conventional Commits](https://www.conventionalcommits.org/): a **type**, the **area** it touches in brackets, and a plain summary.

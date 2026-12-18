@@ -6,9 +6,9 @@ QuitLock is a commitment tool. This document says who it defends against, what i
 
 ## Who it defends against
 
-**The user, during an urge.** They hold the phone and the computer, know every PIN and password they set, have the key file and its passphrase, and have read this document and the source. They are not a skilled attacker with time to spare; they want a quick way out *now*, and will take one if it is quick.
+**The user, acting on impulse.** They hold the phone and the computer, know every PIN and password they set, have the key file and its passphrase, and have read this document and the source. They are not a skilled attacker with time to spare; they want a quick way out *now*, and will take one if it is quick.
 
-So the goal is not that QuitLock cannot be removed. It is that **every way out is slow, visible and deliberate**: slow enough for the urge to pass, visible to the user and to a partner if there is one, and needing a decision rather than a reflex. The user can always get out (invariant 2). It takes hours, and it shows.
+So the goal is not that QuitLock cannot be removed. It is that **every way out is slow, visible and deliberate**: slow enough for the impulse to pass, visible to the user and to a partner if there is one, and needing a decision rather than a reflex. The user can always get out (invariant 2). It takes hours, and it shows.
 
 Also considered, more briefly:
 
@@ -55,7 +55,7 @@ QuitLock never records browsing or app use (invariant 4). There is nothing of th
 
 An armed phone is reached over the USB accessory ([Connecting](connecting.md)). The computer then reaches only QuitLock's connection protocol: read-only requests and bundles, judged exactly as an imported file. It gets no shell, and adb stays off. Whatever USB host the unlocked phone is plugged into can read status, config and the event log; that is no more than the phone's own screen shows. A locked phone refuses.
 
-**Allow USB debugging** gives the computer an adb shell for at most five minutes. It exists for computers that cannot use the accessory (Windows, for now). It is the main window an urge could use, and one tap away, so it is limited by:
+**Allow USB debugging** gives the computer an adb shell for at most five minutes. It exists for computers that cannot use the accessory (Windows, for now). It is the main window an impulse could use, and one tap away, so it is limited by:
 
 - **Who opens it.** Only a tap on the phone opens one, never the computer. While armed, adb is off at every other time (invariant 13), and the event log records every window.
 - **What the shell can do.** Android refuses most of what matters to a shell facing a device owner: changing Private DNS or automatic time, force-stopping, clearing, disabling, suspending, hiding or uninstalling QuitLock, unsuspending what it suspended, new users ([platform facts](../dev/platform-facts.md), item 16, has the full table).

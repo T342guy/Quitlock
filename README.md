@@ -5,18 +5,13 @@
 <h1 align="center">QuitLock</h1>
 
 <p align="center">
-  <strong>A commitment tool for Android that makes leaving slow, visible and deliberate.</strong>
+  <strong>In the way of adult content. Out of the way of everything else.</strong>
 </p>
 
 <p align="center">
   <a href="https://github.com/T342guy/Quitlock/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/T342guy/Quitlock/actions/workflows/ci.yml/badge.svg?branch=main"></a>
-  <a href="https://github.com/T342guy/Quitlock/actions/workflows/codeql.yml"><img alt="CodeQL" src="https://github.com/T342guy/Quitlock/actions/workflows/codeql.yml/badge.svg?branch=main"></a>
   <a href="https://quitlock.org/"><img alt="Documentation: quitlock.org" src="https://img.shields.io/badge/docs-quitlock.org-2f5bea"></a>
   <a href="LICENSE"><img alt="Licence: GPLv3" src="https://img.shields.io/badge/licence-GPLv3-2f5bea"></a>
-  <br>
-  <a href="https://quitlock.org/guide/tested-devices.html"><img alt="Android 10 and later" src="https://img.shields.io/badge/Android-10%2B-3DDC84?logo=android&logoColor=white"></a>
-  <a href="https://quitlock.org/guide/install.html"><img alt="Desktop app and CLI for Linux and Windows" src="https://img.shields.io/badge/desktop-Linux%20%7C%20Windows-14171C?logo=rust&logoColor=white"></a>
-  <a href="https://quitlock.org/guide/tested-devices.html"><img alt="Tested on a Galaxy S20 FE" src="https://img.shields.io/badge/tested%20on-Galaxy%20S20%20FE-1a8754"></a>
   <a href="https://quitlock.org/dev/manual-checks.html"><img alt="Status: ready for use, may have issues" src="https://img.shields.io/badge/status-ready%20for%20use%2C%20may%20have%20issues-a86200"></a>
 </p>
 
@@ -24,72 +19,59 @@
   <a href="https://quitlock.org/"><strong>Documentation</strong></a> ·
   <a href="https://quitlock.org/guide/getting-started.html">Getting started</a> ·
   <a href="https://quitlock.org/guide/install.html">Install</a> ·
-  <a href="https://quitlock.org/guide/setup.html">Set up a phone</a> ·
   <a href="https://quitlock.org/guide/tested-devices.html">Tested devices</a> ·
+  <a href="https://quitlock.org/guide/limits.html">Known limits</a> ·
   <a href="SECURITY.md">Security</a>
 </p>
 
 ---
 
-QuitLock is an open-source commitment tool that gets in the way of adult content and stays out of the way of everything else. An Android app, set up as **device owner**, blocks most adult content and makes its own removal slow. A desktop app and a command-line tool for Linux and Windows set it up and authorise changes over a USB cable.
+QuitLock is a free, open-source Android app that gets in the way of adult content and stays out of the way of everything else. It filters the whole phone, locks the filter in place, and makes itself slow to remove, so a decision made on impulse has hours to pass. It is not a perfect blocker and does not claim to be: it makes every way around it slow, visible and deliberate.
+
+It runs on your own phone, with Android 10 or later. You set it up from a Windows or Linux computer, with the desktop app or the command-line tool.
 
 > [!WARNING]
-> **Ready for use, but may have issues.** Tested on Android emulators and on one real phone, a Samsung Galaxy S20 FE on Android 13, with a dev build ([Tested devices](docs/src/guide/tested-devices.md)). What is still to be checked on real phones is in [Manual checks](docs/src/dev/manual-checks.md). Until it has been tried more widely, use it on a phone you could wipe.
-
-## What it is and is not
-
-QuitLock guards you against yourself, acting on impulse, holding both the phone and the computer. It does not try to be unbreakable; it makes every way out slow, visible and deliberate.
-
-- 🛡️ **Blocks**: adult content through a locked filtering DNS; VPNs and proxies; incognito, with SafeSearch on in Chrome and other supported browsers; apps from outside trusted stores, and browsers it cannot configure.
-- ⏳ **Delays**: every loosening change, an update or an exit waits 3 to 72 hours, with a countdown on the phone that anyone can cancel. A **partner** can be made to approve them too.
-- 🔒 **Keeps nothing on you**: no server, no account, no monitoring. The phone keeps a history of changes to QuitLock itself, and nothing about what you browse or use.
-- 👁️ **Hides nothing**: the app is always visible and shows whether it is armed.
-- 🚪 **Always lets you out**: after the delay, even without your key.
-
-> [!NOTE]
-> It cannot stop a factory reset, and it does not filter content inside apps it allows. See the [known limits](docs/src/guide/limits.md).
-
-## Install
-
-Not technical? [Getting started](docs/src/guide/getting-started.md) explains QuitLock in plain words and walks you through setup with the desktop app, no terminal needed.
-
-1. Download the desktop app or the CLI for your system (or both), and `SHA256SUMS`, from the [releases page](https://github.com/T342guy/Quitlock/releases), and check them: `sha256sum -c SHA256SUMS --ignore-missing`. Setup installs the phone app itself.
-2. Put the CLI on your path as `quitlock` (`quitlock.exe` on Windows).
-3. Install adb (Android platform tools), which setup needs.
-
-Details: [Installing](docs/src/guide/install.md).
-
-## Quick start
-
-In the [desktop app](docs/src/guide/desktop-app.md), choose **Set up**. Or, in a terminal:
-
-```sh
-quitlock setup
-```
-
-It walks you through it: a key for signing changes (write down its recovery phrase), USB debugging on the phone, the app, your first settings, and making QuitLock the device owner. The phone must have no accounts while this happens; you sign back in afterwards. Then open QuitLock on the phone and tap **Arm**.
-
-Afterwards, plug the phone in and unlock it: in the desktop app press **Connect to phone**, or run a command. There is nothing to tap on the phone.
-
-```sh
-quitlock status
-quitlock dash
-quitlock config edit                 # change settings in your editor
-```
+> **Ready for use, but may have issues.** QuitLock has been tested on Android emulators and on one real phone, a Samsung Galaxy S20 FE on Android 13, with dev builds ([Tested devices](docs/src/guide/tested-devices.md)). What is still to be checked on real phones is in [Manual checks](docs/src/dev/manual-checks.md). Until it has been tried more widely, use it on a phone you could wipe.
 
 <p align="center">
   <img src="docs/src/images/desktop-settings.png" alt="The desktop app's Settings page" width="720">
 </p>
 
-More in [Setting up a phone](docs/src/guide/setup.md) and [Everyday use](docs/src/guide/everyday.md).
+## In the way of adult content
 
-## Getting out
+- **A locked filter for the whole phone.** Every app looks up web addresses through a filtering DNS service that refuses adult sites, and the setting cannot be changed on the phone.
+- **No easy way around it.** VPNs, proxies, and new users and profiles are blocked.
+- **Browsers kept in line.** Chrome and Vivaldi keep SafeSearch on and private browsing off, and follow your own lists of blocked and allowed sites. Browsers QuitLock cannot configure are suspended, and so are apps from outside the Play Store and F-Droid.
+- **Slow to loosen.** Any change that weakens protection, removing QuitLock included, waits 3 to 72 hours, with a countdown on the phone that anyone can cancel with one tap. A partner, someone you trust, can be asked to approve such changes too.
 
-`quitlock exit request` signs an exit. While armed, it waits out the delay, then QuitLock undoes every setting and removes itself. Lost your key? Restore it from its recovery phrase, or tap **Pair a new key** on the phone and enrol a new one. See [Leaving](docs/src/guide/leaving.md).
+## Out of the way of everything else
+
+- **Your phone works as before.** Apps from the Play Store and F-Droid run as normal, apart from browsers QuitLock cannot configure, and there is nothing to tap day to day.
+- **Nothing kept about you.** No account, no server, no monitoring. The phone keeps a history of changes to QuitLock itself, and nothing about what you browse or which apps you use.
+- **Nothing hidden.** QuitLock is always visible on the phone and always shows whether it is on.
+- **Stricter is instant.** A change that only tightens protection applies at once.
+- **Always a way out.** You can always leave after the delay, even if you lose your key.
+
+## How it works
+
+1. **You set it up once, from a computer.** Over a USB cable, the desktop app installs QuitLock and makes it the phone's **device owner**, the role Android gives to apps that manage work phones. That lets it lock settings and block its own uninstall.
+2. **Changes come from your key.** The key lives on your computer, locked with a PIN or password, and a 24-word recovery phrase can rebuild it. The phone accepts a change only if it is signed with your key or approved on the phone with that PIN or password.
+3. **Loosening waits.** The phone holds each loosening change for the delay you chose, shows the countdown, and applies it only at the end.
+4. **Leaving works the same way.** An exit is a loosening change. After the delay, QuitLock undoes every setting it made and asks Android to uninstall it.
+
+## Get started
+
+Not technical? [Getting started](docs/src/guide/getting-started.md) explains QuitLock in plain words, then walks you through [installing the desktop app](docs/src/guide/install.md) and [setting up a phone](docs/src/guide/setup.md). No terminal needed.
+
+Comfortable with a terminal? Install the CLI and adb ([Installing](docs/src/guide/install.md#with-the-command-line)), then run `quitlock setup`. The [CLI reference](docs/src/guide/cli-reference.md) lists every command.
+
+## Not a perfect blocker
+
+QuitLock makes the ways out slow; it does not make them impossible. A factory reset removes it. It does not filter what is shown inside apps it allows, such as social media, and it does not protect your other devices. [Known limits](docs/src/guide/limits.md) lists them all, and the [threat model](docs/src/design/threat-model.md) goes through every way around QuitLock and how each is handled.
 
 ## For developers
 
-How QuitLock works, its protocol, building, testing and releasing are all in the book: start at [Contributing](docs/src/dev/contributing.md). The [threat model](docs/src/design/threat-model.md) covers every way around QuitLock and how each is handled.
+How QuitLock works, its protocol, building, testing and releasing are all in the book: start at [Contributing](docs/src/dev/contributing.md).
 
 | Part | Language | Where |
 |---|---|---|

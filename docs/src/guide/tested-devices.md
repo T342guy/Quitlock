@@ -51,11 +51,6 @@ Emulators have no Chrome and no USB accessory, and they cannot show what a phone
 
 ## Adding your phone
 
-If you set QuitLock up on another phone, please fill in [Tested on my phone](https://github.com/T342guy/Quitlock/issues/new?template=6-device-report.yml), which asks for:
+If you set QuitLock up on another phone, please fill in [Tested on my phone](https://github.com/T342guy/Quitlock/issues/new?template=6-device-report.yml) on GitHub, whether it worked well or not. The advisory [Compatibility reports wanted](../advisories/compatibility-reports.md) says which phones would help most, what the form asks and where to find each answer. If you went through any of the [manual checks](../dev/manual-checks.md), say what happened, especially anything that differed from what they expect.
 
-- the phone's maker and model, and its Android version;
-- which build you used (release, dev, or dev in tester mode), and the app and CLI versions (`quitlock status` shows the app's, `quitlock --version` the CLI's);
-- your computer's system (Linux or Windows);
-- which of the [manual checks](../dev/manual-checks.md) you went through, and what happened, especially anything that differed from what they expect.
-
-Leave out account names, your device ID and anything from your history you would rather keep private. A security problem goes to the [security policy](https://github.com/T342guy/Quitlock/security/policy) instead.
+A security problem goes to the [security policy](https://github.com/T342guy/Quitlock/security/policy) instead.

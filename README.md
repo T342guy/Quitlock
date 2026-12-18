@@ -12,7 +12,7 @@
   <a href="https://github.com/T342guy/Quitlock/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/T342guy/Quitlock/actions/workflows/ci.yml/badge.svg?branch=main"></a>
   <a href="https://quitlock.org/"><img alt="Documentation: quitlock.org" src="https://img.shields.io/badge/docs-quitlock.org-2f5bea"></a>
   <a href="LICENSE"><img alt="Licence: GPLv3" src="https://img.shields.io/badge/licence-GPLv3-2f5bea"></a>
-  <a href="https://quitlock.org/dev/manual-checks.html"><img alt="Status: release preview" src="https://img.shields.io/badge/status-release%20preview-a86200"></a>
+  <a href="https://quitlock.org/advisories/release-preview.html"><img alt="Status: release preview" src="https://img.shields.io/badge/status-release%20preview-a86200"></a>
 </p>
 
 <p align="center">
@@ -32,7 +32,7 @@ QuitLock is a free, open-source Android app that gets in the way of adult conten
 It runs on your own phone, with Android 10 or later. You set it up from a Windows or Linux computer, with the desktop app or the command-line tool.
 
 > [!WARNING]
-> **Release preview.** QuitLock is ready for use on phones. It is a preview because it is new: its stability is not yet known, and it may still have bugs. So far it has been tested on Android emulators and on one real phone, a Samsung Galaxy S20 FE on Android 13, with dev builds ([Tested devices](docs/src/guide/tested-devices.md)). What is still to be checked on real phones is in [Manual checks](docs/src/dev/manual-checks.md). If you find a bug, please [report it](https://github.com/T342guy/Quitlock/issues/new/choose).
+> **[Release preview](docs/src/advisories/release-preview.md).** QuitLock is ready for use on phones. It is a preview because it is new: its stability is not yet known, and it may still have bugs. So far it has been tested on Android emulators and on one real phone, a Samsung Galaxy S20 FE on Android 13, with dev builds ([Tested devices](docs/src/guide/tested-devices.md)). What is still to be checked on real phones is in [Manual checks](docs/src/dev/manual-checks.md). If you find a bug, please [report it](https://github.com/T342guy/Quitlock/issues/new/choose); if it runs well on your phone, [tell us that too](docs/src/advisories/compatibility-reports.md).
 
 <p align="center">
   <img src="docs/src/images/desktop-settings.png" alt="The desktop app's Settings page" width="720">

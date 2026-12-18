@@ -43,7 +43,7 @@ No. It records nothing about what you browse or which apps you use. The phone ke
 
 ### Which phones does it work on?
 
-Android phones with Android 10 or later. So far it has run on Android emulators and on one real phone, a Samsung Galaxy S20 FE on Android 13 ([Tested devices](tested-devices.md)). Phone makers change Android's device-owner features in small ways, so on any other phone, treat setup as a first test, on a phone you could wipe.
+Android phones with Android 10 or later. So far it has run on Android emulators and on one real phone, a Samsung Galaxy S20 FE on Android 13 ([Tested devices](tested-devices.md)). Phone makers change Android's device-owner features in small ways, so on any other phone, treat setup as a first test, on a phone you could wipe. Whatever happens, please [tell us how it went](../advisories/compatibility-reports.md).
 
 ### Does it work on an iPhone, an iPad or a computer?
 
@@ -173,7 +173,7 @@ Almost. Before it uninstalls, QuitLock releases every app it suspended, clears t
 
 ### Is QuitLock safe to use?
 
-It is ready for use, as a release preview: it is new, so its stability is not yet known, and it may still have bugs. It is built around rules it never breaks, among them: loosening always waits out the delay, whoever holds the phone can always get out, nothing is hidden, and nothing is monitored ([Invariants](../design/invariants.md)).
+It is ready for use, as a [release preview](../advisories/release-preview.md): it is new, so its stability is not yet known, and it may still have bugs. It is built around rules it never breaks, among them: loosening always waits out the delay, whoever holds the phone can always get out, nothing is hidden, and nothing is monitored ([Invariants](../design/invariants.md)).
 
 ### Can I check what it does?
 

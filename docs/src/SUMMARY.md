@@ -24,6 +24,12 @@
 - [Tested devices](guide/tested-devices.md)
 - [CLI reference](guide/cli-reference.md)
 
+# Advisories
+
+- [All advisories](advisories/all.md)
+- [Release preview](advisories/release-preview.md)
+- [Compatibility reports wanted](advisories/compatibility-reports.md)
+
 # How it works (technical) <!-- collapsed -->
 
 - [Overview](design/overview.md)

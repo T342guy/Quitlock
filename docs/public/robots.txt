@@ -1,0 +1,5 @@
+# The QuitLock book at https://quitlock.org: every page may be crawled.
+User-agent: *
+Allow: /
+
+Sitemap: https://quitlock.org/sitemap-index.xml

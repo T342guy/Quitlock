@@ -2,10 +2,14 @@
 title: QuitLock
 description: In the way of adult content. Out of the way of everything else. A free, open-source Android app that filters the whole phone and makes itself slow to remove.
 template: splash
+head:
+  - tag: title
+    content: "QuitLock: free, open-source adult content filter for Android"
 hero:
   tagline: In the way of adult content. Out of the way of everything else.<span class="ql-hero-note">A free, open-source Android app that filters the whole phone, locks the filter in place, and makes itself slow to remove.</span>
   image:
     file: ./images/logo.svg
+    alt: The QuitLock logo, a padlock with a tick
   actions:
     - text: Get started
       link: /guide/getting-started

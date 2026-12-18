@@ -12,7 +12,7 @@ Try these first:
 3. **Unplug the phone and plug it in again,** and watch the phone for a question to answer (allow USB debugging, or which app to open: choose QuitLock and tick **Always**).
 4. **Read what the desktop app or the CLI says.** Both explain in words what they are waiting for.
 
-If that does not help, find your problem below.
+If that does not help, find your problem below. If something has gone badly wrong, such as the app not opening at all or a lost key, see [When something goes badly wrong](emergencies.md).
 
 ## A command cannot reach the phone
 

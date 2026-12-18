@@ -28,6 +28,7 @@ What must happen before the first release (added 2026-12-15).
 - **Argon2id on a low-end phone** (item 21), and an accessibility service's own screenshot of the PIN screen (item 18).
 - **The adb shell** ([platform facts](platform-facts.md), item 16): `device_config`, `cmd overlay`, `cmd role`, `cmd netpolicy`, secure and system settings were not tried; manufacturer builds add their own commands. Wireless debugging could not be tried on an emulator.
 - **The tamper watch in a release build with adb really switched off.**
+- **Android's backup on a QuitLock phone** ([platform facts](platform-facts.md), item 31): off by default with a device owner, from Android's documentation, and not yet seen on a phone ([manual check](manual-checks.md#backups-added-2026-12-18)). Whether QuitLock should turn it back on is [open](decisions.md#android-backup-on-a-quitlock-phone-2026-12-18).
 - **Arming with a waiting change and a countdown on a device:** arming turns adb off, which ends a scripted emulator run.
 
 ## Known gaps

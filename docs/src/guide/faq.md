@@ -163,7 +163,11 @@ Your phone PIN or password is your key's, so both are forgotten. Restore the key
 
 ### What does a factory reset do?
 
-It wipes the phone and removes QuitLock with everything else. QuitLock does not try to stop it: it is the last way out. Back up first, and know your Google account password, which the phone may ask for after a reset ([Leaving](leaving.md#the-last-resort-factory-reset)).
+It wipes the phone and removes QuitLock with everything else. QuitLock does not try to stop it: it is the last way out. Back up first, and know your Google account password, which the phone may ask for after a reset ([A factory reset, the last resort](emergencies.md#a-factory-reset-the-last-resort)).
+
+### What if something goes badly wrong?
+
+You are not trapped: protection stays on, and a way out always remains. Save what you can first, then try the ways out in order, and leave a factory reset for last ([When something goes badly wrong](emergencies.md)).
 
 ### Does removing QuitLock put my phone back as it was?
 

@@ -11,6 +11,7 @@
 - [Leaving](guide/leaving.md)
 - [Questions and answers](guide/faq.md)
 - [Troubleshooting](guide/troubleshooting.md)
+- [When something goes badly wrong](guide/emergencies.md)
 - [Words explained](guide/glossary.md)
 
 # Using QuitLock

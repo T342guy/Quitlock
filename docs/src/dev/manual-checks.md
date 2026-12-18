@@ -126,6 +126,10 @@ None of these could be run on 2026-11-17: neither emulator image would boot on t
 
 - [ ] **No transfer of QuitLock's state** ([platform facts](platform-facts.md), item 25). With a dev build armed on one phone, set up a second phone (wiped) with the maker's transfer tool (Google's "Copy apps & data", Samsung Smart Switch) from the first. Expected: QuitLock is not on the new phone, or opens as if new: not armed, no keys, no history.
 
+## Backups (added 2026-12-18)
+
+- [ ] **Android's backup with QuitLock as the device owner** ([platform facts](platform-facts.md), item 31). Before setup, note what the phone's Settings say about backup (Google's, and the maker's own, such as Samsung Cloud), and run a backup. Set QuitLock up, then arm it. Expected, from the documentation: backup is off, or cannot be started, while QuitLock is the device owner. Note what Settings shows at each step, and whether backup is on again after QuitLock is removed.
+
 ## Review fixes (added 2026-12-04)
 
 Fixed in code and unit-tested where a unit test can reach; these need a phone.

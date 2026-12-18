@@ -30,6 +30,10 @@ The enrolment after a re-pair carries a config, so it replaces the config as wel
 
 A change proposed on the phone waits as an unsigned draft, with the owner's approval recorded by the phone. A partner far away has no way to approve it: the desktop app offers a copy for a far-away partner only when the owner sends a change from the computer, and its Approvals refuse to approve an unsigned file. Such a change can be approved on the phone with the partner's phone PIN, or in person on their computer. One way to close the gap: on the owner's computer, offer the waiting change as a file, and let a partner approve a draft that is waiting on the phone with the owner's approval already given there. The phone would check it as it does every approval. Left for the owner to decide.
 
+### Android backup on a QuitLock phone (2026-12-18)
+
+Android turns its backup service off on a phone with a device owner, and QuitLock leaves it off ([Platform facts](platform-facts.md), item 31), so the phone's own cloud backup presumably stops at setup and stays off until QuitLock is removed. As device owner, QuitLock could turn it back on at setup (`setBackupServiceEnabled(true)`); its own data would still stay out of backups (item 25). Before it does, someone should check on a phone that a backup, or restoring one, cannot bring anything around the protection. Until the owner decides, the guide asks for a full backup before setup ([When something goes badly wrong](../guide/emergencies.md#save-what-you-can-first)).
+
 ### `looks_like_android` matches cameras (milestone 12)
 
 The CLI looks for a phone by its MTP, PTP or adb interface. A PTP camera matches too, and is then sent AOA request 51, which it should stall. Harmless as far as is known; narrowing the match would miss phones in PTP mode.

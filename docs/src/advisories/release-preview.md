@@ -20,7 +20,7 @@ QuitLock is built around rules it never breaks, among them: loosening always wai
 
 ## What to do
 
-1. **Back up the phone before you set it up.** Setup does not wipe the phone, but with a backup nothing is lost if something goes wrong. [Getting started](../guide/getting-started.md#before-you-begin) has the full checklist.
+1. **Back up the phone before you set it up.** Setup does not wipe the phone, but with a backup nothing is lost if something goes wrong. Do it before setup: once QuitLock is the device owner, Android's own backup is probably off. [Getting started](../guide/getting-started.md#before-you-begin) has the full checklist, and [When something goes badly wrong](../guide/emergencies.md) what to do if it comes to that.
 2. **Keep QuitLock up to date.** Fixes for what the preview finds come in new versions. In the desktop app: **Phone**, then under **QuitLock app**, **Update from GitHub…** ([Updating the app](../guide/everyday.md#updating-the-app)). While armed, an update waits out the delay, like any loosening change.
 3. **Tell us what goes wrong.** Open an issue on [GitHub](https://github.com/T342guy/Quitlock/issues/new/choose) with the form that fits, and attach the phone's app log: in QuitLock, **Settings**, then **Save a copy**. A way to disarm or remove an armed QuitLock early goes to the [security policy](https://github.com/T342guy/Quitlock/security/policy) instead, never to a public issue.
 4. **Tell us what works.** A report that QuitLock runs well on your phone helps as much as a bug report: see [Compatibility reports wanted](compatibility-reports.md).
@@ -32,6 +32,7 @@ The preview ends when the owner decides QuitLock has been tried widely enough. T
 ## History
 
 - **2026-12-18:** published. Before this, the book said "ready for use, but may have issues" and advised setting QuitLock up only on a phone you could wipe.
+- **2026-12-18:** asks for a backup before setup, since Android's own backup is probably off once QuitLock is the device owner.
 
 ## From the command line
 

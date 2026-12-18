@@ -2,7 +2,10 @@
 title: "The desktop app"
 ---
 
-`quitlock-gui` does in a window what most people need the CLI for: connect to the phone, see its state, change its settings, approve changes and set a phone up. It is built on the same library as the CLI, so it signs and sends exactly what the CLI would, and the phone checks it the same way.
+> [!TIP]
+> **In short:** plug the phone in, unlock it and press **Connect to phone**. The **Phone** page shows its state, **Settings** changes it, **Approvals** and **People** are for partners and keys, and **Set up** prepares a new phone.
+
+The desktop app, `quitlock-gui`, does in a window what would otherwise need the CLI: connect to the phone, see its state, change its settings, approve changes and set a phone up. It is built on the same library as the CLI, so it signs and sends exactly what the CLI would, and the phone checks it the same way.
 
 ![The Settings page of the desktop app](../images/desktop-settings.png)
 

@@ -2,7 +2,10 @@
 title: "Known limits"
 ---
 
-QuitLock makes every way out slow, visible and deliberate. It does not make them impossible. In plain words:
+> [!TIP]
+> **In short:** QuitLock makes every way out slow, visible and deliberate, not impossible. A factory reset removes it, it does not filter what is shown inside apps it allows, and it does not protect your other devices.
+
+Each limit, in plain words:
 
 - **A factory reset**, from Settings or from recovery mode, removes QuitLock and wipes the phone.
 - **Safe mode** is not blocked. It turns off the apps you installed until the phone restarts. Whether the filter stays in force there has not been checked on a phone yet.

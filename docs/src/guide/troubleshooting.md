@@ -2,7 +2,10 @@
 title: "Troubleshooting"
 ---
 
-Most problems come down to the connection between the computer and the phone. Try these first:
+> [!TIP]
+> **In short:** most problems are the connection between the computer and the phone. Unlock the phone, use a cable that carries data, and plug it in again. The desktop app and the CLI say in words what they are waiting for.
+
+Try these first:
 
 1. **Unlock the phone.** QuitLock does not answer while it is locked.
 2. **Use a data cable.** Many cheap cables only charge; with one of those, the computer sees nothing at all.

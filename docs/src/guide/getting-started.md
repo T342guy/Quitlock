@@ -6,7 +6,7 @@ description: What QuitLock is, whether it suits you, and what setting it up invo
 Welcome to QuitLock! This page explains, without jargon, what QuitLock does, whether it is right for you, and what setting it up involves. You do not need to be technical to read it. Words that may be new are explained in [Words explained](glossary.md).
 
 > [!WARNING]
-> **QuitLock is ready for use, but may have issues.** It has been tested on one real phone so far ([Tested devices](tested-devices.md)). Until it has been tried more widely, set it up only on a phone you could wipe and set up again if something went wrong.
+> **Ready for use, but may have issues.** QuitLock has been tested on Android emulators and on one real phone, a Samsung Galaxy S20 FE on Android 13, with dev builds ([Tested devices](tested-devices.md)). Until it has been tried more widely, set it up only on a phone you could wipe and set up again if something went wrong.
 
 ## What QuitLock is
 
@@ -25,6 +25,8 @@ Once QuitLock is **armed** (switched on), it:
 - **Makes every loosening change wait,** with a countdown on the phone that anyone can cancel.
 - **Can involve someone you trust.** With a **partner**, loosening changes also need their approval ([Partners](partner.md)).
 
+Everything else stays as it was. Apps from the Play Store and F-Droid run as normal, apart from browsers QuitLock cannot control, and day to day there is nothing to do.
+
 It does **not** watch you. It records nothing about what you browse or which apps you use, has no account and no server, and never sends anything anywhere. It is always visible on the phone, and always shows whether it is on.
 
 ## How it is different from other blockers
@@ -40,7 +42,7 @@ Because of the device-owner powers, QuitLock cannot be installed from the Play S
 
 ## What it does not do
 
-Be honest with yourself about these before you start. The full list is in [Known limits](limits.md).
+Know these before you start. The full list is in [Known limits](limits.md).
 
 - **Other devices are not protected.** Computers, tablets, consoles and other phones need their own protection.
 - **Content inside allowed apps is not filtered.** Social media and messaging apps still show what they show.

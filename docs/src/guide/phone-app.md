@@ -2,6 +2,9 @@
 title: "The phone app"
 ---
 
+> [!TIP]
+> **In short:** the main screen always shows whether QuitLock is armed, and any countdown, which anyone can cancel with one tap. Settings shows the protection in force; a change to it goes through **Propose a change** and the same delay as any other.
+
 ## The main screen
 
 From the top:

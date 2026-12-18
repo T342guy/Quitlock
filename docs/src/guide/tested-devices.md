@@ -2,6 +2,9 @@
 title: "Tested devices"
 ---
 
+> [!TIP]
+> **In short:** so far QuitLock has run on Android emulators and one real phone, a Samsung Galaxy S20 FE on Android 13. On any other phone, treat setup as a first test, on a phone you could wipe.
+
 QuitLock relies on Android's device-owner features, and phone makers change those in small ways. This page lists the phones and emulators QuitLock has run on, what was checked and what was not. Until your phone or a close relative of it is here, treat setup on it as a first test: use a phone you can wipe, and a dev build first ([tester mode](../dev/building.md#tester-mode) to try it as a release behaves).
 
 ## Phones

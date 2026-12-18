@@ -2,6 +2,9 @@
 title: "Browsers"
 ---
 
+> [!TIP]
+> **In short:** the DNS filter covers every app. Chrome and Vivaldi are also configured: SafeSearch on, private browsing off, your site lists applied. Other browsers are suspended, since they cannot be configured and some go around the filter. Save their bookmarks and passwords before you arm.
+
 QuitLock filters browsing in two layers:
 
 - **DNS** (Private DNS, locked): applies to every app, including every browser, unless the browser goes around the system's DNS.

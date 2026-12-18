@@ -21,7 +21,7 @@ export default defineConfig({
     starlight({
       title: "QuitLock",
       description:
-        "QuitLock: an open-source commitment tool for Android that makes leaving slow, visible and deliberate.",
+        "QuitLock: a free, open-source Android app. In the way of adult content, out of the way of everything else.",
       logo: { src: "./src/images/logo.svg" },
       favicon: "/favicon.svg",
       social: [{ icon: "github", label: "GitHub", href: "https://github.com/T342guy/Quitlock" }],

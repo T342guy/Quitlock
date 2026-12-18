@@ -1,9 +1,9 @@
 ---
 title: QuitLock
-description: A commitment tool for Android that makes leaving slow, visible and deliberate.
+description: In the way of adult content. Out of the way of everything else. A free, open-source Android app that filters the whole phone and makes itself slow to remove.
 template: splash
 hero:
-  tagline: A commitment tool for Android that makes leaving slow, visible and deliberate.
+  tagline: In the way of adult content. Out of the way of everything else.
   image:
     file: ./images/logo.svg
   actions:
@@ -17,35 +17,33 @@ hero:
 
 <div class="ql-badges">
 <a href="https://github.com/T342guy/Quitlock/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/T342guy/Quitlock/actions/workflows/ci.yml/badge.svg?branch=main"></a>
-<a href="https://github.com/T342guy/Quitlock/actions/workflows/codeql.yml"><img alt="CodeQL" src="https://github.com/T342guy/Quitlock/actions/workflows/codeql.yml/badge.svg?branch=main"></a>
 <a href="https://github.com/T342guy/Quitlock/blob/main/LICENSE"><img alt="Licence: GPLv3" src="https://img.shields.io/badge/licence-GPLv3-2f5bea"></a>
-<a href="/guide/tested-devices"><img alt="Android 10 and later" src="https://img.shields.io/badge/Android-10%2B-3DDC84?logo=android&amp;logoColor=white"></a>
-<a href="/guide/install"><img alt="Desktop app and CLI for Linux and Windows" src="https://img.shields.io/badge/desktop-Linux%20%7C%20Windows-14171C?logo=rust&amp;logoColor=white"></a>
-<a href="/guide/tested-devices"><img alt="Tested on a Galaxy S20 FE" src="https://img.shields.io/badge/tested%20on-Galaxy%20S20%20FE-1a8754"></a>
 <a href="/dev/manual-checks"><img alt="Status: ready for use, may have issues" src="https://img.shields.io/badge/status-ready%20for%20use%2C%20may%20have%20issues-a86200"></a>
 </div>
 
-QuitLock is an open-source commitment tool that gets in the way of adult content and stays out of the way of everything else. An Android app, set up as **device owner**, blocks most adult content and makes its own removal slow. A desktop app and a command-line tool for Linux and Windows set it up and authorise changes over a USB cable.
+QuitLock is a free, open-source Android app that gets in the way of adult content and stays out of the way of everything else. It filters the whole phone, locks the filter in place, and makes itself slow to remove, so a decision made on impulse has hours to pass. It is not a perfect blocker and does not claim to be: it makes every way around it slow, visible and deliberate.
+
+It runs on your own phone, with Android 10 or later. You set it up from a Windows or Linux computer, with the desktop app or the command-line tool.
 
 > [!WARNING]
-> **Ready for use, but may have issues.** QuitLock has been tested on Android emulators and on one real phone, with a dev build ([Tested devices](guide/tested-devices.md)). What is still to be checked on real phones is in [Manual checks](dev/manual-checks.md). Until it has been tried more widely, use it on a phone you could wipe.
+> **Ready for use, but may have issues.** QuitLock has been tested on Android emulators and on one real phone, a Samsung Galaxy S20 FE on Android 13, with dev builds ([Tested devices](guide/tested-devices.md)). What is still to be checked on real phones is in [Manual checks](dev/manual-checks.md). Until it has been tried more widely, use it on a phone you could wipe.
 
-## What it is and is not
+## In the way of adult content
 
-QuitLock is for someone restricting their own phone. The person it guards against is you, acting on impulse, holding both the phone and the computer. It does not try to be unbreakable; it tries to make every way out slow, visible and deliberate.
+- **A locked filter for the whole phone.** Every app looks up web addresses through a filtering DNS service that refuses adult sites, and the setting cannot be changed on the phone.
+- **No easy way around it.** VPNs, proxies, and new users and profiles are blocked.
+- **Browsers kept in line.** Chrome and Vivaldi keep SafeSearch on and private browsing off, and follow your own lists of blocked and allowed sites. Browsers QuitLock cannot configure are suspended, and so are apps from outside the Play Store and F-Droid ([Browsers](guide/browsers.md)).
+- **Slow to loosen.** Any change that weakens protection, removing QuitLock included, waits 3 to 72 hours, with a countdown on the phone that anyone can cancel with one tap. A [partner](guide/partner.md), someone you trust, can be asked to approve such changes too.
 
-- **No server, no account, no network protocol.** The app's own code never opens a network connection. It holds the internet permission only because Android's call for setting Private DNS tests the DNS server from inside the app. The only network use anywhere is on the computer: downloading an app update from GitHub when you ask for it, and checking that a DNS filter you chose answers before the phone is told to use it.
-- **No monitoring.** It never records what you browse or which apps you use. The phone keeps a history of changes to QuitLock itself, and nothing else.
-- **No stealth.** The app is always visible and always shows whether it is armed.
-- **You can always get out.** With your key, `quitlock exit request` removes QuitLock after the delay. Without it, "Pair a new key" on the phone lets you enrol a new key, which can then do the same.
+## Out of the way of everything else
 
-## What it does, once armed
+- **Your phone works as before.** Apps from the Play Store and F-Droid run as normal, apart from browsers QuitLock cannot configure, and there is nothing to tap day to day.
+- **Nothing kept about you.** No account, no server, no monitoring. The phone keeps a history of changes to QuitLock itself, and nothing about what you browse or which apps you use.
+- **Nothing hidden.** QuitLock is always visible on the phone and always shows whether it is on.
+- **Stricter is instant.** A change that only tightens protection applies at once.
+- **Always a way out.** You can always leave after the delay, even if you lose your key ([Leaving](guide/leaving.md)).
 
-- Locks Private DNS to a filtering DNS provider, and blocks VPNs, proxies and other users.
-- Keeps SafeSearch on and incognito off in Chrome and other supported browsers, applies domain block and allow lists there, and suspends browsers it cannot configure ([Browsers](guide/browsers.md)).
-- Suspends apps installed from outside trusted stores, and new browsers.
-- Makes every loosening change (a looser config, an update, an exit) wait out a delay of 3 to 72 hours, shown on the phone with a countdown anyone can cancel.
-- With a **partner**, needs their approval as well.
+It is not a perfect blocker. A factory reset removes it, it does not filter what is shown inside apps it allows, and it does not protect your other devices. [Known limits](guide/limits.md) lists them all.
 
 ## Where to start
 

@@ -7,8 +7,8 @@ title: "The phone app"
 From the top:
 
 - **Status:** one of four states in large type, each with one sentence on what comes next. Armed shows a closed lock on blue-green; the others an open lock on grey.
-  - **Not set up:** QuitLock is not the device owner. Run `quitlock setup` on your computer.
-  - **Almost set up:** QuitLock is the device owner, but your computer has not sent your key and settings yet. Run `quitlock setup` again.
+  - **Not set up:** QuitLock is not the device owner. Set it up from your computer ([Setting up a phone](setup.md)): the desktop app's **Set up** page, or `quitlock setup`, which the phone names.
+  - **Almost set up:** QuitLock is the device owner, but your computer has not sent your key and settings yet. Run setup again, in the desktop app or with `quitlock setup`.
   - **Not armed:** ready. Nothing is enforced until you tap **Arm**.
   - **Armed.**
 
@@ -20,7 +20,7 @@ From the top:
   - **People:** the change waiting for approval, as on the main screen, so a new partner's key can be confirmed right there; the owner and every partner (up to ten), their key fingerprints, whether each one's phone PIN or password is on the phone, and the partners' rule in words; **Add a partner** first among its buttons (filled while there is none), then **Add another partner**.
   - **Add a partner**, once the phone is set up and until it has one: opens People with the two ways to add one, in person or far away ([Partners](partner.md#adding-a-partner)).
   - **Checks and apps:** what the self-check found, a fix for battery optimization, and the apps QuitLock has suspended, each with why and, where a config change can allow it, Allow.
-  - **History:** recent changes from the event log. `quitlock log pull` shows all of it.
+  - **History:** recent changes from the event log. The desktop app's History page shows all of it.
   - **Leave or recover:** how to leave, Request exit, Pair a new key, and Remove now (when not armed, and in dev builds).
 
 The state and any countdown are always on the main screen, and cannot be hidden. The settings button at the top right opens Settings.
@@ -39,7 +39,7 @@ None of these can loosen protection.
 
 ## Changing a setting on the phone
 
-**Propose a change** edits a copy of the config in force: the delay, the DNS filter, which apps may run, SafeSearch, incognito, Chrome's filter of adult sites, and every list. The review at the bottom lists each change and what will happen: a change that only tightens applies at once; anything else waits out the delay, and in partner mode needs your partner first. **Approve and send** asks for your phone PIN or password, the same as your key's; without one on the phone, the screen says so before you edit anything, and the button stays off. This is exactly like `quitlock config push --draft` approved on the phone. When the change then waits for your partners, it says how they approve it, on the phone or on their computers, and **OK** opens the main screen, where it is shown.
+**Propose a change** edits a copy of the config in force: the delay, the DNS filter, which apps may run, SafeSearch, incognito, Chrome's filter of adult sites, and every list. The review at the bottom lists each change and what will happen: a change that only tightens applies at once; anything else waits out the delay, and in partner mode needs your partner first. **Approve and send** asks for your phone PIN or password, the same as your key's; without one on the phone, the screen says so before you edit anything, and the button stays off. It works like a change the desktop app sends with **Send to approve on the phone**. When the change then waits for your partners, it says how they approve it, on the phone or on their computers, and **OK** opens the main screen, where it is shown.
 
 ## Dev builds
 

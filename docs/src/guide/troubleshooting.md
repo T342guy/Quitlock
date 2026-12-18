@@ -26,11 +26,11 @@ The adb server on the computer can miss a phone that came back after switching U
 
 ## The phone says "Almost set up"
 
-QuitLock is the device owner, but your key and settings never arrived, so setup stopped partway. Run `quitlock setup` again; it picks up where it stopped. If you have the settings saved, `quitlock enrol --config quitlock.toml` sends them directly.
+QuitLock is the device owner, but your key and settings never arrived, so setup stopped partway. Run setup again, on the desktop app's **Set up** page or with `quitlock setup`: it keeps QuitLock as it is and goes on to your key and settings. If you have the settings saved, `quitlock enrol --config quitlock.toml` sends them directly.
 
 ## Arming fails because of the DNS filter
 
-The phone tests the DNS filter host when it switches to it, and refuses to arm if the host does not answer DNS over TLS. Check the phone is online. If it is, the host is probably wrong: `quitlock config edit` changes it, and checks the new one from the computer before sending it (`quitlock config validate <file>` checks a saved file).
+The phone tests the DNS filter host when it switches to it, and refuses to arm if the host does not answer DNS over TLS. Check the phone is online. If it is, the host is probably wrong. Change it in the desktop app's **Settings**, where **Check** tries it from the computer, or with `quitlock config edit`, which checks the new one before sending it (`quitlock config validate <file>` checks a saved file).
 
 ## Installing the APK by tapping it fails
 
@@ -72,7 +72,7 @@ The phone's history says why. "Something was changed over USB" means the tamper 
 
 ## "The key file is damaged" or "wrong PIN or password"
 
-Three tries are given. If the PIN or password is truly lost, restore the key from its recovery phrase (`quitlock key restore`), or see [Lost key](keys.md#lost-key).
+Three tries are given. If the PIN or password is truly lost, restore the key from its recovery phrase (in the desktop app, People, **Restore from a recovery phrase**, or `quitlock key restore`), or see [Lost key](keys.md#lost-key).
 
 ## A change was refused
 

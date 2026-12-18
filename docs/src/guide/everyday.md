@@ -7,19 +7,55 @@ title: "Everyday use"
 
 ## Reaching the phone
 
-Plug the phone in, unlock it, and run the command, or press **Connect to phone** in the [desktop app](desktop-app.md), which shows the phone, changes its settings and approves changes in a window. How the phone is reached applies to both. There is nothing to tap: QuitLock answers any command while the phone is unlocked, and the command answers at once or says what to do. A locked phone is refused; the command asks you to unlock it and waits a minute.
+Plug the phone in, unlock it, and press **Connect to phone** in the [desktop app](desktop-app.md). There is nothing to tap on the phone: QuitLock answers while the phone is unlocked. A locked phone is refused, and the desktop app asks you to unlock it.
 
-- **Not armed (or a dev build):** USB debugging is on, and the computer uses adb.
-- **Armed, on Linux:** QuitLock keeps USB debugging off, so the computer uses the USB accessory. The first time, Android asks which app to open for the QuitLock CLI: choose QuitLock and tick Always. While the cable stays in, file transfer is off; unplug to get it back.
-- **Armed, on Windows:** Windows' own driver for the phone blocks the accessory, so the computer needs adb. In QuitLock on the phone, tap **Allow USB debugging (5 min)** first; it turns off by itself after 5 minutes, or when you tap **Turn off USB debugging**.
-- **Command line:** `--transport usb` or `--transport adb` picks one way.
-- **No working connection?** `exit request`, `config push`, `update` and `enrol` take `--to-file <path> --device-id <ID>`, with the device ID QuitLock shows under **Leave or recover**, and write the signed file without connecting. Copy the file to the phone and tap **Import bundle from file**.
+How the computer reaches the phone depends on the phone's state and on your computer:
+
+- **Not armed (or a dev build):** USB debugging is on, and the computer uses it.
+- **Armed, on Linux:** QuitLock keeps USB debugging off, so the computer uses the USB accessory instead. The first time, Android asks which app to open for the QuitLock CLI: choose QuitLock and tick **Always**. While the cable stays in, file transfer is off; unplug to get it back.
+- **Armed, on Windows:** Windows' own driver for the phone blocks the accessory, so the computer needs USB debugging. In QuitLock on the phone, tap **Allow USB debugging (5 min)** first; it turns off by itself after 5 minutes, or when you tap **Turn off USB debugging**.
+
+If no connection works at all, a change can travel as a file instead ([From the command line](#from-the-command-line)).
 
 ## Looking
 
-In the desktop app, the **Phone** page shows the state, any countdown and the self-check, and **History** lists recent changes. On the phone, the main screen shows the state and any countdown; **History** lists recent changes, and Settings shows the protection in force.
+In the desktop app, the **Phone** page shows the state, any countdown and the self-check, and **History** lists the changes made to QuitLock. On the phone, the main screen shows the state and any countdown; **History** lists recent changes, and Settings shows the protection in force.
 
-From the command line:
+## Changing a setting
+
+In the desktop app, open **Settings**, make your changes, and read the **Review** panel: it says which changes tighten protection and which loosen it. Then press **Sign and send** and type your key's PIN or password ([The desktop app](desktop-app.md#settings)).
+
+On the phone: Settings, then **Propose a change**. Edit, review, then **Approve and send** with your phone PIN or password, the same as your key's.
+
+Either way, the same rules apply:
+
+- A change that only **tightens** protection applies at once.
+- Anything that **loosens** it waits out the delay on the phone (3 to 72 hours, as you set it), with a countdown that anyone can cancel with one tap.
+- Only one such change can count down at a time.
+- Shortening the delay is itself loosening, and waits out the old delay.
+- A new DNS filter is checked from the computer first. The phone only finds out that a filter does not work when it switches to it: arming would fail, and an armed phone would have no working internet. If the new filter does not answer, you are told, and it is sent only if you confirm.
+
+## Apps that were suspended
+
+With the default settings, an app installed from anywhere but the Play Store or F-Droid is suspended, and so is any browser QuitLock cannot configure, even one that came with the phone ([Browsers](browsers.md)). The phone lists the suspended apps and why, under **Checks and apps**, and so does the desktop app's Phone page.
+
+To allow one, tap **Allow** next to it on the phone and approve the change, or press **Allow…** in the desktop app and send the change. Either way it is a loosening change, so it waits out the delay.
+
+## Updating the app
+
+In the desktop app: **Phone**, then under **QuitLock app**, **Update from GitHub…** or **Update from a file…**.
+
+An update is a loosening change too: while armed it waits out the delay and can be cancelled on the phone. The phone installs it only if it is the same app, signed with the same key, and not an older version; it then installs without asking and restarts. The desktop app checks the same things first and shows both versions ("1.0.0 to 1.0.1"), so a delay never ends in a refusal. A dev build cannot update itself.
+
+## From the command line
+
+Everything on this page can be done from a terminal too ([CLI reference](cli-reference.md)).
+
+**Reaching the phone.** Each command connects by itself and says what it is waiting for. A locked phone is asked to unlock, and the command waits a minute. `--transport usb` or `--transport adb` picks one way.
+
+**No working connection?** `exit request`, `config push`, `update` and `enrol` take `--to-file <path> --device-id <ID>`, with the device ID QuitLock shows under **Leave or recover**, and write the signed file without connecting. Copy the file to the phone and tap **Import bundle from file**.
+
+**Looking:**
 
 ```
 quitlock status     # state, mode, countdown, self-check
@@ -27,38 +63,22 @@ quitlock dash       # a live view: overview, history, config; q quits
 quitlock log pull   # the full history of changes, with its hash chain checked
 ```
 
-## Changing a setting
-
-In the desktop app, open **Settings**, make your changes, and read the **Review** panel: it says which changes tighten protection (they apply at once) and which loosen it (they wait out the delay). Then press **Sign and send** and type your key's PIN or password ([The desktop app](desktop-app.md#settings)).
-
-From the command line:
+**Changing a setting:**
 
 ```
 quitlock config edit
 ```
 
-It opens the phone's settings in your text editor (`$VISUAL` or `$EDITOR`; otherwise nano or vi, or Notepad on Windows). Save and close, and it sends what you changed. To keep the settings in a file instead, `quitlock config pull quitlock.toml`, edit it, then `quitlock config push quitlock.toml`.
+It opens the phone's settings in your text editor (`$VISUAL` or `$EDITOR`; otherwise nano or vi, or Notepad on Windows). Save and close, and it sends what you changed. To keep the settings in a file instead, `quitlock config pull quitlock.toml`, edit it, then `quitlock config push quitlock.toml`. The CLI shows every change and whether it tightens or loosens, and before sending a loosening one asks "Send it?" (skip that with `--yes`). A new DNS filter host that does not answer is sent only if you say yes.
 
-A new DNS filter host is checked from the computer first: the phone only finds out it does not work when it switches to it, so arming would fail, and an armed phone would have no working internet. If it does not answer, the CLI says so and sends nothing unless you say yes.
+**Allowing a suspended app:** add it to `allowlist` (a browser to `browser_allowlist`) and `config push`. `quitlock status` lists the suspended apps too.
 
-Either way, the CLI shows every change and whether it tightens or loosens. A change that only tightens applies at once. Anything else waits out the delay on the phone (3 to 72 hours, as set in the config), shown with a countdown that can be cancelled with one tap; before sending one, the CLI asks "Send it?" (skip that with `--yes`). Only one such change can count down at a time. Shortening the delay is itself loosening, and waits out the old delay.
-
-On the phone: Settings, then **Propose a change**. Edit, review, then **Approve and send** with your phone PIN or password, the same as your key's. The same rules apply.
-
-## Apps that were suspended
-
-With the default settings, an app installed from anywhere but the Play Store or F-Droid is suspended, and so is any browser QuitLock cannot configure, even one that came with the phone ([Browsers](browsers.md)). The phone lists suspended apps and why, and so do the desktop app's Phone page and `quitlock status`. To allow one, tap **Allow** next to it on the phone and approve the change, or **Allow…** in the desktop app and send the change, or add it to `allowlist` (a browser to `browser_allowlist`) and `config push`. Either way it is a loosening change.
-
-## Updating the app
-
-In the desktop app: **Phone**, then under **QuitLock app**, **Update from GitHub…** or **Update from a file…**. With the CLI:
+**Updating the app:**
 
 ```
 quitlock update --github     # or: quitlock update <apk>
 ```
 
-An update is a loosening change too: while armed it waits out the delay and can be cancelled on the phone. The phone installs it only if it is the same app, signed with the same key, and not an older version; it then installs without asking and restarts. The desktop app and the CLI show both versions ("1.0.0 to 1.0.1") and check the same things first, so a delay never ends in a refusal. The CLI refuses the version the phone already has, unless you add `--reinstall`; the desktop app asks. `--github` checks the download against the release's `SHA256SUMS` (set `GH_TOKEN` for a private repository). A dev build cannot update itself; reinstall it with `adb install -t -r`.
+The CLI refuses the version the phone already has, unless you add `--reinstall`; the desktop app asks instead. `--github` checks the download against the release's `SHA256SUMS` (set `GH_TOKEN` for a private repository). A dev build is reinstalled with `adb install -t -r` instead.
 
-## Drafts
-
-`--draft` on a command that changes something sends it unsigned. It waits on the phone until you approve it there with your phone PIN or password.
+**Drafts:** `--draft` on a command that changes something sends it unsigned. It waits on the phone until you approve it there with your phone PIN or password.

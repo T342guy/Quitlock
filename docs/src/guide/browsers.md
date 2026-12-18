@@ -7,7 +7,7 @@ QuitLock filters browsing in two layers:
 - **DNS** (Private DNS, locked): applies to every app, including every browser, unless the browser goes around the system's DNS.
 - **Browser settings** (Android managed configuration): site lists, SafeSearch, incognito, Chrome's own adult-site filter, and the browser's own secure DNS. These apply only in a browser that reads Android managed configuration. In practice that means browsers built on Chromium that keep its policy support.
 
-A browser QuitLock can configure is **supported**: it gets the settings and runs. Every other browser is **suspended**, including one that came with the phone or was installed before arming, unless you add it to `browser_allowlist`. Allowing an unsupported browser leaves it filtered by DNS only, and not even that if it has its own VPN or proxy.
+A browser QuitLock can configure is **supported**: it gets the settings and runs. Every other browser is **suspended**, including one that came with the phone or was installed before arming, unless you allow it (in Settings, **Allowed browsers**; `browser_allowlist` in the config file). Allowing an unsupported browser leaves it filtered by DNS only, and not even that if it has its own VPN or proxy.
 
 QuitLock finds browsers by what they do: any app that opens links to any web site counts. Every app in the table below counts too, whatever it opens: Tor Browser, for one, does not offer to open links from other apps. A browser missing from the table is unsupported.
 

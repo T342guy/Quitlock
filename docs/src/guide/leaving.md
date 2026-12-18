@@ -24,15 +24,10 @@ Nothing is enforced yet, so removal is instant. Open QuitLock, go to **Leave or 
 
 An exit is a loosening change, so it waits out the delay tier of the config in force (3, 12, 24 or 72 hours). Shortening the tier first does not help: that is itself a loosening change and waits out the old delay.
 
-1. Start the exit, one of three ways:
+1. Start the exit, one of two ways (or [from the command line](#from-the-command-line)):
    - **From the desktop app.** Connect the phone, then on the **Phone** page, under **Leave QuitLock**, press **Request exit…** and type your key's PIN or password ([The desktop app](desktop-app.md#phone)).
-   - **From the command line.** Connect the phone with a USB cable, unlock it, and run:
-     ```
-     quitlock exit request
-     ```
-     If no connection works on this computer, `quitlock exit request --to-file exit.qlb --device-id <ID>`, with the device ID QuitLock shows under **Leave or recover**, writes the exit to a file without connecting. Copy it to the phone and use **Import bundle from file**.
    - **On the phone**, under **Leave or recover**, tap **Request exit** and type your phone PIN or password (your key's).
-2. **In partner mode**, your partner must approve it before the countdown starts: on the phone with their phone PIN or password, with `quitlock partner review` on their computer while the phone is plugged in, or remotely with `quitlock partner sign` on the file the CLI wrote (send it back and run `quitlock send <file>`). See [Partners](partner.md).
+2. **In partner mode**, your partners must approve it before the countdown starts, as many as your rule asks: on the phone with their phone PIN or password, or with their own computer, in person or from a file ([Approving, three ways](partner.md#approving-three-ways)).
 3. **Wait.** The phone shows "Removing QuitLock" with a countdown. It survives reboots, and changing the clock does not shorten it. **Cancel this change** stops it at once if you change your mind.
 4. When the countdown ends, QuitLock tears itself down: at once if the app is open, otherwise at its next periodic check (within about 15 minutes) or when you open it. Android's uninstall prompt then appears; confirm it.
 
@@ -40,10 +35,10 @@ Only one change can be counting down at a time. If another one is already pendin
 
 ## Armed, and the key is lost
 
-- **If you have the key's recovery phrase** (24 words), restore the key on any computer: in the desktop app, **People**, **Restore from a recovery phrase**, or with `quitlock key restore <name>`. Then request the exit as above.
-- **Otherwise**, tap **Pair a new key** on the phone (under **Leave or recover**). Then, with the phone plugged in, open the desktop app's **Set up** page and choose **Make a new key**: setup pairs it with the phone. With the CLI, make a new key with `quitlock key new <name>` and run `quitlock enrol`. The new key replaces every key on the phone. In solo mode this is immediate. In partner mode the phone first waits the longer of the delay tier and 72 hours, so a partner cannot be dropped at once; **Stop waiting**, on the main screen, cancels it. Then request the exit with the new key. Protection stays on throughout, and the exit still waits out the delay.
+- **If you have the key's recovery phrase** (24 words), restore the key on any computer: in the desktop app, **People**, **Restore from a recovery phrase**. Then request the exit as above.
+- **Otherwise**, tap **Pair a new key** on the phone (under **Leave or recover**). Then, with the phone plugged in, open the desktop app's **Set up** page and choose **Make a new key**: setup pairs it with the phone. The new key replaces every key on the phone. In solo mode this is immediate. In partner mode the phone first waits the longer of the delay tier and 72 hours, so a partner cannot be dropped at once; **Stop waiting**, on the main screen, cancels it. Then request the exit with the new key. Protection stays on throughout, and the exit still waits out the delay.
 
-If the computer cannot reach the phone at all, pair the new key from a file instead: after **Pair a new key**, the phone shows its device ID. Run `quitlock enrol --to-file pair.qlb --device-id <ID> --config <your settings file>`, copy the file to the phone and use **Import bundle from file**. Give the settings the phone already has (or tighter ones): an armed phone refuses a re-pair that loosens them.
+If the computer cannot reach the phone at all, the new key can be paired from a file instead ([From the command line](#from-the-command-line)).
 
 ## The app stops working
 
@@ -66,7 +61,7 @@ Teardown, in this order:
 5. Lifts the block on uninstalling QuitLock.
 6. Stops being the device owner.
 
-Left as they were, for you to change if you want: automatic time stays on, and USB debugging stays in whatever state it was (off, on an armed phone unless it was allowed at that moment). QuitLock's own data, including its history of changes, goes with the uninstall. Save the history first with `quitlock log pull --out <file>` if you want to keep it.
+Left as they were, for you to change if you want: automatic time stays on, and USB debugging stays in whatever state it was (off, on an armed phone unless it was allowed at that moment). QuitLock's own data, including its history of changes, goes with the uninstall. To keep the history, save it first: in the desktop app, **History**, **Save a copy…**, or on the phone, in Settings, **Save a copy**.
 
 If teardown is interrupted (the phone switched off, or a step did not take), QuitLock is left not armed and finishes the removal on its own: at boot, at its next periodic check, or when you open it. You can also tap **Remove now**. Every step is safe to repeat. QuitLock stays device owner until every step it alone can undo is done, so nothing is left behind that nobody could remove.
 
@@ -85,3 +80,12 @@ A factory reset removes QuitLock along with everything else on the phone, whethe
 
 > [!CAUTION]
 > A factory reset wipes the phone. Back up what you need first, and know your account passwords: after a reset Android may ask for the Google account that was on the phone (factory reset protection).
+
+## From the command line
+
+- **Request an exit:** connect the phone with a USB cable, unlock it, and run `quitlock exit request`.
+- **No connection on this computer:** `quitlock exit request --to-file exit.qlb --device-id <ID>`, with the device ID QuitLock shows under **Leave or recover**, writes the exit to a file without connecting. Copy it to the phone and use **Import bundle from file**.
+- **Partners** approve with `quitlock partner review` on their computer while the phone is plugged in, or far away with `quitlock partner sign` on the file the CLI wrote. They send it back, and you run `quitlock send <file>`.
+- **Restore a lost key** from its recovery phrase: `quitlock key restore <name>`.
+- **Pair a new key,** after tapping **Pair a new key** on the phone: `quitlock key new <name>`, then `quitlock enrol`. If the computer cannot reach the phone at all, use the device ID the phone shows after **Pair a new key**: run `quitlock enrol --to-file pair.qlb --device-id <ID> --config <your settings file>`, copy the file to the phone and use **Import bundle from file**. Give the settings the phone already has (or tighter ones): an armed phone refuses a re-pair that loosens them.
+- **Keep the history** before leaving: `quitlock log pull --out <file>`.

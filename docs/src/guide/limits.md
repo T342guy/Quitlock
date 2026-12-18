@@ -6,17 +6,17 @@ QuitLock makes every way out slow, visible and deliberate. It does not make them
 
 - **A factory reset**, from Settings or from recovery mode, removes QuitLock and wipes the phone.
 - **Safe mode** is not blocked. It turns off the apps you installed until the phone restarts. Whether the filter stays in force there has not been checked on a phone yet.
-- **Allow USB debugging** turns adb on for at most 5 minutes. It is opened only on the phone, logged and followed by a self-check, but it is a window. On Linux the CLI uses the USB accessory and adb stays off; on Windows, for now, USB debugging is needed.
+- **Allow USB debugging** turns USB debugging on for at most 5 minutes. It is opened only on the phone, logged and followed by a self-check, but it is a window. On Linux the computer uses the USB accessory instead and USB debugging stays off; on Windows, for now, USB debugging is needed.
 - **Content inside apps that are not suspended** (social and messaging apps) is not filtered.
 - **Browser detection** finds apps that declare they open web links. An app that shows web pages without declaring that is not recognised as a browser.
-- **Apps already installed when you arm** are left alone unless they are on the blocklist, except browsers: an unsupported browser is suspended even if it came with the phone ([Browsers](browsers.md)).
-- **An allowed unsupported browser** (on `browser_allowlist`) is filtered by DNS only, and not at all if it has its own VPN or proxy, such as Opera's.
+- **Apps already installed when you arm** are left alone unless you block them (**Blocked apps** in Settings), except browsers: an unsupported browser is suspended even if it came with the phone ([Browsers](browsers.md)).
+- **An unsupported browser you allow** (under **Allowed browsers** in Settings) is filtered by DNS only, and not at all if it has its own VPN or proxy, such as Opera's.
 - **An app installed while QuitLock's process is not running** may run for up to about 15 minutes before it is suspended.
 - **Domain lists apply only inside supported browsers** ([Browsers](browsers.md)), and an allowlist entry cannot unblock a domain the DNS provider blocks.
 - **Other devices** are unaffected.
 - **Becoming device owner** requires temporarily removing accounts, and permanently removing extra users and profiles such as Samsung Secure Folder.
 - **DNS filtering fails closed:** on a network that blocks DNS over TLS, the phone has no internet until it leaves that network. Arming checks that the DNS host works, so the phone must be online to arm.
-- **If the DNS provider stops working,** for an outage or because it closes or moves, an armed phone has no internet, the same way. The default provider is CleanBrowsing. Moving to another (a new `dns.provider_host`) always counts as loosening, so it waits out the delay, and in partner mode it needs your partners' approval. Choose a provider you trust to stay up.
+- **If the DNS provider stops working,** for an outage or because it closes or moves, an armed phone has no internet, the same way. The default provider is CleanBrowsing. Moving to another DNS filter always counts as loosening, so it waits out the delay, and in partner mode it needs your partners' approval. Choose a provider you trust to stay up.
 - **Supported browsers never use a proxy.** QuitLock tells them to connect directly, so a proxy cannot carry them around the filter. On a network that only works through a proxy (some workplaces and schools), web pages in those browsers will not load there.
 - **Arming needs a supported browser,** for now Chrome or Vivaldi, since every other browser is suspended.
 - **A remote partner cannot see the phone,** so they cannot be sure the key enrolled as "partner" is theirs until they check the phone in person once.

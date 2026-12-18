@@ -16,6 +16,8 @@ Android lets an app become **device owner** ([what is that?](glossary.md#android
 
 Open the [desktop app](desktop-app.md) and choose **Set up**. It takes you through five pages, one step each, and says what it is about to do before doing it.
 
+First time? [Getting started](getting-started.md) goes through the same steps in more detail, with what to do before you begin and how to check that QuitLock works once armed.
+
 Helping someone else as their partner? Press **Be someone's partner…** on the first page instead ([Partners](partner.md#adding-a-partner)).
 
 1. **Your key.** Changes to the phone are signed with a key kept on this computer and locked with a PIN or password you choose (a password of 10 characters or more is safer). It also becomes your phone PIN or password, for approving things on the phone. Choose **Make a new key**. It then shows your 24-word **recovery phrase**: write it on paper, and keep it somewhere safe. The app asks for three of the words to check your copy.

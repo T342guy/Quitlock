@@ -24,6 +24,8 @@ The book, the README and the text in the apps speak in one voice ([Decisions](de
 - **No recovery-programme words.** Not "porn", "relapse", "urge", "weakness", "sponsor" or "struggle". The person QuitLock guards against is the user **acting on impulse**; a partner is a friend, a family member or someone else they trust. "Adult content" and "adult sites" name what the filter blocks.
 - **Two readers.** The "Start here" and "Using QuitLock" pages, all but the CLI reference, are for people who are not technical: plain words, short sentences, the desktop app first, and an **In short** tip at the top. Commands, flags, config keys and adb go in a closing "From the command line" section, or in the [CLI reference](../guide/cli-reference.md) and the technical pages. Words a newcomer may not know are explained in [Words explained](../guide/glossary.md).
 - **Honest about limits.** Every way around QuitLock that the [threat model](../design/threat-model.md) accepts is also in [Known limits](../guide/limits.md), in plain words.
+- **Questions and answers.** A question people ask more than once, in an issue or anywhere else, gets an answer in [Questions and answers](../guide/faq.md): the question as a heading, so it can be linked to, and a few sentences that link to the page with the detail. The detail itself stays on that page, so it is kept up to date in one place.
+- **Getting started is the walkthrough.** [Getting started](../guide/getting-started.md) takes a newcomer from nothing to an armed phone with the desktop app. A change to the setup pages of the desktop app or to arming on the phone updates it too, with the labels as they appear on screen.
 - **User-facing messages** say what happened and what to do next.
 
 ## Commits

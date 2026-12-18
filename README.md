@@ -19,6 +19,7 @@
   <a href="https://quitlock.org/"><strong>Documentation</strong></a> ·
   <a href="https://quitlock.org/guide/getting-started.html">Getting started</a> ·
   <a href="https://quitlock.org/guide/install.html">Install</a> ·
+  <a href="https://quitlock.org/guide/faq.html">Questions and answers</a> ·
   <a href="https://quitlock.org/guide/tested-devices.html">Tested devices</a> ·
   <a href="https://quitlock.org/guide/limits.html">Known limits</a> ·
   <a href="SECURITY.md">Security</a>
@@ -61,7 +62,7 @@ It runs on your own phone, with Android 10 or later. You set it up from a Window
 
 ## Get started
 
-Not technical? [Getting started](docs/src/guide/getting-started.md) explains QuitLock in plain words, then walks you through [installing the desktop app](docs/src/guide/install.md) and [setting up a phone](docs/src/guide/setup.md). No terminal needed.
+Not technical? [Getting started](docs/src/guide/getting-started.md) walks you through it step by step with the desktop app, in plain words: what you need, what to do before you begin, and each step to an armed phone. No terminal needed. [Questions and answers](docs/src/guide/faq.md) has short answers to what people ask most.
 
 Comfortable with a terminal? Install the CLI and adb ([Installing](docs/src/guide/install.md#with-the-command-line)), then run `quitlock setup`. The [CLI reference](docs/src/guide/cli-reference.md) lists every command.
 

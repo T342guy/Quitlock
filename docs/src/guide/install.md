@@ -6,7 +6,7 @@ description: Put QuitLock's desktop app or command-line tool on your computer, w
 > [!TIP]
 > **In short:** download the QuitLock desktop app for your computer, and install Google's free adb tool. You do not install anything on the phone yourself: setup does that.
 
-New to QuitLock? Read [Getting started](getting-started.md) first.
+New to QuitLock? [Getting started](getting-started.md) walks through installing and setting up, step by step.
 
 QuitLock comes in two programs for your computer. They do the same job and use the same keys, so you can switch between them at any time:
 

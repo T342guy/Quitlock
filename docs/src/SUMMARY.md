@@ -9,6 +9,7 @@
 - [Setting up a phone](guide/setup.md)
 - [Everyday use](guide/everyday.md)
 - [Leaving](guide/leaving.md)
+- [Questions and answers](guide/faq.md)
 - [Troubleshooting](guide/troubleshooting.md)
 - [Words explained](guide/glossary.md)
 

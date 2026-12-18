@@ -29,7 +29,7 @@ hero:
 </div>
 
 > [!WARNING]
-> **Ready for use, but may have issues.** So far QuitLock has run on Android emulators and on one real phone, a Samsung Galaxy S20 FE on Android 13 ([Tested devices](guide/tested-devices.md)). Until it has been tried more widely, use it on a phone you could wipe and set up again.
+> **Release preview.** QuitLock is ready for use on phones. It is a preview because it is new: its stability is not yet known, and it may still have bugs. So far it has run on Android emulators and on one real phone, a Samsung Galaxy S20 FE on Android 13 ([Tested devices](guide/tested-devices.md)).
 
 ## What it does
 

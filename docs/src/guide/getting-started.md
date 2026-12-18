@@ -9,7 +9,7 @@ description: Step by step, from what you need to an armed phone, with the QuitLo
 This page takes you from nothing to an armed phone, one step at a time, with the QuitLock **desktop app**. You do not need to know how to use a terminal. Words that may be new are explained in [Words explained](glossary.md), and short answers to common questions are in [Questions and answers](faq.md).
 
 > [!WARNING]
-> **Ready for use, but may have issues.** QuitLock has been tested on Android emulators and on one real phone, a Samsung Galaxy S20 FE on Android 13 ([Tested devices](tested-devices.md)). Until it has been tried more widely, set it up only on a phone you could wipe and set up again if something went wrong.
+> **Release preview.** QuitLock is ready for use on phones. It is a preview because it is new: its stability is not yet known, and it may still have bugs. So far it has been tested on Android emulators and on one real phone, a Samsung Galaxy S20 FE on Android 13 ([Tested devices](tested-devices.md)). Back up the phone before you begin, and if something does not behave as described, see [If something goes wrong](#if-something-goes-wrong).
 
 ## Is QuitLock right for you?
 

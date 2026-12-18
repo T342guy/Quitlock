@@ -40,6 +40,7 @@ Owner decision. QuitLock is described by what it does, not by who it is for or w
 
 - The person the [threat model](../design/threat-model.md) guards against is the user **acting on impulse**, not "during an urge". The meaning is unchanged: the holder of both devices, who knows every secret and wants a quick way out now.
 - No recovery-programme words: a partner is "a friend or family member", not a sponsor or group leader.
+- **Partner mode is recommended,** with at least one partner, and more than one is better still (owner, 2026-12-18): with several, a change does not wait on one person, and one who is gone can be removed by another. It stays optional. Before this, the pages called a partner optional and nothing more.
 - The pages still say once that QuitLock is for your own phone. Its design (the holder can always leave, nothing hidden) does not suit watching someone else's.
 - The wording rules are in [Contributing](contributing.md#writing). The changelog and older decisions keep their words as history.
 

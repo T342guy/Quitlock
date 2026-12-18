@@ -43,7 +43,7 @@ It runs on your own phone, with Android 10 or later. You set it up from a Window
 - **A locked filter for the whole phone.** Every app looks up web addresses through a filtering DNS service that refuses adult sites, and the setting cannot be changed on the phone.
 - **No easy way around it.** VPNs, proxies, and new users and profiles are blocked.
 - **Browsers kept in line.** Chrome and Vivaldi keep SafeSearch on and private browsing off, and follow your own lists of blocked and allowed sites. Browsers QuitLock cannot configure are suspended, and so are apps from outside the Play Store and F-Droid.
-- **Slow to loosen.** Any change that weakens protection, removing QuitLock included, waits 3 to 72 hours, with a countdown on the phone that anyone can cancel with one tap. A partner, someone you trust, can be asked to approve such changes too.
+- **Slow to loosen.** Any change that weakens protection, removing QuitLock included, waits 3 to 72 hours, with a countdown on the phone that anyone can cancel with one tap. Adding a partner, someone you trust who must approve such changes too, is recommended, and more than one is better still.
 
 ## Out of the way of everything else
 

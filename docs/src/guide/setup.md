@@ -67,5 +67,5 @@ quitlock provision --github     # or: quitlock provision <apk>
 - **Sign back in** to your accounts.
 - **Arm** on the phone when you are ready: open QuitLock and tap **Arm**. The phone must be online, and a supported browser installed (Chrome or Vivaldi; see [Browsers](browsers.md)). When it asks whether QuitLock may ignore battery optimization, allow it.
 - Other browsers, including the one that came with the phone (such as Samsung Internet), are suspended once armed unless you allow them in Settings, under **Allowed browsers**. An allowed one is filtered by DNS only.
-- **Add a partner,** if you like: someone you trust who must approve with you before protection loosens. In the desktop app, **Add a partner…** when setup is done, or later in People; on the phone, **Add a partner** on the main screen ([Partners](partner.md)).
+- **Add a partner** (recommended, and more than one is better still): someone you trust who must approve with you before protection loosens. In the desktop app, **Add a partner…** when setup is done, or later in People; on the phone, **Add a partner** on the main screen ([Partners](partner.md)).
 - Then: [Everyday use](everyday.md).

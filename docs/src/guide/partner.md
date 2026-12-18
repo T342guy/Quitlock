@@ -3,11 +3,20 @@ title: "Partners"
 ---
 
 > [!TIP]
-> **In short:** a partner is someone you trust, such as a friend or family member. Once you add one, anything that weakens protection, including leaving, needs their approval as well as yours. They can approve on your phone with their own PIN, or from their own computer. Adding a partner is optional.
+> **In short:** a partner is someone you trust, such as a friend or family member. Once you add one, anything that weakens protection, including leaving, needs their approval as well as yours. They can approve on your phone with their own PIN, or from their own computer. Partners are optional, but recommended: at least one, and more than one is better still.
 
 A partner is someone you trust to approve loosening changes with you. Each partner has a key on their own computer, and can approve with it, or on the phone with the key's PIN or password.
 
-A phone can have up to ten partners: two friends, say. With more than one, each partner approves with their own key (a phone PIN or password would not say whose it is), and the phone's **rule** says how many of them a change needs. See [Several partners](#several-partners).
+A phone can have up to ten partners, such as two friends, or a friend and a family member. With more than one, each partner approves with their own key (a phone PIN or password would not say whose it is), and the phone's **rule** says how many of them a change needs. See [Several partners](#several-partners).
+
+## Why a partner, and how many
+
+On your own, QuitLock asks you to wait: once the delay is over, a loosening change you made applies. With a partner, it also needs someone you trust to agree, so a decision made on impulse cannot go through on your own, even after the wait.
+
+- **At least one partner is recommended.** One is enough for partner mode, and they can approve right on your phone, with their phone PIN or password.
+- **More than one is better still.** A change you need, such as allowing a new app, then does not wait on one person: under the default rule, you and any one of your partners can approve it, so if one is away or busy, another can. If one is no longer around, another can approve removing them ([Removing a partner](#removing-a-partner)). You can also make the rule ask for more of them.
+
+With more than one, each partner approves with their own key, from their computer or with a file, instead of a phone PIN or password. Choose people you trust and can reach easily. To see how it works before you ask anyone, [try it yourself first](#trying-it-yourself-first).
 
 ## Adding a partner
 
@@ -30,7 +39,7 @@ To finish, press **Remove…** beside the test key, and approve the removal with
 
 ## What changes
 
-Adding a partner takes effect at once, since it only makes things stricter. From then on, a loosening change, an app update, an owner key change and an exit all need both of you. Tightening changes need only you.
+Adding a partner takes effect at once, since it only makes things stricter. From then on, a loosening change, an app update, an owner key change and an exit all need your partner's approval as well as yours (with several partners, as many as the rule says). Tightening changes need only you.
 
 You make the change as usual, in the desktop app or on the phone. The phone keeps it as a **waiting change**, shown with what it does, who has approved it and who still needs to, and a Cancel button.
 
@@ -40,7 +49,7 @@ You make the change as usual, in the desktop app or on the phone. The phone keep
 2. **In person, with their computer:** plug the phone into it, unlock it, and they approve it in the desktop app under Approvals. It shows the change in plain words, asks them to confirm, and sends their signature.
 3. **Far away:** when a change you send from the desktop app needs a partner who is far away, the app offers to save a copy for them; send them the file, which holds no secrets. They open it under Approvals, **Open a change file…**, approve it and save it. They send it back, and you open it the same way and send it to the phone. A change proposed on the phone itself cannot go as a file yet: your partner approves it on the phone or in person.
 
-The phone holds one waiting change at a time, and it expires after 7 days. Approval does not shorten the delay, unless the phone's rule lets enough partners make it apply at once (off unless you turn it on): once both of you have approved, a loosening change still waits it out and can still be cancelled. A config change names the config it replaces, so what your partner is shown is exactly what the phone will change; if the phone's config has moved on since, the change is dropped.
+The phone holds one waiting change at a time, and it expires after 7 days. Approval does not shorten the delay, unless the phone's rule lets enough partners make it apply at once (off unless you turn it on): once everyone needed has approved, a loosening change still waits it out and can still be cancelled. A config change names the config it replaces, so what your partner is shown is exactly what the phone will change; if the phone's config has moved on since, the change is dropped.
 
 ## Several partners
 

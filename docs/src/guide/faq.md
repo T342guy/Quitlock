@@ -137,7 +137,7 @@ Yes, but making the delay shorter is itself a loosening change, so it waits out 
 
 ### Do I need a partner?
 
-No. A partner is optional: someone you trust, such as a friend or family member, who must approve loosening changes with you. You can add one at any time ([Partners](partner.md)).
+No, but it is recommended. A partner is someone you trust, such as a friend or family member, who must approve loosening changes with you, so a decision made on impulse cannot go through on your own. At least one is recommended, and more than one is better still: if one partner is away, another can approve. You can add partners at any time ([Partners](partner.md#why-a-partner-and-how-many)).
 
 ### What does my partner see?
 
@@ -145,7 +145,7 @@ The change they are asked to approve, in plain words. Never what you browse or w
 
 ### What if my partner is no longer around?
 
-You are never stuck. On the phone, **Leave or recover**, then **Pair a new key**, replaces every key on the phone with a new one of yours. With a partner, the phone first waits the longer of your delay and 72 hours, so a partner cannot be dropped on impulse either ([Leaving](leaving.md#armed-and-the-key-is-lost)).
+You are never stuck. With more than one partner and the default rule, another partner can approve removing the one who is gone ([Partners](partner.md#removing-a-partner)). Otherwise, on the phone, **Leave or recover**, then **Pair a new key**, replaces every key on the phone with a new one of yours. With a partner, the phone first waits the longer of your delay and 72 hours, so a partner cannot be dropped on impulse either ([Leaving](leaving.md#armed-and-the-key-is-lost)).
 
 ## Getting out
 

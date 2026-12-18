@@ -51,6 +51,7 @@ Go through this list first. Each item is something people often wish they had do
 - [ ] **Install Chrome or Vivaldi** on the phone, and sign in to it if you use its sync.
 - [ ] **Back up the phone.** Setup does not wipe the phone, but this is new software on a phone that matters to you.
 - [ ] **Think of a PIN or password for your key.** A password of 10 characters or more is best; a PIN needs at least 8 digits. It is also what you type on the phone to approve things, so use only the letters, digits, spaces and symbols on an English keyboard.
+- [ ] **Think about who could be your partner** (recommended): someone you trust and can reach easily, such as a friend or family member, or better still more than one. You add them once setup is done ([Partners](partner.md)).
 - [ ] **Choose your delay:** how long a change that weakens protection waits. It can be 3, 12, 24 or 72 hours; 24 hours is recommended. A longer delay gives an impulse more time to pass, but also means waiting that long to allow a new app. You can make it longer at any time, at once; making it shorter waits out the delay you have.
 
 ## Step 1: Install QuitLock on your computer
@@ -171,7 +172,7 @@ Did something not behave as described? Please [report it](https://github.com/T34
 ## What next
 
 - **Keep the recovery phrase safe,** and think about a second copy of your key: in the desktop app, **People**, then **Save a copy…** beside your key ([Keys, PINs and passwords](keys.md)).
-- **Add a partner,** if you like: someone you trust who approves loosening changes with you. You can [try it yourself first](partner.md#trying-it-yourself-first) with a second key ([Partners](partner.md)).
+- **Add a partner** (recommended): someone you trust who approves loosening changes with you. One is enough, and more than one is better still, so a change you need does not wait on one person ([Why a partner, and how many](partner.md#why-a-partner-and-how-many)). You can [try it yourself first](partner.md#trying-it-yourself-first) with a second key ([Partners](partner.md)).
 - **Day to day,** there is nothing to do. To look at the phone or change a setting, plug it in, unlock it, and press **Connect to phone** in the desktop app ([Everyday use](everyday.md)).
 - **If an app you need is suspended,** allow it from the phone or the desktop app; like any loosening change, it waits out the delay ([Everyday use](everyday.md#apps-that-were-suspended)).
 - **If you want to stop,** see [Leaving](leaving.md). It is always possible.

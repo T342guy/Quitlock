@@ -48,7 +48,7 @@ impl Page {
             match (guide, way) {
                 (Guide::AddPartner, Way::Choose) => {
                     theme::title(ui, "Add a partner");
-                    ui.label("A partner is someone you trust, such as a friend, sponsor or group leader. Once they join, any change that loosens protection needs their approval as well as yours. They need a computer with the QuitLock desktop app, which makes them a key of their own.");
+                    ui.label("A partner is someone you trust, such as a friend or family member. Once they join, any change that loosens protection needs their approval as well as yours. They need a computer with the QuitLock desktop app, which makes them a key of their own.");
                     ui.add_space(8.0);
                     ui.label(RichText::new("Is your partner with you?").semibold());
                     ui.add_space(4.0);

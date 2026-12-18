@@ -57,10 +57,39 @@
     border-bottom: none;
 }
 
-/* Task lists, as in Manual checks. */
+/* Headings: Starlight's h3 is nearly as large as its h2 on a wide screen,
+   so a page with both (Questions and answers, Browsers) reads as one level.
+   One step smaller each keeps the levels apart. */
+
+@media (min-width: 50em) {
+    :root {
+        --sl-text-h3: var(--sl-text-2xl);
+        --sl-text-h4: var(--sl-text-xl);
+    }
+}
+
+/* Task lists, as in Manual checks and Getting started: the checkbox stands
+   in for the bullet, and lines after the first start under the text. */
+
+.sl-markdown-content ul.contains-task-list {
+    padding-inline-start: 0.25rem;
+    list-style: none;
+}
+
+.sl-markdown-content li.task-list-item {
+    padding-inline-start: 1.6em;
+    text-indent: -1.6em;
+}
+
+.sl-markdown-content li.task-list-item > * {
+    text-indent: 0;
+}
 
 .sl-markdown-content input[type="checkbox"] {
-    margin-inline-end: 0.5em;
+    width: 1.1em;
+    height: 1.1em;
+    margin: 0 0.5em 0 0;
+    vertical-align: -0.15em;
     accent-color: var(--ql-green);
 }
 

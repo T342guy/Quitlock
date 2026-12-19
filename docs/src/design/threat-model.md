@@ -71,19 +71,19 @@ What is left: a few shell commands were not tried ([platform facts](../dev/platf
 
 | Secret | Where it lives | What protects it |
 |---|---|---|
-| Key (Ed25519 private key) | A file on the user's computer | Encrypted with a key derived from a password (at least 10 characters) or PIN (at least 8 digits) by Argon2id. A PIN is weak against someone who copies the file, and the CLI says so |
+| Key (Ed25519 private key) | A file on the user's computer | Encrypted with a key derived from a password (at least 10 characters) or PIN (at least 8 digits) by Argon2id. A PIN is weak against someone who copies the file, and both desktop programs say so |
 | Recovery phrase (24 words) | Wherever the user writes it | Nothing but where it is kept. It *is* the key. The guide says to keep it on paper or in a password manager |
 | Phone PIN or password | The key's own PIN or password. Only an Argon2id hash on the phone, in the app's private storage, with the same settings as the key file, sent signed by that key | Set only from the key, never on the phone. Typed on the phone's keyboard only while every keyboard turned on came with the phone, otherwise on QuitLock's own keys, so no downloaded keyboard sees it; in a panel that is black in screenshots and recordings, with screen capture blocked phone-wide while it is open, what is typed hidden from accessibility services and autofill, and touches ignored while another app draws over it. Wrong guesses slow down, up to an hour per try, and never wipe. The hash is kept out of cloud backups and transfers to a new phone ([Platform facts](../dev/platform-facts.md), item 25) |
 | Release signing key | GitHub Actions secrets of the project, and offline backups on encrypted drives | Kept off developer machines ([Releasing](../dev/releasing.md)). The key in use was made on the development computer, by the owner's choice, and moved off it ([Decisions](../dev/decisions.md#the-release-key-2026-12-17)) |
 
-The phone stores public keys only. No secret leaves the device it was made on, except a bundle's signature.
+The phone stores public keys, and each phone secret only as an Argon2id hash. What leaves the computer is a bundle's signatures and, in a `phone_secret` bundle, that hash. No key, PIN, password or recovery phrase ever does.
 
 Not covered: someone watching the screen while a phone PIN is typed; an accessibility service's own screenshot ([platform facts](../dev/platform-facts.md), item 18 is still open); malware on the computer that reads the key file while it is unlocked.
 
 ## Partners
 
-- A partner approves loosening changes; they never shorten a delay on their own. The partners' rule can let the owner and a set number of partners apply a change at once: collusion of the owner with that many partners is by design, so the owner chooses the number. It is off by default, it always needs the owner, and weakening it waits out the delay.
-- Partners cannot loosen anything without the owner, and cannot cancel a countdown; only the phone can.
+- A partner approves loosening changes; they never shorten a delay on their own ([Partners need the owner](invariants.md#partners-need-the-owner)). The partners' rule can let the owner and a set number of partners apply a change at once: collusion of the owner with that many partners is by design, so the owner chooses the number. It is off by default, it always needs the owner, and weakening it waits out the delay.
+- Partners cannot loosen anything without the owner, and cannot cancel a countdown from afar: only someone holding the phone can, so a partner cannot stop every exit.
 - A remote partner cannot see the phone. Until they check it in person once, they cannot be sure the key enrolled as "partner" is theirs: the owner could have enrolled a second key of their own and read out its fingerprint. The [partner guide](../guide/partner.md) says so.
 - A partner cannot trap the owner. Re-pairing replaces every key and clears both phone secrets after the longer of the delay tier and 72 hours, and the new key can then request an exit.
 - A partner phone PIN is only as private as the moment it is typed.

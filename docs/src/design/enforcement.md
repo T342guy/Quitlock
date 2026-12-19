@@ -35,7 +35,7 @@ Deliberately not set:
 
 ## Browsers
 
-The browsers QuitLock can configure are listed in `Browsers.kt` ([Browsers](../guide/browsers.md)): Chrome and Vivaldi, which are verified, and Chromium-based candidates. Every verified and candidate browser gets the same managed configuration (`setApplicationRestrictions`), installed or not, so one installed later has it before it first opens. Keys are Chromium policy names:
+The browsers QuitLock can configure are listed in `Browsers.kt`: verified ones, tested on a phone, and Chromium-based candidates. [Browsers](../guide/browsers.md) has the current list. Every verified and candidate browser gets the same managed configuration (`setApplicationRestrictions`), installed or not, so one installed later has it before it first opens. Keys are Chromium policy names:
 
 - incognito disabled
 - SafeSearch forced
@@ -67,14 +67,14 @@ Checked on every package install (while QuitLock's process runs), at boot and on
 - **A trusted store itself runs.** F-Droid has to be installed from its web site, so it would count as coming from an untrusted source and be suspended. A store in `trusted_installers` whose signing certificate matches the one QuitLock knows for it (`Stores.kt`; so far F-Droid, `org.fdroid.fdroid`) is allowed however it was installed. The name alone is not enough: a sideloaded app can take any free package name, and one that passed for a trusted store would have its own installs trusted. Another store must be added to `allowlist`.
 - Apps already installed when the phone is armed are left alone unless they are on the blocklist or are browsers.
 - Suspension uses `setPackagesSuspended`. Some system packages cannot be suspended; failures are logged and shown in the status.
-- **What the phone needs is never suspended,** whatever the config, so the phone can always be unlocked and QuitLock reached (`AppRules.kept`):
+- **What the phone needs is never suspended,** whatever the config, so the phone can always be unlocked and QuitLock reached ([The phone stays usable](invariants.md#the-phone-stays-usable); `AppRules.kept`):
   - core system apps: Settings, the system UI, the phone, telecom and emergency apps, the permission controller and the package installer, matched only against system apps, since another phone's system app name can be taken by a sideloaded one;
   - a keyboard, home screen, dialer or SMS app that is a system app or was installed before arming;
   - if every app in one of those roles would be suspended, the one in use, whatever it is.
 
   An app installed after arming gets no protection from filling a role while another remains, so a new browser cannot escape the browser rule by also being a keyboard. The self-check names every app kept this way.
 - Updates to an app already allowed are not checked again.
-- To allow a suspended app: tap **Allow** next to it on the phone and approve the change, or add it to `allowlist` (a browser to `browser_allowlist`) and `quitlock config push`. Either way it is a loosening change.
+- To allow a suspended app: tap **Allow** next to it on the phone and approve the change, or add it to `allowlist` (a browser to `browser_allowlist`) and send the config from a desktop program (**Allow…** on the desktop app's Phone page, or `quitlock config push`). Either way it is a loosening change.
 
 ## Self-check
 

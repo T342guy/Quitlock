@@ -3,7 +3,7 @@ title: "Config"
 description: "The config, which says what an armed phone enforces: each field and what it does. It is not secret, and the phone holds the copy in force."
 ---
 
-The config says what the phone enforces. It is not secret. The phone is the source of truth: `quitlock config pull` fetches the one in force, and the phone's Settings screen shows it.
+The config says what the phone enforces. It is not secret. The phone is the source of truth: the desktop app's Settings page and `quitlock config pull` fetch the one in force, and the phone's Settings screen shows it.
 
 ```toml
 schema = 1
@@ -29,7 +29,7 @@ url_blocklist = []
 url_allowlist = []
 ```
 
-`quitlock config init` writes this file with comments; `quitlock setup` can adjust it as it goes.
+The desktop app's Settings page edits it, and its **Open file…** and **Save as file…** read and write the same `quitlock.toml` files as the CLI. In the CLI, `quitlock config init` writes this file with comments, and `quitlock setup` can adjust it as it goes.
 
 ## Fields
 

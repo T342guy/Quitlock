@@ -78,6 +78,11 @@ The phone keeps at most one **waiting change**: the envelope exactly as received
 | `rule`, asking no less of the partners | `not_permitted` | Owner | Immediate |
 | `rule`, asking less | `not_permitted` | Owner and D partners | Delayed, always |
 | `exit` | Owner | Owner and D partners | As `config`, loosening |
+| Arm, *on the phone* | Typing `ARM`, or the owner phone secret when one is set | Same | Immediate |
+| Pair a new key, *on the phone* | Nothing | Nothing | Immediate; in partner mode a countdown (`key_replacement`) of the longer of the tier and 72 hours |
+| Cancel a countdown or a waiting change, *on the phone* | Nothing | Nothing | Immediate |
+| Allow USB debugging, *on the phone* | Nothing | Nothing | Immediate, for at most 5 minutes |
+| Remove a phone secret, *on the phone* | That person's current phone secret | Same; not for a partner who has no key | Immediate |
 
 Further rules:
 
@@ -87,7 +92,7 @@ Further rules:
 - "Delayed" means the action waits out the config delay tier in force when its approvals become complete. Whether a `config` bundle is tightening or loosening is decided by the [classifier](../design/authorisation.md#what-counts-as-tightening); when in doubt it is loosening.
 - While UNARMED nothing is enforced, so every accepted bundle applies immediately once its approvals are complete.
 - **Ready for a partner.** On the phone, **Add a partner** (or **Add another partner**), then **With your partner's computer, in person**, makes the phone ready for a partner key for 10 minutes, or until the user stops it. It is offered while the phone can take another partner key: fewer than ten, and no partner phone secret. A `key_add` with role `partner` that arrives then, signed only by the key it adds, waits for the owner to confirm on the phone ([Waiting changes](#waiting-changes)), and for the partners the rule asks for when there are partners already.
-- The actions started on the phone (pair a new key, cancel a pending action, cancel a waiting change, allow USB debugging, remove a phone secret) involve no bundle. Pairing a new key is immediate in solo mode; in partner mode it is a pending action (`key_replacement`) that waits the longer of the tier and 72 hours.
+- The actions marked *on the phone* involve no bundle.
 - A re-pair `enrol` on an ARMED device must carry the config in force or a tightening of it; otherwise `not_permitted` (step 7b). Before arming nothing is enforced, so any valid config is accepted.
 
 ### The partners' rule

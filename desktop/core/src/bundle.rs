@@ -261,8 +261,9 @@ pub enum Body {
     },
     Config {
         config: Value,
-        /// The config this one replaces, if the bundle says (protocol 4.2):
-        /// the phone accepts it only while that is the config in force.
+        /// The config this one replaces, if the bundle says: the phone accepts
+        /// it only while that is the config in force
+        /// (docs/src/protocol/bundles.md, "config").
         replaces: Option<Value>,
     },
     Update {
@@ -278,7 +279,7 @@ pub enum Body {
         role: Role,
     },
     /// Removes the partner key named, or with none, the one partner: key and
-    /// phone secret (protocol 4.6).
+    /// phone secret (docs/src/protocol/bundles.md, "partner_remove").
     PartnerRemove {
         public_key: Option<[u8; 32]>,
     },
@@ -287,7 +288,8 @@ pub enum Body {
         rule: Rule,
     },
     /// That role's phone PIN or password, as an Argon2id hash of their key's
-    /// PIN or password ([`crate::phone_secret`]; protocol 4.7).
+    /// PIN or password ([`crate::phone_secret`];
+    /// docs/src/protocol/bundles.md, "phone_secret").
     PhoneSecret {
         role: Role,
         kind: crate::phone_secret::SecretKind,

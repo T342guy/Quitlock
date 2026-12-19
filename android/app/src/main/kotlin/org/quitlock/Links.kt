@@ -329,7 +329,8 @@ class Links private constructor(context: Context, private val core: Core) {
                 ) + configFields() + pendingFields() + partnerField() + peopleFields() + suspendedField()
             )
             "config" -> Json.Obj(enforcer.store.load().config?.let { mapOf("config" to it) } ?: emptyMap())
-            // The waiting change, so a partner in person can see and sign it (protocol 8.3.2).
+            // The waiting change, so a partner in person can see and sign it
+            // (docs/src/protocol/sessions.md, "Waiting change").
             "waiting" -> processor.waitingInfo()?.let { info ->
                 Json.Obj(
                     mapOf(

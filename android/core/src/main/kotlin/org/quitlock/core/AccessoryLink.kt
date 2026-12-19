@@ -21,8 +21,9 @@ import kotlin.concurrent.withLock
  * Why a sync record: a CLI that died, or a session the phone ended, can leave
  * stale bytes in either direction. Each session therefore starts when the
  * computer sends [Sync.MAGIC] and a fresh nonce; the link answers with the
- * same 32 bytes, then the session protocol (section 8.2) begins. The computer
- * discards everything it reads before that answer.
+ * same 32 bytes, then the connection protocol begins
+ * (docs/src/protocol/sessions.md, "Frames"). The computer discards
+ * everything it reads before that answer.
  *
  * Nothing read here is trusted: this class only moves bytes.
  */

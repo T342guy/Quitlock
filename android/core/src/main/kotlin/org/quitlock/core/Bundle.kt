@@ -102,7 +102,7 @@ object Signatures {
     }
 }
 
-/** What a bundle asks for, with its shape already checked (SPEC section 4). */
+/** What a bundle asks for, with its shape already checked (docs/src/protocol/bundles.md, "Payload"). */
 sealed interface Body {
     /** [rule] is present only with partners, and fits their number. */
     data class Enrol(

@@ -7,7 +7,7 @@ import java.io.OutputStream
 
 /** What the phone side of a session needs from the rest of the app. */
 interface SessionBackend {
-    /** Fields of the hello frame (SPEC section 8.3). */
+    /** Fields of the hello frame (docs/src/protocol/sessions.md, "Hello"). */
     fun hello(): Json.Obj
 
     /**
@@ -31,7 +31,7 @@ interface SessionBackend {
     fun bundle(bytes: ByteArray, apk: ByteArray?): BundleResult
 }
 
-/** Outcome reported back to the CLI (SPEC section 8.4). */
+/** Outcome reported back to the computer (docs/src/protocol/sessions.md, "Result"). */
 data class BundleResult(
     val code: ResultCode,
     val delayed: Boolean = false,

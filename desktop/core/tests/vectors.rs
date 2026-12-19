@@ -961,7 +961,7 @@ fn build() -> (Json, Json) {
         "malformed",
     ));
 
-    // --- waiting changes (protocol 5.1) ------------------------------------
+    // --- waiting changes (docs/src/protocol/verification.md, "Waiting changes")
     let owner_signed_loosen = signed(&loosen, &[&keys.owner]).encode();
     let waiting_for_partner = || {
         let mut device = partnered();

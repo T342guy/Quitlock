@@ -55,6 +55,7 @@
 - [Event log](protocol/event-log.md)
 - [Files](protocol/files.md)
 - [Test vectors](protocol/vectors.md)
+- [Versions and compatibility](protocol/compatibility.md)
 
 # Development (technical) <!-- collapsed -->
 

@@ -3,7 +3,7 @@ title: "Connection protocol"
 description: "The connection protocol between the desktop programs and the phone over USB: transports, frames, requests and how a connection ends."
 ---
 
-A connection carries bundles and read-only requests between the CLI and the app over USB: through the USB accessory, or through adb. It adds convenience, not trust: the app treats everything it receives as untrusted input and runs [Acceptance](verification.md#acceptance) on every bundle. Both transports carry the same [frames](#frames); only how a connection starts differs. Why it works this way is in [Connecting](../design/connecting.md).
+A connection carries bundles and read-only requests between the CLI and the app over USB: through the USB accessory, or through adb. It adds convenience, not trust: the app treats everything it receives as untrusted input and runs [Acceptance](verification.md#acceptance) on every bundle. Both transports carry the same [frames](#frames); only how a connection starts differs. Why it works this way is in [Connecting](../design/connecting.md), and how the protocol may change without leaving released phones behind is in [Versions and compatibility](compatibility.md).
 
 The app serves a connection only while the phone is unlocked. While it is locked it answers with a `BYE` whose reason is `locked`, in place of the hello or of the next answer ([Ending](#ending)).
 
@@ -107,7 +107,3 @@ The answer to `{"op":"waiting"}` is `{}` when nothing waits, otherwise `{"bundle
 ```
 
 `code` is `ok` or a failure code from [Acceptance](verification.md#acceptance). On `ok`, `effect` is `immediate`, `delayed` or `waiting` ([Waiting changes](verification.md#waiting-changes); `needs` then lists the roles still to approve, and `partners_needed` how many partners), and `deadline` (Unix milliseconds, an estimate for display) is present when delayed.
-
-## Compatibility with released phones
-
-From the first release (1.0.0-rc1), phones in use speak connection protocol 2, with the bundle format and config schema of the release they run, until they are updated, and an update waits out the delay like any loosening change. So every later CLI and desktop app must still be able to connect to such a phone and send it an update, even after a breaking change: say, by keeping the old protocol for the hello, status and an update bundle. Today the desktop programs refuse any protocol but their own (`desktop/core/src/session.rs`); the first breaking protocol change after it must loosen that, not only bump the number. Before it no phone ran QuitLock, so earlier formats were dropped, not kept ([Decisions](../dev/decisions.md#made-for-the-first-release-2026-12-15)).

@@ -1,0 +1,58 @@
+---
+title: "Versions and compatibility"
+description: "The versions of each QuitLock format, what phones running a release speak, how each format can grow without breaking them, and what counts as a breaking change."
+---
+
+Phones that run a release keep speaking the formats they shipped with until they are updated, and an update waits out the delay like any loosening change. So every later desktop program must still be able to reach them ([Released phones stay reachable](../design/invariants.md#released-phones-stay-reachable)). This page says what they speak, and how each format can grow.
+
+## Versions in use
+
+| Format | Version | Where it is defined |
+|---|---|---|
+| Bundle | `v` = 1, envelope `QLB1` | [Bundles](bundles.md) |
+| Connection protocol | `protocol` = 2 in the hello | [Connection protocol](sessions.md) |
+| Config | `schema` = 1 | [Bundles](bundles.md#config), [Config](../design/config.md) |
+| Event log | no version field; the kinds of [Event log](event-log.md) | [Event log](event-log.md) |
+| Key file | `QLK1` | [Key files](files.md) |
+| Partner invite | `quitlock_invite` = 1 | [Key files](files.md#partner-invite-and-reply-files) |
+
+## Compatibility with released phones
+
+The first release, 1.0.0-rc1, is the baseline. Phones running it speak connection protocol 2, bundle format 1 and config schema 1, with every bundle type, request, status key and event kind that these pages describe. Before it no phone ran QuitLock, so earlier formats were dropped rather than kept ([Decisions](../dev/decisions.md#made-for-the-first-release-2026-12-15)).
+
+Every later desktop program must be able to:
+
+- connect to such a phone and read its hello and status;
+- send it an `update` bundle that brings it up to date;
+- send it a re-pair `enrol` and an `exit`.
+
+Today the desktop programs speak only protocol 2 and refuse a hello with any other number (`PROTOCOL_VERSION` in `desktop/core/src/session.rs`). The first breaking protocol change must change that refusal, not only bump the number: for example by keeping protocol 2 for the hello, status, an update, a re-pair and an exit.
+
+## How each format can grow
+
+These changes need no new version, because a released phone or an older desktop program already handles them:
+
+- **A new key in the hello, the status or a result.** The desktop programs read the keys they know and ignore the rest. Each new key is optional, and the page that defines it says what its absence means, so a newer desktop program can still read an older phone.
+- **A new `BYE` reason.** A reader treats a reason it does not know as a plain end of the connection.
+- **A new event kind, or a new key in an entry's `data`.** The desktop programs show an entry of a kind they do not know as such, without failing, and the hash chain is checked the same way.
+- **A new optional config key.** A released phone accepts a config with a key it does not know, but counts every change involving it as loosening ([When unsure, it loosens](../design/invariants.md#when-unsure-it-loosens)). So a new key should have a default that keeps old phones as they are, and writers leave it out while it has that default, as `chrome.safe_sites` does.
+- **A stronger Argon2id setting in a key file.** The parameters are stored in each file, up to the limits a reader accepts ([Key files](files.md)).
+
+These need care, because a released phone ends the connection or refuses the bundle:
+
+- **A new request `op`.** A phone that does not know it ends the connection. A desktop program must send a new op only to a phone that says it has it, for example in a new hello key.
+- **A new bundle type.** A released phone refuses it with `unsupported_type`. A desktop program must send one only to a phone known to understand it, for example by the app version in its hello.
+- **A new key in a bundle body.** A body must hold exactly the keys listed for its type, so a released phone refuses it as `malformed`. The config object is the one exception, as above.
+
+## What counts as breaking
+
+A change is breaking, marked with `!` in its commit and a `BREAKING CHANGE:` line ([Commits](../dev/contributing.md#commits)), when a released phone or an older desktop program can no longer read what the other sends:
+
+- a new frame type, a change to the frame layout, or a change to how an existing transport starts a connection (the sync record, the accessory's strings, the socket's name);
+- a new connection protocol number;
+- a new bundle format version (`v`), a change to the envelope, canonical JSON or what a signature covers;
+- a new config `schema`, a key made required, or a change to a key's meaning or values;
+- a change to an existing event log line, or to the hash chain;
+- a new key file or invite format.
+
+A breaking change updates both sides and the shared vectors in the same change, and keeps a way to reach released phones as above ([Contributing](../dev/contributing.md#rules), rule 3).

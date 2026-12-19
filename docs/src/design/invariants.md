@@ -76,8 +76,8 @@ The holder of the phone is never trapped: not by QuitLock, not by a partner, not
 **Every later version of the desktop programs can connect to a phone running any released version of QuitLock, read its state, and send it an update, a re-pair enrolment and an exit.** A released phone keeps the protocol and formats it shipped with until it is updated, and an update waits out the delay. The first release, 1.0.0-rc1, is the baseline.
 
 - **Why:** [Always a way out](#always-a-way-out) must not depend on keeping an old program. If a newer desktop program could not speak to an older phone, its holder would have no way out but to find the old program.
-- **Enforced by:** rule 3 in [Contributing](../dev/contributing.md#rules) and [Compatibility with released phones](../protocol/sessions.md#compatibility-with-released-phones). Not yet checked mechanically: every released phone so far speaks connection protocol 2, the only one the desktop programs speak (`PROTOCOL_VERSION` in `desktop/core/src/session.rs`). No test keeps a released phone's formats ([Open items](../dev/open-items.md#known-gaps)).
-- **See:** [Compatibility with released phones](../protocol/sessions.md#compatibility-with-released-phones).
+- **Enforced by:** rule 3 in [Contributing](../dev/contributing.md#rules) and [Compatibility with released phones](../protocol/compatibility.md#compatibility-with-released-phones). Not yet checked mechanically: every released phone so far speaks connection protocol 2, the only one the desktop programs speak (`PROTOCOL_VERSION` in `desktop/core/src/session.rs`). No test keeps a released phone's formats ([Open items](../dev/open-items.md#known-gaps)).
+- **See:** [Compatibility with released phones](../protocol/compatibility.md#compatibility-with-released-phones).
 
 ## Slow to loosen
 

@@ -7,7 +7,7 @@ These pages are normative for the bundle format (this page, [Verification](verif
 
 The words MUST, MUST NOT, SHOULD and MAY are used as in RFC 2119.
 
-Status: bundle format version 1, [connection protocol](sessions.md) version 2. Nothing has been released yet, so both may still change without a version bump until the first signed release.
+Status: bundle format version 1 and [connection protocol](sessions.md) version 2, both released with 1.0.0-rc1. A change to either now follows [Versions and compatibility](compatibility.md).
 
 ## Overview
 

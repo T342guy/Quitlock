@@ -63,7 +63,7 @@ QuitLock was built in milestones. Each entry says what it added; the reasons for
 - **The udev rule from the desktop app** on Linux: when a connection fails for want of it, the Phone page shows the rule and writes it with `pkexec` after asking ([USB access on Linux](../guide/desktop-app.md#usb-access-on-linux)).
 - **The desktop programs log with `tracing`**, to stderr with `QUITLOCK_LOG`, and the desktop app to a file too ([Debugging](debugging.md#desktop-programs)).
 - **Device tests in CI:** a workflow runs the instrumented tests on emulators at API 29 and 36 ([Testing](testing.md#in-ci)).
-- **Compatibility code for things that never shipped is gone,** and from 1.0.0 released phones must stay reachable ([Compatibility](../protocol/sessions.md#compatibility-with-released-phones)).
+- **Compatibility code for things that never shipped is gone,** and from 1.0.0 released phones must stay reachable ([Compatibility](../protocol/compatibility.md#compatibility-with-released-phones)).
 - **Large files split** by concern, with no change in behaviour: the CLI's arguments, the desktop app's pages, the event log's words, and the phone's bundle processor and enforcer.
 - **The book:** "ready for use, but may have issues" replaces the preview notices; the security policy, leaving with a lost key from the desktop app, a DNS provider outage, and the release rehearsal.
 

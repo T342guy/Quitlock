@@ -3,7 +3,7 @@ title: "Bundles"
 description: "The signed bundle format that carries every change to the phone: its fields, canonical JSON and signatures. Normative."
 ---
 
-These pages are normative for the bundle format (this page, [Verification](verification.md) and [Test vectors](vectors.md)), the [connection protocol](sessions.md) with the [event log](event-log.md) it carries, and the [files the CLI writes](files.md). The Rust CLI creates bundles and the Kotlin app verifies them; both are tested against the shared vectors in `protocol/vectors/`.
+These pages are normative for the bundle format (this page, [Verification](verification.md) and [Test vectors](vectors.md)), the [connection protocol](sessions.md) with the [event log](event-log.md) it carries, and the [files the desktop programs write](files.md). The desktop programs (Rust) create bundles and the app (Kotlin) verifies them; both are tested against the shared vectors in `protocol/vectors/`.
 
 The words MUST, MUST NOT, SHOULD and MAY are used as in RFC 2119.
 
@@ -34,7 +34,7 @@ Byte order is big-endian throughout. Hex strings are lowercase.
 - A **key ID** is the SHA-256 of the 32-byte Ed25519 public key.
 - A signature covers the 19-byte prefix `QuitLock bundle v1` followed by one zero byte (`51 75 69 74 4c 6f 63 6b 20 62 75 6e 64 6c 65 20 76 31 00`), followed by the payload bytes exactly as they appear in the envelope.
 - A receiver MUST verify signatures over the payload bytes it received. It MUST NOT parse and re-encode the payload to obtain the bytes to verify.
-- A signature whose S value is not reduced (S ≥ L, the group order) MUST be rejected, as RFC 8032 requires. The vector `config_signature_s_not_reduced` checks this. The phone's verdict is the one that counts; signature results shown by the CLI are a preview.
+- A signature whose S value is not reduced (S ≥ L, the group order) MUST be rejected, as RFC 8032 requires. The vector `config_signature_s_not_reduced` checks this. The phone's verdict is the one that counts; signature results shown by a desktop program are a preview.
 - The suggested file extension is `.qlb`.
 
 Nothing may follow the last signature, with one exception: an `update` bundle stored in a file is followed immediately by the APK ([`update`](#update)).
@@ -42,7 +42,7 @@ Nothing may follow the last signature, with one exception: an `update` bundle st
 
 ## Canonical JSON
 
-The payload is JSON restricted so that every value has exactly one encoding. A receiver MUST reject a payload that is not in this form. This removes any chance that the CLI (which shows a human what a bundle does) and the phone (which acts on it) read the same signed bytes differently.
+The payload is JSON restricted so that every value has exactly one encoding. A receiver MUST reject a payload that is not in this form. This removes any chance that a desktop program (which shows a person what a bundle does) and the phone (which acts on it) read the same signed bytes differently.
 
 - Encoding is UTF-8 with no byte order mark.
 - No whitespace anywhere outside strings.
@@ -74,7 +74,7 @@ Example (an `exit` bundle):
 {"body":{},"device_id":"514c000102030405060708090a0b0c0d","expires":1800086400000,"seq":1799999940000,"type":"exit","v":1}
 ```
 
-The CLI needs no saved state to produce a sequence number, so a restored key works from a fresh desktop. The CLI sets `expires` to 24 hours after creation by default.
+A desktop program needs no saved state to produce a sequence number, so a restored key works on a fresh computer. The desktop programs set `expires` to 24 hours after creation by default.
 
 A body MUST contain exactly the keys listed for its type. The one exception is the config object ([`config`](#config)), where unknown keys are allowed and handled by the classifier.
 
@@ -88,7 +88,7 @@ A body MUST contain exactly the keys listed for its type. The one exception is t
 | `rule` | object | Optional, and only with `partner_keys`. The partners' rule ([`rule`](#rule)); it MUST fit the number of partner keys. Omitted, it is `{"at_once":0,"delayed":1,"tighten":0}`. |
 | `config` | object | The initial config ([`config`](#config)). |
 
-The device ID is 16 random bytes chosen by the CLI. The phone adopts it on first enrolment.
+The device ID is 16 random bytes chosen by the desktop program at setup. The phone adopts it on first enrolment.
 
 ### `config`
 
@@ -97,7 +97,7 @@ The device ID is 16 random bytes chosen by the CLI. The phone adopts it on first
 | `config` | object | The full replacement config. |
 | `replaces` | object | Optional. The config this one replaces, exactly as the phone reported it. The phone accepts the bundle only while that is the config in force (step 7d). |
 
-`replaces` makes a config bundle say what it changes, inside the signed bytes. A partner asked to approve a change can then be shown the difference from the current config without trusting anything the owner sends alongside, and an approval cannot be reused once the config has moved on. The CLI includes it, except when it writes the bundle with `--device-id` and never reads the phone's config. Comparison is by value: the same JSON object, as canonical JSON compares.
+`replaces` makes a config bundle say what it changes, inside the signed bytes. A partner asked to approve a change can then be shown the difference from the current config without trusting anything the owner sends alongside, and an approval cannot be reused once the config has moved on. The desktop programs include it, except when the CLI writes the bundle with `--device-id` and never reads the phone's config. Comparison is by value: the same JSON object, as canonical JSON compares.
 
 The config object mirrors the TOML config file:
 
@@ -105,7 +105,7 @@ The config object mirrors the TOML config file:
 {"apps":{"allowlist":[],"blocklist":[],"browser_allowlist":[],"install_policy":"trusted_installers","trusted_installers":["com.android.vending","org.fdroid.fdroid"]},"chrome":{"disable_incognito":true,"force_safesearch":true,"url_allowlist":[],"url_blocklist":[]},"delay":{"tier":"long"},"dns":{"provider_host":"family-filter-dns.cleanbrowsing.org"},"schema":1}
 ```
 
-Lists are sets: order and repetition carry no meaning. The CLI SHOULD write them sorted and without duplicates.
+Lists are sets: order and repetition carry no meaning. A writer SHOULD write them sorted and without duplicates.
 
 A config that has an unknown key anywhere is still valid, but the classifier treats the whole change as loosening. A config that is missing a known key, or has a known key with a value of the wrong type or an unknown enum value, is invalid.
 

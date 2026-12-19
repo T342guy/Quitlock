@@ -3,9 +3,9 @@ title: "Key files and partner files"
 description: "The files the desktop programs write: the encrypted key file, and the partner invite and reply files."
 ---
 
-## CLI key file
+## Key file
 
-This format never leaves the computer it is on, except as a backup made with `quitlock key export`. The phone never sees it; the phone stores public keys only.
+The desktop programs share this format and the folder it is kept in. It never leaves the computer it is on, except as a backup made with `quitlock key export`. The phone never sees it; the phone stores public keys only.
 
 A key file is exactly 136 bytes:
 
@@ -32,7 +32,7 @@ A key file is exactly 136 bytes:
 
 These carry a remote partner's key to the owner ([Becoming a partner](../design/authorisation.md#becoming-a-partner)). Neither holds a secret, and neither is trusted: the phone checks the bundle in full, and the two people compare fingerprints.
 
-**Invite.** Written by `quitlock partner invite`; the default name is `quitlock-invite-<time>.json`. One canonical JSON object ([Canonical JSON](bundles.md#canonical-json)) followed by a newline:
+**Invite.** Written by **Write an invite…** in the desktop app, or `quitlock partner invite`; the default name is `quitlock-invite-<time>.json`. One canonical JSON object ([Canonical JSON](bundles.md#canonical-json)) followed by a newline:
 
 | Key | Type | Meaning |
 |---|---|---|
@@ -40,9 +40,9 @@ These carry a remote partner's key to the owner ([Becoming a partner](../design/
 | `device_id` | string | The phone's device ID, 32 hex characters. |
 | `owner_keys` | array of strings | The owner public keys enrolled when the invite was made, 64 hex characters each, 1 to 8 of them, so the partner can read out their fingerprints. |
 | `created` | integer | Unix milliseconds. |
-| `expires` | integer | Unix milliseconds; 7 days after `created`. A partner's CLI refuses an expired invite. |
+| `expires` | integer | Unix milliseconds; 7 days after `created`. A partner's desktop program refuses an expired invite. |
 
-**Reply.** Written by `quitlock partner join <invite>`; the default name is `quitlock-partner-reply-<time>.qlb`. It is an ordinary bundle ([Envelope](bundles.md#envelope)): a `key_add` with role `partner` for the invite's device, signed by the key it adds and by nothing else. It expires at the invite's expiry or 7 days after it was made, whichever is first. `quitlock partner accept` checks that it is exactly that, then adds an owner signature and sends it; the phone applies it at once ([Who may do what](verification.md#who-may-do-what)).
+**Reply.** Written by **Join from an invite…**, or `quitlock partner join <invite>`; the default name is `quitlock-partner-reply-<time>.qlb`. It is an ordinary bundle ([Envelope](bundles.md#envelope)): a `key_add` with role `partner` for the invite's device, signed by the key it adds and by nothing else. It expires at the invite's expiry or 7 days after it was made, whichever is first. **Open my partner's reply…** (or `quitlock partner accept`) checks that it is exactly that, then adds an owner signature and sends it; the phone applies it at once ([Who may do what](verification.md#who-may-do-what)).
 
 **Fingerprint.** The form people compare, here and on the phone: the first 8 bytes of the key ID in upper-case hex, in groups of four, for example `A1B2 C3D4 E5F6 0718`.
 

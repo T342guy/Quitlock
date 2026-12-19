@@ -137,6 +137,7 @@ A config change is tightening only if every difference from the current config i
 - an entry removed from `apps.allowlist`, `apps.browser_allowlist`, `apps.trusted_installers` or `chrome.url_allowlist`;
 - the delay tier raised;
 - `install_policy` moved toward stricter (`open` < `trusted_installers` < `approval_required`);
-- a browser safety flag (`chrome.force_safesearch`, `chrome.disable_incognito`, `chrome.safe_sites`) turned on. An absent `chrome.safe_sites` counts as off.
+- a browser safety flag (`chrome.force_safesearch`, `chrome.disable_incognito`, `chrome.safe_sites`) turned on. An absent `chrome.safe_sites` counts as off;
+- `connect.wifi` turned off, since it decides who can reach the phone. An absent `connect.wifi` counts as off.
 
 Anything else, including a DNS host change or an unrecognised field, makes the whole change loosening ([When unsure, it loosens](invariants.md#when-unsure-it-loosens)). The classifier is tested heavily against the shared vectors, since a bug there is a way around the delay.

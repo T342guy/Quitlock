@@ -43,6 +43,7 @@ fn toml_round_trip() {
     config.delay_tier = 3;
     config.force_safesearch = false;
     config.safe_sites = false;
+    config.wifi = true;
     let text = config.to_toml();
     assert_eq!(Config::from_toml(&text).unwrap(), config);
     assert_eq!(Config::from_value(&config.to_value()).unwrap(), config);
@@ -65,6 +66,27 @@ fn safe_sites_is_on_the_wire_only_when_on() {
     assert_eq!(has_key(&config), Some(Value::Bool(true)));
     config.safe_sites = false;
     assert_eq!(has_key(&config), None);
+}
+
+/// Released phones do not know `connect.wifi`, so the whole section goes on
+/// the wire only when it is on: a config that leaves Wi-Fi off reads the same
+/// to them as before. A file always shows it, so it can be found.
+#[test]
+fn wifi_is_on_the_wire_only_when_on() {
+    let section = |config: &Config| {
+        let Value::Object(root) = config.to_value() else {
+            unreachable!()
+        };
+        root.get("connect").cloned()
+    };
+    let mut config = Config::default_config();
+    assert_eq!(section(&config), None);
+    assert!(config.to_toml().contains("[connect]\n"));
+    config.wifi = true;
+    assert_eq!(
+        section(&config),
+        Some(Value::object([("wifi", Value::Bool(true))]))
+    );
 }
 
 #[test]

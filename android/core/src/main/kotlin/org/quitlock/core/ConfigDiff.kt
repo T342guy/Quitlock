@@ -3,7 +3,7 @@ package org.quitlock.core
 /** The settings a config change can touch, for showing a change on the phone. */
 enum class Setting {
     DNS_HOST, DELAY_TIER, INSTALL_POLICY, TRUSTED_INSTALLERS, APP_BLOCKLIST, APP_ALLOWLIST,
-    BROWSER_ALLOWLIST, SAFESEARCH, NO_INCOGNITO, SAFE_SITES, URL_BLOCKLIST, URL_ALLOWLIST,
+    BROWSER_ALLOWLIST, SAFESEARCH, NO_INCOGNITO, SAFE_SITES, URL_BLOCKLIST, URL_ALLOWLIST, WIFI,
 
     /** A setting this version does not know: shown, and treated as loosening. */
     UNKNOWN,
@@ -45,6 +45,10 @@ object ConfigDiff {
         flag(Setting.SAFESEARCH, current.forceSafeSearch, proposed.forceSafeSearch)
         flag(Setting.NO_INCOGNITO, current.disableIncognito, proposed.disableIncognito)
         flag(Setting.SAFE_SITES, current.safeSites, proposed.safeSites)
+        // The other way round: turning Wi-Fi on loosens.
+        if (current.wifi != proposed.wifi) {
+            out += ConfigChange(Setting.WIFI, ConfigChange.Op.SET, if (proposed.wifi) "on" else "off", tightening = !proposed.wifi)
+        }
         if (current.hasUnknownKeys || proposed.hasUnknownKeys) {
             out += ConfigChange(Setting.UNKNOWN, ConfigChange.Op.SET, "", tightening = false)
         }

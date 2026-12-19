@@ -171,6 +171,9 @@ class ConfigActivity : QuitLockActivity() {
         valueRow(main, Setting.SAFE_SITES, words.onOff(proposed.safeSites)) {
             set("chrome", "safe_sites", Json.Bool(!proposed.safeSites))
         }
+        valueRow(main, Setting.WIFI, words.onOff(proposed.wifi)) {
+            set("connect", "wifi", Json.Bool(!proposed.wifi))
+        }
 
         for (field in lists) {
             val box = card(body)

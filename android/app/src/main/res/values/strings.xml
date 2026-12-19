@@ -311,6 +311,7 @@
     <string name="setting_safe_sites">Block adult sites in Chrome</string>
     <string name="setting_url_blocklist">Blocked sites</string>
     <string name="setting_url_allowlist">Allowed sites</string>
+    <string name="setting_wifi">Connect over Wi-Fi</string>
     <string name="setting_unknown">A setting this version does not know</string>
     <string name="approve_as_owner">Approve as the owner</string>
     <string name="approve_as_partner">Approve as the partner</string>

@@ -122,4 +122,23 @@ class ConfigTest {
         assertEquals(on, Config.parse(on.toJson()))
         assertEquals(off, Config.parse(off.toJson()))
     }
+
+    /** Released phones do not know connect.wifi: its section is written only when on. */
+    @Test
+    fun wifiIsWrittenOnlyWhenOn() {
+        val off = Config.DEFAULT
+        assertFalse(off.toJson().fields.containsKey("connect"))
+        val on = off.copy(wifi = true)
+        assertEquals(Json.Obj(mapOf("wifi" to Json.Bool(true))), on.toJson()["connect"])
+        assertEquals(on, Config.parse(on.toJson()))
+        assertEquals(off, Config.parse(off.toJson()))
+    }
+
+    /** The review a person approves shows the change, and turning Wi-Fi on as loosening. */
+    @Test
+    fun wifiShowsInTheReview() {
+        val on = Config.DEFAULT.copy(wifi = true)
+        assertEquals(listOf(ConfigChange(Setting.WIFI, ConfigChange.Op.SET, "on", tightening = false)), ConfigDiff.of(Config.DEFAULT, on))
+        assertEquals(listOf(ConfigChange(Setting.WIFI, ConfigChange.Op.SET, "off", tightening = true)), ConfigDiff.of(on, Config.DEFAULT))
+    }
 }

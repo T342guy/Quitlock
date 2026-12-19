@@ -31,4 +31,4 @@ Nothing here is a promise. Plans change, and an item still being decided may not
 - Browsers that do not read Android's managed configuration.
 - iOS.
 - Anything that needs a third-party service: a server, an account, a sync service or a relay ([No third-party services](../design/invariants.md#no-third-party-services)).
-- Blocking safe mode or a factory reset ([Decisions](decisions.md#not-blocking-safe-mode-or-a-factory-reset-2026-12-15)).
+- Blocking safe mode, which leaves QuitLock's protections in force anyway, or a factory reset ([Decisions](decisions.md#not-blocking-safe-mode-or-a-factory-reset-2026-12-15)).

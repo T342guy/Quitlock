@@ -105,7 +105,7 @@ Its certificate SHA-256 is `30560cadc73805cf463e45e444bcafc8ba6895991c8789aa8b54
 
 ## Not blocking safe mode or a factory reset (2026-12-15)
 
-From milestone 4 the phone set `DISALLOW_SAFE_BOOT` and `DISALLOW_FACTORY_RESET` at arming, and the book and the arming screen said an armed phone blocked safe mode and the factory reset in Settings. The owner decided QuitLock blocks neither: it was never meant to, and the README already said it cannot stop a factory reset. Both restrictions are no longer set. A reset from Settings wipes the phone just as one from recovery mode does, which could never be blocked. No phone ran QuitLock yet, so nothing migrates. Whether the filter stays in force in safe mode is a [manual check](manual-checks.md#filtering).
+From milestone 4 the phone set `DISALLOW_SAFE_BOOT` and `DISALLOW_FACTORY_RESET` at arming, and the book and the arming screen said an armed phone blocked safe mode and the factory reset in Settings. The owner decided QuitLock blocks neither: it was never meant to, and the README already said it cannot stop a factory reset. Both restrictions are no longer set. A reset from Settings wipes the phone just as one from recovery mode does, which could never be blocked. No phone ran QuitLock yet, so nothing migrates. Whether the filter stays in force in safe mode was then a [manual check](manual-checks.md#filtering). The owner has since seen on a phone (2026-12-18) that safe mode does not affect QuitLock's protections and QuitLock keeps running normally, so not blocking safe mode costs nothing.
 
 ## Made for the first release (2026-12-15)
 

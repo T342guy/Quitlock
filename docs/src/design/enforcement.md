@@ -31,7 +31,7 @@ Deliberately not set:
 
 - `DISALLOW_INSTALL_UNKNOWN_SOURCES`: it would block F-Droid; app rules replace it.
 - `DISALLOW_USB_FILE_TRANSFER`: the file fallback needs it.
-- `DISALLOW_SAFE_BOOT` and `DISALLOW_FACTORY_RESET`: QuitLock does not block safe mode or a factory reset, whether from Settings or recovery mode ([Decisions](../dev/decisions.md#not-blocking-safe-mode-or-a-factory-reset-2026-12-15)).
+- `DISALLOW_SAFE_BOOT` and `DISALLOW_FACTORY_RESET`: QuitLock does not block safe mode or a factory reset, whether from Settings or recovery mode ([Decisions](../dev/decisions.md#not-blocking-safe-mode-or-a-factory-reset-2026-12-15)). Safe mode leaves QuitLock's protections in force, and QuitLock keeps running there ([Manual checks](../dev/manual-checks.md#filtering)), so blocking it would add nothing.
 
 ## Browsers
 

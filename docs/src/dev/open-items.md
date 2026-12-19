@@ -3,7 +3,7 @@ title: "Open items"
 description: "What has not been checked yet in QuitLock, and what is known to be missing."
 ---
 
-What has not been checked yet, and what is known to be missing. Decisions waiting for the owner are under [Decisions](decisions.md#open).
+What has not been checked yet, and what is known to be missing. Decisions waiting for the owner are under [Decisions](decisions.md#open), and what may come next is in the [Roadmap](roadmap.md).
 
 ## To do
 

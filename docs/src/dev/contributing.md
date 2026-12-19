@@ -32,6 +32,7 @@ The book, the README and the text in the apps speak in one voice ([Decisions](de
   - Each fact has one home page, and other pages link to it rather than repeat it.
   - The normative pages, Protocol and Invariants, carry no history. When something was added or decided goes in [Decisions](decisions.md) or the [Changelog](changelog.md).
   - Invariants are cited by name, never by number.
+- **The [Roadmap](roadmap.md)** lists what is planned, what is being decided and what is not planned. Each item links to its detail and promises nothing. An item leaves the roadmap when it ships, into the [Changelog](changelog.md), or when it is dropped, with the reason in [Decisions](decisions.md).
 - **Honest about limits.** Every way around QuitLock that the [threat model](../design/threat-model.md) accepts is also in [Known limits](../guide/limits.md), in plain words.
 - **Questions and answers.** A question people ask more than once, in an issue or anywhere else, gets an answer in [Questions and answers](../guide/faq.md): the question as a heading, so it can be linked to, and a few sentences that link to the page with the detail. The detail itself stays on that page, so it is kept up to date in one place.
 - **Getting started is the walkthrough.** [Getting started](../guide/getting-started.md) takes a newcomer from nothing to an armed phone with the desktop app. A change to the setup pages of the desktop app or to arming on the phone updates it too, with the labels as they appear on screen.

@@ -64,7 +64,7 @@ The technical pages use these words with one meaning each. The guide's [Words ex
 
 ## Not planned
 
-These are not planned for version 1:
+These are not planned for version 1. What is planned, and what is still being decided, is in the [Roadmap](../dev/roadmap.md).
 
 - On-device image or screen content detection
 - A local filtering VPN, or system-wide custom domain lists

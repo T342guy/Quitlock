@@ -86,7 +86,7 @@ Device-owner behaviour also needs `scripts/emulator-test.sh` (`docs/src/dev/test
 - **One voice.** Describe QuitLock by what it does, with no recovery-programme words ("porn", "relapse", "urge", "sponsor"): the user acts *on impulse*. The rules: docs/src/dev/contributing.md, "Writing".
 - Pages are plain Markdown that reads on GitHub: a `title` and a one-sentence `description` in front matter, relative `.md` links, callouts as `> [!NOTE]`. A new page is listed in `docs/src/SUMMARY.md`. `scripts/check-docs.sh` checks the links, the sidebar and the descriptions.
 - **Cite invariants by name, never by number.** In code, write the page and the invariant's heading, as in `docs/src/design/invariants.md, "No stealth"`, which `scripts/check-docs.sh` checks. The numbers on that page change when an invariant is added.
-- A choice the docs did not settle is recorded in `docs/src/dev/decisions.md`, with its date. A milestone gets an entry in `docs/src/dev/changelog.md`.
+- A choice the docs did not settle is recorded in `docs/src/dev/decisions.md`, with its date. A planned feature, or one being decided, goes in `docs/src/dev/roadmap.md`. A milestone gets an entry in `docs/src/dev/changelog.md`.
 
 ## Commits
 

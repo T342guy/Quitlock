@@ -70,4 +70,5 @@
 - [Manual checks](dev/manual-checks.md)
 - [Decisions](dev/decisions.md)
 - [Open items](dev/open-items.md)
+- [Roadmap](dev/roadmap.md)
 - [Changelog](dev/changelog.md)

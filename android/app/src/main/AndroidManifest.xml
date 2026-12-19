@@ -14,7 +14,8 @@
       Needed by exactly one call: DevicePolicyManager.setGlobalPrivateDnsModeSpecifiedHost
       tests the DNS-over-TLS resolver from inside the calling app before it
       accepts the host, and fails without this permission. QuitLock's own code
-      opens no network connection and sends nothing anywhere;
+      opens no network connection and sends nothing anywhere
+      (docs/src/design/invariants.md, "No third-party services");
       scripts/check-invariants.sh fails the build if networking code appears.
     -->
     <uses-permission android:name="android.permission.INTERNET" />
@@ -69,7 +70,7 @@
         android:roundIcon="@mipmap/ic_launcher"
         android:theme="@style/Theme.QuitLock">
 
-        <!-- Always visible in the launcher (invariant: no stealth). -->
+        <!-- Always visible in the launcher (docs/src/design/invariants.md, "No stealth"). -->
         <activity
             android:name=".MainActivity"
             android:exported="true"

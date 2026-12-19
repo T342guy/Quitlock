@@ -47,8 +47,9 @@ android {
     }
 
     // Code that must not be in a release build lives in the debug source set
-    // (docs/src/design/invariants.md, invariant 5): instant removal and the
-    // developer tools. src/release holds stubs that say they are absent.
+    // (docs/src/design/invariants.md, "No instant removal in release builds"):
+    // instant removal and the developer tools. src/release holds stubs that
+    // say they are absent.
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17

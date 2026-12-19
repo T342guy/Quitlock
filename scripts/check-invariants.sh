@@ -7,8 +7,10 @@ cd "$(dirname "$0")/.."
 
 fail=0
 
-# Invariant 4 (as amended): the app holds INTERNET for one platform call
-# only. Two mechanical guards stand in for the old "no INTERNET" rule.
+# docs/src/design/invariants.md, "No third-party services": the app holds
+# INTERNET for one platform call only, and its own code opens no network
+# connection. Until an owner decision allows a peer connection, these guards
+# keep it that way.
 #
 # (a) The permissions in every manifest, source or merged, are exactly the
 #     expected ones.
@@ -71,15 +73,15 @@ if grep -qE 'networkSecurityConfig|usesCleartextTraffic' android/app/src/main/An
     fail=1
 fi
 
-# Section 0: no keys or keystores in the repository.
+# No keys or keystores in the repository (docs/src/dev/contributing.md, "Rules").
 if hits=$(git ls-files | grep -E '\.(jks|keystore|p12|pem|qlkey)$|(^|/)keystore\.properties$|(^|/)tester-code\.txt$'); then
     echo "FAIL: key material is tracked by git:"
     echo "$hits" | sed 's/^/  /'
     fail=1
 fi
 
-# Invariant 5: instant removal and the developer tools live only in the
-# debug source set. Each stub must stay a stub: a null hook, no code.
+# docs/src/design/invariants.md, "No instant removal in release builds":
+# instant removal and the developer tools live only in the debug source set. Each stub must stay a stub: a null hook, no code.
 # (Tester mode is a dev-build switch, so it needs no source set of its own.)
 for stub_of in release:DevRemoval release:DevTools; do
     set_dir=${stub_of%%:*} name=${stub_of##*:}

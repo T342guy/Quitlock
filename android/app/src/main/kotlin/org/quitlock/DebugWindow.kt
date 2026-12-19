@@ -15,7 +15,7 @@ private val trace = logger("DebugWindow")
  * The debugging window: on an armed release build, USB debugging turned on
  * for a few minutes by a tap on the phone, for a computer that cannot use
  * the USB accessory (docs/src/design/connecting.md). It is the only time an
- * armed phone has adb on (invariant 13).
+ * armed phone has adb on (docs/src/design/invariants.md, "adb is off while armed").
  *
  * While it is open, the tamper watch checks every second for what an adb
  * shell could change, and ends the window on finding anything. Closing turns

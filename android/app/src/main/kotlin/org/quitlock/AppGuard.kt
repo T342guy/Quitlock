@@ -32,7 +32,8 @@ private val trace = logger("AppGuard")
  * teardown. The decisions themselves are in [AppRules].
  *
  * Only package names, their installer and whether they are browsers are
- * stored; nothing about when or how apps are used (invariant: no monitoring).
+ * stored; nothing about when or how apps are used
+ * (docs/src/design/invariants.md, "No monitoring").
  */
 /**
  * One lock for app rules in the whole process. Each [AppGuard] reads and

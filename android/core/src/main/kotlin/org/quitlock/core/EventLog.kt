@@ -41,9 +41,9 @@ interface LogStore {
  * is the SHA-256 of the previous line's bytes (64 zeros for entry 0).
  *
  * It records changes to QuitLock and nothing about browsing or app use
- * (invariant 4): debugging windows, bundles and their results, countdowns, re-pairs,
- * configs applied, arm and teardown, self-check problems and the apps the
- * app rules suspended.
+ * (docs/src/design/invariants.md, "No monitoring"): debugging windows,
+ * bundles and their results, countdowns, re-pairs, configs applied, arm and
+ * teardown, self-check problems and the apps the app rules suspended.
  *
  * The chain shows that entries were not edited, removed or reordered after
  * the fact by anything that did not rewrite every later entry too. It is not

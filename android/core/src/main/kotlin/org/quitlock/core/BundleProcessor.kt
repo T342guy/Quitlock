@@ -11,10 +11,10 @@ private val trace = logger("core.BundleProcessor")
 /**
  * The one acceptance path, and the one place actions are applied. A session
  * and a file import both end up in [process] with the bytes they received,
- * so a bundle is treated the same however it arrived (invariant 12). A
- * re-pair started on the phone shares the same delay engine and [apply], and
- * an approval given on the phone completes a waiting change through the same
- * checks a bundle gets.
+ * so a bundle is treated the same however it arrived
+ * (docs/src/design/invariants.md, "One way in"). A re-pair started on the
+ * phone shares the same delay engine and [apply], and an approval given on
+ * the phone completes a waiting change through the same checks a bundle gets.
  */
 class BundleProcessor(
     private val store: EnrolmentStore,

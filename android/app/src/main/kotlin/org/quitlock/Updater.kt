@@ -23,7 +23,8 @@ private val trace = logger("Updater")
 /**
  * Installs app updates that arrived in an accepted `update` bundle
  * (docs/src/protocol/bundles.md, "update"). This is the only way the app replaces
- * itself (invariant 10). As device owner it installs without a prompt.
+ * itself (docs/src/design/invariants.md, "One way in"). As device owner it
+ * installs without a prompt.
  *
  * The staged APK lives in device-protected storage so a countdown that ends
  * before the first unlock after a reboot can still install it.

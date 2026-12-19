@@ -18,8 +18,9 @@ import java.io.File
  * user saves one from Settings.
  *
  * Log lines say what QuitLock did: codes, counts, durations, key IDs. They
- * never name a site the user visits or an app they use (invariant 4), and
- * never hold a secret, a signature or key bytes.
+ * never name a site the user visits or an app they use
+ * (docs/src/design/invariants.md, "No monitoring"), and never hold a secret,
+ * a signature or key bytes.
  *
  * Nothing here may throw: logging is a help, and the app must start and
  * keep running without it.

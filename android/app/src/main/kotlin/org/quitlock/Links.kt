@@ -47,7 +47,8 @@ private val trace = logger("Links")
  *
  * Every connection is refused while the phone is locked, and everything that
  * changes anything is a signed bundle, judged exactly as an imported file
- * (invariant 12). One instance per process; get it with [Links.get].
+ * (docs/src/design/invariants.md, "One way in"). One instance per process;
+ * get it with [Links.get].
  */
 class Links private constructor(context: Context, private val core: Core) {
     private val appContext = context.applicationContext

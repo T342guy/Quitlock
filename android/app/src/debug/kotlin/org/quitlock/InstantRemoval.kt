@@ -7,7 +7,7 @@ import org.quitlock.core.PendingKind
 /**
  * Removal without the delay, armed or not (DevRemoval). In the debug source
  * set, so a release build does not contain it (docs/src/design/invariants.md,
- * invariant 5).
+ * "No instant removal in release builds").
  */
 internal object InstantRemoval {
     /** Disarm and tear down at once; [how] goes in the event log. Call from a worker thread. */

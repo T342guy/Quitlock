@@ -90,10 +90,14 @@ class Envelope(val payload: ByteArray, val signatures: List<SignatureEntry>, val
 object Signatures {
     private val PREFIX = "QuitLock bundle v1".toByteArray(Charsets.US_ASCII) + byteArrayOf(0)
 
-    /** Verify over the domain-separation prefix followed by the exact payload bytes. */
-    fun verify(payload: ByteArray, publicKey: Bytes, signature: ByteArray): Boolean {
+    /**
+     * Verify over the domain-separation prefix followed by the exact payload
+     * bytes. [prefix] is a bundle's unless given: a Wi-Fi link certificate
+     * has its own, so neither signature can stand for the other.
+     */
+    fun verify(payload: ByteArray, publicKey: Bytes, signature: ByteArray, prefix: ByteArray = PREFIX): Boolean {
         if (publicKey.size != Ed25519.PUBLIC_KEY_SIZE || signature.size != Ed25519.SIGNATURE_SIZE) return false
-        val message = PREFIX + payload
+        val message = prefix + payload
         return try {
             Ed25519.verify(signature, 0, publicKey.toByteArray(), 0, message, 0, message.size)
         } catch (e: RuntimeException) {

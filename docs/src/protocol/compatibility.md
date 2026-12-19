@@ -15,6 +15,7 @@ Phones that run a release keep speaking the formats they shipped with until they
 | Event log | no version field; the kinds of [Event log](event-log.md) | [Event log](event-log.md) |
 | Key file | `QLK1` | [Key files](files.md) |
 | Partner invite | `quitlock_invite` = 1 | [Key files](files.md#partner-invite-and-reply-files) |
+| Wi-Fi link | probe `QLP1`, prologue `QuitLock wifi 1`, certificate `QLL1` with `v` = 1 | [Wi-Fi link](wifi.md) |
 
 ## Compatibility with released phones
 
@@ -53,6 +54,7 @@ A change is breaking, marked with `!` in its commit and a `BREAKING CHANGE:` lin
 - a new bundle format version (`v`), a change to the envelope, canonical JSON or what a signature covers;
 - a new config `schema`, a key made required, or a change to a key's meaning or values;
 - a change to an existing event log line, or to the hash chain;
-- a new key file or invite format.
+- a new key file or invite format;
+- a change to the Wi-Fi link's probe, reply, port, handshake pattern, prologue or link certificate.
 
 A breaking change updates both sides and the shared vectors in the same change, and keeps a way to reach released phones as above ([Contributing](../dev/contributing.md#rules), rule 3).

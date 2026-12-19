@@ -52,6 +52,7 @@
 - [Bundles](protocol/bundles.md)
 - [Verification](protocol/verification.md)
 - [Connection protocol](protocol/sessions.md)
+- [Wi-Fi link](protocol/wifi.md)
 - [Event log](protocol/event-log.md)
 - [Files](protocol/files.md)
 - [Test vectors](protocol/vectors.md)

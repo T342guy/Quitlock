@@ -30,6 +30,14 @@ hex = "0.4.3"
 clap = { version = "4.6.7", features = ["derive"] }
 argon2 = "0.6.0"
 chacha20poly1305 = "0.11.0"
+# The Wi-Fi link's handshake (core/src/wifi/noise.rs): Noise XX, with only the
+# primitives already in the build (ChaCha20-Poly1305, SHA-256, X25519 from
+# curve25519-dalek), so it adds no other crate. An implementation apart from
+# the phone's own, so the shared vectors check the two against each other.
+snow = { version = "0.10.3", default-features = false, features = ["std", "use-chacha20poly1305", "use-sha2", "use-curve25519", "use-getrandom"] }
+# Already in the build through ed25519-dalek; used directly for the Wi-Fi
+# link's X25519 public keys.
+curve25519-dalek = { version = "5.1.0", default-features = false }
 getrandom = "0.4.3"
 rpassword = "7.5.5"
 zeroize = "1.9.1"

@@ -24,13 +24,35 @@ More detail: `docs/src/dev/repository.md`.
 
 ## Hard rules
 
-1. **The invariants hold** (`docs/src/design/invariants.md`). Among them: loosening always waits out the delay; the holder of the phone can always get out; no stealth; no monitoring; no instant-removal code in release builds; signatures are checked over the exact bytes received. If a task seems to need breaking one, **stop and ask the owner**. Do not work around one.
-2. **No networking code in the Android app,** and no new permission. `scripts/check-invariants.sh` enforces the list. The one exception: a dev build's live log stream (`tracemark-otlp`, `src/debug` only, `docs/src/dev/debugging.md`).
-3. **When unsure whether a change tightens or loosens, it loosens.** Never weaken the classifier's default.
-4. **Never commit keys, keystores, `.qlb` bundles or secrets.** Test keys are derived from public labels.
-5. **A protocol change updates both sides and the shared vectors** in the same change, and is marked breaking (`!`).
+These are the rules in `docs/src/dev/contributing.md`, "Rules", with the same numbers. That page has the detail.
+
+1. **The invariants hold** (`docs/src/design/invariants.md`):
+   - nothing is enforced until it is armed;
+   - always a way out;
+   - cancel always works;
+   - the phone stays usable;
+   - teardown is complete;
+   - released phones stay reachable;
+   - loosening waits, tightening is immediate;
+   - when unsure, it loosens;
+   - partners need the owner;
+   - one way in;
+   - signatures cover the exact bytes received;
+   - bound to one phone, numbered, and expiring;
+   - no stealth;
+   - no monitoring;
+   - no third-party services;
+   - no instant removal in release builds;
+   - adb is off while armed.
+
+   If a task seems to need breaking or weakening one, **stop and ask the owner**. Do not work around one. Never weaken the tightening classifier's default.
+2. **No new permission, and no networking code in the Android app** beyond what `scripts/check-invariants.sh` allows. Today that is only a dev build's live log stream (`tracemark-otlp`, `src/debug` only, `docs/src/dev/debugging.md`). A peer connection, for example over a local network, fits the invariants, but the first one is an owner decision, and it updates the check in the same change.
+3. **A protocol change updates both sides and the shared vectors** in the same change, is marked breaking (`!`), and keeps released phones reachable: later desktop programs must still be able to update, re-pair and free a phone running any release.
+4. **Debug-only code** lives in `android/app/src/debug`, behind an interface in `src/main` and a null stub in `src/release`.
+5. **Never commit keys, keystores, `.qlb` bundles or secrets.** Test keys are derived from public labels.
 6. **Platform facts are checked before code relies on them** (Android and Chrome docs, an emulator), then recorded in `docs/src/dev/platform-facts.md`.
-7. **Do not guess at Android behaviour on real phones.** What could not be tested goes in `docs/src/dev/manual-checks.md` or `docs/src/dev/open-items.md`, not in a claim that it works.
+7. **Do not guess at behaviour you could not test,** on real Android phones or on Windows. It goes in `docs/src/dev/manual-checks.md` or `docs/src/dev/open-items.md`, not in a claim that it works.
+8. **The book describes QuitLock as it is.** A behaviour change updates its page in the same series of commits (see Documentation below).
 
 ## Writing code
 
@@ -63,6 +85,7 @@ Device-owner behaviour also needs `scripts/emulator-test.sh` (`docs/src/dev/test
 - **Two readers.** The "Start here" pages (`docs/src/guide/`) are for people who are not technical: plain words, the desktop app first, terms explained in `glossary.md`. Commands and internals go in the CLI reference and the technical groups (How it works, Protocol, Development).
 - **One voice.** Describe QuitLock by what it does, with no recovery-programme words ("porn", "relapse", "urge", "sponsor"): the user acts *on impulse*. The rules: docs/src/dev/contributing.md, "Writing".
 - Pages are plain Markdown that reads on GitHub: a `title` and a one-sentence `description` in front matter, relative `.md` links, callouts as `> [!NOTE]`. A new page is listed in `docs/src/SUMMARY.md`. `scripts/check-docs.sh` checks the links, the sidebar and the descriptions.
+- **Cite invariants by name, never by number.** In code, write the page and the invariant's heading, as in `docs/src/design/invariants.md, "No stealth"`, which `scripts/check-docs.sh` checks. The numbers on that page change when an invariant is added.
 - A choice the docs did not settle is recorded in `docs/src/dev/decisions.md`, with its date. A milestone gets an entry in `docs/src/dev/changelog.md`.
 
 ## Commits

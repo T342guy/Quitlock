@@ -9,13 +9,16 @@ Bugs, ideas and reports of a phone QuitLock ran on go through the [issue forms](
 
 ## Rules
 
-- **The [invariants](../design/invariants.md) hold.** If a change seems to need breaking one, stop and ask the project owner. Changing one is a decision, recorded in [Decisions](decisions.md) with its date and reason.
-- **No networking code in the app,** and no permission outside the list `scripts/check-invariants.sh` allows. The app holds `INTERNET` for the Private DNS call only.
-- **Never commit keys, keystores or secrets.** The release signing key exists only in CI's secrets ([Releasing](releasing.md)). Test keys are derived from public labels, never stored.
-- **Platform facts are checked before code relies on them,** against current Android and Chrome documentation and, where possible, an emulator. Record what was found in [Platform facts](platform-facts.md); what an emulator cannot show goes in [Manual checks](manual-checks.md).
-- **Released phones must stay reachable** ([Compatibility with released phones](../protocol/sessions.md#compatibility-with-released-phones)). From the first release (1.0.0-rc1) on, a phone keeps the protocol and formats it was released with until it is updated, and an update waits out its delay. Every later desktop program must still be able to update such a phone: a breaking change to the connection protocol, the bundle format or the config schema keeps a way to send the update that brings a phone up to date.
-- **Debug-only code** (instant removal, the developer tools) lives in `android/app/src/debug`, behind an interface in `src/main` and a null stub in `src/release`.
-- **The book describes QuitLock as it is.** A change that alters behaviour updates the page that describes it in the same commit series, and a decision that the docs did not settle goes in [Decisions](decisions.md).
+These rules hold for every change, whoever makes it. `CLAUDE.md` gives coding agents the same list with the same numbers.
+
+1. **The [invariants](../design/invariants.md) hold.** If a change seems to need breaking or weakening one, stop and ask the project owner, and do not work around it. Changing an invariant is an owner decision, recorded with its date and reason in [Decisions](decisions.md). The invariants page and every citation of it change in the same series of commits.
+2. **No new permission, and no networking code in the app** beyond what `scripts/check-invariants.sh` allows. Today that is only a dev build's live log stream ([Debugging](debugging.md)). A peer connection would fit [No third-party services](../design/invariants.md#no-third-party-services), but the first one is still an owner decision, and it changes the check in the same change.
+3. **A protocol change updates both sides and the shared vectors** in the same change. That covers the bundle format, the connection protocol, the config schema, the event log and the key files. Such a change is marked breaking (`!`, see [Commits](#commits)), and it keeps [released phones reachable](../design/invariants.md#released-phones-stay-reachable): every later desktop program must still be able to connect to a released phone and send it an update, a re-pair enrolment and an exit ([Compatibility with released phones](../protocol/sessions.md#compatibility-with-released-phones)).
+4. **Debug-only code** (instant removal, the developer tools, the live log stream) lives in `android/app/src/debug`, behind an interface in `src/main` and a null stub in `src/release`.
+5. **Nothing secret goes in the repository:** no keys, keystores, `.qlb` bundles, recovery phrases or passwords. The release signing key exists only in CI's secrets and offline backups ([Releasing](releasing.md)). Test keys are derived from public labels, never stored.
+6. **Platform facts are checked before code relies on them,** against current Android and Chrome documentation and, where possible, an emulator. What was found goes in [Platform facts](platform-facts.md).
+7. **What was not tested is not claimed.** Behaviour that could not be tried on a real phone, or on Windows, goes in [Manual checks](manual-checks.md) or [Open items](open-items.md), not in a statement that it works. Nobody guesses how Android behaves on real phones.
+8. **The book describes QuitLock as it is.** A change that alters behaviour updates the page that describes it, in the same series of commits. A decision the docs did not settle goes in [Decisions](decisions.md), with its date.
 
 ## Writing
 

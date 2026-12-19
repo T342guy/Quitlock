@@ -55,7 +55,7 @@ Two buttons in Settings under Developer tools work in either mode:
 
 What tester mode cannot change is the build itself. The app is still test-only and debuggable, so it cannot update itself, and adb can still remove it as device owner. To test updates, or anything about the release APK, use a release build. Candidate browsers stay allowed, so they can be tested ([Browsers](../guide/browsers.md#testing-a-browser)).
 
-Tester mode is kept on the phone, apart from QuitLock's state; removing QuitLock leaves it as it was. Instant removal and the developer tools live only in the `src/debug` source set, and a release build contains neither ([Invariants](../design/invariants.md), invariant 5). In a release build, tester mode does not exist. Builds aim to be reproducible, so anyone can check a release against the source ([Releasing](releasing.md)).
+Tester mode is kept on the phone, apart from QuitLock's state; removing QuitLock leaves it as it was. Instant removal and the developer tools live only in the `src/debug` source set, and a release build contains neither ([No instant removal in release builds](../design/invariants.md#no-instant-removal-in-release-builds)). In a release build, tester mode does not exist. Builds aim to be reproducible, so anyone can check a release against the source ([Releasing](releasing.md)).
 
 Until 2026-12-05 there was a separate tester build (`org.quitlock.tester`, Gradle build type `qa`) with a code that removed it at once. Tester mode replaces it. A phone with a tester build still installed keeps that build's own code; the desktop programs no longer look for it.
 

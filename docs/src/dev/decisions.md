@@ -39,6 +39,29 @@ Android turns its backup service off on a phone with a device owner, and QuitLoc
 
 The CLI looks for a phone by its MTP, PTP or adb interface. A PTP camera matches too, and is then sent AOA request 51, which it should stall. Harmless as far as is known; narrowing the match would miss phones in PTP mode.
 
+## The invariants regrouped and named (2026-12-18)
+
+Owner decision. The [invariants](../design/invariants.md) were a list of 13, numbered in the order they were written, and cited by number in pages and code that no check could follow. They are now 17, in five groups, each with a name. Pages and code cite them by name, so `scripts/check-docs.sh` catches a citation to one that was renamed. No behaviour changed.
+
+| Before | Now |
+|---|---|
+| 1, Loosening is delayed unless the owner and enough partners agree | Loosening waits, tightening is immediate |
+| 2, The holder of the phone can always get out | Always a way out |
+| 3, No stealth | No stealth |
+| 4, No monitoring | No monitoring, and No third-party services |
+| 5, Release builds contain no instant-removal code | No instant removal in release builds |
+| 6, Nothing is enforced until the user arms it | Nothing is enforced until it is armed |
+| 7, Shortening the delay is itself a loosening change | Loosening waits, tightening is immediate |
+| 8, Signatures are checked over the exact bytes received | Signatures cover the exact bytes received |
+| 9, Every signed command is bound to one device | Bound to one phone, numbered, and expiring |
+| 10, App updates are a loosening change | Loosening waits, tightening is immediate, and One way in |
+| 11, Teardown reverses everything | Teardown is complete |
+| 12, Security never depends on the transport | One way in |
+| 13, While armed, adb is on only during a debugging window | adb is off while armed |
+
+- **Five promises became invariants.** QuitLock already kept them, but only a design page said so: Cancel always works, The phone stays usable (the never-suspend rule of milestone 14), Released phones stay reachable (until now a rule in [Contributing](contributing.md)), When unsure, it loosens (the classifier's default), and Partners need the owner. Each one guards against loosening early or trapping the user.
+- **No third-party services, peers allowed.** Invariant 4 said the app's own code opens no network connection, apart from the dev build's log stream. The owner replaced that with a wider rule: QuitLock relies on no server, account, relay or cloud service, but its own devices may talk to each other directly, for example over a local network. Today's uses of a network are named exceptions: the DNS filter, the desktop's GitHub download and its DNS check, and the dev build's log stream. The app still contains no networking code, and `scripts/check-invariants.sh` still checks that. The first peer connection will change the check in the same change, under an owner decision. So a connection for Windows over the local network no longer needs an invariant changed, only that decision.
+
 ## Social media (2026-12-18)
 
 Owner decision. QuitLock's one social media account is on Bluesky, with the project's domain as its handle: [@quitlock.org](https://bsky.app/profile/quitlock.org), tied to quitlock.org by the DNS record `_atproto`. QuitLock has no account on X (Twitter), and the pages say that an account there, or anywhere else, that claims to be QuitLock is not official.
@@ -124,7 +147,7 @@ Asked for so a church youth group could use QuitLock, with two leaders as partne
 
 - **Up to ten partners** per phone, each with a key of their own. A partner phone PIN or password stays possible only with at most one partner key: it would not say whose it is.
 - **The member is always needed to loosen.** Partners alone can never loosen protection; they can only approve, and, when the rule says so, tighten.
-- **The partners' rule** sets how many partners a loosening change needs (then the delay), how many make it apply at once, and how many may tighten without the member. **This amends invariant 1:** at once is off by default, needs the owner too, and a weaker rule always waits.
+- **The partners' rule** sets how many partners a loosening change needs (then the delay), how many make it apply at once, and how many may tighten without the member. **This amends the invariant now called [Loosening waits, tightening is immediate](../design/invariants.md#loosening-waits-tightening-is-immediate):** at once is off by default, needs the owner too, and a weaker rule always waits.
 - **Approvals are by key only** for several partners; the phone takes no per-partner PIN.
 - **A change sent with enough approvals for the delay starts counting down at once;** the phone does not hold it for more. Signatures for at once are gathered in a file first.
 - **Damaged rule:** all partners, never at once, no tightening by partners.
@@ -144,7 +167,7 @@ Asked for so a church youth group could use QuitLock, with two leaders as partne
 The owner's first armed test on a real phone (Android 13) found the CLI hanging, setup's settings never reaching the phone, and a main screen that contradicted itself. Decisions, each confirmed by the owner:
 
 - **Sessions are gone; the phone answers while it is unlocked, with no tap.** A session had to be opened on the phone before every command; the CLI then waited up to 5 minutes for it, which looked like a hang, and each command used up the session. Unarmed and in dev builds the tap protected nothing, since adb was on anyway. Now a command connects, works and disconnects. Requiring the phone to be unlocked keeps an idle phone from answering whatever it is plugged into. Every change still needs a signature, so serving without a tap adds no way out.
-- **The 5-minute USB debugging tap stays for armed phones** (renamed **Allow USB debugging**), with its limit, tamper watch, self-check and log entries, because an adb shell is still a shell. Invariant 13 is unchanged in substance.
+- **The 5-minute USB debugging tap stays for armed phones** (renamed **Allow USB debugging**), with its limit, tamper watch, self-check and log entries, because an adb shell is still a shell. The invariant now called [adb is off while armed](../design/invariants.md#adb-is-off-while-armed) is unchanged in substance.
 - **The CLI fails at once** when adb says the phone is unauthorised, offline or not permitted, with what to do, instead of waiting. It waits only for the phone to be unlocked and for Android's accessory chooser.
 - **`--transport auto` uses adb first** when the phone has it on, and the USB accessory only otherwise, so a phone that adb reaches is never switched out of file transfer.
 - **Running setup again on an enrolled phone sends the settings as a config change,** signed with the enrolled owner key, instead of stopping. Setup saves the settings to `quitlock.toml` before touching the phone and reads them back afterwards.
@@ -156,7 +179,7 @@ The owner's first armed test on a real phone (Android 13) found the CLI hanging,
 
 ## Made in milestone 13 (2026-11-17)
 
-- **Sessions over the USB accessory last 15 minutes; with adb, 5.** The 5-minute limit exists because adb is a shell on the phone. An accessory session exposes only the session protocol, where every change needs a signature, so its length gives no extra way out, and 5 minutes was tight for `quitlock setup`, `dash` and a partner reading a review. Changes invariant 13. Superseded 2026-12-01: there are no sessions; the adb window keeps its 5 minutes.
+- **Sessions over the USB accessory last 15 minutes; with adb, 5.** The 5-minute limit exists because adb is a shell on the phone. An accessory session exposes only the session protocol, where every change needs a signature, so its length gives no extra way out, and 5 minutes was tight for `quitlock setup`, `dash` and a partner reading a review. Changed the invariant now called adb is off while armed. Superseded 2026-12-01: there are no sessions; the adb window keeps its 5 minutes.
 - **Config changes can start on the phone** (Propose a change, and Allow for a suspended app), behind the owner phone secret. Replaces "no config editing on the phone". It adds no way out: a phone-made change is exactly a `config push --draft` approved with the owner phone secret, so loosening still waits and still needs the partner. Closes milestone 6's gap that allowing an app needed a computer.
 - **Settings are display preferences only,** stored apart from enrolment (`quitlock_settings`), so nothing there can weaken protection. No adb default: adb stays a choice made on the phone each time.
 - **The theme setting** applies through a configuration override in every QuitLock screen, rather than `UiModeManager.setApplicationNightMode` on API 31 and later: one way for every API level.
@@ -168,8 +191,8 @@ The owner's first armed test on a real phone (Android 13) found the CLI hanging,
 
 ## Owner amendments, earlier
 
-- **The holder of the phone can always get out by re-pairing** (2026-11-15, invariant 2). Originally a keyless exit started on the phone. Replaced by "Pair a new key" plus the CLI's signed exit, which in solo mode gives the same total delay with one way out instead of two. Partner mode keeps a 72-hour minimum on re-pairing, so the owner cannot drop the partner at once.
-- **`INTERNET` is held for the Private DNS call** (2026-11-14, invariant 4). Originally forbidden outright, which made the documented call impossible: it tests the resolver from inside the app. What this costs: "no monitoring" used to show in the manifest alone; it now rests on the source containing no networking code, which the build checks and a reader can confirm.
+- **The holder of the phone can always get out by re-pairing** (2026-11-15, the invariant now called [Always a way out](../design/invariants.md#always-a-way-out)). Originally a keyless exit started on the phone. Replaced by "Pair a new key" plus the CLI's signed exit, which in solo mode gives the same total delay with one way out instead of two. Partner mode keeps a 72-hour minimum on re-pairing, so the owner cannot drop the partner at once.
+- **`INTERNET` is held for the Private DNS call** (2026-11-14, then part of No monitoring; since 2026-12-18 [No third-party services](../design/invariants.md#no-third-party-services)). Originally forbidden outright, which made the documented call impossible: it tests the resolver from inside the app. What this costs: "no monitoring" used to show in the manifest alone; it now rests on the source containing no networking code, which the build checks and a reader can confirm.
 - **The CLI may download a release from GitHub** (2026-11-15). The only network code in the project, in the CLI; the phone stays offline, and a download goes through the signed, delayed update path. It trusts nothing it fetches: `SHA256SUMS` only catches a damaged download; the signer checks, the owner's signature and the delay protect the phone.
 - **People and approvals** (2026-11-15, milestone 9): phone secrets for both people, waiting changes, three ways for a partner to join and to approve, recovery phrases. Before, approval meant a signature only.
 - **`config` bundles may name the config they replace** (2026-11-15, milestone 8), so a partner is shown exactly what changes, and an approval cannot be reused once the config has moved on.
@@ -239,7 +262,7 @@ The owner's first armed test on a real phone (Android 13) found the CLI hanging,
 - **The Linux CLI is static (musl);** Windows uses MSVC; there is no macOS build.
 - **Provenance attestations are skipped while the repository is private.**
 - **The default repository for `--github` is compiled in,** overridable with `QUITLOCK_GITHUB_REPO` at build time or `--repo`.
-- **Logging is Tracemark** (2026-12-14), the owner's own library, fetched from JitPack with that repository limited to its one group (`com.github.T342guy.tracemark`). It replaced log4k, which was added but never used. Every build logs to Logcat and writes a dump on a crash, on a contained failure and from Settings ([Debugging](debugging.md)). Invariant 4 is about what the user browses and which apps they use. Logs of what QuitLock did, including exception messages and stack traces, are not that, but they never name the user's sites or apps.
+- **Logging is Tracemark** (2026-12-14), the owner's own library, fetched from JitPack with that repository limited to its one group (`com.github.T342guy.tracemark`). It replaced log4k, which was added but never used. Every build logs to Logcat and writes a dump on a crash, on a contained failure and from Settings ([Debugging](debugging.md)). [No monitoring](../design/invariants.md#no-monitoring) is about what the user browses and which apps they use. Logs of what QuitLock did, including exception messages and stack traces, are not that, but they never name the user's sites or apps.
 - **Chrome's adult-site filter is a config option, `chrome.safe_sites`** (2026-12-14). It sets Chrome's `SafeSitesFilterBehavior`, so Google maintains the classification and the project keeps no list of its own. Chrome has only off and on for it, so it is a plain on-or-off setting. It is on in a new config (owner's choice). The key is optional and written only when on: a config from before it reads as off, so phones already armed keep what they enforce until it is turned on, which is a tightening change. Whether it blocks on a phone is still a [manual check](manual-checks.md).
 - **A dev build outside tester mode suspends no browser** (2026-12-14). Browsers QuitLock cannot configure run there, so a dev phone can be used for testing without them getting in the way; the blocklist and install policy still apply. Tester mode and release builds suspend them as before, and switching tester mode while armed applies the change at once.
 - **A phone PIN or password is the key's own** (2026-12-14, owner decisions). The owner found that a key's PIN or password did not reach the phone, and that anyone holding an armed phone could add a phone PIN where there was none. Decided: the computer sends the key's PIN or password as an Argon2id hash (the same settings as key files) in a signed `phone_secret` bundle, for the owner and for each partner from their own key; setting one on the phone is removed, and so is the screen lock as the owner's approval. A `phone_secret` bundle counts only signatures by that role's keys, so a phone secret typed on the phone can never replace itself. There were no users yet, so phones that already held a secret set on the phone get no migration: the old bundle type is simply gone. A key's PIN or password is now limited to what the phone's keypad can type. The phone still honours a partner known only by a phone PIN, though none can be added any more.

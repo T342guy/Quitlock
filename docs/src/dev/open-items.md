@@ -34,6 +34,7 @@ What must happen before the first release (added 2026-12-15).
 
 ## Known gaps
 
+- **[Released phones stay reachable](../design/invariants.md#released-phones-stay-reachable) has no check of its own.** Every released phone so far speaks connection protocol 2, the only one the desktop programs speak, so nothing is broken today. But no test keeps a released phone's hello, status and bundle formats, and nothing would fail if a change dropped them.
 - **The self-check's problem texts are English, built in Kotlin,** and go to the event log and the CLI as text. Translating them needs stable problem codes in the log format, which is a protocol change of its own.
 - **Screen readers cannot read the PIN panel,** by design: hiding what is typed, and QuitLock's own keys, from accessibility services hides them from screen readers too.
 - **Android 13 and later may not show the connection notification,** since QuitLock does not ask to post notifications.

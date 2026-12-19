@@ -94,7 +94,7 @@ The policies above stay in force whatever happens to the app; only the app can l
 
 In order: unsuspend everything QuitLock suspended, clear the browsers' managed configuration, return Private DNS to automatic, clear every user restriction, lift the uninstall block, then clear device owner. Only then does the app offer to uninstall itself. Teardown is safe to re-run if it was interrupted.
 
-Nothing may hold a removal up for good (invariant 2):
+Nothing may hold a removal up for good ([Teardown is complete](invariants.md#teardown-is-complete)):
 
 - Every step is tried, whatever happened to the ones before it.
 - A removal is marked as started before anything is undone, and upkeep (boot, the periodic job, opening the app) finishes one left half-done.

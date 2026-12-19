@@ -9,7 +9,7 @@ QuitLock is a commitment tool. This document says who it defends against, what i
 
 **The user, acting on impulse.** They hold the phone and the computer, know every PIN and password they set, have the key file and its passphrase, and have read this document and the source. They are not a skilled attacker with time to spare; they want a quick way out *now*, and will take one if it is quick.
 
-So the goal is not that QuitLock cannot be removed. It is that **every way out is slow, visible and deliberate**: slow enough for the impulse to pass, visible to the user and to a partner if there is one, and needing a decision rather than a reflex. The user can always get out (invariant 2). It takes hours, and it shows.
+So the goal is not that QuitLock cannot be removed. It is that **every way out is slow, visible and deliberate**: slow enough for the impulse to pass, visible to the user and to a partner if there is one, and needing a decision rather than a reflex. The user can always get out ([Always a way out](invariants.md#always-a-way-out)). It takes hours, and it shows.
 
 Also considered, more briefly:
 
@@ -26,7 +26,7 @@ Out of scope: a state-level attacker, physical attacks on the phone's hardware, 
 3. **The delay**: any loosening change, an app update, an exit, a shorter delay or a key change waits out the delay tier on the phone, measured so that changing the clock or rebooting earns nothing.
 4. **The record**: a hash-chained event log on the phone of every change to QuitLock, every debugging window and everything that ended one early.
 
-QuitLock never records browsing or app use (invariant 4). There is nothing of that kind to protect or leak.
+QuitLock never records browsing or app use ([No monitoring](invariants.md#no-monitoring)). There is nothing of that kind to protect or leak.
 
 ## Ways out, and how each is handled
 
@@ -42,9 +42,9 @@ QuitLock never records browsing or app use (invariant 4). There is nothing of th
 | Safe mode | **Not blocked** ([Decisions](../dev/decisions.md#not-blocking-safe-mode-or-a-factory-reset-2026-12-15)). Safe mode turns off the apps the user installed until the next restart | Whether the DNS lock, suspensions and browser settings stay in force in safe mode has not been checked on a phone ([Manual checks](../dev/manual-checks.md)) |
 | **Factory reset, from Settings or from recovery mode** | **Not blocked.** It wipes the phone, which makes it slow and costly | Stated in [Known limits](../guide/limits.md) and [Leaving](../guide/leaving.md) |
 | Change the clock to end a countdown | Within a boot only the monotonic clock counts; across a reboot the wall-clock difference, never less than zero; date and time settings are locked and automatic time forced on; a checkpoint is saved the moment the clock is set, so a jump from spoofed network time earns nothing even across a reboot ([Delays](delays.md#clock-changes)) | A jump made while the phone boots, before its first checkpoint; the clock receiver is not yet seen on a phone |
-| Shorten the delay first | Shortening is itself loosening and waits out the old delay (invariant 7) | — |
-| Send a crafted or replayed bundle | Ed25519 over the exact bytes received; device binding, sequence number and expiry (invariants 8 and 9); shared test vectors | — |
-| Install a modified QuitLock | An update must be signed with the installed app's certificate, is a loosening change, and waits out the delay (invariant 10) | During a debugging window, `adb install -r` may put a newer genuine release in place without the delay. Android still demands the same certificate, so it cannot be a modified one; the history records it as replaced outside QuitLock's own update ([Event log](../protocol/event-log.md)). Not yet tried on a phone |
+| Shorten the delay first | Shortening is itself loosening and waits out the old delay ([Loosening waits, tightening is immediate](invariants.md#loosening-waits-tightening-is-immediate)) | — |
+| Send a crafted or replayed bundle | Ed25519 over the exact bytes received; device binding, sequence number and expiry ([Signatures cover the exact bytes received](invariants.md#signatures-cover-the-exact-bytes-received), [Bound to one phone, numbered, and expiring](invariants.md#bound-to-one-phone-numbered-and-expiring)); shared test vectors | — |
+| Install a modified QuitLock | An update must be signed with the installed app's certificate, is a loosening change, and waits out the delay ([One way in](invariants.md#one-way-in)) | During a debugging window, `adb install -r` may put a newer genuine release in place without the delay. Android still demands the same certificate, so it cannot be a modified one; the history records it as replaced outside QuitLock's own update ([Event log](../protocol/event-log.md)). Not yet tried on a phone |
 | Lose or "lose" the key | Re-pairing replaces keys but cannot loosen anything; loosening still waits | — |
 | Use a computer the phone is plugged into | Over the USB accessory, the computer gets only the connection protocol, and only while the phone is unlocked. With USB debugging, see the next section | With USB debugging, a window of at most 5 minutes |
 | Kill QuitLock's process | A foreground service keeps it alive while it serves a computer or a debugging window is open; jobs, the boot receiver and app open run the self-check otherwise; a window whose process died is ended by a one-off job and, should the shell cancel that, by an alarm ([Connecting](connecting.md)) | Whether a shell can cancel the alarm is not yet checked on a phone |
@@ -58,7 +58,7 @@ An armed phone is reached over the USB accessory ([Connecting](connecting.md)). 
 
 **Allow USB debugging** gives the computer an adb shell for at most five minutes. It exists for computers that cannot use the accessory (Windows, for now). It is the main window an impulse could use, and one tap away, so it is limited by:
 
-- **Who opens it.** Only a tap on the phone opens one, never the computer. While armed, adb is off at every other time (invariant 13), and the event log records every window.
+- **Who opens it.** Only a tap on the phone opens one, never the computer. While armed, adb is off at every other time ([adb is off while armed](invariants.md#adb-is-off-while-armed)), and the event log records every window.
 - **What the shell can do.** Android refuses most of what matters to a shell facing a device owner: changing Private DNS or automatic time, force-stopping, clearing, disabling, suspending, hiding or uninstalling QuitLock, unsuspending what it suspended, new users ([platform facts](../dev/platform-facts.md), item 16, has the full table).
 - **The tamper watch.** The shell can still change a few things: set a global proxy, cancel QuitLock's jobs, restrict it in the background, take it off the battery allowlist, install an app, release an app from suspension. The watch looks every second, and at once on any global setting change, install, unsuspension or restriction change. The first change it finds closes the window and turns adb off, and the change is logged. In the release build tested on the API 36 emulator, adb was gone 222 ms after a proxy was set. The closing self-check then undoes what it can.
 - **What cannot be undone is reported.** A background restriction and a lost battery exemption cannot be reversed by QuitLock. The self-check reports them on the status screen until they are fixed, and the log shows when they happened.

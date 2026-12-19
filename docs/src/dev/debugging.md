@@ -7,7 +7,7 @@ The phone app logs with [Tracemark](https://github.com/T342guy/tracemark), the o
 
 ## What is logged
 
-Log lines say what QuitLock did: result codes, counts, durations, key IDs, lifecycle state, and the stack trace of a failure. They never name a site the user visits or an app they use ([invariant 4](../design/invariants.md#4-no-monitoring)). They never hold a secret, a signature, key bytes or a bundle's payload either. Tests in `android/core` check this for the bundle processor and the session server (`captureLogs`).
+Log lines say what QuitLock did: result codes, counts, durations, key IDs, lifecycle state, and the stack trace of a failure. They never name a site the user visits or an app they use ([No monitoring](../design/invariants.md#no-monitoring)). They never hold a secret, a signature, key bytes or a bundle's payload either. Tests in `android/core` check this for the bundle processor and the session server (`captureLogs`).
 
 Loggers are declared with `logger("core.BundleProcessor")` (or `logger<T>()`). Nicknames under `core.` belong to `android/core`, and the rest to the app.
 
@@ -71,7 +71,7 @@ The developer tools screen has **Crash the app now**, which crashes the app on a
 
 ## Live logs over the network (dev builds only)
 
-A dev build can send its log to [tracemark-server](https://github.com/T342guy/tracemark#sending-logs-to-the-server-otlp) on a computer, using `tracemark-otlp`. It is the only network connection QuitLock's own code makes, and only a dev build has it. This is an owner decision of 2026-12-14, an exception to the rule that the app has no networking code ([Decisions](decisions.md), [invariant 4](../design/invariants.md#4-no-monitoring)).
+A dev build can send its log to [tracemark-server](https://github.com/T342guy/tracemark#sending-logs-to-the-server-otlp) on a computer, using `tracemark-otlp`. It is the only network connection QuitLock's own code makes, and only a dev build has it. This is an owner decision of 2026-12-14, one of the named exceptions in [No third-party services](../design/invariants.md#no-third-party-services): the developer's computer is a peer, not a third party ([Decisions](decisions.md)).
 
 1. On the computer, start the server so the phone can reach it:
 

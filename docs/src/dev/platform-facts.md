@@ -36,7 +36,7 @@ Each item is checked in the milestone that first depends on it. Details for chec
 
 ### 1. `clearDeviceOwnerApp` (checked 2026-11-14)
 
-- Documentation ([DevicePolicyManager reference](https://developer.android.com/reference/android/app/admin/DevicePolicyManager#clearDeviceOwnerApp(java.lang.String))): deprecated since API 26, described as "expected to be used for testing purposes only". It is still present and no restriction to test-only apps is stated. The reference also says clearing policies afterwards is "a best-effort process and some other policies will still remain in place", which is why teardown undoes every policy itself before calling it (invariant 11).
+- Documentation ([DevicePolicyManager reference](https://developer.android.com/reference/android/app/admin/DevicePolicyManager#clearDeviceOwnerApp(java.lang.String))): deprecated since API 26, described as "expected to be used for testing purposes only". It is still present and no restriction to test-only apps is stated. The reference also says clearing policies afterwards is "a best-effort process and some other policies will still remain in place", which is why teardown undoes every policy itself before calling it ([Teardown is complete](../design/invariants.md#teardown-is-complete)).
 - Experiment: a debug-signed build **without** `android:testOnly` was made device owner on AOSP emulators and `RemovalTest` was run. The call succeeded and `dpm list-owners` reported no owners afterwards.
 - Not checked: real devices from any manufacturer. This goes on the manual checklist.
 
@@ -144,7 +144,7 @@ What the reference documents: the result codes `PRIVATE_DNS_SET_NO_ERROR` (0), `
 What it does not say, found by experiment on the API 36 emulator:
 
 - **The connectivity check runs inside the calling app's own process** (`android.net.PrivateDnsConnectivityChecker`, called from `DevicePolicyManager`, seen in a stack trace). Without the INTERNET permission the app cannot open a socket, the check fails with `EPERM`, and the call returns `HOST_NOT_SERVING` every time without reaching the system service.
-- This contradicted invariant 4 as first written (no INTERNET). **Decision by the project owner, 2026-11-14: the app holds INTERNET for this one call**, and invariant 4 was amended. `scripts/check-invariants.sh` now enforces an exact list of permissions and the absence of networking code instead.
+- This contradicted the first wording of No monitoring (no INTERNET). **Decision by the project owner, 2026-11-14: the app holds INTERNET for this one call**, and the invariant was amended; it is now part of [No third-party services](../design/invariants.md#no-third-party-services). `scripts/check-invariants.sh` now enforces an exact list of permissions and the absence of networking code instead.
 - With an unaffiliated secondary user present, `setGlobalPrivateDnsModeOpportunistic` throws `SecurityException` ("operation not allowed when device has unaffiliated users") rather than returning code 2. The code treats an exception from either call as a failure.
 
 How the code uses it:

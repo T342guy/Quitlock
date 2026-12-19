@@ -21,7 +21,7 @@ The user should never have to think about bundles: they plug the phone in, run a
 
 There is no server and no network protocol. Everything goes over the USB cable. The exceptions are on the computer: `quitlock update --github` (and `provision --github`, and the desktop app's setup) downloads a release APK from the project's GitHub releases, and a DNS filter host is checked to answer DNS over TLS before the phone is told to use it. The phone never contacts anything, and a downloaded APK goes through the same signed, delayed update path as any other.
 
-The app holds Android's `INTERNET` permission for a single platform call, explained in [Invariants](invariants.md) (number 4).
+The app holds Android's `INTERNET` permission for a single platform call, explained in [No third-party services](invariants.md#no-third-party-services).
 
 ## Who it defends against
 

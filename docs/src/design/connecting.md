@@ -18,7 +18,7 @@ The CLI fails at once, with what to do, when it cannot connect: no phone, adb no
 
 ## The debugging window
 
-An armed phone in a release build has adb off (invariant 13). For a computer that cannot use the accessory, the main screen has **Allow USB debugging (5 min)**:
+An armed phone in a release build has adb off ([adb is off while armed](invariants.md#adb-is-off-while-armed)). For a computer that cannot use the accessory, the main screen has **Allow USB debugging (5 min)**:
 
 1. The app runs the self-check, lifts the debugging restriction, turns adb on and starts a 5-minute timer. Installs from then on count as adb installs.
 2. While it is open, the app checks every second for what an adb shell could change against it: a proxy, an app installed over USB, a suspended app released, its own checks cancelled or restricted. On finding one it closes the window at once.

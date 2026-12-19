@@ -104,6 +104,13 @@
     <string name="button_cancel_pending">Cancel this change</string>
     <string name="cancel_pending_message">Cancel the pending change? It is dropped at once and protection stays as it is.</string>
     <string name="keep">Keep it</string>
+    <string name="countdown_channel">Countdowns</string>
+    <string name="countdown_notice_text">Takes effect when the countdown ends. You can cancel it until then.</string>
+    <string name="countdown_notice_public">QuitLock: a change is counting down</string>
+    <string name="notify_ask_title">Show countdowns in your notifications?</string>
+    <string name="notify_ask_detail">When a change that lowers protection is counting down, a notification shows what it is and how long is left, with a button to cancel it. On the lock screen it only says that a change is counting down.</string>
+    <string name="notify_ask_allow">Allow notifications</string>
+    <string name="notify_ask_later">Not now</string>
 
     <string name="button_re_pair">Pair a new key</string>
     <string name="re_pair_title">Pair a new key?</string>
@@ -388,6 +395,9 @@
     <string name="settings_notification">Connection notification</string>
     <string name="settings_notification_detail">Choose how Android shows it.</string>
     <string name="settings_notification_missing">This phone has no settings for that.</string>
+    <string name="settings_countdowns">Countdowns</string>
+    <string name="settings_countdown_notice">Countdown notification</string>
+    <string name="settings_countdown_notice_detail">Shows a change that lowers protection, and how long is left, while it counts down. Allow notifications for QuitLock to see it.</string>
     <string name="settings_protection">Protection in force</string>
     <string name="settings_protection_none">No settings yet. Run “quitlock setup” on your computer.</string>
     <string name="settings_protection_detail">To change it from your computer: “quitlock config edit”. Or propose a change here.</string>

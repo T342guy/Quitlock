@@ -1,6 +1,6 @@
 ---
 title: "The phone app"
-description: "The phone app's screens: the main screen with its state and any countdown, Settings, and proposing a change on the phone."
+description: "The phone app's screens: the main screen with its state and any countdown, Settings, the countdown notification, and proposing a change on the phone."
 ---
 
 > [!TIP]
@@ -18,6 +18,7 @@ From the top:
 
   Below the state: the mode, delay and DNS filter, shown only once your settings have reached the phone; and, when armed, one self-check line, such as **All protections in place**. Tap it for the details.
 - **Counting down:** a loosening change waiting out the delay, with the time left, a bar that fills as it runs, and **Cancel this change**, which drops it at once and needs nothing.
+- **Show countdowns in your notifications?** Once the phone is armed, on Android 13 and later, until you answer: **Allow notifications** or **Not now** ([Notifications](#notifications)).
 - **Waiting for approval:** a change that still needs someone, with what it changes, then an **approval bar**: how many approvals it has of how many it needs ("1 of 2 approvals"), and a circle for each person, with a check once they have approved. The owner is marked Owner, and each partner by the start of their key's fingerprint, as on the People screen. Then when it expires, the Approve buttons and Cancel. For a new partner's key, **Confirm the new partner** shows its fingerprint to check against their computer first. Whoever still has to approve but has no phone PIN or password here is told how to approve instead, on their computer. TalkBack reads the bar as one sentence: who has approved and who still needs to.
 - **Computer:** whether a computer is connected. On an armed phone, **Allow USB debugging (5 min)** for a computer that cannot use the USB accessory ([Everyday use](everyday.md#reaching-the-phone)); while it is on, the time left and **Turn off USB debugging**. **Import bundle from file** is here too.
 - A short list of other screens:
@@ -35,11 +36,18 @@ If the main screen will not open, or has crashed twice in 10 minutes, QuitLock o
 
 - **Appearance:** the theme (follow the system, light or dark), how many entries History shows, and a 24-hour clock for them.
 - **Computer:** keep the screen on while a computer is connected or USB debugging is allowed (while QuitLock is showing), and the system settings for the notification shown meanwhile.
+- **Countdowns:** the system settings for the countdown notification, or for QuitLock's notifications while they are not allowed ([Notifications](#notifications)).
 - **Protection in force:** every setting of the config, in plain words, and **Propose a change**.
 - **About:** version and build, package, device ID, key fingerprints, licence.
 - **Save a copy:** save the history as a file (`quitlock log verify <file>` checks it on a computer), a plain-text status report for someone helping you, or the app log. The app log says what QuitLock did and where it went wrong; attach it when you report a bug. It names the apps QuitLock checked or suspended, but holds nothing about what you browse or how you use your apps. Android's own save dialog asks where; QuitLock needs no storage permission.
 
 None of these can loosen protection.
+
+## Notifications
+
+While a change that lowers protection counts down, QuitLock can show it in your notifications: what the change is, the time left counting down, and **Cancel this change**, which opens the main screen and asks you to confirm, as the button there does. The notification goes away when the countdown ends or is cancelled. On the lock screen it says only that a change is counting down.
+
+On Android 13 and later QuitLock must be allowed to show notifications. The main screen asks once, after arming; later, **Settings**, **Countdown notification** opens the place to allow them. Allowing them also shows the notice while a computer is connected or USB debugging is on. If you do not allow them, nothing else changes: the main screen always shows a countdown, and the countdown never depends on the notification.
 
 ## Changing a setting on the phone
 

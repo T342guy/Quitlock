@@ -131,6 +131,19 @@ None of these could be run on 2026-11-17: neither emulator image would boot on t
 
 - [ ] **Android's backup with QuitLock as the device owner** ([platform facts](platform-facts.md), item 31). Before setup, note what the phone's Settings say about backup (Google's, and the maker's own, such as Samsung Cloud), and run a backup. Set QuitLock up, then arm it. Expected, from the documentation: backup is off, or cannot be started, while QuitLock is the device owner. Note what Settings shows at each step, and whether backup is on again after QuitLock is removed.
 
+## Countdown notification (added 2026-12-19)
+
+From the documentation only ([platform facts](platform-facts.md), item 32). Any build, armed (tester mode for a dev build), on Android 13 or later unless noted.
+
+- [ ] **The question.** After arming, the main screen shows **Show countdowns in your notifications?** **Allow notifications** opens Android's dialog. Either answer hides the card for good. On Android 12 or earlier the card never shows.
+- [ ] **The countdown.** With notifications allowed, send a loosening change. Expected: a notification at once, naming the change and counting down to the same time as the main screen, without being updated every second. It goes away when the countdown ends or is cancelled.
+- [ ] **Cancel.** **Cancel this change** in the notification opens the main screen with the confirmation; **Keep it** keeps the countdown, the other button cancels it.
+- [ ] **Lock screen.** With the phone locked, the notification says only "QuitLock: a change is counting down".
+- [ ] **After a reboot.** With a countdown running, restart the phone. Expected: the notification comes back once the phone has started, with the same end time.
+- [ ] **Allowed later.** Answer **Not now**, start a countdown, then turn notifications on from **Settings**, **Countdown notification**. Expected: the notification appears within a few seconds of opening QuitLock again.
+- [ ] **Dismissing it.** Swipe the notification away on Android 14 or later, and note whether Android lets it go (a device owner may count as a device policy controller).
+- [ ] **The connection notice.** With notifications allowed, connect a computer. Expected: "Connected to your computer" shows in the notifications, not only in the Task Manager.
+
 ## Review fixes (added 2026-12-04)
 
 Fixed in code and unit-tested where a unit test can reach; these need a phone.

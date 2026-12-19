@@ -39,6 +39,15 @@ Android turns its backup service off on a phone with a device owner, and QuitLoc
 
 The CLI looks for a phone by its MTP, PTP or adb interface. A PTP camera matches too, and is then sent AOA request 51, which it should stall. Harmless as far as is known; narrowing the match would miss phones in PTP mode.
 
+## Countdowns in the notifications (2026-12-18)
+
+Owner decision. The app holds `POST_NOTIFICATIONS`, so that a running countdown can show in the notifications with a way to cancel it ([Phone app](../guide/phone-app.md#notifications)). Until now QuitLock asked for no notification permission, and on Android 13 and later its connection notice reached only the Task Manager.
+
+- **Asked once, after arming,** with a card on the main screen, because Android 13 and later only lets an app ask in a dialog. Settings opens the system's notification settings from then on, since Android does not say whether its dialog keeps showing after refusals ([platform facts](platform-facts.md), item 32). Rejected: granting the permission to itself as the device owner, which would show notifications nobody chose to see.
+- **The countdown never depends on it.** The delay engine tells the notification of every save through `WatchedPendingStore`, which drops whatever the notification code throws, so a countdown always starts, applies and can be cancelled ([Cancel always works](../design/invariants.md#cancel-always-works)).
+- **Cancel opens the main screen's confirmation** rather than cancelling from the notification, so a stray tap in the notification shade does not drop a change.
+- **It names nothing on the lock screen,** and its text names no app or site anywhere ([No monitoring](../design/invariants.md#no-monitoring)).
+
 ## The invariants regrouped and named (2026-12-18)
 
 Owner decision. The [invariants](../design/invariants.md) were a list of 13, numbered in the order they were written, and cited by number in pages and code that no check could follow. They are now 17, in five groups, each with a name. Pages and code cite them by name, so `scripts/check-docs.sh` catches a citation to one that was renamed. No behaviour changed.

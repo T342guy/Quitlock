@@ -1,10 +1,12 @@
 package org.quitlock
 
+import android.Manifest
 import android.app.AlertDialog
 import android.content.Intent
 import android.content.res.ColorStateList
 import android.graphics.drawable.RippleDrawable
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import android.os.SystemClock
 import android.text.Editable
@@ -59,6 +61,9 @@ class MainActivity : QuitLockActivity() {
     private lateinit var pendingTime: TextView
     private lateinit var pendingBar: ProgressBar
     private lateinit var cancelButton: Button
+
+    /** Android 13 and later: asks to show countdowns in the notifications. */
+    private lateinit var notifyCard: LinearLayout
 
     private lateinit var people: PeopleViews
 
@@ -147,10 +152,24 @@ class MainActivity : QuitLockActivity() {
         }
         try {
             build()
+            confirmCancelIfAsked(intent)
         } catch (t: Throwable) {
             Crashes.contained("main-screen", t)
             toRescue()
         }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        if (!rescued) confirmCancelIfAsked(intent)
+    }
+
+    /** The countdown notification's Cancel: the same confirmation as the button here. */
+    private fun confirmCancelIfAsked(intent: Intent?) {
+        if (intent?.getBooleanExtra(EXTRA_CONFIRM_CANCEL, false) != true) return
+        intent.removeExtra(EXTRA_CONFIRM_CANCEL)
+        if (snap.pending != null) confirmCancel()
     }
 
     /** This screen failed: recovery takes over, with the ways out. */
@@ -220,6 +239,20 @@ class MainActivity : QuitLockActivity() {
         }
         counting.addView(pendingBar, LinearLayout.LayoutParams(MATCH_PARENT, dp(8)).apply { topMargin = dp(12) })
         cancelButton = button(counting, R.string.button_cancel_pending, Style.SECONDARY, ::confirmCancel)
+
+        // Countdowns in the notifications: asked once, and again from Settings.
+        notifyCard = card(column)
+        notifyCard.addView(text(getString(R.string.notify_ask_title), 16f, R.color.text, bold = true))
+        notifyCard.addView(text(getString(R.string.notify_ask_detail), 14f, R.color.text_muted).apply { setPadding(0, dp(6), 0, 0) })
+        button(notifyCard, R.string.notify_ask_allow, Style.SECONDARY) {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), NOTIFY_REQUEST)
+            }
+        }
+        button(notifyCard, R.string.notify_ask_later, Style.SECONDARY) {
+            prefs.countdownAsked = true
+            render()
+        }
 
         // A change waiting for approval, and how to approve it.
         people = PeopleViews(this, column, withWaiting = true, withPeople = false)
@@ -316,6 +349,15 @@ class MainActivity : QuitLockActivity() {
 
     override fun busyChanged() = render()
 
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode != NOTIFY_REQUEST) return
+        prefs.countdownAsked = true
+        // A save of the countdown posts it, if one is running.
+        if (Countdowns.allowed(this)) onWorker { core.engine.current() }
+        render()
+    }
+
     override fun afterWork() {
         render()
         tick()
@@ -408,6 +450,8 @@ class MainActivity : QuitLockActivity() {
             val done = 1.0 - left.toDouble() / waiting.totalMs.coerceAtLeast(1)
             pendingBar.progress = (done * 1000).toInt().coerceIn(0, 1000)
         }
+
+        notifyCard.shown(armed && !Countdowns.allowed(this) && !prefs.countdownAsked)
 
         people.render(lifecycle, busy)
 
@@ -641,5 +685,11 @@ class MainActivity : QuitLockActivity() {
 
         /** The largest envelope, plus the APK an update carries after it. */
         const val MAX_IMPORT = (1 shl 20) + 1024 + SessionServer.MAX_APK
+
+        /** Opens the confirmation to cancel the countdown, from its notification. */
+        const val EXTRA_CONFIRM_CANCEL = "org.quitlock.CONFIRM_CANCEL"
+
+        /** The request code for asking to post notifications. */
+        const val NOTIFY_REQUEST = 7
     }
 }

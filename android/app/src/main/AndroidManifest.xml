@@ -51,6 +51,14 @@
     -->
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
 
+    <!--
+      Shows a running countdown in the notifications, with a way to cancel it
+      (docs/src/guide/phone-app.md, "Notifications"). Asked for once on the
+      main screen from Android 13; the countdown never depends on it. An owner
+      decision of 2026-12-18 (docs/src/dev/decisions.md).
+    -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
     <!-- Connecting over the USB accessory (docs/src/design/connecting.md). Not required: without it, adb and file import remain. -->
     <uses-feature android:name="android.hardware.usb.accessory" android:required="false" />
 

@@ -174,7 +174,7 @@ Today the app opens no network connection of its own. It holds `INTERNET` only b
 
 - **Why:** a third party could log what QuitLock does, or go away and take QuitLock with it. A device the user or a partner owns can do neither. With no server there is no account to make, nothing to keep running and nothing to leak.
 - **Enforced by:** `scripts/check-invariants.sh`. It checks the exact permission list, rejects networking code in the app, keeps `tracemark-otlp` in the debug build only, and allows cleartext traffic only in the debug manifest. On the computer, `desktop/deny.toml` bans a second HTTP client, a second TLS stack and async runtimes, so the desktop's network use stays in `github.rs` and `dnscheck.rs`.
-- **See:** [Overview](overview.md#no-network), [Connecting](connecting.md).
+- **See:** [Overview](overview.md#no-third-party-services), [Connecting](connecting.md).
 
 ## Builds and debugging
 

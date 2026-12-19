@@ -1,7 +1,8 @@
 //! Fetch a release APK from GitHub, for `quitlock update --github`.
 //!
-//! This is the only network code in QuitLock, and it is in the CLI; the
-//! phone stays offline (docs/src/design/overview.md, "No network").
+//! This and the DNS filter check (dnscheck.rs) are QuitLock's only network
+//! code, both on the computer; the phone's own code opens no network
+//! connection (docs/src/design/overview.md, "No third-party services").
 //! What it downloads is not trusted for anything: the SHA256SUMS file from
 //! the same release only catches a damaged download. Who signed the APK is
 //! checked against the release certificate, and the phone refuses any APK

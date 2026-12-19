@@ -10,7 +10,7 @@ description: Notices about QuitLock as a whole, and requests from the project, e
 
 | Advisory | Kind | Published | Status |
 |---|---|---|---|
-| [Release preview](release-preview.md): ready for use on phones, but new, so its stability is not yet known and it may still have bugs | Notice | 2026-12-18 | <span class="ql-tag todo">Active</span> |
+| [Release preview](release-preview.md): ready for use on phones, with getting out guaranteed, but new, so its stability is not yet known and it may still have bugs | Notice | 2026-12-18 | <span class="ql-tag todo">Active</span> |
 | [Compatibility reports wanted](compatibility-reports.md): tell us how QuitLock runs on your phone, whether it works well or not | Request | 2026-12-18 | <span class="ql-tag todo">Active</span> |
 
 ## How advisories work

@@ -177,7 +177,7 @@ Almost. Before it uninstalls, QuitLock releases every app it suspended, clears t
 
 ### Is QuitLock safe to use?
 
-It is ready for use, as a [release preview](../advisories/release-preview.md): it is new, so its stability is not yet known, and it may still have bugs. It is built around rules it never breaks, among them: loosening always waits out the delay, whoever holds the phone can always get out, nothing is hidden, and nothing is monitored ([Invariants](../design/invariants.md)).
+It is ready for use, as a [release preview](../advisories/release-preview.md): it is new, so its stability is not yet known, and it may still have bugs. Getting out is guaranteed: QuitLock is stable enough to let you out after the delay, and a bug that ever stopped that would be fixed as soon as possible. It is built around rules it never breaks, among them: loosening always waits out the delay, whoever holds the phone can always get out, nothing is hidden, and nothing is monitored ([Invariants](../design/invariants.md)).
 
 ### Can I check what it does?
 

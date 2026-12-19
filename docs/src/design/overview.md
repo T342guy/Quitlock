@@ -1,6 +1,6 @@
 ---
 title: "Overview"
-description: "QuitLock's design in brief: the phone app and the desktop programs, no third-party services, who it defends against, the terms these pages use, and what is not planned."
+description: "QuitLock's design in brief: the phone app and the desktop programs, no third-party services, who it defends against, and the terms these pages use."
 ---
 
 QuitLock has two parts and no server.
@@ -62,13 +62,6 @@ The technical pages use these words with one meaning each. The guide's [Words ex
 - **Connection and transport:** a connection is one exchange between a desktop program and the app. The transport carries it: the USB accessory or adb ([Connecting](connecting.md)).
 - **Debugging window:** up to 5 minutes with adb on, opened on an armed phone with **Allow USB debugging** ([The debugging window](connecting.md#the-debugging-window)).
 
-## Not planned
+## What comes next
 
-These are not planned for version 1. What is planned, and what is still being decided, is in the [Roadmap](../dev/roadmap.md).
-
-- On-device image or screen content detection
-- A local filtering VPN, or system-wide custom domain lists
-- Hardware key attestation of the installed build
-- Browsers that do not read Android managed configuration ([Browsers](../guide/browsers.md)); Chromium-based ones that do are managed
-- iOS
-- Anything that relies on a third-party service
+What is planned, what is still being decided and what is not planned are in the [Roadmap](../dev/roadmap.md).

@@ -122,4 +122,26 @@ class ConfigTest {
         assertEquals(on, Config.parse(on.toJson()))
         assertEquals(off, Config.parse(off.toJson()))
     }
+
+    /** Older apps do not know dns.fallback_host: it is written only when set, and reads back the same. */
+    @Test
+    fun fallbackIsWrittenOnlyWhenSet() {
+        val none = Config.DEFAULT.copy(dnsFallback = null)
+        assertFalse((none.toJson()["dns"] as Json.Obj).fields.containsKey("fallback_host"))
+        assertEquals(none, Config.parse(none.toJson()))
+        val set = none.copy(dnsFallback = "filter.example.net")
+        assertEquals(Json.Str("filter.example.net"), (set.toJson()["dns"] as Json.Obj)["fallback_host"])
+        assertEquals(set, Config.parse(set.toJson()))
+    }
+
+    /**
+     * A stored config must always read back, so a fallback on the primary's
+     * provider parses; only a config that arrives is refused for it.
+     */
+    @Test
+    fun aSameProviderFallbackParsesButIsNotAccepted() {
+        val json = Config.DEFAULT.copy(dnsHost = "family-filter-dns.cleanbrowsing.org", dnsFallback = "adult-filter-dns.cleanbrowsing.org").toJson()
+        assertNotNull(Config.parse(json))
+        assertFalse(ConfigRulesV1.isValid(json))
+    }
 }

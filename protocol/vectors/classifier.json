@@ -1592,6 +1592,86 @@
           "tier": "medium"
         },
         "dns": {
+          "fallback_host": "filter.example.net",
+          "provider_host": "family-filter-dns.cleanbrowsing.org"
+        },
+        "schema": 1
+      },
+      "expect": "tightening",
+      "name": "fallback_unchanged_tier_raised",
+      "proposed": {
+        "apps": {
+          "allowlist": [
+            "com.example.ok",
+            "com.example.fine"
+          ],
+          "blocklist": [
+            "com.example.bad"
+          ],
+          "browser_allowlist": [
+            "org.example.browser"
+          ],
+          "install_policy": "trusted_installers",
+          "trusted_installers": [
+            "com.android.vending",
+            "org.fdroid.fdroid"
+          ]
+        },
+        "chrome": {
+          "disable_incognito": true,
+          "force_safesearch": true,
+          "url_allowlist": [
+            "good.example",
+            "fine.example"
+          ],
+          "url_blocklist": [
+            "bad.example"
+          ]
+        },
+        "delay": {
+          "tier": "long"
+        },
+        "dns": {
+          "fallback_host": "filter.example.net",
+          "provider_host": "family-filter-dns.cleanbrowsing.org"
+        },
+        "schema": 1
+      }
+    },
+    {
+      "current": {
+        "apps": {
+          "allowlist": [
+            "com.example.ok",
+            "com.example.fine"
+          ],
+          "blocklist": [
+            "com.example.bad"
+          ],
+          "browser_allowlist": [
+            "org.example.browser"
+          ],
+          "install_policy": "trusted_installers",
+          "trusted_installers": [
+            "com.android.vending",
+            "org.fdroid.fdroid"
+          ]
+        },
+        "chrome": {
+          "disable_incognito": true,
+          "force_safesearch": true,
+          "url_allowlist": [
+            "good.example",
+            "fine.example"
+          ],
+          "url_blocklist": [
+            "bad.example"
+          ]
+        },
+        "delay": {
+          "tier": "medium"
+        },
+        "dns": {
           "provider_host": "family-filter-dns.cleanbrowsing.org"
         },
         "schema": 1
@@ -1710,6 +1790,404 @@
         },
         "dns": {
           "provider_host": "Family-Filter-DNS.cleanbrowsing.org"
+        },
+        "schema": 1
+      }
+    },
+    {
+      "current": {
+        "apps": {
+          "allowlist": [
+            "com.example.ok",
+            "com.example.fine"
+          ],
+          "blocklist": [
+            "com.example.bad"
+          ],
+          "browser_allowlist": [
+            "org.example.browser"
+          ],
+          "install_policy": "trusted_installers",
+          "trusted_installers": [
+            "com.android.vending",
+            "org.fdroid.fdroid"
+          ]
+        },
+        "chrome": {
+          "disable_incognito": true,
+          "force_safesearch": true,
+          "url_allowlist": [
+            "good.example",
+            "fine.example"
+          ],
+          "url_blocklist": [
+            "bad.example"
+          ]
+        },
+        "delay": {
+          "tier": "medium"
+        },
+        "dns": {
+          "provider_host": "family-filter-dns.cleanbrowsing.org"
+        },
+        "schema": 1
+      },
+      "expect": "loosening",
+      "name": "fallback_added",
+      "proposed": {
+        "apps": {
+          "allowlist": [
+            "com.example.ok",
+            "com.example.fine"
+          ],
+          "blocklist": [
+            "com.example.bad"
+          ],
+          "browser_allowlist": [
+            "org.example.browser"
+          ],
+          "install_policy": "trusted_installers",
+          "trusted_installers": [
+            "com.android.vending",
+            "org.fdroid.fdroid"
+          ]
+        },
+        "chrome": {
+          "disable_incognito": true,
+          "force_safesearch": true,
+          "url_allowlist": [
+            "good.example",
+            "fine.example"
+          ],
+          "url_blocklist": [
+            "bad.example"
+          ]
+        },
+        "delay": {
+          "tier": "medium"
+        },
+        "dns": {
+          "fallback_host": "filter.example.net",
+          "provider_host": "family-filter-dns.cleanbrowsing.org"
+        },
+        "schema": 1
+      }
+    },
+    {
+      "current": {
+        "apps": {
+          "allowlist": [
+            "com.example.ok",
+            "com.example.fine"
+          ],
+          "blocklist": [
+            "com.example.bad"
+          ],
+          "browser_allowlist": [
+            "org.example.browser"
+          ],
+          "install_policy": "trusted_installers",
+          "trusted_installers": [
+            "com.android.vending",
+            "org.fdroid.fdroid"
+          ]
+        },
+        "chrome": {
+          "disable_incognito": true,
+          "force_safesearch": true,
+          "url_allowlist": [
+            "good.example",
+            "fine.example"
+          ],
+          "url_blocklist": [
+            "bad.example"
+          ]
+        },
+        "delay": {
+          "tier": "medium"
+        },
+        "dns": {
+          "fallback_host": "filter.example.net",
+          "provider_host": "family-filter-dns.cleanbrowsing.org"
+        },
+        "schema": 1
+      },
+      "expect": "loosening",
+      "name": "fallback_removed",
+      "proposed": {
+        "apps": {
+          "allowlist": [
+            "com.example.ok",
+            "com.example.fine"
+          ],
+          "blocklist": [
+            "com.example.bad"
+          ],
+          "browser_allowlist": [
+            "org.example.browser"
+          ],
+          "install_policy": "trusted_installers",
+          "trusted_installers": [
+            "com.android.vending",
+            "org.fdroid.fdroid"
+          ]
+        },
+        "chrome": {
+          "disable_incognito": true,
+          "force_safesearch": true,
+          "url_allowlist": [
+            "good.example",
+            "fine.example"
+          ],
+          "url_blocklist": [
+            "bad.example"
+          ]
+        },
+        "delay": {
+          "tier": "medium"
+        },
+        "dns": {
+          "provider_host": "family-filter-dns.cleanbrowsing.org"
+        },
+        "schema": 1
+      }
+    },
+    {
+      "current": {
+        "apps": {
+          "allowlist": [
+            "com.example.ok",
+            "com.example.fine"
+          ],
+          "blocklist": [
+            "com.example.bad"
+          ],
+          "browser_allowlist": [
+            "org.example.browser"
+          ],
+          "install_policy": "trusted_installers",
+          "trusted_installers": [
+            "com.android.vending",
+            "org.fdroid.fdroid"
+          ]
+        },
+        "chrome": {
+          "disable_incognito": true,
+          "force_safesearch": true,
+          "url_allowlist": [
+            "good.example",
+            "fine.example"
+          ],
+          "url_blocklist": [
+            "bad.example"
+          ]
+        },
+        "delay": {
+          "tier": "medium"
+        },
+        "dns": {
+          "fallback_host": "filter.example.net",
+          "provider_host": "family-filter-dns.cleanbrowsing.org"
+        },
+        "schema": 1
+      },
+      "expect": "loosening",
+      "name": "fallback_changed",
+      "proposed": {
+        "apps": {
+          "allowlist": [
+            "com.example.ok",
+            "com.example.fine"
+          ],
+          "blocklist": [
+            "com.example.bad"
+          ],
+          "browser_allowlist": [
+            "org.example.browser"
+          ],
+          "install_policy": "trusted_installers",
+          "trusted_installers": [
+            "com.android.vending",
+            "org.fdroid.fdroid"
+          ]
+        },
+        "chrome": {
+          "disable_incognito": true,
+          "force_safesearch": true,
+          "url_allowlist": [
+            "good.example",
+            "fine.example"
+          ],
+          "url_blocklist": [
+            "bad.example"
+          ]
+        },
+        "delay": {
+          "tier": "medium"
+        },
+        "dns": {
+          "fallback_host": "filter.example.com",
+          "provider_host": "family-filter-dns.cleanbrowsing.org"
+        },
+        "schema": 1
+      }
+    },
+    {
+      "current": {
+        "apps": {
+          "allowlist": [
+            "com.example.ok",
+            "com.example.fine"
+          ],
+          "blocklist": [
+            "com.example.bad"
+          ],
+          "browser_allowlist": [
+            "org.example.browser"
+          ],
+          "install_policy": "trusted_installers",
+          "trusted_installers": [
+            "com.android.vending",
+            "org.fdroid.fdroid"
+          ]
+        },
+        "chrome": {
+          "disable_incognito": true,
+          "force_safesearch": true,
+          "url_allowlist": [
+            "good.example",
+            "fine.example"
+          ],
+          "url_blocklist": [
+            "bad.example"
+          ]
+        },
+        "delay": {
+          "tier": "medium"
+        },
+        "dns": {
+          "fallback_host": "filter.example.net",
+          "provider_host": "family-filter-dns.cleanbrowsing.org"
+        },
+        "schema": 1
+      },
+      "expect": "loosening",
+      "name": "fallback_case_changed",
+      "proposed": {
+        "apps": {
+          "allowlist": [
+            "com.example.ok",
+            "com.example.fine"
+          ],
+          "blocklist": [
+            "com.example.bad"
+          ],
+          "browser_allowlist": [
+            "org.example.browser"
+          ],
+          "install_policy": "trusted_installers",
+          "trusted_installers": [
+            "com.android.vending",
+            "org.fdroid.fdroid"
+          ]
+        },
+        "chrome": {
+          "disable_incognito": true,
+          "force_safesearch": true,
+          "url_allowlist": [
+            "good.example",
+            "fine.example"
+          ],
+          "url_blocklist": [
+            "bad.example"
+          ]
+        },
+        "delay": {
+          "tier": "medium"
+        },
+        "dns": {
+          "fallback_host": "Filter.Example.net",
+          "provider_host": "family-filter-dns.cleanbrowsing.org"
+        },
+        "schema": 1
+      }
+    },
+    {
+      "current": {
+        "apps": {
+          "allowlist": [
+            "com.example.ok",
+            "com.example.fine"
+          ],
+          "blocklist": [
+            "com.example.bad"
+          ],
+          "browser_allowlist": [
+            "org.example.browser"
+          ],
+          "install_policy": "trusted_installers",
+          "trusted_installers": [
+            "com.android.vending",
+            "org.fdroid.fdroid"
+          ]
+        },
+        "chrome": {
+          "disable_incognito": true,
+          "force_safesearch": true,
+          "url_allowlist": [
+            "good.example",
+            "fine.example"
+          ],
+          "url_blocklist": [
+            "bad.example"
+          ]
+        },
+        "delay": {
+          "tier": "medium"
+        },
+        "dns": {
+          "fallback_host": "filter.example.net",
+          "provider_host": "family-filter-dns.cleanbrowsing.org"
+        },
+        "schema": 1
+      },
+      "expect": "loosening",
+      "name": "fallback_and_primary_swapped",
+      "proposed": {
+        "apps": {
+          "allowlist": [
+            "com.example.ok",
+            "com.example.fine"
+          ],
+          "blocklist": [
+            "com.example.bad"
+          ],
+          "browser_allowlist": [
+            "org.example.browser"
+          ],
+          "install_policy": "trusted_installers",
+          "trusted_installers": [
+            "com.android.vending",
+            "org.fdroid.fdroid"
+          ]
+        },
+        "chrome": {
+          "disable_incognito": true,
+          "force_safesearch": true,
+          "url_allowlist": [
+            "good.example",
+            "fine.example"
+          ],
+          "url_blocklist": [
+            "bad.example"
+          ]
+        },
+        "delay": {
+          "tier": "medium"
+        },
+        "dns": {
+          "fallback_host": "family-filter-dns.cleanbrowsing.org",
+          "provider_host": "filter.example.net"
         },
         "schema": 1
       }
@@ -3917,6 +4395,426 @@
       },
       "name": "unknown_section_key",
       "valid": true
+    },
+    {
+      "config": {
+        "apps": {
+          "allowlist": [
+            "com.example.ok",
+            "com.example.fine"
+          ],
+          "blocklist": [
+            "com.example.bad"
+          ],
+          "browser_allowlist": [
+            "org.example.browser"
+          ],
+          "install_policy": "trusted_installers",
+          "trusted_installers": [
+            "com.android.vending",
+            "org.fdroid.fdroid"
+          ]
+        },
+        "chrome": {
+          "disable_incognito": true,
+          "force_safesearch": true,
+          "url_allowlist": [
+            "good.example",
+            "fine.example"
+          ],
+          "url_blocklist": [
+            "bad.example"
+          ]
+        },
+        "delay": {
+          "tier": "medium"
+        },
+        "dns": {
+          "fallback_host": "family.cloudflare-dns.com",
+          "provider_host": "family-filter-dns.cleanbrowsing.org"
+        },
+        "schema": 1
+      },
+      "name": "fallback_set",
+      "valid": true
+    },
+    {
+      "config": {
+        "apps": {
+          "allowlist": [
+            "com.example.ok",
+            "com.example.fine"
+          ],
+          "blocklist": [
+            "com.example.bad"
+          ],
+          "browser_allowlist": [
+            "org.example.browser"
+          ],
+          "install_policy": "trusted_installers",
+          "trusted_installers": [
+            "com.android.vending",
+            "org.fdroid.fdroid"
+          ]
+        },
+        "chrome": {
+          "disable_incognito": true,
+          "force_safesearch": true,
+          "url_allowlist": [
+            "good.example",
+            "fine.example"
+          ],
+          "url_blocklist": [
+            "bad.example"
+          ]
+        },
+        "delay": {
+          "tier": "medium"
+        },
+        "dns": {
+          "fallback_host": "family-filter-dns.cleanbrowsing.org",
+          "provider_host": "family-filter-dns.cleanbrowsing.org"
+        },
+        "schema": 1
+      },
+      "name": "fallback_same_host",
+      "valid": false
+    },
+    {
+      "config": {
+        "apps": {
+          "allowlist": [
+            "com.example.ok",
+            "com.example.fine"
+          ],
+          "blocklist": [
+            "com.example.bad"
+          ],
+          "browser_allowlist": [
+            "org.example.browser"
+          ],
+          "install_policy": "trusted_installers",
+          "trusted_installers": [
+            "com.android.vending",
+            "org.fdroid.fdroid"
+          ]
+        },
+        "chrome": {
+          "disable_incognito": true,
+          "force_safesearch": true,
+          "url_allowlist": [
+            "good.example",
+            "fine.example"
+          ],
+          "url_blocklist": [
+            "bad.example"
+          ]
+        },
+        "delay": {
+          "tier": "medium"
+        },
+        "dns": {
+          "fallback_host": "adult-filter-dns.cleanbrowsing.org",
+          "provider_host": "family-filter-dns.cleanbrowsing.org"
+        },
+        "schema": 1
+      },
+      "name": "fallback_same_provider",
+      "valid": false
+    },
+    {
+      "config": {
+        "apps": {
+          "allowlist": [
+            "com.example.ok",
+            "com.example.fine"
+          ],
+          "blocklist": [
+            "com.example.bad"
+          ],
+          "browser_allowlist": [
+            "org.example.browser"
+          ],
+          "install_policy": "trusted_installers",
+          "trusted_installers": [
+            "com.android.vending",
+            "org.fdroid.fdroid"
+          ]
+        },
+        "chrome": {
+          "disable_incognito": true,
+          "force_safesearch": true,
+          "url_allowlist": [
+            "good.example",
+            "fine.example"
+          ],
+          "url_blocklist": [
+            "bad.example"
+          ]
+        },
+        "delay": {
+          "tier": "medium"
+        },
+        "dns": {
+          "fallback_host": "Adult-Filter-DNS.CleanBrowsing.ORG",
+          "provider_host": "family-filter-dns.cleanbrowsing.org"
+        },
+        "schema": 1
+      },
+      "name": "fallback_same_provider_other_case",
+      "valid": false
+    },
+    {
+      "config": {
+        "apps": {
+          "allowlist": [
+            "com.example.ok",
+            "com.example.fine"
+          ],
+          "blocklist": [
+            "com.example.bad"
+          ],
+          "browser_allowlist": [
+            "org.example.browser"
+          ],
+          "install_policy": "trusted_installers",
+          "trusted_installers": [
+            "com.android.vending",
+            "org.fdroid.fdroid"
+          ]
+        },
+        "chrome": {
+          "disable_incognito": true,
+          "force_safesearch": true,
+          "url_allowlist": [
+            "good.example",
+            "fine.example"
+          ],
+          "url_blocklist": [
+            "bad.example"
+          ]
+        },
+        "delay": {
+          "tier": "medium"
+        },
+        "dns": {
+          "fallback_host": "family.cloudflare-dns.com",
+          "provider_host": "one.one.one.one"
+        },
+        "schema": 1
+      },
+      "name": "fallback_same_provider_known_alias",
+      "valid": false
+    },
+    {
+      "config": {
+        "apps": {
+          "allowlist": [
+            "com.example.ok",
+            "com.example.fine"
+          ],
+          "blocklist": [
+            "com.example.bad"
+          ],
+          "browser_allowlist": [
+            "org.example.browser"
+          ],
+          "install_policy": "trusted_installers",
+          "trusted_installers": [
+            "com.android.vending",
+            "org.fdroid.fdroid"
+          ]
+        },
+        "chrome": {
+          "disable_incognito": true,
+          "force_safesearch": true,
+          "url_allowlist": [
+            "good.example",
+            "fine.example"
+          ],
+          "url_blocklist": [
+            "bad.example"
+          ]
+        },
+        "delay": {
+          "tier": "medium"
+        },
+        "dns": {
+          "fallback_host": "dns.second.co.uk",
+          "provider_host": "dns.first.co.uk"
+        },
+        "schema": 1
+      },
+      "name": "fallback_country_domain_other_provider",
+      "valid": true
+    },
+    {
+      "config": {
+        "apps": {
+          "allowlist": [
+            "com.example.ok",
+            "com.example.fine"
+          ],
+          "blocklist": [
+            "com.example.bad"
+          ],
+          "browser_allowlist": [
+            "org.example.browser"
+          ],
+          "install_policy": "trusted_installers",
+          "trusted_installers": [
+            "com.android.vending",
+            "org.fdroid.fdroid"
+          ]
+        },
+        "chrome": {
+          "disable_incognito": true,
+          "force_safesearch": true,
+          "url_allowlist": [
+            "good.example",
+            "fine.example"
+          ],
+          "url_blocklist": [
+            "bad.example"
+          ]
+        },
+        "delay": {
+          "tier": "medium"
+        },
+        "dns": {
+          "fallback_host": "dot.first.co.uk",
+          "provider_host": "dns.first.co.uk"
+        },
+        "schema": 1
+      },
+      "name": "fallback_country_domain_same_provider",
+      "valid": false
+    },
+    {
+      "config": {
+        "apps": {
+          "allowlist": [
+            "com.example.ok",
+            "com.example.fine"
+          ],
+          "blocklist": [
+            "com.example.bad"
+          ],
+          "browser_allowlist": [
+            "org.example.browser"
+          ],
+          "install_policy": "trusted_installers",
+          "trusted_installers": [
+            "com.android.vending",
+            "org.fdroid.fdroid"
+          ]
+        },
+        "chrome": {
+          "disable_incognito": true,
+          "force_safesearch": true,
+          "url_allowlist": [
+            "good.example",
+            "fine.example"
+          ],
+          "url_blocklist": [
+            "bad.example"
+          ]
+        },
+        "delay": {
+          "tier": "medium"
+        },
+        "dns": {
+          "fallback_host": "1.1.1.3",
+          "provider_host": "family-filter-dns.cleanbrowsing.org"
+        },
+        "schema": 1
+      },
+      "name": "fallback_ip",
+      "valid": false
+    },
+    {
+      "config": {
+        "apps": {
+          "allowlist": [
+            "com.example.ok",
+            "com.example.fine"
+          ],
+          "blocklist": [
+            "com.example.bad"
+          ],
+          "browser_allowlist": [
+            "org.example.browser"
+          ],
+          "install_policy": "trusted_installers",
+          "trusted_installers": [
+            "com.android.vending",
+            "org.fdroid.fdroid"
+          ]
+        },
+        "chrome": {
+          "disable_incognito": true,
+          "force_safesearch": true,
+          "url_allowlist": [
+            "good.example",
+            "fine.example"
+          ],
+          "url_blocklist": [
+            "bad.example"
+          ]
+        },
+        "delay": {
+          "tier": "medium"
+        },
+        "dns": {
+          "fallback_host": "",
+          "provider_host": "family-filter-dns.cleanbrowsing.org"
+        },
+        "schema": 1
+      },
+      "name": "fallback_empty",
+      "valid": false
+    },
+    {
+      "config": {
+        "apps": {
+          "allowlist": [
+            "com.example.ok",
+            "com.example.fine"
+          ],
+          "blocklist": [
+            "com.example.bad"
+          ],
+          "browser_allowlist": [
+            "org.example.browser"
+          ],
+          "install_policy": "trusted_installers",
+          "trusted_installers": [
+            "com.android.vending",
+            "org.fdroid.fdroid"
+          ]
+        },
+        "chrome": {
+          "disable_incognito": true,
+          "force_safesearch": true,
+          "url_allowlist": [
+            "good.example",
+            "fine.example"
+          ],
+          "url_blocklist": [
+            "bad.example"
+          ]
+        },
+        "delay": {
+          "tier": "medium"
+        },
+        "dns": {
+          "fallback_host": 5,
+          "provider_host": "family-filter-dns.cleanbrowsing.org"
+        },
+        "schema": 1
+      },
+      "name": "fallback_number",
+      "valid": false
     },
     {
       "config": {

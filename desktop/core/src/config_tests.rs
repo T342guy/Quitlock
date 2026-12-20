@@ -67,6 +67,71 @@ fn safe_sites_is_on_the_wire_only_when_on() {
     assert_eq!(has_key(&config), None);
 }
 
+/// Older apps do not know `dns.fallback_host`, so it goes on the wire only
+/// when set, and survives the TOML file and the wire form both ways.
+#[test]
+fn fallback_is_on_the_wire_only_when_set() {
+    let dns_keys = |config: &Config| {
+        let Value::Object(root) = config.to_value() else {
+            unreachable!()
+        };
+        let Some(Value::Object(dns)) = root.get("dns") else {
+            unreachable!()
+        };
+        dns.keys().cloned().collect::<Vec<_>>()
+    };
+    let mut config = Config::default_config();
+    config.dns_fallback = None;
+    assert_eq!(dns_keys(&config), ["provider_host"]);
+    assert_eq!(Config::from_toml(&config.to_toml()).unwrap(), config);
+
+    config.dns_fallback = Some("filter.example.net".into());
+    assert_eq!(dns_keys(&config), ["fallback_host", "provider_host"]);
+    assert_eq!(Config::from_toml(&config.to_toml()).unwrap(), config);
+    assert_eq!(Config::from_value(&config.to_value()).unwrap(), config);
+}
+
+/// The same answers as the phone's `Hostnames.provider` (HostnamesTest.kt).
+#[test]
+fn provider_is_the_registered_domain() {
+    let cases = [
+        ("family.cloudflare-dns.com", "cloudflare-dns.com"),
+        ("one.one.one.one", "cloudflare-dns.com"),
+        ("Adult-Filter-DNS.CleanBrowsing.org", "cleanbrowsing.org"),
+        ("cleanbrowsing.org", "cleanbrowsing.org"),
+        ("dns.example.co.uk", "example.co.uk"),
+        ("dns.example.com.au", "example.com.au"),
+        ("example.co.uk", "example.co.uk"),
+        ("dns.example.de", "example.de"),
+        ("a.b.example.museum", "example.museum"),
+    ];
+    for (host, expect) in cases {
+        assert_eq!(provider(host), expect, "{host}");
+    }
+    assert!(same_provider(
+        "family-filter-dns.cleanbrowsing.org",
+        "adult-filter-dns.cleanbrowsing.org"
+    ));
+    assert!(!same_provider(
+        "family.cloudflare-dns.com",
+        "adult-filter-dns.cleanbrowsing.org"
+    ));
+}
+
+/// Phones on 1.0.0-rc1 and rc2 would keep a fallback as an unknown key and
+/// count every later change as loosening, so they never get one.
+#[test]
+fn a_fallback_is_left_out_for_phones_that_do_not_know_it() {
+    let mut config = Config::default_config();
+    config.dns_fallback = Some("filter.example.net".into());
+    for old in ["1.0.0-rc1", "1.0.0-rc2"] {
+        assert_eq!(config.for_phone(old).dns_fallback, None, "{old}");
+    }
+    for new in ["1.0.0-rc3", "1.0.0", "1.1.0", "0.0.0", "dev"] {
+        assert_eq!(config.for_phone(new), config, "{new}");
+    }
+}
+
 #[test]
 fn the_spec_example_file_is_the_default() {
     let text = r#"
@@ -129,6 +194,16 @@ fn file_errors_name_the_problem() {
             "chrome.url_allowlist",
         ),
         ("schema = 1", "schema = 1.5", "schema"),
+        (
+            "provider_host = \"family-filter-dns.cleanbrowsing.org\"",
+            "provider_host = \"family-filter-dns.cleanbrowsing.org\"\nfallback_host = \"adult-filter-dns.cleanbrowsing.org\"",
+            "same provider",
+        ),
+        (
+            "provider_host = \"family-filter-dns.cleanbrowsing.org\"",
+            "provider_host = \"family-filter-dns.cleanbrowsing.org\"\nfallback_host = \"1.1.1.3\"",
+            "dns.fallback_host",
+        ),
     ];
     for (from, to, expect) in cases {
         assert!(base.contains(from), "{from}");

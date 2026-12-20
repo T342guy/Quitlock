@@ -2,7 +2,7 @@ package org.quitlock.core
 
 /** The settings a config change can touch, for showing a change on the phone. */
 enum class Setting {
-    DNS_HOST, DELAY_TIER, INSTALL_POLICY, TRUSTED_INSTALLERS, APP_BLOCKLIST, APP_ALLOWLIST,
+    DNS_HOST, DNS_FALLBACK, DELAY_TIER, INSTALL_POLICY, TRUSTED_INSTALLERS, APP_BLOCKLIST, APP_ALLOWLIST,
     BROWSER_ALLOWLIST, SAFESEARCH, NO_INCOGNITO, SAFE_SITES, URL_BLOCKLIST, URL_ALLOWLIST,
 
     /** A setting this version does not know: shown, and treated as loosening. */
@@ -34,6 +34,8 @@ object ConfigDiff {
             if (from != to) out += ConfigChange(setting, ConfigChange.Op.SET, if (to) "on" else "off", to)
         }
         set(Setting.DNS_HOST, current.dnsHost, proposed.dnsHost, tightening = false)
+        // "" for none: the phone shows it as such (ConfigWords).
+        set(Setting.DNS_FALLBACK, current.dnsFallback ?: "", proposed.dnsFallback ?: "", tightening = false)
         set(Setting.DELAY_TIER, current.delayTier.wire, proposed.delayTier.wire, proposed.delayTier > current.delayTier)
         set(Setting.INSTALL_POLICY, current.installPolicy.wire, proposed.installPolicy.wire, proposed.installPolicy > current.installPolicy)
         list(Setting.APP_BLOCKLIST, current.appBlocklist, proposed.appBlocklist, growingTightens = true)

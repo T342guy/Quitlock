@@ -1,6 +1,7 @@
 package org.quitlock.core
 
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
@@ -21,5 +22,24 @@ class HostnamesTest {
             (List(64) { "abc" }.joinToString(".")),
         )
         for (host in bad) assertFalse(Hostnames.isValid(host), host)
+    }
+
+    /** The same answers as the desktop library's `provider` (config_tests.rs). */
+    @Test
+    fun providerIsTheRegisteredDomain() {
+        val cases = mapOf(
+            "family.cloudflare-dns.com" to "cloudflare-dns.com",
+            "one.one.one.one" to "cloudflare-dns.com",
+            "Adult-Filter-DNS.CleanBrowsing.org" to "cleanbrowsing.org",
+            "cleanbrowsing.org" to "cleanbrowsing.org",
+            "dns.example.co.uk" to "example.co.uk",
+            "dns.example.com.au" to "example.com.au",
+            "example.co.uk" to "example.co.uk",
+            "dns.example.de" to "example.de",
+            "a.b.example.museum" to "example.museum",
+        )
+        for ((host, expected) in cases) assertEquals(expected, Hostnames.provider(host), host)
+        assertTrue(Hostnames.sameProvider("family-filter-dns.cleanbrowsing.org", "adult-filter-dns.cleanbrowsing.org"))
+        assertFalse(Hostnames.sameProvider("family.cloudflare-dns.com", "adult-filter-dns.cleanbrowsing.org"))
     }
 }

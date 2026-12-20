@@ -293,6 +293,8 @@
     <string name="change_removed">removes %1$s</string>
     <string name="change_set">now %1$s</string>
     <string name="setting_dns">DNS filter</string>
+    <string name="setting_dns_fallback">Fallback DNS filter</string>
+    <string name="dns_fallback_none">None</string>
     <string name="setting_delay">Delay</string>
     <string name="setting_installs">Installs</string>
     <string name="setting_trusted">Trusted app stores</string>

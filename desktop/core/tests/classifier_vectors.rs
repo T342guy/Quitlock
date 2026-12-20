@@ -212,6 +212,16 @@ fn changes() -> Vec<(&'static str, Json, Json, bool)> {
             ),
             T,
         ),
+        (
+            "fallback_unchanged_tier_raised",
+            with(&["dns", "fallback_host"], json!("filter.example.net")),
+            with_in(
+                with(&["dns", "fallback_host"], json!("filter.example.net")),
+                &["delay", "tier"],
+                json!("long"),
+            ),
+            T,
+        ),
         // --- loosening ---
         (
             "dns_host_changed",
@@ -225,6 +235,43 @@ fn changes() -> Vec<(&'static str, Json, Json, bool)> {
             with(
                 &["dns", "provider_host"],
                 json!("Family-Filter-DNS.cleanbrowsing.org"),
+            ),
+            L,
+        ),
+        (
+            "fallback_added",
+            b(),
+            with(&["dns", "fallback_host"], json!("filter.example.net")),
+            L,
+        ),
+        (
+            "fallback_removed",
+            with(&["dns", "fallback_host"], json!("filter.example.net")),
+            b(),
+            L,
+        ),
+        (
+            "fallback_changed",
+            with(&["dns", "fallback_host"], json!("filter.example.net")),
+            with(&["dns", "fallback_host"], json!("filter.example.com")),
+            L,
+        ),
+        (
+            "fallback_case_changed",
+            with(&["dns", "fallback_host"], json!("filter.example.net")),
+            with(&["dns", "fallback_host"], json!("Filter.Example.net")),
+            L,
+        ),
+        (
+            "fallback_and_primary_swapped",
+            with(&["dns", "fallback_host"], json!("filter.example.net")),
+            with_in(
+                with(
+                    &["dns", "fallback_host"],
+                    json!("family-filter-dns.cleanbrowsing.org"),
+                ),
+                &["dns", "provider_host"],
+                json!("filter.example.net"),
             ),
             L,
         ),
@@ -437,6 +484,80 @@ fn validity() -> Vec<(&'static str, Json, bool)> {
             "unknown_section_key",
             with(&["dns", "fallback"], json!("x")),
             true,
+        ),
+        (
+            "fallback_set",
+            with(
+                &["dns", "fallback_host"],
+                json!("family.cloudflare-dns.com"),
+            ),
+            true,
+        ),
+        (
+            "fallback_same_host",
+            with(
+                &["dns", "fallback_host"],
+                json!("family-filter-dns.cleanbrowsing.org"),
+            ),
+            false,
+        ),
+        (
+            "fallback_same_provider",
+            with(
+                &["dns", "fallback_host"],
+                json!("adult-filter-dns.cleanbrowsing.org"),
+            ),
+            false,
+        ),
+        (
+            "fallback_same_provider_other_case",
+            with(
+                &["dns", "fallback_host"],
+                json!("Adult-Filter-DNS.CleanBrowsing.ORG"),
+            ),
+            false,
+        ),
+        (
+            "fallback_same_provider_known_alias",
+            with_in(
+                with(&["dns", "provider_host"], json!("one.one.one.one")),
+                &["dns", "fallback_host"],
+                json!("family.cloudflare-dns.com"),
+            ),
+            false,
+        ),
+        (
+            "fallback_country_domain_other_provider",
+            with_in(
+                with(&["dns", "provider_host"], json!("dns.first.co.uk")),
+                &["dns", "fallback_host"],
+                json!("dns.second.co.uk"),
+            ),
+            true,
+        ),
+        (
+            "fallback_country_domain_same_provider",
+            with_in(
+                with(&["dns", "provider_host"], json!("dns.first.co.uk")),
+                &["dns", "fallback_host"],
+                json!("dot.first.co.uk"),
+            ),
+            false,
+        ),
+        (
+            "fallback_ip",
+            with(&["dns", "fallback_host"], json!("1.1.1.3")),
+            false,
+        ),
+        (
+            "fallback_empty",
+            with(&["dns", "fallback_host"], json!("")),
+            false,
+        ),
+        (
+            "fallback_number",
+            with(&["dns", "fallback_host"], json!(5)),
+            false,
         ),
         (
             "url_patterns",

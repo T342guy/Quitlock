@@ -115,14 +115,15 @@ Value rules, schema 1:
 |---|---|
 | `schema` | The integer `1`. |
 | `dns.provider_host` | A host name of at least two labels (letters, digits, inner hyphens; 253 characters at most). Not an IP address, no port. |
+| `dns.fallback_host` | Optional, and absent means none. A host name by the same rule as `dns.provider_host`, whose registered domain differs from that of `dns.provider_host`: its last two labels, or its last three when the top-level label has two letters and the one before it is one of `ac`, `co`, `com`, `edu`, `go`, `gob`, `gov`, `ltd`, `mil`, `ne`, `net`, `nic`, `or`, `org` or `plc`, compared in lower case, with `one.one` counted as `cloudflare-dns.com`. A config that breaks this is invalid. Writers leave the key out when there is no fallback. |
 | `delay.tier` | `short`, `medium`, `long` or `very_long`. |
 | `apps.install_policy` | `open`, `trusted_installers` or `approval_required`. |
 | `apps.trusted_installers`, `apps.blocklist`, `apps.allowlist`, `apps.browser_allowlist` | Lists of package names: two or more dot-separated parts, each starting with a letter and continuing with letters, digits or underscores. |
 | `chrome.force_safesearch`, `chrome.disable_incognito` | Booleans. |
-| `chrome.safe_sites` | A boolean, and the one optional key: absent means `false`. Writers leave it out when it is `false`, so an app from before it existed sees it only when it is turned on, and then reads it as an unknown key (valid, but every change counts as loosening). |
+| `chrome.safe_sites` | A boolean, and optional: absent means `false`. Writers leave it out when it is `false`, so an app from before it existed sees it only when it is turned on, and then reads it as an unknown key (valid, but every change counts as loosening). |
 | `chrome.url_blocklist`, `chrome.url_allowlist` | Lists of non-empty strings without whitespace. |
 
-A list holds at most 1000 entries, each at most 2048 bytes. The four sections `dns`, `delay`, `apps` and `chrome` and every key above except `chrome.safe_sites` are required.
+A list holds at most 1000 entries, each at most 2048 bytes. The four sections `dns`, `delay`, `apps` and `chrome` and every key above except `dns.fallback_host` and `chrome.safe_sites` are required. An app from before an optional key existed reads it as an unknown key.
 
 ### `update`
 

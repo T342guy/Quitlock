@@ -12,6 +12,7 @@ class ConfigWords(private val host: QuitLockActivity) {
     fun settingName(setting: Setting): String = host.getString(
         when (setting) {
             Setting.DNS_HOST -> R.string.setting_dns
+            Setting.DNS_FALLBACK -> R.string.setting_dns_fallback
             Setting.DELAY_TIER -> R.string.setting_delay
             Setting.INSTALL_POLICY -> R.string.setting_installs
             Setting.TRUSTED_INSTALLERS -> R.string.setting_trusted
@@ -42,6 +43,7 @@ class ConfigWords(private val host: QuitLockActivity) {
             Setting.DELAY_TIER -> DelayTier.entries.firstOrNull { it.wire == change.value }?.let(host::tierText) ?: change.value
             Setting.INSTALL_POLICY -> InstallPolicy.entries.firstOrNull { it.wire == change.value }?.let(::policyName) ?: change.value
             Setting.SAFESEARCH, Setting.NO_INCOGNITO, Setting.SAFE_SITES -> onOff(change.value == "on")
+            Setting.DNS_FALLBACK -> fallbackText(change.value.ifEmpty { null })
             else -> change.value
         }
         val what = when (change.op) {
@@ -58,11 +60,15 @@ class ConfigWords(private val host: QuitLockActivity) {
 
     fun onOff(on: Boolean) = host.getString(if (on) R.string.on else R.string.off)
 
+    /** The fallback DNS filter, or "None". */
+    fun fallbackText(fallback: String?) = fallback ?: host.getString(R.string.dns_fallback_none)
+
     /** Every setting of [config], as label and value, in the order the config file has them. */
     fun facts(config: Config): List<Pair<String, String>> {
         fun list(items: Set<String>) = if (items.isEmpty()) host.getString(R.string.list_empty) else items.sorted().joinToString("\n")
         return listOf(
             settingName(Setting.DNS_HOST) to config.dnsHost,
+            settingName(Setting.DNS_FALLBACK) to fallbackText(config.dnsFallback),
             settingName(Setting.DELAY_TIER) to host.tierText(config.delayTier),
             settingName(Setting.INSTALL_POLICY) to policyName(config.installPolicy),
             settingName(Setting.TRUSTED_INSTALLERS) to list(config.trustedInstallers),

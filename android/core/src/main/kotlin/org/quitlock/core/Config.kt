@@ -23,6 +23,14 @@ private const val HOUR = 60L * 60 * 1000
  */
 data class Config(
     val dnsHost: String,
+    /**
+     * The filter Private DNS switches to while [dnsHost] does not answer, or
+     * null for none (docs/src/design/enforcement.md, "DNS"). Optional on the
+     * wire and written only when set, like [safeSites], so older apps see it
+     * only when it is used. A valid config never names the same provider
+     * for both ([isValid]).
+     */
+    val dnsFallback: String?,
     val delayTier: DelayTier,
     val installPolicy: InstallPolicy,
     val trustedInstallers: Set<String>,
@@ -69,7 +77,12 @@ data class Config(
                 ),
                 "chrome" to Json.Obj(chrome),
                 "delay" to Json.Obj(mapOf("tier" to Json.Str(delayTier.wire))),
-                "dns" to Json.Obj(mapOf("provider_host" to Json.Str(dnsHost))),
+                "dns" to Json.Obj(
+                    buildMap {
+                        dnsFallback?.let { put("fallback_host", Json.Str(it)) }
+                        put("provider_host", Json.Str(dnsHost))
+                    }
+                ),
                 "schema" to Json.Num(1),
             )
         )
@@ -79,6 +92,7 @@ data class Config(
         /** The defaults from docs/src/design/config.md. */
         val DEFAULT = Config(
             dnsHost = Defaults.DNS_HOST,
+            dnsFallback = Defaults.DNS_FALLBACK,
             delayTier = DelayTier.LONG,
             installPolicy = InstallPolicy.TRUSTED_INSTALLERS,
             trustedInstallers = setOf("com.android.vending", "org.fdroid.fdroid"),
@@ -98,7 +112,7 @@ data class Config(
         private val PACKAGE = Regex("[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z][A-Za-z0-9_]*)+")
 
         private val SECTIONS = mapOf(
-            "dns" to setOf("provider_host"),
+            "dns" to setOf("provider_host", "fallback_host"),
             "delay" to setOf("tier"),
             "apps" to setOf("install_policy", "trusted_installers", "blocklist", "allowlist", "browser_allowlist"),
             "chrome" to setOf("force_safesearch", "disable_incognito", "safe_sites", "url_blocklist", "url_allowlist"),
@@ -107,6 +121,11 @@ data class Config(
         /**
          * The config, or null if it is invalid: a known key missing, of the
          * wrong type, or holding a value that is not allowed.
+         *
+         * A fallback on the same provider as the primary still parses: a
+         * stored config must always read back (StoredEnrolment), and an older
+         * app may have kept one as an unknown key. [isValid] refuses it in a
+         * config that arrives.
          */
         fun parse(json: Json.Obj): Config? {
             if ((json["schema"] as? Json.Num)?.value != 1L) return null
@@ -137,11 +156,14 @@ data class Config(
             val chrome = section("chrome") ?: return null
 
             val host = text(dns, "provider_host")?.takeIf(Hostnames::isValid) ?: return null
+            // Optional: absent is none, but present must be a host name.
+            val fallback = if (dns["fallback_host"] == null) null else text(dns, "fallback_host")?.takeIf(Hostnames::isValid) ?: return null
             val tier = DelayTier.entries.firstOrNull { it.wire == text(delay, "tier") } ?: return null
             val policy = InstallPolicy.entries.firstOrNull { it.wire == text(apps, "install_policy") } ?: return null
 
             return Config(
                 dnsHost = host,
+                dnsFallback = fallback,
                 delayTier = tier,
                 installPolicy = policy,
                 trustedInstallers = list(apps, "trusted_installers", packageName) ?: return null,
@@ -167,8 +189,10 @@ data class Config(
         fun isTightening(current: Config, proposed: Config): Boolean {
             // An unrecognised field might mean anything.
             if (current.hasUnknownKeys || proposed.hasUnknownKeys) return false
-            // Changing the resolver is never tightening, whichever way it goes.
+            // Changing a resolver is never tightening, whichever way it goes,
+            // and that includes adding or removing the fallback.
             if (proposed.dnsHost != current.dnsHost) return false
+            if (proposed.dnsFallback != current.dnsFallback) return false
             if (proposed.delayTier.ordinal < current.delayTier.ordinal) return false
             if (proposed.installPolicy.ordinal < current.installPolicy.ordinal) return false
             // Blocklists may only grow.
@@ -185,12 +209,22 @@ data class Config(
             if (current.safeSites && !proposed.safeSites) return false
             return true
         }
+
+        /**
+         * Whether a config that arrives may be accepted: it parses, and its
+         * fallback, if any, is not on the same provider as the primary.
+         */
+        fun isValid(json: Json.Obj): Boolean {
+            val config = parse(json) ?: return false
+            val fallback = config.dnsFallback ?: return true
+            return !Hostnames.sameProvider(config.dnsHost, fallback)
+        }
     }
 }
 
 /** The real config rules for the verifier. */
 object ConfigRulesV1 : ConfigRules {
-    override fun isValid(config: Json.Obj): Boolean = Config.parse(config) != null
+    override fun isValid(config: Json.Obj): Boolean = Config.isValid(config)
 
     override fun isTightening(current: Json.Obj, proposed: Json.Obj): Boolean {
         // If either side cannot be read, be safe: loosening.

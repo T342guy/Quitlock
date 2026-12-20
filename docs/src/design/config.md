@@ -36,6 +36,7 @@ The desktop app's Settings page edits it, and its **Open file…** and **Save as
 | Field | Values | Tightening when |
 |---|---|---|
 | `dns.provider_host` | A DNS-over-TLS host name (two or more labels, not an IP address) | Never: any change loosens |
+| `dns.fallback_host` | Optional, none when absent. A second DNS-over-TLS host, run by another provider, that the phone switches to while `provider_host` does not answer, and back from as soon as it does ([Enforcement](enforcement.md#dns)) | Never: adding, changing or removing it loosens |
 | `delay.tier` | `short` (3 h), `medium` (12 h), `long` (24 h), `very_long` (72 h) | Raised |
 | `apps.install_policy` | `open`, `trusted_installers`, `approval_required` | Moved toward `approval_required` |
 | `apps.trusted_installers` | Package names of app stores whose installs are trusted. A store QuitLock knows by its signing certificate (F-Droid) may also run itself, however it was installed | An entry removed |
@@ -51,6 +52,7 @@ The desktop app's Settings page edits it, and its **Open file…** and **Save as
 - Package names have at least two dot-separated parts, each starting with a letter (`com.example.app`).
 - URL patterns follow Chrome's URLBlocklist format and contain no spaces. They apply inside supported browsers only (the `[chrome]` section keeps its name but covers every one; see [Browsers](../guide/browsers.md)), and an allowlist entry cannot unblock a domain the DNS provider blocks.
 - Lists are sets: order and repetition mean nothing. Each holds at most 1000 entries.
+- The fallback must be run by another provider than the primary, since one provider's outage would most likely take both down. Two hosts count as the same provider when they share their registered domain: the last two labels of the name (`cleanbrowsing.org`), or the last three under a country's generic second level (`example.co.uk`). Cloudflare's `one.one.one.one` counts as `cloudflare-dns.com`. The desktop programs refuse such a config, and so does the phone.
 - A key the phone does not know is kept, but any change involving a config with one counts as loosening.
 
 The rules for tightening are in [Authorisation](authorisation.md#what-counts-as-tightening); the wire form, in [Bundles](../protocol/bundles.md#config).

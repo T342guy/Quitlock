@@ -11,6 +11,9 @@ use std::collections::{BTreeMap, BTreeSet};
 use crate::cjson::Value;
 
 pub const DEFAULT_DNS_HOST: &str = "family-filter-dns.cleanbrowsing.org";
+/// The default fallback filter, on another provider than [`DEFAULT_DNS_HOST`]:
+/// none until the defaults change.
+pub const DEFAULT_DNS_FALLBACK: Option<&str> = None;
 const MAX_LIST: usize = 1000;
 const MAX_ENTRY: usize = 2048;
 
@@ -25,7 +28,7 @@ pub const TIERS: [(&str, &str); 4] = [
 pub const POLICIES: [&str; 3] = ["open", "trusted_installers", "approval_required"];
 
 const SECTIONS: [(&str, &[&str]); 4] = [
-    ("dns", &["provider_host"]),
+    ("dns", &["provider_host", "fallback_host"]),
     ("delay", &["tier"]),
     (
         "apps",
@@ -52,6 +55,11 @@ const SECTIONS: [(&str, &[&str]); 4] = [
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Config {
     pub dns_host: String,
+    /// The filter the phone switches to while `dns_host` does not answer, or
+    /// none (docs/src/design/enforcement.md, "DNS"). Optional on the wire and
+    /// written only when set, so older apps see it only when it is used.
+    /// Never on the same provider as `dns_host` ([`same_provider`]).
+    pub dns_fallback: Option<String>,
     /// Index into the tier list, shortest first: higher is stricter.
     pub delay_tier: usize,
     /// Index into the policy list, loosest first: higher is stricter.
@@ -91,6 +99,48 @@ pub fn host_is_valid(host: &str) -> bool {
     labels.len() >= 2
         && labels.iter().all(label_ok)
         && !labels[labels.len() - 1].bytes().all(|b| b.is_ascii_digit())
+}
+
+/// Who runs `host`, as far as its name tells: its registered domain, in
+/// lower case. That is the last two labels (`cleanbrowsing.org`), or the last
+/// three under a country's generic second level (`example.co.uk`). A
+/// provider known to use two domains is named by one of them. Same rule as
+/// the phone's `Hostnames.provider`; `host` must be [`host_is_valid`].
+pub fn provider(host: &str) -> String {
+    /// Generic second levels under country domains, as in `co.uk` or `com.au`.
+    const COUNTRY_SECOND_LEVELS: [&str; 15] = [
+        "ac", "co", "com", "edu", "go", "gob", "gov", "ltd", "mil", "ne", "net", "nic", "or",
+        "org", "plc",
+    ];
+    /// Providers with resolvers under more than one domain. Cloudflare's
+    /// resolver is also one.one.one.one (1.1.1.1).
+    const ALIASES: [(&str, &str); 1] = [("one.one", "cloudflare-dns.com")];
+    let lower = host.to_ascii_lowercase();
+    let labels: Vec<&str> = lower.split('.').collect();
+    let n = labels.len();
+    let country_generic =
+        n >= 3 && labels[n - 1].len() == 2 && COUNTRY_SECOND_LEVELS.contains(&labels[n - 2]);
+    let domain = labels[n - if country_generic { 3 } else { 2 }..].join(".");
+    ALIASES
+        .iter()
+        .find(|(alias, _)| *alias == domain)
+        .map_or(domain, |(_, name)| name.to_string())
+}
+
+/// Whether `a` and `b` look like the same provider ([`provider`]). A
+/// fallback there would most likely fail along with the primary.
+pub fn same_provider(a: &str, b: &str) -> bool {
+    provider(a) == provider(b)
+}
+
+/// The releases whose phones do not know `dns.fallback_host`. Such a phone
+/// would keep it as an unknown key and count every later change as
+/// loosening, so the desktop programs leave it out for them.
+const RELEASES_WITHOUT_FALLBACK: [&str; 2] = ["1.0.0-rc1", "1.0.0-rc2"];
+
+/// Whether a phone whose app is `app_version` (from its hello) uses a fallback filter.
+pub fn fallback_supported(app_version: &str) -> bool {
+    !RELEASES_WITHOUT_FALLBACK.contains(&app_version)
 }
 
 /// Whether `name` is a well-formed Android package name (`com.example.app`).
@@ -149,6 +199,7 @@ impl Config {
     pub fn default_config() -> Config {
         Config {
             dns_host: DEFAULT_DNS_HOST.to_string(),
+            dns_fallback: DEFAULT_DNS_FALLBACK.map(String::from),
             delay_tier: 2,
             install_policy: 1,
             trusted_installers: ["com.android.vending", "org.fdroid.fdroid"]
@@ -166,6 +217,16 @@ impl Config {
         }
     }
 
+    /// This config as the phone with app `app_version` can take it: without
+    /// a fallback for a release that does not know one ([`fallback_supported`]).
+    pub fn for_phone(&self, app_version: &str) -> Config {
+        let mut config = self.clone();
+        if !fallback_supported(app_version) {
+            config.dns_fallback = None;
+        }
+        config
+    }
+
     /// The wire form: lists sorted and without duplicates.
     pub fn to_value(&self) -> Value {
         let list = |set: &BTreeSet<String>| Value::strings(set.iter().cloned());
@@ -178,12 +239,13 @@ impl Config {
         if self.safe_sites {
             chrome.push(("safe_sites", Value::Bool(true)));
         }
+        let mut dns = vec![("provider_host", Value::string(&self.dns_host))];
+        if let Some(fallback) = &self.dns_fallback {
+            dns.push(("fallback_host", Value::string(fallback)));
+        }
         Value::object([
             ("schema", Value::Int(1)),
-            (
-                "dns",
-                Value::object([("provider_host", Value::string(&self.dns_host))]),
-            ),
+            ("dns", Value::object(dns)),
             (
                 "delay",
                 Value::object([("tier", Value::string(self.tier_name()))]),
@@ -273,6 +335,26 @@ impl Config {
                 "dns.provider_host: '{dns_host}' is not a host name (an IP address will not do)"
             ));
         }
+        // Optional: absent is none, but present must be a host name on
+        // another provider than the primary.
+        let dns_fallback = match dns.get("fallback_host") {
+            None => None,
+            Some(_) => Some(text(dns, "dns.fallback_host")?),
+        };
+        if let Some(fallback) = &dns_fallback {
+            if !host_is_valid(fallback) {
+                return Err(format!(
+                    "dns.fallback_host: '{fallback}' is not a host name (an IP address will not do)"
+                ));
+            }
+            if same_provider(&dns_host, fallback) {
+                return Err(format!(
+                    "dns.fallback_host: '{fallback}' is run by the same provider as '{dns_host}' ({}), \
+                     so it would likely fail along with it. Choose a fallback from another provider.",
+                    provider(fallback)
+                ));
+            }
+        }
         let tier = text(delay, "delay.tier")?;
         let delay_tier = TIERS
             .iter()
@@ -287,6 +369,7 @@ impl Config {
 
         Ok(Config {
             dns_host,
+            dns_fallback,
             delay_tier,
             install_policy,
             trusted_installers: list(apps, "apps.trusted_installers", package_ok, PACKAGE)?,
@@ -373,7 +456,10 @@ impl Config {
              schema = 1\n\n\
              [dns]\n\
              # DNS-over-TLS host that filters adult content. Changing it is always delayed.\n\
-             provider_host = {host}\n\n\
+             provider_host = {host}\n\
+             # The filter the phone switches to while the one above does not answer, from another\n\
+             # provider. Leave it out for none. Changing it is always delayed.\n\
+             {fallback}\n\
              [delay]\n\
              # How long loosening changes wait: short (3 h), medium (12 h), long (24 h), very_long (72 h).\n\
              tier = \"{tier}\"\n\n\
@@ -398,6 +484,10 @@ impl Config {
              url_blocklist = {url_block}\n\
              url_allowlist = {url_allow}\n",
             host = toml::Value::String(self.dns_host.clone()),
+            fallback = match &self.dns_fallback {
+                Some(f) => format!("fallback_host = {}\n", toml::Value::String(f.clone())),
+                None => "# fallback_host = \"\"\n".to_string(),
+            },
             tier = self.tier_name(),
             policy = self.policy_name(),
             trusted = list(&self.trusted_installers),
@@ -497,6 +587,17 @@ pub fn diff(current: &Config, proposed: &Config) -> Vec<Change> {
             format!(
                 "DNS filter host: {} -> {}",
                 current.dns_host, proposed.dns_host
+            ),
+            false,
+        );
+    }
+    if current.dns_fallback != proposed.dns_fallback {
+        let named = |f: &Option<String>| f.clone().unwrap_or_else(|| "none".into());
+        push(
+            format!(
+                "fallback DNS filter: {} -> {}",
+                named(&current.dns_fallback),
+                named(&proposed.dns_fallback)
             ),
             false,
         );

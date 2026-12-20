@@ -113,8 +113,8 @@ class AppGuard(context: Context, private val browsersSuspended: Boolean? = null,
         val baselineBrowsers = (state.baselineBrowsers + (browsers() intersect baseline)) intersect baseline
 
         val config = config()
-        val stores = verified(Stores.KNOWN, "store")
-        val essentials = verified(Essentials.KNOWN, "essential")
+        val stores = verifiedStores()
+        val essentials = essentials(facts)
         fun reasonFor(name: String) = AppRules.reason(
             name, facts[name], config, appContext.packageName, managed, name in baselineBrowsers, stores, suspendBrowsers, essentials,
         )
@@ -173,28 +173,33 @@ class AppGuard(context: Context, private val browsersSuspended: Boolean? = null,
         store.save(AppState.EMPTY)
     }
 
+    /** Known app stores installed and signed with their real certificate ([Stores]). */
+    private fun verifiedStores(): Set<String> = Stores.KNOWN.filter { (name, cert) -> signedWith(name, cert) }.keys
+
+    /** The apps installed after arming that [Essentials] vouches for. */
+    private fun essentials(facts: Map<String, PackageFacts>): Set<String> =
+        facts.filter { (name, found) -> Essentials.vouched(name, found, ::signedWith) }.keys
+
     /**
-     * The apps in [known] ([Stores], [Essentials]) that are installed and
-     * signed with the certificate given for them. A failed check counts as a
-     * mismatch: the app gets no exemption.
+     * Whether [name] is installed and signed with the certificate whose
+     * SHA-256 is [cert] (hex). A failed check counts as a no: the app gets
+     * no exemption.
      */
-    private fun verified(known: Map<String, String>, kind: String): Set<String> = known.filter { (name, cert) ->
-        try {
-            val sha256 = cert.chunked(2).map { it.toInt(16).toByte() }.toByteArray()
-            pm.hasSigningCertificate(name, sha256, PackageManager.CERT_INPUT_SHA256)
-        } catch (e: RuntimeException) {
-            trace.atMostEvery(1.minutes, "$kind-cert")
-                ?.warn("checking a known app's signing certificate failed", "kind" to kind, "package" to name, "then" to "it gets no exemption", cause = e)
-            false
-        }
-    }.keys
+    private fun signedWith(name: String, cert: String): Boolean = try {
+        val sha256 = cert.chunked(2).map { it.toInt(16).toByte() }.toByteArray()
+        pm.hasSigningCertificate(name, sha256, PackageManager.CERT_INPUT_SHA256)
+    } catch (e: RuntimeException) {
+        trace.atMostEvery(1.minutes, "signing-cert")
+            ?.warn("checking an app's signing certificate failed", "package" to name, "then" to "it gets no exemption", cause = e)
+        false
+    }
 
     /** Apps QuitLock has suspended, with the reason, for the status screen. */
     fun suspendedApps(): Map<String, AppRules.Reason> {
         val state = store.load()
         val config = config()
-        val stores = verified(Stores.KNOWN, "store")
-        val essentials = verified(Essentials.KNOWN, "essential")
+        val stores = verifiedStores()
+        val essentials = essentials(state.facts)
         return state.suspended.associateWith { name ->
             AppRules.reason(
                 name, state.facts[name], config, appContext.packageName, managed, name in state.baselineBrowsers, stores, suspendBrowsers, essentials,

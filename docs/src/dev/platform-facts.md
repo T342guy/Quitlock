@@ -331,7 +331,7 @@ On a Galaxy S25 Ultra (SM-S938W) running One UI 9.0 (Android 17, API 37), armed,
 | `com.samsung.android.app.watchmanager` | `com.samsung.android.app.omcagent` (Samsung's setup agent), before arming | No | No (baseline) |
 | `com.samsung.accessory.budsunitemgr` | Itself, an update to a preinstalled app | Yes | No (baseline) |
 
-The plugins do not come from a store: the Samsung app that manages the device installs each one itself, and it is not a trusted installer, so the install policy took them for apps from an untrusted source. All four are signed with the same certificate, "Samsung Cert" (`CN=Samsung Cert, OU=DMC, O=Samsung Corporation`), SHA-256 `34df0e7a9f1cf1892e45c056b4973cd81ccf148a4050d11aea4ac5a65f900a42`. The two plugins are on the list in `Essentials.kt` with it ([Enforcement](../design/enforcement.md#app-rules)). Plugins for other watches and earbuds have names of their own and are not on it yet.
+The plugins do not come from a store: the Samsung app that manages the device installs each one itself, and it is not a trusted installer, so the install policy took them for apps from an untrusted source. All four are signed with the same certificate, "Samsung Cert" (`CN=Samsung Cert, OU=DMC, O=Samsung Corporation`), SHA-256 `34df0e7a9f1cf1892e45c056b4973cd81ccf148a4050d11aea4ac5a65f900a42`. The two plugins are on the list in `Essentials.kt` with it, and the certificate is on its list of phone makers', so a plugin for another watch or earbuds, which has a name of its own, passes when a Samsung app signed with it installs it ([Enforcement](../design/enforcement.md#app-rules)).
 
 ## Other findings
 

@@ -145,8 +145,39 @@ class AppRulesTest {
         // The blocklist and the browser rule still win.
         assertEquals(Reason.BLOCKLIST, r(byItsApp, config(blocklist = setOf(plugin)), verified))
         assertEquals(Reason.BROWSER, r(byItsApp.copy(browser = true), config(), verified))
-        assertTrue(Essentials.KNOWN.values.all { Regex("[0-9a-f]{64}").matches(it) })
+        assertTrue((Essentials.KNOWN.values + Essentials.MAKERS).all { Regex("[0-9a-f]{64}").matches(it) })
         assertTrue(Essentials.KNOWN.keys.none { it in AppRules.ESSENTIAL || it in Stores.KNOWN })
+    }
+
+    @Test
+    fun essentialsGoByCertificate() {
+        val maker = Essentials.MAKERS.first()
+        val other = "00".repeat(32)
+        val (listed, listedCert) = Essentials.KNOWN.entries.first()
+        // What each made-up package is signed with.
+        val certs = mapOf(
+            listed to listedCert, "maker.plugin" to maker, "maker.manager" to maker,
+            "other.app" to other, "other.store" to other,
+        )
+        fun vouched(name: String, installer: String?, duringSession: Boolean = false) = Essentials.vouched(
+            name, PackageFacts(installer, duringSession, browser = false),
+        ) { pkg, cert -> certs[pkg] == cert }
+
+        // A listed app with its certificate, however it came.
+        assertTrue(vouched(listed, installer = null))
+        assertTrue(vouched(listed, installer = AppRules.SHELL, duringSession = true))
+        // A maker's app installed by another of the same maker's apps.
+        assertTrue(vouched("maker.plugin", "maker.manager"))
+        // Not by someone else's app, nor by the adb shell, nor by itself.
+        assertFalse(vouched("maker.plugin", "other.store"))
+        assertFalse(vouched("maker.plugin", AppRules.SHELL))
+        assertFalse(vouched("maker.plugin", "maker.manager", duringSession = true))
+        assertFalse(vouched("maker.plugin", "maker.plugin"))
+        assertFalse(vouched("maker.plugin", installer = null))
+        // Someone else's app installed by the maker's: the app's own certificate decides.
+        assertFalse(vouched("other.app", "maker.manager"))
+        // A listed name signed with another certificate is just a name.
+        assertFalse(Essentials.vouched(listed, PackageFacts(null, false, false)) { _, cert -> cert == other })
     }
 
     /** A dev build outside tester mode lets every browser run; the other rules still hold. */

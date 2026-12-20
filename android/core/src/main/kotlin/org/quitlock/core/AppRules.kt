@@ -40,8 +40,8 @@ object AppRules {
      * which is never suspended. [stores] are the installed apps found to be
      * a known store with its real certificate ([Stores]): one that is also
      * in `trusted_installers` passes the install policy itself. [essentials]
-     * are the installed apps found to be on [Essentials] with their real
-     * certificate: they pass the install policy whatever it is.
+     * are the apps [Essentials.vouched] for: they pass the install policy
+     * whatever it is.
      *
      * The browser rule covers the baseline too: a browser that was there at
      * arming (a phone maker's own, say) is no more filtered than one

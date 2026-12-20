@@ -7,7 +7,7 @@ QuitLock was built in milestones. Each entry says what it added; the reasons for
 
 ## 35. Watches and earbuds on Samsung (2026-12-19)
 
-- **Essential apps run however they were installed:** on a One UI 9 phone, pairing a Galaxy Watch7 and Galaxy Buds after arming got their plugins suspended, since Samsung's apps install them themselves and are not trusted installers. A list of such apps, each matched with its signing certificate, now passes the install policy; the blocklist and the browser rule still apply ([Enforcement](../design/enforcement.md#app-rules), [Platform facts](platform-facts.md), item 32).
+- **Essential apps run however they were installed:** on a One UI 9 phone, pairing a Galaxy Watch7 and Galaxy Buds after arming got their plugins suspended, since Samsung's apps install them themselves and are not trusted installers. A list of such apps, each matched with its signing certificate, now passes the install policy, and so does an app signed with Samsung's certificate that another app signed with it installed, for plugins not yet listed; the blocklist and the browser rule still apply ([Enforcement](../design/enforcement.md#app-rules), [Platform facts](platform-facts.md), item 32).
 
 ## 34. Version 1.0.0-rc1 (2026-12-17)
 

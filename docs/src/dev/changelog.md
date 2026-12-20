@@ -5,8 +5,9 @@ description: "What each milestone of QuitLock added, newest first, with links to
 
 QuitLock was built in milestones. Each entry says what it added; the reasons for choices along the way are in [Decisions](decisions.md), and what is still unchecked in [Open items](open-items.md). The full record is in the git history.
 
-## 35. Samsung accessories and updates at once (2026-12-19)
+## 35. Version 1.0.0-rc2 (2026-12-19)
 
+- **Version 1.0.0-rc2,** the second release candidate, with the two changes below. A phone running 1.0.0-rc1 still makes this update wait out its delay, and in partner mode asks the partners; updates after it install at once.
 - **App updates apply at once,** with the owner's approval alone: no delay and no partners, armed or not. The phone still installs only its own app, signed with the same certificate and not older. Phones running 1.0.0-rc1 keep making an update wait until they are updated, and the desktop programs say which applies before signing ([Decisions](decisions.md#app-updates-apply-at-once-2026-12-19), [Loosening waits, tightening is immediate](../design/invariants.md#loosening-waits-tightening-is-immediate)).
 - **Essential apps run however they were installed:** on a One UI 9 phone, pairing a Galaxy Watch7 and Galaxy Buds after arming got their plugins suspended, since Samsung's apps install them themselves and are not trusted installers. A list of such apps, each matched with its signing certificate, now passes the install policy, and so does an app signed with Samsung's certificate that another app signed with it installed, for plugins not yet listed; the blocklist and the browser rule still apply ([Enforcement](../design/enforcement.md#app-rules), [Platform facts](platform-facts.md), item 32).
 

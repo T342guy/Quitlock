@@ -11,7 +11,7 @@ New to QuitLock? [Getting started](getting-started.md) walks through installing 
 QuitLock comes in two programs for your computer. They do the same job and use the same keys, so you can switch between them at any time:
 
 - **The desktop app** (`quitlock-gui`): a normal window with buttons. Choose this if you are not used to a terminal.
-- **The command-line tool, or CLI** (`quitlock`): typed commands in a terminal. It also does a few extra things, such as app updates ([What needs the CLI](desktop-app.md#what-needs-the-cli)).
+- **The command-line tool, or CLI** (`quitlock`): typed commands in a terminal. It also does a few extra things, such as a live view of the phone and writing a change to a file instead of sending it ([What needs the CLI](desktop-app.md#what-needs-the-cli)).
 
 ## With the desktop app
 

@@ -309,7 +309,7 @@ fn describe_body(
                 out,
                 "  ",
                 &format!(
-                    "An app update counts as loosening. {DELAY_NOTE} {PARTNER_NOTE} The phone installs it only if it is signed like the app it already has and is not an older version."
+                    "The phone installs it at once with the owner's approval; it needs no partner. It installs it only if it is signed like the app it already has and is not an older version. A phone running QuitLock 1.0.0-rc1 or earlier counts an update as loosening instead. {DELAY_NOTE} {PARTNER_NOTE}"
                 ),
             );
             let _ = writeln!(
@@ -325,7 +325,7 @@ fn describe_body(
             );
             if rest.is_empty() {
                 wrap(out, "  ", "The APK is not attached to this file.");
-                return true;
+                return false;
             }
             let digest: [u8; 32] = sha2::Sha256::digest(rest).into();
             let matches = rest.len() as u64 == *apk_size && &digest == apk_sha256;
@@ -335,7 +335,7 @@ fn describe_body(
                     out,
                     "The APK attached to this file is not the one that was signed. The phone will refuse it.",
                 );
-                return true;
+                return false;
             }
             let _ = writeln!(
                 out,
@@ -366,7 +366,7 @@ fn describe_body(
                     &format!("The APK's signer cannot be read ({why}); the phone will refuse it."),
                 ),
             }
-            true
+            false
         }
         Body::KeyAdd {
             public_key,
@@ -376,7 +376,7 @@ fn describe_body(
             wrap(
                 out,
                 "  ",
-                "Turns on partner mode, or gives a partner who has only a phone PIN or password a key as well; then it takes effect at once. From then on, every change that loosens protection, every app update, key change and exit needs the partner's approval as well as the owner's. On a phone that has partners already, it adds another, which needs the approvals the phone's rule asks for and waits out the delay. The new key must sign this bundle itself.",
+                "Turns on partner mode, or gives a partner who has only a phone PIN or password a key as well; then it takes effect at once. From then on, every change that loosens protection, key change and exit needs the partner's approval as well as the owner's. On a phone that has partners already, it adds another, which needs the approvals the phone's rule asks for and waits out the delay. The new key must sign this bundle itself.",
             );
             key_line(out, "Partner key", public_key, known);
             // The new partner signs it in every case; on a phone with

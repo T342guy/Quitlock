@@ -81,17 +81,21 @@ pub(crate) fn update(
             ));
         }
         let armed = hello.state == "armed";
-        if armed {
+        // QuitLock 1.0.0-rc1 and earlier make an update wait on an armed
+        // phone; later versions install it at once.
+        let waits = armed && plan.loosens;
+        if waits {
             let current = pull_config(link)?;
             ui::info(format!(
-                "The phone is armed, so the update waits out its delay: {}.",
+                "The phone is armed, and its QuitLock {} makes an update wait out its delay: {}.",
+                plan.phone_version,
                 paint(Paint::Yellow, current.delay_text())
             ));
-            println!("  It can be cancelled on the phone until then.");
-        } else {
-            ui::info(
-                "The phone is not armed, so the update installs at once and the app restarts.",
+            println!(
+                "  It can be cancelled on the phone until then. Later versions install updates at once."
             );
+        } else {
+            ui::info("The update installs at once and the app restarts.");
         }
         let result = sign_and_deliver(
             link,
@@ -100,8 +104,8 @@ pub(crate) fn update(
                 bundle_type: BundleType::Update,
                 body,
                 apk: Some(&apk),
-                needs_partner: hello.mode == "partner",
-                ask_first: armed,
+                needs_partner: plan.loosens && hello.mode == "partner",
+                ask_first: waits,
             },
             to_file.as_deref(),
         )?;

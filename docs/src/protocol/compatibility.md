@@ -3,7 +3,7 @@ title: "Versions and compatibility"
 description: "The versions of each QuitLock format, what phones running a release speak, how each format can grow without breaking them, and what counts as a breaking change."
 ---
 
-Phones that run a release keep speaking the formats they shipped with until they are updated, and an update waits out the delay like any loosening change. So every later desktop program must still be able to reach them ([Released phones stay reachable](../design/invariants.md#released-phones-stay-reachable)). This page says what they speak, and how each format can grow.
+Phones that run a release keep speaking the formats they shipped with until they are updated, and on those up to 1.0.0-rc1 an update waits out the delay like any loosening change. So every later desktop program must still be able to reach them ([Released phones stay reachable](../design/invariants.md#released-phones-stay-reachable)). This page says what they speak, and how each format can grow.
 
 ## Versions in use
 
@@ -25,6 +25,8 @@ Every later desktop program must be able to:
 - connect to such a phone and read its hello and status;
 - send it an `update` bundle that brings it up to date;
 - send it a re-pair `enrol` and an `exit`.
+
+Phones running 1.0.0-rc1 count an `update` as loosening: while armed it waits out the delay, and in partner mode it needs the partners. Later versions apply it at once with the owner's approval ([Decisions](../dev/decisions.md#app-updates-apply-at-once-2026-12-19)). The desktop programs tell the two apart by the version in the phone's hello (`update_loosens` in `desktop/core/src/update.rs`) and say which applies before anything is signed.
 
 Today the desktop programs speak only protocol 2 and refuse a hello with any other number (`PROTOCOL_VERSION` in `desktop/core/src/session.rs`). The first breaking protocol change must change that refusal, not only bump the number: for example by keeping protocol 2 for the hello, status, an update, a re-pair and an exit.
 

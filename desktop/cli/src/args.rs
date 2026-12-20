@@ -175,10 +175,11 @@ pub(crate) enum Command {
     },
     /// Sign and send a new version of the QuitLock app
     ///
-    /// Give an APK file, or --github to download the latest release. While
-    /// the phone is armed, an update waits out the phone's delay like any
-    /// loosening change and can be cancelled on the phone until then. The
-    /// phone installs only an APK signed like the app it already has.
+    /// Give an APK file, or --github to download the latest release. The
+    /// phone installs it at once, and only an APK signed like the app it
+    /// already has and not older. A phone running QuitLock 1.0.0-rc1 or
+    /// earlier makes it wait out the delay while armed, like a loosening
+    /// change, and it can be cancelled on the phone until then.
     #[command(group = clap::ArgGroup::new("from").required(true).args(["apk", "github"]))]
     Update {
         #[command(flatten)]

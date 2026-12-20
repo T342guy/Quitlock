@@ -270,11 +270,9 @@ pub fn accept(
         }
         ui::heading("Enrol a partner");
         ui::field("Partner key", paint(Paint::Bold, fingerprint(&partner)));
-        println!(
-            "  From then on, every change that loosens protection, every app update, owner key"
-        );
-        println!("  change and exit needs your partner's approval as well as yours. Removing the");
-        println!("  partner later needs both of you and waits out the phone's delay.");
+        println!("  From then on, every change that loosens protection, owner key change and exit");
+        println!("  needs your partner's approval as well as yours. Removing the partner later");
+        println!("  needs both of you and waits out the phone's delay.");
         println!();
         println!("  Before you go on, ask your partner to read out their fingerprint.");
         if !confirm("Is it exactly the fingerprint above? Type yes to enrol them:")? {

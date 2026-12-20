@@ -40,7 +40,7 @@ To finish, press **Remove…** beside the test key, and approve the removal with
 
 ## What changes
 
-Adding a partner takes effect at once, since it only makes things stricter. From then on, a loosening change, an app update, an owner key change and an exit all need your partner's approval as well as yours (with several partners, as many as the rule says). Tightening changes need only you.
+Adding a partner takes effect at once, since it only makes things stricter. From then on, a loosening change, an owner key change and an exit all need your partner's approval as well as yours (with several partners, as many as the rule says). Tightening changes need only you.
 
 You make the change as usual, in the desktop app or on the phone. The phone keeps it as a **waiting change**, shown with what it does, who has approved it and who still needs to, and a Cancel button.
 

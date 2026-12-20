@@ -5,10 +5,11 @@ package org.quitlock.core
  * (docs/src/protocol/event-log.md, `update`). QuitLock's own update path
  * notes the version it is installing first; a version nobody expected came
  * from somewhere else, such as `adb install -r` in a debugging window, which
- * would skip the update delay. Pure, so it is unit-tested here.
+ * skips the owner's signature QuitLock's own update needs. Pure, so it is
+ * unit-tested here.
  */
 object VersionChange {
-    /** Through QuitLock's own update, after its delay. */
+    /** Through QuitLock's own update. */
     const val INSTALLED = "installed"
 
     /** Replaced some other way. */

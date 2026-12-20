@@ -211,14 +211,18 @@ impl Card {
         if plan.facts.release_signed.is_none() {
             text.push_str(" This desktop app was built without the release certificate, so it cannot tell who signed the APK; the phone refuses one not signed like the app it has.");
         }
-        text.push_str(&if s.armed() {
+        // QuitLock 1.0.0-rc1 and earlier make an update wait on an armed
+        // phone and ask the partners; later versions install it at once.
+        let waits = s.armed() && plan.loosens;
+        text.push_str(&if waits {
             format!(
-                " The phone is armed, so the update waits out its delay ({delay}); it can be cancelled on the phone until then."
+                " The phone is armed, and its QuitLock {} makes an update wait out its delay ({delay}); it can be cancelled on the phone until then. Later versions install updates at once.",
+                plan.phone_version
             )
         } else {
-            " The phone is not armed, so it installs at once and the app restarts.".to_string()
+            " It installs at once and the app restarts.".to_string()
         });
-        if s.partnered() {
+        if plan.loosens && s.partnered() {
             text.push_str(" In partner mode your partners must approve it too.");
         }
         if shared.owner_keys_here().is_empty() {
@@ -230,7 +234,7 @@ impl Card {
                 env!("CARGO_PKG_VERSION")
             ));
         }
-        let at_once = s.armed() && matches!(s.rule_in_force(), Some(r) if r.at_once > 0);
+        let at_once = waits && matches!(s.rule_in_force(), Some(r) if r.at_once > 0);
         let other = at_once.then_some(crate::dialogs::SAVE_FOR_PARTNERS);
         let yes = if plan.compared == Compared::Same {
             "Send it again"
@@ -260,7 +264,7 @@ impl Card {
                 ),
                 ("apk_size", Value::Int(ready.apk.len() as u64)),
             ]),
-            needs_partner: s.partnered(),
+            needs_partner: ready.plan.loosens && s.partnered(),
             save: choice == Choice::Other,
             apk: Some(ready.apk),
         };
@@ -272,7 +276,11 @@ impl Card {
             Intent::Unlock {
                 keys: mine,
                 title: "Sign the update".into(),
-                explain: "Your key signs the update; the phone checks it, the APK and its signer, then waits out its delay.".into(),
+                explain: if waits {
+                    "Your key signs the update; the phone checks it, the APK and its signer, then waits out its delay.".into()
+                } else {
+                    "Your key signs the update; the phone checks it, the APK and its signer, then installs it.".into()
+                },
                 then: Then::Deliver(deliver),
             }
         });

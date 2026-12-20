@@ -419,7 +419,7 @@ impl Page {
                     .size(20.0)
                     .semibold(),
             );
-            ui.label("From then on, every change that loosens protection, every app update, owner key change and exit needs your partner's approval as well as yours.");
+            ui.label("From then on, every change that loosens protection, owner key change and exit needs your partner's approval as well as yours.");
             ui.checkbox(
                 &mut reply.compared,
                 "My partner read this exact fingerprint out to me",

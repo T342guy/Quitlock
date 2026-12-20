@@ -1946,7 +1946,7 @@
     },
     {
       "bundle_hex": "514c4231000000d97b22626f6479223a7b2261706b5f736861323536223a2262353665313338386535653539373235633763386233393237386530666335363534616132316363313866613730363861643439653034653265666363613437222c2261706b5f73697a65223a31377d2c226465766963655f6964223a223531346330303031303230333034303530363037303830393061306230633064222c2265787069726573223a313830303038363430303030302c22736571223a313739393939393934303030302c2274797065223a22757064617465222c2276223a317d010dcedd6465adc3177ec1575989527a5711b704ab36a74a7a7e8626614a3afbef0ae5211bdc022a9fcc0dee69b1992d48bc5c332c2b8e96ba5136cbf631d784a4e51b7be34d8813f40f70e5322d5f1d4c3756652b098398569d4931102980b9096e6f74207265616c6c7920616e2041504b",
-      "description": "Solo mode. An update bundle followed directly by its APK bytes, as in a file. The APK checks (step 10) need the platform and are not covered by these vectors.",
+      "description": "Solo mode, armed. An update bundle followed directly by its APK bytes, as in a file: it applies at once. The APK checks (step 10) need the platform and are not covered by these vectors.",
       "device": {
         "awaiting_re_enrolment": false,
         "config": {
@@ -1985,7 +1985,7 @@
         "state": "armed"
       },
       "expect": {
-        "effect": "delayed",
+        "effect": "immediate",
         "result": "accept"
       },
       "name": "update_valid",
@@ -1993,7 +1993,103 @@
     },
     {
       "bundle_hex": "514c4231000000d97b22626f6479223a7b2261706b5f736861323536223a2262353665313338386535653539373235633763386233393237386530666335363534616132316363313866613730363861643439653034653265666363613437222c2261706b5f73697a65223a31377d2c226465766963655f6964223a223531346330303031303230333034303530363037303830393061306230633064222c2265787069726573223a313830303038363430303030302c22736571223a313739393939393934303030302c2274797065223a22757064617465222c2276223a317d010dcedd6465adc3177ec1575989527a5711b704ab36a74a7a7e8626614a3afbef0ae5211bdc022a9fcc0dee69b1992d48bc5c332c2b8e96ba5136cbf631d784a4e51b7be34d8813f40f70e5322d5f1d4c3756652b098398569d4931102980b9096e6f74207265616c6c7920616e2041504b",
-      "description": "Partner mode. An update signed by the owner alone, followed by its APK: it waits for the partner.",
+      "description": "Partner mode, armed. An update signed by the owner alone, followed by its APK: it applies at once, since an update needs no partner.",
+      "device": {
+        "awaiting_re_enrolment": false,
+        "config": {
+          "apps": {
+            "allowlist": [],
+            "blocklist": [],
+            "browser_allowlist": [],
+            "install_policy": "trusted_installers",
+            "trusted_installers": [
+              "com.android.vending",
+              "org.fdroid.fdroid"
+            ]
+          },
+          "chrome": {
+            "disable_incognito": true,
+            "force_safesearch": true,
+            "safe_sites": true,
+            "url_allowlist": [],
+            "url_blocklist": []
+          },
+          "delay": {
+            "tier": "long"
+          },
+          "dns": {
+            "provider_host": "family-filter-dns.cleanbrowsing.org"
+          },
+          "schema": 1
+        },
+        "device_id": "514c000102030405060708090a0b0c0d",
+        "last_seq": 1799913600000,
+        "owner_keys": [
+          "d078b041a435857563cd3924e06bb06d23548b7e5ffbc1e09c0a3beb190f836a"
+        ],
+        "partner_keys": [
+          "28a9c8601a4f0f5b1460c44972ab7f4ffe02b23b7185dd8cefaa49cb6bb5b93a"
+        ],
+        "pending_action": false,
+        "state": "armed"
+      },
+      "expect": {
+        "effect": "immediate",
+        "result": "accept"
+      },
+      "name": "update_partner_mode_owner_only",
+      "now_ms": 1800000000000
+    },
+    {
+      "bundle_hex": "514c4231000000d97b22626f6479223a7b2261706b5f736861323536223a2262353665313338386535653539373235633763386233393237386530666335363534616132316363313866613730363861643439653034653265666363613437222c2261706b5f73697a65223a31377d2c226465766963655f6964223a223531346330303031303230333034303530363037303830393061306230633064222c2265787069726573223a313830303038363430303030302c22736571223a313739393939393934303030302c2274797065223a22757064617465222c2276223a317d010dcedd6465adc3177ec1575989527a5711b704ab36a74a7a7e8626614a3afbef0ae5211bdc022a9fcc0dee69b1992d48bc5c332c2b8e96ba5136cbf631d784a4e51b7be34d8813f40f70e5322d5f1d4c3756652b098398569d4931102980b9096e6f74207265616c6c7920616e2041504b",
+      "description": "An update arrives while an exit is counting down: it applies at once, and the countdown goes on.",
+      "device": {
+        "awaiting_re_enrolment": false,
+        "config": {
+          "apps": {
+            "allowlist": [],
+            "blocklist": [],
+            "browser_allowlist": [],
+            "install_policy": "trusted_installers",
+            "trusted_installers": [
+              "com.android.vending",
+              "org.fdroid.fdroid"
+            ]
+          },
+          "chrome": {
+            "disable_incognito": true,
+            "force_safesearch": true,
+            "safe_sites": true,
+            "url_allowlist": [],
+            "url_blocklist": []
+          },
+          "delay": {
+            "tier": "long"
+          },
+          "dns": {
+            "provider_host": "family-filter-dns.cleanbrowsing.org"
+          },
+          "schema": 1
+        },
+        "device_id": "514c000102030405060708090a0b0c0d",
+        "last_seq": 1799913600000,
+        "owner_keys": [
+          "d078b041a435857563cd3924e06bb06d23548b7e5ffbc1e09c0a3beb190f836a"
+        ],
+        "partner_keys": [],
+        "pending_action": true,
+        "state": "armed"
+      },
+      "expect": {
+        "effect": "immediate",
+        "result": "accept"
+      },
+      "name": "update_while_pending",
+      "now_ms": 1800000000000
+    },
+    {
+      "bundle_hex": "514c4231000000d97b22626f6479223a7b2261706b5f736861323536223a2262353665313338386535653539373235633763386233393237386530666335363534616132316363313866613730363861643439653034653265666363613437222c2261706b5f73697a65223a31377d2c226465766963655f6964223a223531346330303031303230333034303530363037303830393061306230633064222c2265787069726573223a313830303038363430303030302c22736571223a313739393939393934303030302c2274797065223a22757064617465222c2276223a317d0197784c298b490b3a403a1b2b78462d2ff90bf11c824be6f42e707c7d1437adb0ba8bc4a2b33f1e140fcabd94300e6540344d050a37caf2e695911dab8236fa94b0dac78738382f13e9f647a134edf42df9e1e5bcf65c9a2befd0d8cd1c5a8b076e6f74207265616c6c7920616e2041504b",
+      "description": "Partner mode. An update signed by the partner alone: it waits for the owner, who must still approve it.",
       "device": {
         "awaiting_re_enrolment": false,
         "config": {
@@ -2037,7 +2133,7 @@
         "effect": "waiting",
         "result": "accept"
       },
-      "name": "update_partner_mode_owner_only",
+      "name": "update_partner_only",
       "now_ms": 1800000000000
     },
     {

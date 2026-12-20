@@ -31,7 +31,7 @@ QuitLock is new, so it may still have bugs. For example, a protection may not ap
 That would be the most serious kind of bug QuitLock could have, and it will be fixed as soon as possible, in a new version made for that one problem.
 
 - **Tell us straight away.** Open an issue on [GitHub](https://github.com/T342guy/Quitlock/issues/new/choose) with the form for the part that failed, and say that it keeps you from leaving.
-- **The fix arrives as an update.** On an armed phone, an update waits out the delay like any loosening change, and in partner mode it needs your partners too ([Updating the app](../guide/everyday.md#updating-the-app)).
+- **The fix arrives as an update.** It installs at once and needs only your approval. A phone still on version 1.0.0-rc1 makes it wait out the delay, and in partner mode it needs your partners too ([Updating the app](../guide/everyday.md#updating-the-app)).
 - **A factory reset is always the last resort.** It removes QuitLock, along with everything else on the phone ([The last resort: factory reset](../guide/leaving.md#the-last-resort-factory-reset)), which is why a backup before setup matters.
 
 ## What to do

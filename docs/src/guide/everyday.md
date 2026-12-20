@@ -46,7 +46,9 @@ To allow one, tap **Allow** next to it on the phone and approve the change, or p
 
 In the desktop app: **Phone**, then under **QuitLock app**, **Update from GitHub…** or **Update from a file…**.
 
-An update is a loosening change too: while armed it waits out the delay and can be cancelled on the phone. The phone installs it only if it is the same app, signed with the same key, and not an older version; it then installs without asking and restarts. The desktop app checks the same things first and shows both versions ("1.0.0 to 1.0.1"), so a delay never ends in a refusal. A dev build cannot update itself.
+An update installs at once, even on an armed phone, and needs only your approval, not your partners'. The phone installs it only if it is the same app, signed with the same key, and not an older version; it then installs without asking and restarts. The desktop app checks the same things first and shows both versions ("1.0.0 to 1.0.1"). A dev build cannot update itself.
+
+One exception: a phone still running version 1.0.0-rc1 treats an update as a loosening change. While armed it waits out the delay and can be cancelled on the phone, and with partners it needs their approval too. The desktop app says so before you send it. Once that phone is updated, later updates install at once.
 
 ## From the command line
 

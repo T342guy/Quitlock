@@ -2,8 +2,9 @@
 //! and the desktop app (docs/src/guide/everyday.md, "Updating the app").
 //!
 //! The phone checks everything again when the update arrives and when it
-//! installs. This only spares the user a delay that ends in a refusal, and
-//! says why before anything is signed.
+//! installs. This only spares the user a refusal, or on a phone that makes
+//! updates wait a delay that ends in one, and says why before anything is
+//! signed.
 
 use std::cmp::Ordering;
 use std::fmt;
@@ -86,6 +87,24 @@ impl fmt::Display for Version {
     }
 }
 
+/// The last release whose phones treat an app update as loosening: on an
+/// armed phone it waits out the delay, and in partner mode it needs the
+/// partners. Phones on later versions install it at once with the owner's
+/// key (docs/src/dev/decisions.md, "App updates apply at once (2026-12-19)").
+const LAST_LOOSENING_RELEASE: Version = Version {
+    major: 1,
+    minor: 0,
+    patch: 0,
+    rc: Some(1),
+};
+
+/// Whether a phone whose app is `phone_version` treats an update as
+/// loosening. A version that is not a release number counts as one, the
+/// careful answer: the user is told it may wait.
+pub fn update_loosens(phone_version: &str) -> bool {
+    Version::parse(phone_version).is_none_or(|v| v <= LAST_LOOSENING_RELEASE)
+}
+
 /// How the APK's version compares with the app on the phone.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Compared {
@@ -107,6 +126,9 @@ pub struct Plan {
     /// The APK is a later version than this desktop program, whose own
     /// update is then due too.
     pub ahead_of_this_program: bool,
+    /// The phone treats the update as loosening ([update_loosens]): an old
+    /// release, which makes it wait on an armed phone and asks the partners.
+    pub loosens: bool,
 }
 
 impl Plan {
@@ -148,7 +170,7 @@ fn judge(facts: UpdateFacts, manifest: Manifest, hello: &Hello) -> Result<Plan, 
         return Err("the phone runs the release build, and this APK is not signed with the release certificate. The phone would refuse it.".into());
     }
     if hello.build == "dev" {
-        return Err("the phone runs a dev build, which Android does not let update itself: the update would wait out its delay and then fail. To update a dev build, use `adb install -t -r` instead.".into());
+        return Err("the phone runs a dev build, which Android does not let update itself, so the update would fail. To update a dev build, use `adb install -t -r` instead.".into());
     }
     let apk_version = manifest.version_name.unwrap_or_else(|| "?".into());
     let theirs = Version::parse(&apk_version);
@@ -181,6 +203,7 @@ fn judge(facts: UpdateFacts, manifest: Manifest, hello: &Hello) -> Result<Plan, 
         phone_version: hello.app_version.clone(),
         compared,
         ahead_of_this_program,
+        loosens: update_loosens(&hello.app_version),
     })
 }
 
@@ -254,6 +277,26 @@ mod tests {
             &hello("release", "1.0.0"),
         ));
         assert!(back.contains("older"), "{back}");
+    }
+
+    #[test]
+    fn only_phones_up_to_1_0_0_rc1_make_an_update_wait() {
+        for old in ["0.9.0", "1.0.0-rc1", "0.0.0", "not a version"] {
+            assert!(update_loosens(old), "{old}");
+        }
+        for new in ["1.0.0-rc2", "1.0.0", "1.1.0"] {
+            assert!(!update_loosens(new), "{new}");
+        }
+        let plan = |phone: &str| {
+            judge(
+                facts(Some(true)),
+                release_apk("1.0.1"),
+                &hello("release", phone),
+            )
+            .unwrap()
+        };
+        assert!(plan("1.0.0-rc1").loosens);
+        assert!(!plan("1.0.0-rc2").loosens);
     }
 
     fn hello(build: &str, version: &str) -> Hello {

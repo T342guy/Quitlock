@@ -7,7 +7,7 @@
 //! the same release only catches a damaged download. Who signed the APK is
 //! checked against the release certificate, and the phone refuses any APK
 //! not signed like the installed app. The user's own key signs the update
-//! bundle, and the update waits out the phone's delay like any loosening.
+//! bundle, and the phone checks the APK again before it installs it.
 //!
 //! Release layout this expects (written by the release workflow): one asset
 //! named `quitlock-<version>.apk` and one named `SHA256SUMS`, in the format

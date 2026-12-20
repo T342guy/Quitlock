@@ -310,27 +310,27 @@ class SessionAndProcessorTest {
     }
 
     @Test
-    fun delayedUpdateIsStagedAndInstalledOnceWhenDue() {
+    fun armedUpdateInstallsAtOnce() {
         val v = vector("update_valid")
         val rig = Rig(v)
         val result = rig.processor.process(v.bytes)
         assertEquals(ResultCode.OK, result.code)
-        assertTrue(result.delayed)
-        val pending = assertNotNull(rig.pending.value)
-        assertEquals(PendingKind.UPDATE, pending.kind)
-        assertEquals("0.2.0", (pending.data["version"] as Json.Str).value)
-        assertNotNull(rig.effects.staged)
-        assertTrue(rig.store.value.lastSeq > v.enrolment.lastSeq)
-
-        assertNull(rig.processor.runDue())
-        assertTrue(rig.effects.installed.isEmpty())
-        rig.clock.advance(DelayTier.LONG.millis)
-        assertEquals(PendingKind.UPDATE, rig.processor.runDue()?.kind)
-        assertEquals(1, rig.effects.installed.size)
+        assertFalse(result.delayed)
         assertNull(rig.pending.value)
+        assertEquals(1, rig.effects.installed.size)
+        assertTrue(rig.store.value.lastSeq > v.enrolment.lastSeq)
         // Installing restarts the app; nothing is left to install again.
         assertNull(rig.processor.runDue())
         assertEquals(1, rig.effects.installed.size)
+    }
+
+    @Test
+    fun anUpdateLeavesACountdownRunning() {
+        val v = vector("update_while_pending")
+        val rig = Rig(v)
+        assertEquals(ResultCode.OK, rig.processor.process(v.bytes).code)
+        assertEquals(1, rig.effects.installed.size)
+        assertEquals(PendingKind.EXIT, rig.pending.value?.kind)
     }
 
     @Test
@@ -369,16 +369,32 @@ class SessionAndProcessorTest {
         assertEquals(ResultCode.MALFORMED, twice.processor.process(v.bytes, apk).code)
     }
 
+    /**
+     * Releases up to 1.0.0-rc1 counted an update down. One such a release
+     * left behind still installs when due, and goes if cancelled.
+     */
     @Test
-    fun cancelledUpdateIsDiscardedAndNeverInstalled() {
+    fun anUpdateCountingDownFromAnEarlierReleaseInstallsWhenDueOrGoesWhenCancelled() {
         val v = vector("update_valid")
-        val rig = Rig(v)
-        assertEquals(ResultCode.OK, rig.processor.process(v.bytes).code)
-        assertTrue(rig.engine.cancel())
-        rig.clock.advance(DelayTier.LONG.millis)
-        assertNull(rig.processor.runDue())
-        assertEquals(1, rig.effects.discards)
-        assertTrue(rig.effects.installed.isEmpty())
+        val apk = "not really an APK".toByteArray()
+        fun seeded() = Rig(v).also { rig ->
+            rig.effects.staged = apk
+            val data = mapOf("apk_sha256" to Json.Str(sha256(apk).toHex()), "apk_size" to Json.Num(apk.size.toLong()), "version" to Json.Str("0.2.0"))
+            assertNotNull(rig.engine.start(PendingKind.UPDATE, Json.Obj(data), DelayTier.LONG.millis))
+        }
+
+        val due = seeded()
+        assertNull(due.processor.runDue())
+        due.clock.advance(DelayTier.LONG.millis)
+        assertEquals(PendingKind.UPDATE, due.processor.runDue()?.kind)
+        assertEquals(1, due.effects.installed.size)
+
+        val cancelled = seeded()
+        assertTrue(cancelled.engine.cancel())
+        cancelled.clock.advance(DelayTier.LONG.millis)
+        assertNull(cancelled.processor.runDue())
+        assertEquals(1, cancelled.effects.discards)
+        assertTrue(cancelled.effects.installed.isEmpty())
     }
 
     @Test

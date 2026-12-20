@@ -119,7 +119,7 @@ Yes, at any time, and a change that only makes protection stricter applies at on
 
 ### How do I update QuitLock?
 
-From the desktop app: **Phone**, then **Update from GitHub…**. On an armed phone, an update waits out the delay like any other loosening change ([Everyday use](everyday.md#updating-the-app)).
+From the desktop app: **Phone**, then **Update from GitHub…**. It installs at once, armed or not; only a phone still on version 1.0.0-rc1 makes it wait out the delay ([Everyday use](everyday.md#updating-the-app)).
 
 ## Delays and partners
 

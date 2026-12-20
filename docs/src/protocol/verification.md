@@ -30,7 +30,7 @@ The inputs are the received bytes and the device state: lifecycle state, device 
 | 7c | A `key_add` with role `partner` is signed by the key it adds; an `enrol` is signed by an owner key it lists. | `insufficient_signatures` |
 | 7d | For `config` with `replaces`: `replaces` equals the config in force. | `config_changed` |
 | 8 | For `enrol` and `config`: the config is valid. | `invalid_config` |
-| 9a | If the approvals are complete and the action is delayed: no other loosening action is pending. An `update` that would wait is refused too while an update counts down, since the phone keeps one staged APK. | `pending_action_exists` |
+| 9a | If the approvals are complete and the action is delayed: no other loosening action is pending. An `update` is refused too while an update counts down, since the phone keeps one staged APK; only a phone running 1.0.0-rc1 or earlier starts such a countdown. | `pending_action_exists` |
 | 9b | If the approvals present do not include every role the action requires ([Who may do what](#who-may-do-what)), the bundle will wait ([Waiting changes](#waiting-changes)): the waiting slot is free, or holds this same payload. | `approval_pending` |
 | 10a | For `update`: the APK is present, is `apk_size` bytes long and has SHA-256 `apk_sha256`. A connection must not also carry bytes after the envelope. When completing a waiting update, an APK may be left out; the one stored with the waiting change is used. | `apk_mismatch` (`malformed` for the second sentence) |
 | 10b | For `update`: the APK may replace the installed app ([`update`](bundles.md#update)). | `apk_rejected` |
@@ -68,7 +68,7 @@ The phone keeps at most one **waiting change**: the envelope exactly as received
 |---|---|---|---|
 | `config`, tightening | Owner | Owner, or T partners when T > 0 | Immediate |
 | `config`, loosening | Owner | Owner and D partners | Delayed; immediate with the owner and N partners |
-| `update` | Owner | Owner and D partners | As `config`, loosening |
+| `update` | Owner | Owner | Immediate. Phones running 1.0.0-rc1 or earlier: owner and D partners in partner mode, and as `config`, loosening |
 | `key_add`, role `owner` | Owner | Owner and D partners | As `config`, loosening |
 | `key_add`, role `partner` | Owner (a tap, while [ready for a partner](#who-may-do-what)) | With no partner key yet, the partner (by phone secret). With partner keys, owner and D partners; `not_permitted` with ten, or beside a partner phone secret | Immediate when it is the first partner key; otherwise as `config`, loosening |
 | `key_remove` (owner keys) | Owner | Owner and D partners | As `config`, loosening |

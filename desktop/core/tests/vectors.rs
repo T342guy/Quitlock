@@ -738,16 +738,32 @@ fn build() -> (Json, Json) {
     );
     vectors.push(vector(
         "update_valid",
-        "Solo mode. An update bundle followed directly by its APK bytes, as in a file. The APK checks (step 10) need the platform and are not covered by these vectors.",
+        "Solo mode, armed. An update bundle followed directly by its APK bytes, as in a file: it applies at once. The APK checks (step 10) need the platform and are not covered by these vectors.",
         solo(),
         [signed(&update, &[&keys.owner]).encode().as_slice(), apk].concat(),
-        "accept:delayed",
+        "accept:immediate",
     ));
     vectors.push(vector(
         "update_partner_mode_owner_only",
-        "Partner mode. An update signed by the owner alone, followed by its APK: it waits for the partner.",
+        "Partner mode, armed. An update signed by the owner alone, followed by its APK: it applies at once, since an update needs no partner.",
         partnered(),
         [signed(&update, &[&keys.owner]).encode().as_slice(), apk].concat(),
+        "accept:immediate",
+    ));
+    let mut counting = solo();
+    counting["pending_action"] = json!(true);
+    vectors.push(vector(
+        "update_while_pending",
+        "An update arrives while an exit is counting down: it applies at once, and the countdown goes on.",
+        counting,
+        [signed(&update, &[&keys.owner]).encode().as_slice(), apk].concat(),
+        "accept:immediate",
+    ));
+    vectors.push(vector(
+        "update_partner_only",
+        "Partner mode. An update signed by the partner alone: it waits for the owner, who must still approve it.",
+        partnered(),
+        [signed(&update, &[&keys.partner]).encode().as_slice(), apk].concat(),
         "accept:waiting",
     ));
 
@@ -1413,7 +1429,10 @@ fn vector_names_are_unique_and_envelopes_decode_as_expected() {
                 assert!(decoded.is_err(), "{name}")
             }
             "config_trailing_bytes" => assert_eq!(decoded.unwrap().1, [0x00], "{name}"),
-            "update_valid" | "update_partner_mode_owner_only" => {
+            "update_valid"
+            | "update_partner_mode_owner_only"
+            | "update_while_pending"
+            | "update_partner_only" => {
                 assert_eq!(decoded.unwrap().1, b"not really an APK", "{name}")
             }
             _ => assert!(decoded.unwrap().1.is_empty(), "{name}"),

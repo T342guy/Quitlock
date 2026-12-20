@@ -86,14 +86,15 @@ The holder of the phone is never trapped: not by QuitLock, not by a partner, not
 **A change that weakens protection waits out the delay on the phone. A change that only strengthens it applies at once.** The delay starts when the phone accepts the change with every approval it needs, not when the change was made. Each of these counts as loosening:
 
 - a shorter delay, which waits out the old delay;
-- an app update;
 - adding or removing a key, and removing a partner;
 - a partners' rule that asks less of them;
 - an exit.
 
+**An app update is not loosening** (owner decision, 2026-12-19, [Decisions](../dev/decisions.md#app-updates-apply-at-once-2026-12-19)): it applies at once with the owner's approval and needs no partner. Only a genuine later release gets in: the phone installs only its own app, signed with the same certificate, at a version no lower than its own ([One way in](#one-way-in)). Phones running 1.0.0-rc1 or earlier still count an update as loosening.
+
 There is one exception: the [partners' rule](../protocol/verification.md#the-partners-rule) can let a loosening change apply at once when the owner and a set number of partners have all signed it. It is off unless the owner turns it on, it always needs the owner, and changing the rule to ask less of the partners always waits out the delay.
 
-- **Why:** the delay is the whole product. An impulse passes, and a countdown it cannot skip outlasts it. A shorter delay counts as loosening so that the delay cannot be shortened first and everything else loosened quickly after. An update counts because a new version could remove anything.
+- **Why:** the delay is the whole product. An impulse passes, and a countdown it cannot skip outlasts it. A shorter delay counts as loosening so that the delay cannot be shortened first and everything else loosened quickly after. An update does not wait, so that fixes reach phones while QuitLock is new; the cost is that whoever holds the release key could replace QuitLock at once on their own phone ([Threat model](threat-model.md#supply-chain)).
 - **Enforced by:** the tightening classifier (`Config.isTightening`) and the delay engine (`Delay`) in `android/core`; `Verifier` and `Rule` for the partners' rule; the shared vectors in `protocol/vectors/classifier.json` and `protocol/vectors/bundles.json` (`group_*`, `rule_*`).
 - **See:** [Delays](delays.md), [Who may do what](../protocol/verification.md#who-may-do-what).
 
@@ -119,7 +120,7 @@ There is one exception: the [partners' rule](../protocol/verification.md#the-par
 
 **Every change is a signed bundle, judged by one acceptance path however it arrives.** The USB accessory, adb, an imported file and any later transport all feed the same checks. The connection is untrusted and adds no trust. The app never replaces itself except through an accepted `update` bundle: there is no automatic or silent self-update.
 
-- **Why:** security that depended on the transport would be only as strong as the weakest one. An update path outside bundles would skip the delay.
+- **Why:** security that depended on the transport would be only as strong as the weakest one. An update path outside bundles would skip the owner's signature and the checks on the APK.
 - **Enforced by:** `BundleProcessor.process`, which connections and file import both feed; `SessionAndProcessorTest.fileImportAndSessionAgreeOnEveryVector`. `Updater` is the only code that installs an APK, and only after an accepted update: the same app, signed with the same certificate, at a version no lower than the installed one.
 - **See:** [Connecting](connecting.md), [Acceptance](../protocol/verification.md#acceptance).
 
@@ -164,7 +165,7 @@ There is one exception: the [partners' rule](../protocol/verification.md#the-par
 The exceptions, each for one job:
 
 - **The DNS filter the user chooses** (CleanBrowsing's Family filter, unless they choose another). It is the filter itself. Android's resolver talks to it, not QuitLock's code.
-- **The desktop programs' download of a release** from the project's GitHub releases. What arrives goes through the signed, delayed update path like any other APK.
+- **The desktop programs' download of a release** from the project's GitHub releases. What arrives goes through the signed update path like any other APK.
 - **The desktop programs' check that a DNS filter answers** DNS over TLS, before the phone is told to use it.
 - **A dev build's live log stream** to a developer's own computer, which is a peer. Release builds do not contain it.
 

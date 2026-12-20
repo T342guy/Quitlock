@@ -135,7 +135,7 @@ The APK is not inside the signed payload. In a file it follows the envelope dire
 
 A phone accepts APKs of at most 64 MiB. A connection that sends more in `APK_DATA` frames is ended.
 
-The phone keeps an accepted APK until it is installed or the pending update is cancelled, and checks its hash again while copying it into the installer. When an update's delay has passed, the pending action is cleared before the install starts, because a successful install restarts the app. If the install then fails, the update is dropped and the failure is shown on the phone; the owner sends it again.
+An accepted update is installed at once. A phone running 1.0.0-rc1 or earlier makes it count down first while armed ([Who may do what](verification.md#who-may-do-what)), and keeps the APK until then or until the pending update is cancelled. The phone checks the APK's hash again while copying it into the installer. When a counted-down update's delay has passed, the pending action is cleared before the install starts, because a successful install restarts the app. If the install then fails, the update is dropped and the failure is shown on the phone; the owner sends it again.
 
 ### `key_add` and `key_remove`
 

@@ -219,7 +219,12 @@ class Verifier(private val rules: ConfigRules = ConfigRulesV1) {
                             needOwner = false
                         }
                     }
-                    is Body.Update -> loosens()
+                    // The owner's key alone, at once: no delay and no partners
+                    // (docs/src/dev/decisions.md, "App updates apply at once (2026-12-19)").
+                    // The APK must still be this app, signed like it and not
+                    // older (step 10), so only a genuine later release gets
+                    // in. Releases up to 1.0.0-rc1 made it wait.
+                    is Body.Update -> {}
                     is Body.KeyAdd -> {
                         if (body.publicKey in device.ownerKeys || body.publicKey in device.partnerKeys) {
                             return reject(ResultCode.NOT_PERMITTED)

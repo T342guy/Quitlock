@@ -560,7 +560,7 @@ fn guard(entry: &Entry, details: &mut Vec<String>) -> Option<Words> {
         },
         "update" => match s("step") {
             "installed" => (format!("Updated to version {}", s("version")), Tone::Notice),
-            // Not through QuitLock's own update, so not after its delay: for
+            // Not through QuitLock's own update, so not signed by its owner: for
             // example `adb install -r` while USB debugging was allowed.
             "outside" => (
                 format!(

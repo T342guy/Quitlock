@@ -39,7 +39,9 @@ object AppRules {
      * install policy still apply there. [self] is QuitLock's own package,
      * which is never suspended. [stores] are the installed apps found to be
      * a known store with its real certificate ([Stores]): one that is also
-     * in `trusted_installers` passes the install policy itself.
+     * in `trusted_installers` passes the install policy itself. [essentials]
+     * are the installed apps found to be on [Essentials] with their real
+     * certificate: they pass the install policy whatever it is.
      *
      * The browser rule covers the baseline too: a browser that was there at
      * arming (a phone maker's own, say) is no more filtered than one
@@ -59,13 +61,14 @@ object AppRules {
         baselineBrowser: Boolean = false,
         stores: Set<String> = emptySet(),
         suspendBrowsers: Boolean = true,
+        essentials: Set<String> = emptySet(),
     ): Reason? {
         if (packageName == self) return null
         if (packageName in config.appBlocklist) return Reason.BLOCKLIST
         val browser = (facts?.browser ?: baselineBrowser) || Browsers.isKnown(packageName)
         if (browser && suspendBrowsers && packageName !in managed && packageName !in config.browserAllowlist) return Reason.BROWSER
         if (facts == null) return null
-        if (packageName in config.appAllowlist) return null
+        if (packageName in config.appAllowlist || packageName in essentials) return null
         return when (config.installPolicy) {
             InstallPolicy.OPEN -> null
             InstallPolicy.TRUSTED_INSTALLERS ->

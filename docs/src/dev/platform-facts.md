@@ -320,6 +320,19 @@ A transformation also has to return a view of the text, not a copy. The field ke
 
 The documentation of `DevicePolicyManager.setBackupServiceEnabled` (Android SDK sources, API 37) says: "By default, backup service is disabled on a device with device owner, and within a managed profile." Each user has its own backup service, which "manages the backup and restore mechanisms in that user", and disabling it "will prevent data from being backed up or restored"; a device owner's call applies to every user on the phone. QuitLock never calls it, so on a phone where QuitLock is the device owner, Android's own backup of the phone's apps and settings is presumably off from setup on. QuitLock's own data stays out of backups either way (item 25). The guide asks for a full backup before setup ([When something goes badly wrong](../guide/emergencies.md#save-what-you-can-first)), and whether QuitLock should turn the service back on is [open](decisions.md#android-backup-on-a-quitlock-phone-2026-12-18). From the documentation only; **not yet checked on a phone** ([manual check](manual-checks.md#backups-added-2026-12-18)).
 
+### 32. Galaxy Wearable's plugins (seen 2026-12-19)
+
+On a Galaxy S25 Ultra (SM-S938W) running One UI 9.0 (Android 17, API 37), armed, the app rules suspended two plugins once a watch and earbuds were paired, and Galaxy Wearable stopped working (owner's report). Read from the phone over adb in a debugging window the same day (`dumpsys package`, and `apksigner verify --print-certs` on each APK pulled):
+
+| Package | Installed by (initiating package) | System app | Suspended |
+|---|---|---|---|
+| `com.samsung.wearable.watch7plugin` (Galaxy Watch7) | `com.samsung.android.app.watchmanager` (Galaxy Wearable) | No | Yes |
+| `com.samsung.accessory.paranmgr` (Galaxy Buds) | `com.samsung.accessory.budsunitemgr` | No | Yes |
+| `com.samsung.android.app.watchmanager` | `com.samsung.android.app.omcagent` (Samsung's setup agent), before arming | No | No (baseline) |
+| `com.samsung.accessory.budsunitemgr` | Itself, an update to a preinstalled app | Yes | No (baseline) |
+
+The plugins do not come from a store: the Samsung app that manages the device installs each one itself, and it is not a trusted installer, so the install policy took them for apps from an untrusted source. All four are signed with the same certificate, "Samsung Cert" (`CN=Samsung Cert, OU=DMC, O=Samsung Corporation`), SHA-256 `34df0e7a9f1cf1892e45c056b4973cd81ccf148a4050d11aea4ac5a65f900a42`. The two plugins are on the list in `Essentials.kt` with it ([Enforcement](../design/enforcement.md#app-rules)). Plugins for other watches and earbuds have names of their own and are not on it yet.
+
 ## Other findings
 
 - **`DISALLOW_ADD_MANAGED_PROFILE` is always in force on a device with a device owner,** armed or not, and clearing it as device owner has no effect (API 36 and API 29 emulators). The app still applies it at arm, which is harmless, and it goes away when device owner is cleared.

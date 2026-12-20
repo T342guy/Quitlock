@@ -5,6 +5,10 @@ description: "What each milestone of QuitLock added, newest first, with links to
 
 QuitLock was built in milestones. Each entry says what it added; the reasons for choices along the way are in [Decisions](decisions.md), and what is still unchecked in [Open items](open-items.md). The full record is in the git history.
 
+## 35. Watches and earbuds on Samsung (2026-12-19)
+
+- **Essential apps run however they were installed:** on a One UI 9 phone, pairing a Galaxy Watch7 and Galaxy Buds after arming got their plugins suspended, since Samsung's apps install them themselves and are not trusted installers. A list of such apps, each matched with its signing certificate, now passes the install policy; the blocklist and the browser rule still apply ([Enforcement](../design/enforcement.md#app-rules), [Platform facts](platform-facts.md), item 32).
+
 ## 34. Version 1.0.0-rc1 (2026-12-17)
 
 - **The release key exists,** and its certificate hash is at the top of [Releasing](releasing.md). It was made on the development computer by the owner's choice ([Decisions](decisions.md#the-release-key-2026-12-17)).

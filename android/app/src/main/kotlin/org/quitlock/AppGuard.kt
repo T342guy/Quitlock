@@ -19,6 +19,7 @@ import org.quitlock.core.AppRules
 import org.quitlock.core.AppRules.PackageFacts
 import org.quitlock.core.Browsers
 import org.quitlock.core.Config
+import org.quitlock.core.Essentials
 import org.quitlock.core.Json
 import org.quitlock.core.Stores
 import kotlin.time.Duration.Companion.minutes
@@ -112,9 +113,11 @@ class AppGuard(context: Context, private val browsersSuspended: Boolean? = null,
         val baselineBrowsers = (state.baselineBrowsers + (browsers() intersect baseline)) intersect baseline
 
         val config = config()
-        val stores = verifiedStores()
-        fun reasonFor(name: String) =
-            AppRules.reason(name, facts[name], config, appContext.packageName, managed, name in baselineBrowsers, stores, suspendBrowsers)
+        val stores = verified(Stores.KNOWN, "store")
+        val essentials = verified(Essentials.KNOWN, "essential")
+        fun reasonFor(name: String) = AppRules.reason(
+            name, facts[name], config, appContext.packageName, managed, name in baselineBrowsers, stores, suspendBrowsers, essentials,
+        )
         val ruled = present.filter { reasonFor(it) != null }.toSet()
         // Never what the phone needs to be unlocked and used (AppRules.kept).
         val kept = AppRules.kept(ruled, needs(packages, baseline))
@@ -170,14 +173,18 @@ class AppGuard(context: Context, private val browsersSuspended: Boolean? = null,
         store.save(AppState.EMPTY)
     }
 
-    /** Known app stores installed and signed with their real certificate ([Stores]). */
-    private fun verifiedStores(): Set<String> = Stores.KNOWN.filter { (name, cert) ->
+    /**
+     * The apps in [known] ([Stores], [Essentials]) that are installed and
+     * signed with the certificate given for them. A failed check counts as a
+     * mismatch: the app gets no exemption.
+     */
+    private fun verified(known: Map<String, String>, kind: String): Set<String> = known.filter { (name, cert) ->
         try {
             val sha256 = cert.chunked(2).map { it.toInt(16).toByte() }.toByteArray()
             pm.hasSigningCertificate(name, sha256, PackageManager.CERT_INPUT_SHA256)
         } catch (e: RuntimeException) {
-            trace.atMostEvery(1.minutes, "store-cert")
-                ?.warn("checking a known store's signing certificate failed", "then" to "that store is not trusted to run itself", cause = e)
+            trace.atMostEvery(1.minutes, "$kind-cert")
+                ?.warn("checking a known app's signing certificate failed", "kind" to kind, "package" to name, "then" to "it gets no exemption", cause = e)
             false
         }
     }.keys
@@ -186,10 +193,12 @@ class AppGuard(context: Context, private val browsersSuspended: Boolean? = null,
     fun suspendedApps(): Map<String, AppRules.Reason> {
         val state = store.load()
         val config = config()
-        val stores = verifiedStores()
+        val stores = verified(Stores.KNOWN, "store")
+        val essentials = verified(Essentials.KNOWN, "essential")
         return state.suspended.associateWith { name ->
-            AppRules.reason(name, state.facts[name], config, appContext.packageName, managed, name in state.baselineBrowsers, stores, suspendBrowsers)
-                ?: AppRules.Reason.BLOCKLIST
+            AppRules.reason(
+                name, state.facts[name], config, appContext.packageName, managed, name in state.baselineBrowsers, stores, suspendBrowsers, essentials,
+            ) ?: AppRules.Reason.BLOCKLIST
         }
     }
 

@@ -127,6 +127,28 @@ class AppRulesTest {
         assertTrue(Stores.KNOWN.values.all { Regex("[0-9a-f]{64}").matches(it) })
     }
 
+    @Test
+    fun anEssentialAppWithItsRealCertificateRunsHoweverItWasInstalled() {
+        val plugin = "com.example.watchplugin"
+        val verified = setOf(plugin)
+        // Installed by its companion app, which is no trusted installer.
+        val byItsApp = PackageFacts(installer = "com.example.wearable", duringSession = false, browser = false)
+        fun r(facts: PackageFacts, config: Config, essentials: Set<String>) =
+            AppRules.reason(plugin, facts, config, self, managed, essentials = essentials)
+        for (policy in InstallPolicy.entries) {
+            assertNull(r(byItsApp, config(policy), verified), policy.wire)
+            assertNull(r(viaAdb, config(policy), verified), policy.wire)
+        }
+        // The name alone is not enough.
+        assertEquals(Reason.UNTRUSTED_SOURCE, r(byItsApp, config(), emptySet()))
+        assertEquals(Reason.NEEDS_APPROVAL, r(byItsApp, config(InstallPolicy.APPROVAL_REQUIRED), emptySet()))
+        // The blocklist and the browser rule still win.
+        assertEquals(Reason.BLOCKLIST, r(byItsApp, config(blocklist = setOf(plugin)), verified))
+        assertEquals(Reason.BROWSER, r(byItsApp.copy(browser = true), config(), verified))
+        assertTrue(Essentials.KNOWN.values.all { Regex("[0-9a-f]{64}").matches(it) })
+        assertTrue(Essentials.KNOWN.keys.none { it in AppRules.ESSENTIAL || it in Stores.KNOWN })
+    }
+
     /** A dev build outside tester mode lets every browser run; the other rules still hold. */
     @Test
     fun aDevBuildOutsideTesterModeSuspendsNoBrowser() {

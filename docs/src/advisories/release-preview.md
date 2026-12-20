@@ -22,7 +22,7 @@ This is one of the rules QuitLock is built never to break ([Always a way out](..
 
 QuitLock is new, so it may still have bugs. For example, a protection may not apply on one maker's phones, a screen may show something wrong, or a step in the desktop app may fail on a computer it has not met before. That is why it is a preview:
 
-- **Few phones so far.** It has run on Android emulators and on one real phone, a Samsung Galaxy S20 FE on Android 13, set up from a Linux computer ([Tested devices](../guide/tested-devices.md)). Phone makers change Android's device-owner features in small ways, so a phone from another maker may behave differently. Setup from a Windows computer has not been tried on a phone yet.
+- **Few phones so far.** It has run on Android emulators and on two real phones, both Samsung: a Galaxy S20 FE on Android 13, set up from a Linux computer, and a Galaxy S25 Ultra on Android 17, armed with release 1.0.0-rc1 ([Tested devices](../guide/tested-devices.md)). Phone makers change Android's device-owner features in small ways, so a phone from another maker may behave differently. Setup from a Windows computer has not been tried on a phone yet.
 - **Stability not yet known.** No phone has run QuitLock for long yet. Problems that show only over time, for example after an Android update, may not have been found.
 - **Bugs are possible.** What is still to be checked on real phones is listed in [Manual checks](../dev/manual-checks.md).
 
@@ -50,6 +50,7 @@ The preview ends when the owner decides QuitLock has been tried widely enough. T
 - **2026-12-18:** published. Before this, the book said "ready for use, but may have issues" and advised setting QuitLock up only on a phone you could wipe.
 - **2026-12-18:** asks for a backup before setup, since Android's own backup is probably off once QuitLock is the device owner.
 - **2026-12-18:** says in more detail what the preview means: getting out is guaranteed, other bugs are possible, and a bug that kept anyone from getting out would be fixed as soon as possible.
+- **2026-12-20:** names the second phone QuitLock has run on, a Galaxy S25 Ultra on Android 17.
 
 ## From the command line
 

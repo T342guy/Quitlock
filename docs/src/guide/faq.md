@@ -43,7 +43,7 @@ No. It records nothing about what you browse or which apps you use. The phone ke
 
 ### Which phones does it work on?
 
-Android phones with Android 10 or later. So far it has run on Android emulators and on one real phone, a Samsung Galaxy S20 FE on Android 13 ([Tested devices](tested-devices.md)). Phone makers change Android's device-owner features in small ways, so on any other phone, treat setup as a first test, on a phone you could wipe. Whatever happens, please [tell us how it went](../advisories/compatibility-reports.md).
+Android phones with Android 10 or later. So far it has run on Android emulators and on two real phones, both Samsung: a Galaxy S20 FE on Android 13 and a Galaxy S25 Ultra on Android 17 ([Tested devices](tested-devices.md)). Phone makers change Android's device-owner features in small ways, so on any other phone, treat setup as a first test, on a phone you could wipe. Whatever happens, please [tell us how it went](../advisories/compatibility-reports.md).
 
 ### Does it work on an iPhone, an iPad or a computer?
 

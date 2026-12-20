@@ -33,7 +33,7 @@ hero:
 </div>
 
 > [!WARNING]
-> **[Release preview](advisories/release-preview.md).** QuitLock is ready for use on phones. It is a preview because it is new: its stability is not yet known, and it may still have bugs. So far it has run on Android emulators and on one real phone, a Samsung Galaxy S20 FE on Android 13 ([Tested devices](guide/tested-devices.md)). Tried it on another phone? Please [tell us how it went](advisories/compatibility-reports.md).
+> **[Release preview](advisories/release-preview.md).** QuitLock is ready for use on phones. It is a preview because it is new: its stability is not yet known, and it may still have bugs. So far it has run on Android emulators and on two real phones, both Samsung: a Galaxy S20 FE on Android 13 and a Galaxy S25 Ultra on Android 17 ([Tested devices](guide/tested-devices.md)). Tried it on another phone? Please [tell us how it went](advisories/compatibility-reports.md).
 
 ## What it does
 

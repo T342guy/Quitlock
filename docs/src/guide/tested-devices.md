@@ -4,7 +4,7 @@ description: "The phones and emulators QuitLock has run on, what was checked on 
 ---
 
 > [!TIP]
-> **In short:** so far QuitLock has run on Android emulators and one real phone, a Samsung Galaxy S20 FE on Android 13. On any other phone, treat setup as a first test, on a phone you could wipe.
+> **In short:** so far QuitLock has run on Android emulators and two real phones, both Samsung: a Galaxy S20 FE on Android 13 and a Galaxy S25 Ultra on Android 17. On any other phone, treat setup as a first test, on a phone you could wipe.
 
 QuitLock relies on Android's device-owner features, and phone makers change those in small ways. This page lists the phones and emulators QuitLock has run on, what was checked and what was not. Until your phone or a close relative of it is here, treat setup on it as a first test: use a phone you can wipe, and a dev build first ([tester mode](../dev/building.md#tester-mode) to try it as a release behaves).
 
@@ -15,6 +15,7 @@ QuitLock relies on Android's device-owner features, and phone makers change thos
 | Samsung Galaxy S20 FE | 13 (One UI) | Dev | 2026-12-01 | <span class="ql-tag ok">Works</span> for what was checked; see below |
 | Samsung Galaxy S20 FE | 13 (One UI) | Tester, armed | 2026-12-03 | <span class="ql-tag ok">Works</span>: the USB accessory from Linux |
 | Samsung Galaxy S20 FE | 13 (One UI) | Tester, armed | By 2026-12-16 | <span class="ql-tag ok">Works</span>: changes, removal and teardown |
+| Samsung Galaxy S25 Ultra | 17 (One UI 9.0) | Release 1.0.0-rc1, armed | 2026-12-19 | <span class="ql-tag ok">Works</span> for what was checked; two Samsung plugins were suspended, fixed in 1.0.0-rc2; see below |
 
 ### Samsung Galaxy S20 FE, Android 13
 
@@ -38,6 +39,19 @@ The owner's own test phone, set up from a Linux computer over adb.
 | From a Windows computer | <span class="ql-tag todo">Not yet</span> |
 
 One thing learned: after the phone switched USB modes, the computer's adb server stopped listing it until it was restarted (`adb kill-server`). [Troubleshooting](troubleshooting.md#adb-lists-no-phone-though-usb-debugging-is-on) has the fix.
+
+### Samsung Galaxy S25 Ultra, Android 17
+
+The owner's own phone (model SM-S938W, One UI 9.0), set up and armed with release 1.0.0-rc1 on 2026-12-19. It is the first phone with Android 17 to run QuitLock, and the first to run a release build armed.
+
+| Checked | Result |
+|---|---|
+| Setup and arming with release 1.0.0-rc1 | <span class="ql-tag ok">Works</span> |
+| **Allow USB debugging** (5 min) on the armed phone, with adb working in that window | <span class="ql-tag ok">Works</span> |
+| A Galaxy Watch7 and Galaxy Buds paired after arming | <span class="ql-tag no">Failed</span> in 1.0.0-rc1: Samsung's own apps install each device's plugin, and they are not trusted installers, so both plugins were suspended and Galaxy Wearable stopped working ([Platform facts](../dev/platform-facts.md), item 32). Fixed in 1.0.0-rc2; not yet seen on the phone |
+| The update from 1.0.0-rc1 to 1.0.0-rc2, which waits out the delay on a phone running 1.0.0-rc1 ([manual check](../dev/manual-checks.md#changes-over-time-release-build)) | <span class="ql-tag todo">Not yet</span> |
+
+Nothing else has been reported from this phone yet.
 
 ## Emulators
 

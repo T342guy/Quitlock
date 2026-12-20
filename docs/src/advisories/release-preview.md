@@ -37,7 +37,7 @@ That would be the most serious kind of bug QuitLock could have, and it will be f
 ## What to do
 
 1. **Back up the phone before you set it up.** Setup does not wipe the phone, but with a backup nothing is lost if something goes wrong. Do it before setup: once QuitLock is the device owner, Android's own backup is probably off. [Getting started](../guide/getting-started.md#before-you-begin) has the full checklist, and [When something goes badly wrong](../guide/emergencies.md) what to do if it comes to that.
-2. **Keep QuitLock up to date.** Fixes for what the preview finds come in new versions. In the desktop app: **Phone**, then under **QuitLock app**, **Update from GitHub…** ([Updating the app](../guide/everyday.md#updating-the-app)). While armed, an update waits out the delay, like any loosening change.
+2. **Keep QuitLock up to date.** Fixes for what the preview finds come in new versions. In the desktop app: **Phone**, then under **QuitLock app**, **Update from GitHub…** ([Updating the app](../guide/everyday.md#updating-the-app)). An update installs at once, armed or not, with your approval alone. Only a phone still on version 1.0.0-rc1 makes it wait out the delay.
 3. **Tell us what goes wrong.** Open an issue on [GitHub](https://github.com/T342guy/Quitlock/issues/new/choose) with the form that fits, and attach the phone's app log: in QuitLock, **Settings**, then **Save a copy**. A way to disarm or remove an armed QuitLock early goes to the [security policy](https://github.com/T342guy/Quitlock/security/policy) instead, never to a public issue.
 4. **Tell us what works.** A report that QuitLock runs well on your phone helps as much as a bug report: see [Compatibility reports wanted](compatibility-reports.md).
 
@@ -51,6 +51,7 @@ The preview ends when the owner decides QuitLock has been tried widely enough. T
 - **2026-12-18:** asks for a backup before setup, since Android's own backup is probably off once QuitLock is the device owner.
 - **2026-12-18:** says in more detail what the preview means: getting out is guaranteed, other bugs are possible, and a bug that kept anyone from getting out would be fixed as soon as possible.
 - **2026-12-20:** names the second phone QuitLock has run on, a Galaxy S25 Ultra on Android 17.
+- **2026-12-20:** says that updates install at once, as they have since version 1.0.0-rc2.
 
 ## From the command line
 

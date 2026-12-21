@@ -135,6 +135,13 @@ class StateStore(context: Context) : EnrolmentStore, PendingStore {
             prefs.edit().apply { if (value == null) remove(KEY_DNS_FRUITLESS) else putLong(KEY_DNS_FRUITLESS, value) }.commit()
         }
 
+    /** The one-time move off the old default DNS filter has run ([org.quitlock.core.DnsMigration]). */
+    var dnsMigrated: Boolean
+        get() = prefs.getBoolean(KEY_DNS_MIGRATED, false)
+        set(value) {
+            prefs.edit().putBoolean(KEY_DNS_MIGRATED, value).commit()
+        }
+
     /** The self-check problems last written to the event log, so a repeat is not logged again. */
     var loggedProblems: String
         get() = prefs.getString(KEY_LOGGED_PROBLEMS, null).orEmpty()
@@ -306,6 +313,7 @@ class StateStore(context: Context) : EnrolmentStore, PendingStore {
         const val KEY_SESSION = "session_opened_at"
         const val KEY_DNS_SWITCHED = "dns_switched_at"
         const val KEY_DNS_FRUITLESS = "dns_fruitless_at"
+        const val KEY_DNS_MIGRATED = "dns_migrated"
         const val KEY_PENDING_KIND = "pending_kind"
         const val KEY_PENDING_DATA = "pending_data"
         const val KEY_PENDING_TOTAL = "pending_total_ms"

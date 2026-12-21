@@ -159,6 +159,7 @@
     <string name="ev_state_restored">Stored settings were damaged; the backup copy was used</string>
     <string name="ev_state_damaged">Stored settings were damaged; QuitLock is in strict mode</string>
     <string name="ev_upkeep_error">A background check could not finish</string>
+    <string name="ev_dns_migration">Moved to the new default DNS filter, %1$s, with %2$s as the fallback: CleanBrowsing\'s Family filter, the default before, blocked more than adult sites. A one-time change with this update</string>
     <string name="ev_dns_fallback_on">Switched to the fallback DNS filter, %1$s: the DNS filter did not answer</string>
     <string name="ev_dns_fallback_off">Back on the DNS filter, %1$s: it answers again</string>
     <string name="ev_dns_fallback_off_no_help">Back on the DNS filter, %1$s: the fallback did not answer either, so the network itself may be down</string>

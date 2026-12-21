@@ -117,6 +117,18 @@ class DelayEngine(private val store: PendingStore, private val clock: Clock) {
         return Pending(kind, data, durationMs, Countdown.starting(durationMs, clock)).also(store::savePending)
     }
 
+    /**
+     * Swap the pending action's data, keeping its kind and countdown. Used
+     * once, to move a counting-down config change off the old default DNS
+     * filter ([DnsMigration]); nothing else rewrites a waiting action.
+     */
+    @Synchronized
+    fun replaceData(data: Json.Obj) {
+        val stored = store.loadPending() ?: return
+        trace.info("countdown's action rewritten", "kind" to stored.kind.wire, "remaining_ms" to stored.countdown.remainingMs)
+        store.savePending(stored.copy(data = data))
+    }
+
     /** Cancel instantly. Returns whether there was anything to cancel. */
     @Synchronized
     fun cancel(): Boolean {

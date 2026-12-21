@@ -512,6 +512,18 @@ fn guard(entry: &Entry, details: &mut Vec<String>) -> Option<Words> {
     let data = &entry.data;
     let s = |key: &str| str_of(data, key);
     Some(match entry.kind.as_str() {
+        "dns_migration" => {
+            let clean =
+                |key: &str| -> String { s(key).chars().filter(|c| !c.is_control()).collect() };
+            (
+                format!(
+                    "Moved to the new default DNS filter, {}, with {} as the fallback: CleanBrowsing's Family filter, the default before, blocked more than adult sites. A one-time change with this update",
+                    clean("to"),
+                    clean("fallback")
+                ),
+                Tone::Notice,
+            )
+        }
         "dns_fallback" => {
             let host: String = s("host").chars().filter(|c| !c.is_control()).collect();
             match (s("step"), s("why")) {

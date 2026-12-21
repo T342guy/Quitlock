@@ -371,6 +371,18 @@ fn moves_to_and_from_the_dns_fallback_are_described() {
             entry("on", "adult-filter-dns.cleanbrowsing.org", "no_answer"),
             entry("off", "family.cloudflare-dns.com", "answers"),
             entry("off", "family.cloudflare-dns.com", "fallback_no_help"),
+            (
+                "dns_migration",
+                Value::object([
+                    ("from", Value::string("family-filter-dns.cleanbrowsing.org")),
+                    ("to", Value::string("family.cloudflare-dns.com")),
+                    (
+                        "fallback",
+                        Value::string("adult-filter-dns.cleanbrowsing.org"),
+                    ),
+                    ("countdown", Value::Bool(false)),
+                ]),
+            ),
         ],
         0,
     );
@@ -386,6 +398,10 @@ fn moves_to_and_from_the_dns_fallback_are_described() {
         "Back on the DNS filter, family.cloudflare-dns.com: it answers again"
     );
     assert!(d[2].text.contains("the fallback did not answer either"));
+    assert!(d[3].text.starts_with(
+        "Moved to the new default DNS filter, family.cloudflare-dns.com, with adult-filter-dns.cleanbrowsing.org as the fallback"
+    ));
+    assert_eq!(d[3].tone, Tone::Notice);
 }
 
 #[test]

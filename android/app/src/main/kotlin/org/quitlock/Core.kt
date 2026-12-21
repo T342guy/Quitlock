@@ -11,6 +11,7 @@ import org.quitlock.core.Bytes
 import org.quitlock.core.Clock
 import org.quitlock.core.DelayEngine
 import org.quitlock.core.DelayTier
+import org.quitlock.core.DnsMigration
 import org.quitlock.core.Effects
 import org.quitlock.core.Json
 import org.quitlock.core.Pending
@@ -186,6 +187,8 @@ class Core internal constructor(
             enforcer.apps.sessionsClosed(System.currentTimeMillis())
         }
         noteVersion(context)
+        // Off the caller's thread: enforcing the moved config may wait on the network.
+        background.execute { migrateDnsOnce() }
         PackageWatcher.register(context.applicationContext, this)
         // A network change can mean the DNS filter stopped or started
         // answering; between upkeeps, only while the process lives.
@@ -199,6 +202,26 @@ class Core internal constructor(
             }
         }
         UpkeepJob.schedule(context.applicationContext)
+    }
+
+    /**
+     * Move a phone off the old default DNS filter, once, at the first start
+     * of a version that does it ([DnsMigration]). Under the processor's lock,
+     * as every change of state is. Remembered only once done, so a process
+     * that dies part-way tries again; running twice changes nothing.
+     */
+    private fun migrateDnsOnce() {
+        try {
+            val store = enforcer.store
+            if (store.dnsMigrated) return
+            synchronized(processor) {
+                val moved = DnsMigration.run(store, engine, Events.get(appContext))
+                store.dnsMigrated = true
+                if (moved != null) enforcer.applyConfigChange()
+            }
+        } catch (e: Exception) {
+            trace.error("moving off the old default DNS filter failed; the next start tries again", cause = e)
+        }
     }
 
     /**

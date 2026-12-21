@@ -92,6 +92,8 @@ The holder of the phone is never trapped: not by QuitLock, not by a partner, not
 
 **An app update is not loosening** (owner decision, 2026-12-19, [Decisions](../dev/decisions.md#app-updates-apply-at-once-2026-12-19)): it applies at once with the owner's approval and needs no partner. Only a genuine later release gets in: the phone installs only its own app, signed with the same certificate, at a version no lower than its own ([One way in](#one-way-in)). Phones running 1.0.0-rc1 or earlier still count an update as loosening.
 
+**The move off the old default DNS filter** (owner decision, 2026-12-20, [Decisions](../dev/decisions.md#moving-phones-to-the-new-filters-2026-12-20)): the first start of a version after 1.0.0-rc2 moves a config that uses CleanBrowsing's Family filter to Cloudflare's filter for families, with CleanBrowsing's adult filter as the fallback, at once and without a bundle. It happens once, with an update the owner approved, and touches nothing else.
+
 There is one exception: the [partners' rule](../protocol/verification.md#the-partners-rule) can let a loosening change apply at once when the owner and a set number of partners have all signed it. It is off unless the owner turns it on, it always needs the owner, and changing the rule to ask less of the partners always waits out the delay.
 
 - **Why:** the delay is the whole product. An impulse passes, and a countdown it cannot skip outlasts it. A shorter delay counts as loosening so that the delay cannot be shortened first and everything else loosened quickly after. An update does not wait, so that fixes reach phones while QuitLock is new; the cost is that whoever holds the release key could replace QuitLock at once on their own phone ([Threat model](threat-model.md#supply-chain)).
@@ -118,7 +120,7 @@ There is one exception: the [partners' rule](../protocol/verification.md#the-par
 
 ### One way in
 
-**Every change is a signed bundle, judged by one acceptance path however it arrives.** The USB accessory, adb, an imported file and any later transport all feed the same checks. The connection is untrusted and adds no trust. The app never replaces itself except through an accepted `update` bundle: there is no automatic or silent self-update.
+**Every change is a signed bundle, judged by one acceptance path however it arrives.** The USB accessory, adb, an imported file and any later transport all feed the same checks. The connection is untrusted and adds no trust. The app never replaces itself except through an accepted `update` bundle: there is no automatic or silent self-update. The one exception is a single move, made once: [the move off the old default DNS filter](#loosening-waits-tightening-is-immediate).
 
 - **Why:** security that depended on the transport would be only as strong as the weakest one. An update path outside bundles would skip the owner's signature and the checks on the APK.
 - **Enforced by:** `BundleProcessor.process`, which connections and file import both feed; `SessionAndProcessorTest.fileImportAndSessionAgreeOnEveryVector`. `Updater` is the only code that installs an APK, and only after an accepted update: the same app, signed with the same certificate, at a version no lower than the installed one.

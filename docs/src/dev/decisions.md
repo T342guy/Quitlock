@@ -39,6 +39,15 @@ Android turns its backup service off on a phone with a device owner, and QuitLoc
 
 The CLI looks for a phone by its MTP, PTP or adb interface. A PTP camera matches too, and is then sent AOA request 51, which it should stall. Harmless as far as is known; narrowing the match would miss phones in PTP mode.
 
+## Moving phones to the new filters (2026-12-20)
+
+Settled by the owner, for this one update: a phone whose config uses CleanBrowsing's Family filter is moved, at the first start of the new app, to Cloudflare's filter for families, with CleanBrowsing's adult filter as the fallback unless it has a fallback already ([The default DNS filters](#the-default-dns-filters-2026-12-20)). Otherwise every phone set up with the old default would have to send a change and wait out the delay to have Reddit and YouTube back, which the owner wanted to spare its users.
+
+- **An exception** to [One way in](../design/invariants.md#one-way-in) and [Loosening waits, tightening is immediate](../design/invariants.md#loosening-waits-tightening-is-immediate): the config changes without a bundle and without the delay, and a move to a filter that blocks less counts as loosening by the rules. The owner approved it for this update only. It runs once; a flag on the phone remembers that it has (`DnsMigration`, `Core.migrateDnsOnce`).
+- **Only that one host.** A phone on any other filter, or set up after the update, is left alone. So is a config change counting down that moves to the old filter from another one, which is the owner's own choice. A countdown that keeps the old filter is moved too, or it would bring the old filter back when it applies; its time left does not change.
+- **A change waiting for approval** cannot be moved, since it is signed as it is. If it applies later with the old filter, moving off it is an ordinary change.
+- The history shows a `dns_migration` entry, then the new config.
+
 ## The default DNS filters (2026-12-20)
 
 Settled by the owner: Cloudflare's filter for families (`family.cloudflare-dns.com`) by default, with CleanBrowsing's adult filter (`adult-filter-dns.cleanbrowsing.org`) as the fallback. CleanBrowsing's Family filter, the default before, blocked Reddit and put YouTube in Restricted Mode, which is more than QuitLock sets out to block ([Overview](../design/overview.md)). Both new filters block adult sites and leave those open ([Platform facts](platform-facts.md), item 34). Cloudflare's still forces SafeSearch on Google, Bing and DuckDuckGo, as Chrome's own setting (`chrome.force_safesearch`) does in Chrome. CleanBrowsing's adult filter was the fallback found on another provider that serves DNS over TLS and blocks the same kind of thing; Mullvad's public DNS had closed.

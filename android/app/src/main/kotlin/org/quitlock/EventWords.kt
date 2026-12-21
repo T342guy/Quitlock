@@ -54,6 +54,7 @@ class EventWords(private val host: QuitLockActivity) {
             "teardown_failed" -> getString(R.string.ev_teardown_failed)
             "removal_abandoned" -> getString(R.string.ev_removal_abandoned)
             "upkeep_error" -> getString(R.string.ev_upkeep_error)
+            "dns_migration" -> getString(R.string.ev_dns_migration, str("to"), str("fallback"))
             "dns_fallback" -> getString(
                 when {
                     str("step") == "on" -> R.string.ev_dns_fallback_on

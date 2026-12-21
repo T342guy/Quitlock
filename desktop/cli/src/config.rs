@@ -20,22 +20,52 @@ use crate::{AnyError, Offline, connect, deliver_offline, sign_and_deliver, signe
 /// arming, which then fails, or on an armed phone, which then has no DNS.
 /// False when it did not answer.
 pub(crate) fn check_dns_host(host: &str) -> bool {
-    match ui::spin(&format!("Checking the DNS filter {host}"), || {
+    check_host(
+        "DNS filter",
+        host,
+        &[
+            "The phone would refuse to arm with it, and an armed phone would have no",
+            "working internet. Check the name. (If this computer blocks port 853, the",
+            "phone may still reach it.)",
+        ],
+    )
+}
+
+/// The same for the fallback filter, which the phone tries only when the
+/// DNS filter does not answer. False when it did not answer.
+pub(crate) fn check_fallback_host(host: &str) -> bool {
+    check_host(
+        "fallback DNS filter",
+        host,
+        &[
+            "The phone would switch to it when the DNS filter does not answer, find that",
+            "it does not answer either, and go back. Check the name. (If this computer",
+            "blocks port 853, the phone may still reach it.)",
+        ],
+    )
+}
+
+/// Check both DNS filter hosts of `config` and say how each did.
+pub(crate) fn check_dns_hosts(config: &quitlock_core::config::Config) {
+    check_dns_host(&config.dns_host);
+    if let Some(fallback) = &config.dns_fallback {
+        check_fallback_host(fallback);
+    }
+}
+
+fn check_host(what: &str, host: &str, explain: &[&str]) -> bool {
+    match ui::spin(&format!("Checking the {what} {host}"), || {
         quitlock_core::dnscheck::check(host)
     }) {
         Ok(()) => {
-            ui::ok(format!("The DNS filter {host} answers."));
+            ui::ok(format!("The {what} {host} answers."));
             true
         }
         Err(why) => {
-            ui::warn(format!("the DNS filter {host} does not answer: {why}."));
-            eprintln!(
-                "         The phone would refuse to arm with it, and an armed phone would have no"
-            );
-            eprintln!(
-                "         working internet. Check the name. (If this computer blocks port 853, the"
-            );
-            eprintln!("         phone may still reach it.)");
+            ui::warn(format!("the {what} {host} does not answer: {why}."));
+            for line in explain {
+                eprintln!("         {line}");
+            }
             false
         }
     }
@@ -46,7 +76,7 @@ pub(crate) fn config_validate(file: &Path) -> Result<(), AnyError> {
     ui::ok(format!("{} is a valid config.", file.display()));
     show_config(&config);
     ui::warn_needed(&config);
-    check_dns_host(&config.dns_host);
+    check_dns_hosts(&config);
     Ok(())
 }
 
@@ -54,6 +84,9 @@ pub(crate) fn config_validate(file: &Path) -> Result<(), AnyError> {
 pub(crate) fn config_rows(config: &quitlock_core::config::Config) -> Vec<String> {
     let mut rows = Vec::new();
     rows.push(ui::row("DNS filter", &config.dns_host));
+    if let Some(fallback) = &config.dns_fallback {
+        rows.push(ui::row("Fallback filter", fallback));
+    }
     rows.push(ui::row("Delay", config.delay_text()));
     rows.push(ui::row("Installs", config.policy_name()));
     rows.push(ui::row(
@@ -281,8 +314,12 @@ pub(crate) fn push_config(
     proposed: &quitlock_core::config::Config,
     to_file: Option<&Path>,
 ) -> Result<(), AnyError> {
-    let (current_raw, current) = quitlock_core::phone::pull_config_raw(link)?;
     let hello = link.session.hello.clone();
+    if let Some(note) = quitlock_core::config::fallback_note(&hello.app_version, proposed) {
+        ui::warn(note);
+    }
+    let proposed = &proposed.for_phone(&hello.app_version);
+    let (current_raw, current) = quitlock_core::phone::pull_config_raw(link)?;
     let plan = quitlock_core::change::plan_config(
         hello.state == "armed",
         hello.mode == "partner",
@@ -303,6 +340,17 @@ pub(crate) fn push_config(
         let send = ui::interactive() && ui::yes_no("Send it anyway?", false)?;
         if !send {
             return Err("not sent: fix the DNS filter host first".into());
+        }
+    }
+    // The phone tests the fallback only when it needs it; one that does not
+    // answer then costs a few minutes back on the DNS filter.
+    if let Some(fallback) = &proposed.dns_fallback
+        && current.dns_fallback.as_ref() != Some(fallback)
+        && !check_fallback_host(fallback)
+    {
+        let send = ui::interactive() && ui::yes_no("Send it anyway?", false)?;
+        if !send {
+            return Err("not sent: fix the fallback DNS filter host first".into());
         }
     }
     if !plan.armed {

@@ -128,12 +128,14 @@ pub fn refusal(status: &PhoneStatus, plan: &ConfigPlan) -> Option<&'static str> 
 
 /// Plan `proposed` against the phone's settings and seal it, signed by `key`
 /// (none: a draft), without sending it. No bundle when nothing differs.
-/// Refuses what the phone would refuse now.
+/// Refuses what the phone would refuse now. A fallback DNS filter is left
+/// out for a phone that does not know one ([`Config::for_phone`]).
 pub fn prepare_config(
     link: &mut Link,
     key: Option<&SigningKey>,
     proposed: &Config,
 ) -> Result<(ConfigPlan, Option<Sealed>), Error> {
+    let proposed = &proposed.for_phone(&link.session.hello.app_version);
     let (current_raw, current) = phone::pull_config_raw(link)?;
     let raw_status = link.session.request("status")?;
     let status = PhoneStatus::parse(&raw_status);
@@ -183,6 +185,8 @@ pub fn send_config(
     key: Option<&SigningKey>,
     proposed: &Config,
 ) -> Result<ConfigSent, Error> {
+    // As prepare_config sends it, so the read-back compares the same config.
+    let proposed = &proposed.for_phone(&link.session.hello.app_version);
     let (plan, sealed) = prepare_config(link, key, proposed)?;
     let Some(sealed) = sealed else {
         return Ok(ConfigSent {
@@ -222,6 +226,52 @@ mod tests {
     #[test]
     fn nothing_changed() {
         assert!(plan(true, false, |_| {}).is_empty());
+    }
+
+    /// What `prepare_config` would send a phone whose app is `version`,
+    /// with no fallback filter, asked to add one.
+    fn prepared_for(version: &str) -> (ConfigPlan, Option<Sealed>) {
+        use crate::fake_phone;
+        use crate::session::FrameType;
+        let current = Config {
+            dns_fallback: None,
+            ..Config::default_config()
+        };
+        let proposed = Config {
+            dns_fallback: Some("filter.example.net".into()),
+            ..current.clone()
+        };
+        let hello = fake_phone::hello("000102030405060708090a0b0c0d0e0f").replace(
+            r#""app_version":"1.0.0""#,
+            &format!(r#""app_version":"{version}""#),
+        );
+        let config_json = String::from_utf8(current.to_value().encode().unwrap()).unwrap();
+        let (mut link, _phone) = fake_phone::connect(&[
+            (FrameType::Hello, hello),
+            (
+                FrameType::Response,
+                format!(r#"{{"config":{config_json}}}"#),
+            ),
+            (
+                FrameType::Response,
+                r#"{"mode":"solo","state":"unarmed"}"#.into(),
+            ),
+        ]);
+        let key = SigningKey::from_bytes(&[3; 32]);
+        prepare_config(&mut link, Some(&key), &proposed).unwrap()
+    }
+
+    /// 1.0.0-rc1 and rc2 would keep a fallback as an unknown key, and count
+    /// every later change as loosening: it is left out for them.
+    #[test]
+    fn a_fallback_is_left_out_for_an_app_that_does_not_know_it() {
+        let (plan, sealed) = prepared_for("1.0.0-rc2");
+        assert!(plan.is_empty() && sealed.is_none());
+
+        let (plan, sealed) = prepared_for("1.0.0");
+        assert_eq!(plan.changes.len(), 1);
+        assert!(plan.changes[0].text.contains("fallback DNS filter"));
+        assert!(!plan.tightening && sealed.is_some());
     }
 
     #[test]

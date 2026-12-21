@@ -34,7 +34,7 @@ Either way, the same rules apply:
 - Anything that **loosens** it waits out the delay on the phone (3 to 72 hours, as you set it), with a countdown that anyone can cancel with one tap.
 - Only one such change can count down at a time.
 - Shortening the delay is itself loosening, and waits out the old delay.
-- A new DNS filter is checked from the computer first. The phone only finds out that a filter does not work when it switches to it: arming would fail, and an armed phone would have no working internet. If the new filter does not answer, you are told, and it is sent only if you confirm.
+- A new DNS filter is checked from the computer first. The phone only finds out that a filter does not work when it switches to it: arming would fail, and an armed phone would have no working internet. If the new filter does not answer, you are told, and it is sent only if you confirm. A new fallback filter is checked the same way.
 
 ## Apps that were suspended
 

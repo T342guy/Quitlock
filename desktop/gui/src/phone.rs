@@ -347,7 +347,7 @@ fn overview(
             .unwrap_or_default();
         facts.push(("Mode", mode));
         facts.push(("Delay", delay));
-        facts.push(("DNS filter", s.dns_host.clone().unwrap_or_default()));
+        facts.push(("DNS filter", s.dns_text().unwrap_or_default()));
     }
     // With keys, the QuitLock app card below shows the version.
     if !s.has_keys() {

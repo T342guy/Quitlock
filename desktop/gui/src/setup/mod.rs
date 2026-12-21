@@ -177,7 +177,11 @@ impl Page {
                     self.editor.ui(ui);
                     ui.add_space(10.0);
                     let host = self.editor.draft.dns_host.clone();
-                    self.nav(ui, config::host_is_valid(&host));
+                    self.nav(
+                        ui,
+                        config::host_is_valid(&host)
+                            && self.editor.draft.fallback_problem().is_none(),
+                    );
                     // Arming is where the phone first tries the host: find out now.
                     if self.step == Step::Go
                         && self.editor.dns.answer(&host).is_none()
@@ -633,6 +637,15 @@ impl Page {
                 }
                 None => theme::field(ui, "DNS filter", format!("{host}  (checking…)")),
             }
+            theme::field(
+                ui,
+                "Fallback filter",
+                self.editor
+                    .draft
+                    .dns_fallback
+                    .clone()
+                    .unwrap_or_else(|| "none".into()),
+            );
             theme::field(ui, "Delay", self.editor.draft.delay_text());
             ui.add_space(6.0);
             ui.label("QuitLock is installed and made the phone's device owner, then your key and settings are sent and read back. Nothing is enforced until you tap Arm on the phone.");

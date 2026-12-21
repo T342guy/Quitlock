@@ -43,8 +43,8 @@ use args::{
     PhoneSecretCommand,
 };
 use config::{
-    check_dns_host, config_edit, config_push, config_rows, config_validate, confirm_config,
-    push_config, show_config,
+    check_dns_host, check_dns_hosts, config_edit, config_push, config_rows, config_validate,
+    confirm_config, push_config, show_config,
 };
 use enrol::enrol;
 use exit::exit_request;
@@ -439,7 +439,7 @@ fn run(cli: Cli) -> Result<(), AnyError> {
             let owner = pick_key(&store, key.as_deref())?;
             let config = config.as_deref().map(read_config).transpose()?;
             if let Some(config) = &config {
-                check_dns_host(&config.dns_host);
+                check_dns_hosts(config);
             }
             provision::run(
                 reach,
@@ -465,7 +465,7 @@ fn run(cli: Cli) -> Result<(), AnyError> {
         } => {
             let config = config.as_deref().map(read_config).transpose()?;
             if let Some(config) = &config {
-                check_dns_host(&config.dns_host);
+                check_dns_hosts(config);
             }
             enrol(
                 reach,

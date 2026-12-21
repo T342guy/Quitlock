@@ -299,7 +299,11 @@ fn overview(frame: &mut Frame, area: Rect, app: &App) {
         ]),
         Line::from(vec![
             label("DNS filter"),
-            Span::raw(text_of(&data.raw_status, "dns_host").to_string()),
+            Span::raw(
+                quitlock_core::status::PhoneStatus::parse(&data.raw_status)
+                    .dns_text()
+                    .unwrap_or_default(),
+            ),
         ]),
         Line::from(vec![
             label("App"),

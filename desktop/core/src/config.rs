@@ -143,6 +143,16 @@ pub fn fallback_supported(app_version: &str) -> bool {
     !RELEASES_WITHOUT_FALLBACK.contains(&app_version)
 }
 
+/// What to tell the person when `proposed` names a fallback filter that the
+/// phone with app `app_version` does not know, so it is left out.
+pub fn fallback_note(app_version: &str, proposed: &Config) -> Option<String> {
+    (proposed.dns_fallback.is_some() && !fallback_supported(app_version)).then(|| {
+        format!(
+            "This phone's app ({app_version}) does not know a fallback DNS filter, so it is left out. Update the app to use one."
+        )
+    })
+}
+
 /// Whether `name` is a well-formed Android package name (`com.example.app`).
 pub fn package_ok(name: &str) -> bool {
     let part_ok = |part: &str| {
@@ -214,6 +224,20 @@ impl Config {
             url_blocklist: BTreeSet::new(),
             url_allowlist: BTreeSet::new(),
             unknown_keys: Vec::new(),
+        }
+    }
+
+    /// What is wrong with the fallback filter, in a few words, or `None`
+    /// when there is none or it is fine: the rule [`Config::from_value`]
+    /// applies, for an editor that changes the fields directly.
+    pub fn fallback_problem(&self) -> Option<&'static str> {
+        let fallback = self.dns_fallback.as_deref()?;
+        if !host_is_valid(fallback) {
+            Some("not a host name")
+        } else if same_provider(&self.dns_host, fallback) {
+            Some("the same provider as the DNS filter: choose another")
+        } else {
+            None
         }
     }
 

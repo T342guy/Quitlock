@@ -132,6 +132,10 @@ fn on_off(on: bool) -> String {
 fn describe_config(out: &mut String, config: &Config) {
     let rows = [
         ("DNS filter", config.dns_host.clone()),
+        (
+            "Fallback filter",
+            config.dns_fallback.clone().unwrap_or_else(|| "none".into()),
+        ),
         ("Delay", config.delay_text()),
         ("Installs", config.policy_name().to_string()),
         ("Trusted from", list(&config.trusted_installers)),

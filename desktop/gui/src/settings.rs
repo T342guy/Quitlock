@@ -114,25 +114,56 @@ impl DnsCheck {
     }
 }
 
+/// A DNS filter host's check, shown beside its field: a Check button, then
+/// the answer. `failed` explains a host that does not answer.
+fn check_ui(ui: &mut egui::Ui, check: &mut DnsCheck, host: &str, failed: &str) {
+    let p = theme::palette(ui.ctx());
+    if check.running() {
+        ui.spinner();
+        theme::muted(ui, "checking…");
+        return;
+    }
+    match check.answer(host) {
+        Some(Ok(())) => {
+            ui.label(RichText::new("✔ answers").color(p.armed));
+        }
+        Some(Err(why)) => {
+            ui.label(RichText::new(format!("✖ {why}")).color(p.danger))
+                .on_hover_text(failed);
+        }
+        None => {
+            if ui.button("Check").clicked() {
+                check.start(ui.ctx(), host);
+            }
+        }
+    }
+}
+
 /// The editor itself, used by this page and by setup.
 pub struct Editor {
     pub draft: Config,
     inputs: [String; 6],
     pub dns: DnsCheck,
+    /// The fallback filter as typed; empty for none.
+    fallback: String,
+    fallback_dns: DnsCheck,
 }
 
 impl Editor {
     pub fn new(config: Config) -> Editor {
         Editor {
+            fallback: config.dns_fallback.clone().unwrap_or_default(),
             draft: config,
             inputs: Default::default(),
             dns: DnsCheck::default(),
+            fallback_dns: DnsCheck::default(),
         }
     }
 
     /// Everything to edit. Returns true when something changed.
     pub fn ui(&mut self, ui: &mut egui::Ui) -> bool {
         self.dns.poll();
+        self.fallback_dns.poll();
         let p = theme::palette(ui.ctx());
         let before = self.draft.clone();
         theme::card(ui, |ui| {
@@ -164,24 +195,29 @@ impl Editor {
                 .labelled_by(dns_label.id);
                 if !valid {
                     ui.label(RichText::new("not a host name").color(p.danger));
-                } else if self.dns.running() {
-                    ui.spinner();
-                    theme::muted(ui, "checking…");
                 } else {
-                    match self.dns.answer(&self.draft.dns_host) {
-                        Some(Ok(())) => {
-                            ui.label(RichText::new("✔ answers").color(p.armed));
-                        }
-                        Some(Err(why)) => {
-                            ui.label(RichText::new(format!("✖ {why}")).color(p.danger))
-                                .on_hover_text("The phone would refuse to arm with it, and an armed phone would have no working internet. (If this computer blocks port 853, the phone may still reach it.)");
-                        }
-                        None => {
-                            if ui.button("Check").clicked() {
-                                self.dns.start(ui.ctx(), &self.draft.dns_host.clone());
-                            }
-                        }
-                    }
+                    check_ui(ui, &mut self.dns, &self.draft.dns_host.clone(), "The phone would refuse to arm with it, and an armed phone would have no working internet. (If this computer blocks port 853, the phone may still reach it.)");
+                }
+            });
+            ui.add_space(8.0);
+            let fallback_label = ui.label(RichText::new("Fallback DNS filter").semibold());
+            theme::muted(
+                ui,
+                "Optional, from another provider: the phone uses it only while the DNS filter does not answer.",
+            );
+            ui.horizontal(|ui| {
+                ui.add(
+                    TextEdit::singleline(&mut self.fallback)
+                        .hint_text("none")
+                        .desired_width(280.0),
+                )
+                .labelled_by(fallback_label.id);
+                let typed = self.fallback.trim();
+                self.draft.dns_fallback = (!typed.is_empty()).then(|| typed.to_string());
+                if let Some(problem) = self.draft.fallback_problem() {
+                    ui.label(RichText::new(problem).color(p.danger));
+                } else if let Some(host) = self.draft.dns_fallback.clone() {
+                    check_ui(ui, &mut self.fallback_dns, &host, "The phone would switch to it when the DNS filter does not answer, find that it does not answer either, and go back. (If this computer blocks port 853, the phone may still reach it.)");
                 }
             });
             ui.add_space(8.0);
@@ -484,12 +520,14 @@ impl Page {
                 ui.label("Connect to the phone to compare these with its settings and send them.");
                 return;
             };
+            // As the phone will take it: sending leaves out what it does not know.
+            let app_version = shared.snap.map_or("", |s| s.hello.app_version.as_str());
             let plan: ConfigPlan = change::plan_config(
                 status.armed(),
                 status.partnered(),
                 base.to_value(),
                 base,
-                &editor.draft,
+                &editor.draft.for_phone(app_version),
             )
             .under(status);
             if plan.is_empty() {
@@ -506,6 +544,7 @@ impl Page {
             ui.label(RichText::new(plan.outcome_text()).semibold());
             let warnings = config::needed_warning(&editor.draft)
                 .into_iter()
+                .chain(config::fallback_note(app_version, &editor.draft))
                 .chain(config::browser_warnings(&editor.draft));
             for warning in warnings {
                 theme::notice(ui, p.unarmed, p.unarmed_soft, |ui| {
@@ -538,6 +577,7 @@ impl Page {
             let ready = shared.connected()
                 && !shared.busy
                 && valid
+                && editor.draft.fallback_problem().is_none()
                 && refusal.is_none()
                 && base.unknown_keys.is_empty();
 

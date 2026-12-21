@@ -44,7 +44,7 @@ description: "Every quitlock command, from setting a phone up to keys, partners 
 | Command | What it does |
 |---|---|
 | `quitlock config init [file]` | Write a config file with the defaults, to edit |
-| `quitlock config validate [file]` | Check a config file, show what it says, and check its DNS filter host answers |
+| `quitlock config validate [file]` | Check a config file, show what it says, and check its DNS filter hosts answer |
 | `quitlock config push <file>` | Show what would change, sign it, send it |
 | `quitlock update <apk>` or `--github [--tag <tag>]` | Sign and send a new version of the app. Refuses one the phone would refuse (an older version, another build, a dev phone) and the version the phone already has, unless `--reinstall` |
 | `quitlock exit request` | Remove QuitLock, after the delay |

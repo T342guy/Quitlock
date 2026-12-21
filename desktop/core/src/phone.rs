@@ -609,10 +609,12 @@ pub fn enrol(
     }
     // A re-pair keeps the phone's config: while armed, a different one that
     // loosens would be refused, since the new keys must not skip the delay.
+    // An older app gets no fallback filter, which it would keep as an
+    // unknown key (Config::for_phone).
     let config = if hello.pairing {
         pull_config(link)?
     } else {
-        config.clone()
+        config.for_phone(&hello.app_version)
     };
     let device_id = if hello.device_id.is_empty() {
         new_device_id()?

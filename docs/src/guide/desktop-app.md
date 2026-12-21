@@ -25,7 +25,7 @@ Once connected it reads the phone every 5 seconds, and reconnects by itself if t
 
 ## Phone
 
-The phone's state (not set up, almost set up, not armed, armed) in large type, with what it means, and its mode, delay and DNS filter. Only armed is in colour. Dev builds are marked as not for real use. Below that:
+The phone's state (not set up, almost set up, not armed, armed) in large type, with what it means, and its mode, delay and DNS filter (the fallback filter instead, while the phone uses it). Only armed is in colour. Dev builds are marked as not for real use. Below that:
 
 - **A countdown,** when a change waits out the delay: what it is, the time left in large figures and a progress bar. To stop it, tap **Cancel this change** on the phone. The desktop app cannot cancel, by design: cancelling needs nothing but the phone.
 - **A change waiting for approval,** with an approval bar: a circle for the owner and for each partner, filled with a check once that person has approved, and how many approvals the change needs in all, such as "2 of 3 approvals". A screen reader reads it as one sentence. **Review it** opens Approvals.
@@ -37,11 +37,11 @@ The phone's state (not set up, almost set up, not armed, armed) in large type, w
 
 ## Settings
 
-The phone's settings, laid out as the phone's own Propose a change: the delay, the DNS filter (with **Check**, which tries it from this computer), which apps may be installed, SafeSearch, incognito, Chrome's filter of adult sites, and the six lists. Entries are checked as you type them.
+The phone's settings, laid out as the phone's own Propose a change: the delay, the DNS filter (with **Check**, which tries it from this computer), the fallback DNS filter (optional, from another provider, with its own **Check**), which apps may be installed, SafeSearch, incognito, Chrome's filter of adult sites, and the six lists. Entries are checked as you type them.
 
 The **Review** panel compares your edits with the phone's settings as you go: each change marked as tightening or loosening, and what will happen when you send it (applies at once, waits out the delay, needs partners' approval). It also warns about a blocklisted app the phone needs, and says when the phone would refuse the change, for example while another change waits for approval, or a loosening change while a countdown runs.
 
-- **Sign and send** asks for your key's PIN or password, then signs and sends the new settings. When they apply at once, the app reads them back from the phone and says so. A change to the DNS filter is checked first, since a filter that does not answer leaves an armed phone without internet; you can send it anyway.
+- **Sign and send** asks for your key's PIN or password, then signs and sends the new settings. When they apply at once, the app reads them back from the phone and says so. A change to the DNS filter is checked first, since a filter that does not answer leaves an armed phone without internet; you can send it anyway. A phone on 1.0.0-rc1 or rc2 does not know a fallback filter: the review says it is left out, until the phone's app is updated.
 - **Send to approve on the phone** sends it unsigned, when you have a phone lock set: approve it on the phone with your phone PIN or password.
 - When the change needs partners who are far away, the app offers to save a copy for them to approve ([Partners](partner.md)).
 - **Open file…** and **Save as file…** read and write the same `quitlock.toml` files as the CLI. With no phone connected, **Start from the recommended settings** makes one to edit and save.

@@ -87,6 +87,10 @@ pub struct PhoneStatus {
     /// None until settings have reached the phone.
     pub dns_host: Option<String>,
     pub delay_tier: Option<String>,
+    /// The config's fallback DNS filter; None without one, or from an app that has none.
+    pub dns_fallback: Option<String>,
+    /// Private DNS is set to the fallback, since the DNS filter did not answer.
+    pub dns_fallback_in_use: bool,
     /// The last self-check's problems; None when not reported.
     pub self_check: Option<Vec<String>>,
     pub pending: Option<Pending>,
@@ -145,6 +149,11 @@ impl PhoneStatus {
             rule: status.get("rule").and_then(Rule::parse),
             dns_host: text(status, "dns_host"),
             delay_tier: text(status, "delay_tier"),
+            dns_fallback: text(status, "dns_fallback"),
+            dns_fallback_in_use: matches!(
+                status.get("dns_fallback_in_use"),
+                Some(Value::Bool(true))
+            ),
             self_check: match status.get("self_check") {
                 Some(Value::Array(items)) => Some(
                     items
@@ -216,6 +225,18 @@ impl PhoneStatus {
     /// Keys are enrolled, so the phone takes signed changes.
     pub fn has_keys(&self) -> bool {
         self.is_owner() && !self.mode.is_empty() && self.mode != "none"
+    }
+
+    /// The DNS filter in words: the host, or the fallback while it is in use.
+    /// None until settings have reached the phone.
+    pub fn dns_text(&self) -> Option<String> {
+        let host = self.dns_host.as_deref()?;
+        Some(match (&self.dns_fallback, self.dns_fallback_in_use) {
+            (Some(fallback), true) => {
+                format!("{fallback}, the fallback, while {host} does not answer")
+            }
+            _ => host.to_string(),
+        })
     }
 
     /// Settings have reached the phone.
@@ -349,6 +370,28 @@ mod tests {
         assert_eq!(status.stage(), Stage::AlmostSetUp);
         assert!(!status.has_settings());
         assert!(status.pending.is_none() && status.waiting.is_none());
+    }
+
+    /// The fallback shows only while it is in use, and only from an app that reports it.
+    #[test]
+    fn the_dns_line_names_the_fallback_while_in_use() {
+        let with = |fallback: Option<&str>, in_use: Option<bool>| {
+            let mut fields = vec![("dns_host", s("family.example"))];
+            if let Some(fallback) = fallback {
+                fields.push(("dns_fallback", s(fallback)));
+            }
+            if let Some(in_use) = in_use {
+                fields.push(("dns_fallback_in_use", Value::Bool(in_use)));
+            }
+            PhoneStatus::parse(&obj(fields)).dns_text().unwrap()
+        };
+        assert_eq!(with(None, None), "family.example");
+        assert_eq!(with(Some("other.example"), Some(false)), "family.example");
+        assert_eq!(
+            with(Some("other.example"), Some(true)),
+            "other.example, the fallback, while family.example does not answer"
+        );
+        assert_eq!(PhoneStatus::default().dns_text(), None);
     }
 
     #[test]

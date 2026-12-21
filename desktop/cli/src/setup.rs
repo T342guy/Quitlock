@@ -391,6 +391,10 @@ fn choose_config() -> Result<Config, AnyError> {
             break;
         }
         ask_dns_host(&mut config)?;
+        ask_fallback_if_same_provider(&mut config)?;
+    }
+    if let Some(fallback) = &config.dns_fallback {
+        crate::config::check_fallback_host(fallback);
     }
     if adjust == 1 {
         println!();
@@ -414,6 +418,42 @@ fn ask_dns_host(config: &mut Config) -> Result<(), AnyError> {
     }
 }
 
+/// Ask for the fallback filter host: an empty answer keeps the one there
+/// is, `none` removes it. It must be on another provider than the DNS filter.
+fn ask_fallback_host(config: &mut Config) -> Result<(), AnyError> {
+    loop {
+        let now = config.dns_fallback.as_deref().unwrap_or("none");
+        let answer = ui::ask(&format!("Fallback DNS filter host, or none [{now}]:"))?;
+        if answer.is_empty() {
+            return Ok(());
+        }
+        if answer.eq_ignore_ascii_case("none") {
+            config.dns_fallback = None;
+            return Ok(());
+        }
+        if !config::host_is_valid(&answer) {
+            ui::warn("that is not a host name (for example adult-filter-dns.cleanbrowsing.org)");
+        } else if config::same_provider(&config.dns_host, &answer) {
+            ui::warn(format!(
+                "that is run by the same provider as {}, so it would likely fail along with it; choose another",
+                config.dns_host
+            ));
+        } else {
+            config.dns_fallback = Some(answer);
+            return Ok(());
+        }
+    }
+}
+
+/// After the DNS filter changed: a fallback on its provider is refused, so ask again.
+fn ask_fallback_if_same_provider(config: &mut Config) -> Result<(), AnyError> {
+    if config.fallback_problem().is_some() {
+        ui::warn("the fallback filter is run by the same provider as the new DNS filter");
+        ask_fallback_host(config)?;
+    }
+    Ok(())
+}
+
 fn adjust_config(config: &mut Config) -> Result<(), AnyError> {
     println!();
     println!("  The delay is how long any loosening change (and leaving QuitLock) waits on the");
@@ -430,6 +470,10 @@ fn adjust_config(config: &mut Config) -> Result<(), AnyError> {
     println!("  The phone's DNS goes to a filtering service. The default blocks adult sites.");
     println!("  It must offer DNS over TLS (Android's Private DNS).");
     ask_dns_host(config)?;
+    println!();
+    println!("  A fallback filter, from another provider, is used only while that one does");
+    println!("  not answer, so an outage there does not leave the phone with no internet.");
+    ask_fallback_host(config)?;
 
     println!();
     config.install_policy = ui::choose(

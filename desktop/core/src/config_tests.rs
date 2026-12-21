@@ -132,6 +132,52 @@ fn a_fallback_is_left_out_for_phones_that_do_not_know_it() {
     }
 }
 
+/// The editors' few words agree with what the wire form refuses.
+#[test]
+fn fallback_problems_are_named() {
+    let with = |fallback: &str| Config {
+        dns_host: "family.cloudflare-dns.com".into(),
+        dns_fallback: Some(fallback.into()),
+        ..Config::default_config()
+    };
+    assert_eq!(
+        Config {
+            dns_fallback: None,
+            ..Config::default_config()
+        }
+        .fallback_problem(),
+        None
+    );
+    assert_eq!(
+        with("adult-filter-dns.cleanbrowsing.org").fallback_problem(),
+        None
+    );
+    assert_eq!(with("1.1.1.3").fallback_problem(), Some("not a host name"));
+    assert!(
+        with("security.cloudflare-dns.com")
+            .fallback_problem()
+            .is_some()
+    );
+    assert!(with("one.one.one.one").fallback_problem().is_some());
+    for config in [with("1.1.1.3"), with("security.cloudflare-dns.com")] {
+        assert!(Config::from_value(&config.to_value()).is_err());
+    }
+
+    let set = with("adult-filter-dns.cleanbrowsing.org");
+    assert!(fallback_note("1.0.0-rc2", &set).is_some_and(|n| n.contains("1.0.0-rc2")));
+    assert_eq!(fallback_note("1.0.0", &set), None);
+    assert_eq!(
+        fallback_note(
+            "1.0.0-rc2",
+            &Config {
+                dns_fallback: None,
+                ..set
+            }
+        ),
+        None
+    );
+}
+
 #[test]
 fn the_spec_example_file_is_the_default() {
     let text = r#"

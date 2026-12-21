@@ -84,7 +84,10 @@ pub(crate) fn status(link: &mut Link, store: &KeyStore) -> Result<(), AnyError> 
                     .unwrap_or(not_reported)
                     .replace('_', " "),
             );
-            ui::field("DNS filter", host);
+            ui::field(
+                "DNS filter",
+                status.dns_text().unwrap_or_else(|| host.clone()),
+            );
         }
         None => ui::field(
             "Settings",

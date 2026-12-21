@@ -9,7 +9,8 @@ The config says what the phone enforces. It is not secret. The phone is the sour
 schema = 1
 
 [dns]
-provider_host = "family-filter-dns.cleanbrowsing.org"
+provider_host = "family.cloudflare-dns.com"
+fallback_host = "adult-filter-dns.cleanbrowsing.org"
 
 [delay]
 tier = "long"                 # short | medium | long | very_long

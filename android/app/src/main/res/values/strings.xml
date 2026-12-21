@@ -439,7 +439,7 @@
     <string name="remove_entry_named">Remove %1$s</string>
     <string name="hint_package">com.example.app</string>
     <string name="hint_url">example.com</string>
-    <string name="hint_host">family-filter-dns.cleanbrowsing.org</string>
+    <string name="hint_host">family.cloudflare-dns.com</string>
     <string name="hint_fallback">Empty for none</string>
     <string name="config_bad_host">That is not a host name.</string>
     <string name="config_same_provider">That is run by the same provider as the DNS filter, so it would most likely fail with it. Choose one from another provider.</string>

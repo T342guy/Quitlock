@@ -102,7 +102,7 @@ The device ID is 16 random bytes chosen by the desktop program at setup. The pho
 The config object mirrors the TOML config file:
 
 ```
-{"apps":{"allowlist":[],"blocklist":[],"browser_allowlist":[],"install_policy":"trusted_installers","trusted_installers":["com.android.vending","org.fdroid.fdroid"]},"chrome":{"disable_incognito":true,"force_safesearch":true,"url_allowlist":[],"url_blocklist":[]},"delay":{"tier":"long"},"dns":{"provider_host":"family-filter-dns.cleanbrowsing.org"},"schema":1}
+{"apps":{"allowlist":[],"blocklist":[],"browser_allowlist":[],"install_policy":"trusted_installers","trusted_installers":["com.android.vending","org.fdroid.fdroid"]},"chrome":{"disable_incognito":true,"force_safesearch":true,"safe_sites":true,"url_allowlist":[],"url_blocklist":[]},"delay":{"tier":"long"},"dns":{"fallback_host":"adult-filter-dns.cleanbrowsing.org","provider_host":"family.cloudflare-dns.com"},"schema":1}
 ```
 
 Lists are sets: order and repetition carry no meaning. A writer SHOULD write them sorted and without duplicates.

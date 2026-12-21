@@ -342,6 +342,22 @@ What the fallback filter rests on ([Enforcement](../design/enforcement.md#the-fa
 - **Reading it needs `ACCESS_NETWORK_STATE`.** `ConnectivityManager.getActiveNetwork`, `getNetworkCapabilities` and `registerDefaultNetworkCallback` require it. `NET_CAPABILITY_VALIDATED` and `NET_CAPABILITY_CAPTIVE_PORTAL` are public from API 23.
 - **Not yet seen on a phone:** how soon Android notices a host that stops answering on a network it had validated, and so how soon the fallback is set ([manual check](manual-checks.md#filtering)).
 
+### 34. What the DNS filters block (tested 2026-12-20)
+
+The owner found CleanBrowsing's Family filter, the default until then, blocking Reddit and putting YouTube in Restricted Mode. Asked from a computer, over plain DNS to each filter's address and over DNS over TLS on port 853 to its host name, with the same answers both ways:
+
+| Filter | Reddit | YouTube | SafeSearch forced | An adult site |
+|---|---|---|---|---|
+| CleanBrowsing Family (`family-filter-dns.cleanbrowsing.org`, 185.228.168.168) | Blocked (no address) | Restricted Mode (`restrictmoderate.youtube.com`'s address) | Google, Bing, DuckDuckGo, Brave Search, Ecosia | Blocked |
+| CleanBrowsing Adult (`adult-filter-dns.cleanbrowsing.org`, 185.228.168.10) | Open | Unrestricted | Google, Bing, DuckDuckGo, Brave Search, Ecosia | Blocked |
+| Cloudflare for families (`family.cloudflare-dns.com`, 1.1.1.3) | Open | Unrestricted | Google, Bing, DuckDuckGo; not Brave Search or Ecosia | Blocked (`0.0.0.0`) |
+
+- Both new defaults serve DNS over TLS with certificates for their names: `*.cleanbrowsing.org` from Let's Encrypt, and `*.cloudflare-dns.com` from SSL.com.
+- `one.one.one.one` resolves to 1.1.1.1 and 1.0.0.1, Cloudflare's own resolver, which is why the provider rule counts it as `cloudflare-dns.com` ([Config](../design/config.md)).
+- CleanBrowsing's own pages disagree on whether the Adult filter enforces SafeSearch; the answers above say it does, on the five engines listed.
+- Mullvad's public DNS, another candidate, closed on 2026-11-02.
+- Lists change on the provider's side without notice. These are answers on one day, from one place, not promises.
+
 ## Other findings
 
 - **`DISALLOW_ADD_MANAGED_PROFILE` is always in force on a device with a device owner,** armed or not, and clearing it as device owner has no effect (API 36 and API 29 emulators). The app still applies it at arm, which is harmless, and it goes away when device owner is cleared.

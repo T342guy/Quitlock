@@ -44,12 +44,16 @@ fn config(blocklist: &[&str]) -> Value {
 fn config_with_tier(blocklist: &[&str], tier: &str) -> Value {
     Value::object([
         ("schema", Value::Int(1)),
+        // The desktop programs' default (config_tests.rs checks they agree).
         (
             "dns",
-            Value::object([(
-                "provider_host",
-                Value::string("family-filter-dns.cleanbrowsing.org"),
-            )]),
+            Value::object([
+                ("provider_host", Value::string("family.cloudflare-dns.com")),
+                (
+                    "fallback_host",
+                    Value::string("adult-filter-dns.cleanbrowsing.org"),
+                ),
+            ]),
         ),
         ("delay", Value::object([("tier", Value::string(tier))])),
         (

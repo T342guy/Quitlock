@@ -75,7 +75,7 @@ Your key's PIN or password and your phone PIN or password are the same, so both 
 An armed phone looks up web addresses only through its DNS filter, and if the filter cannot be reached, it has no internet rather than unfiltered internet.
 
 - **On some networks** that block the kind of DNS QuitLock uses (DNS over TLS), the phone has no internet there. Try another network, such as mobile data.
-- **If the DNS provider is down, or has closed,** the phone has no internet anywhere. Moving to another DNS filter, in the desktop app's **Settings**, is a loosening change: it waits out the delay, and in partner mode needs your partners ([Known limits](limits.md)).
+- **If the DNS provider is down, or has closed,** the phone switches to the fallback filter, when it has one (the recommended settings do); give it about 15 minutes, or open QuitLock. With both down, or no fallback, the phone has no internet anywhere. Moving to another DNS filter, in the desktop app's **Settings**, is a loosening change: it waits out the delay, and in partner mode needs your partners ([Known limits](limits.md)).
 
 ### Something you need right now is blocked
 

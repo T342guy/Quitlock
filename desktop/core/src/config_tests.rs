@@ -184,7 +184,8 @@ fn the_spec_example_file_is_the_default() {
 schema = 1
 
 [dns]
-provider_host = "family-filter-dns.cleanbrowsing.org"
+provider_host = "family.cloudflare-dns.com"
+fallback_host = "adult-filter-dns.cleanbrowsing.org"
 
 [delay]
 tier = "long"                 # short | medium | long | very_long
@@ -230,7 +231,7 @@ fn file_errors_name_the_problem() {
         ("schema = 1", "schema = 2", "schema"),
         ("schema = 1", "schema = 1\nextra = 5", "extra"),
         (
-            "provider_host = \"family-filter-dns.cleanbrowsing.org\"",
+            "provider_host = \"family.cloudflare-dns.com\"",
             "provider_host = \"1.1.1.1\"",
             "dns.provider_host",
         ),
@@ -241,13 +242,13 @@ fn file_errors_name_the_problem() {
         ),
         ("schema = 1", "schema = 1.5", "schema"),
         (
-            "provider_host = \"family-filter-dns.cleanbrowsing.org\"",
-            "provider_host = \"family-filter-dns.cleanbrowsing.org\"\nfallback_host = \"adult-filter-dns.cleanbrowsing.org\"",
+            "fallback_host = \"adult-filter-dns.cleanbrowsing.org\"",
+            "fallback_host = \"security.cloudflare-dns.com\"",
             "same provider",
         ),
         (
-            "provider_host = \"family-filter-dns.cleanbrowsing.org\"",
-            "provider_host = \"family-filter-dns.cleanbrowsing.org\"\nfallback_host = \"1.1.1.3\"",
+            "fallback_host = \"adult-filter-dns.cleanbrowsing.org\"",
+            "fallback_host = \"1.1.1.3\"",
             "dns.fallback_host",
         ),
     ];

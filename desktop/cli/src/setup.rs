@@ -414,7 +414,7 @@ fn ask_dns_host(config: &mut Config) -> Result<(), AnyError> {
             config.dns_host = answer;
             return Ok(());
         }
-        ui::warn("that is not a host name (for example family-filter-dns.cleanbrowsing.org)");
+        ui::warn("that is not a host name (for example family.cloudflare-dns.com)");
     }
 }
 

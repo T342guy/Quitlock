@@ -39,6 +39,10 @@ Android turns its backup service off on a phone with a device owner, and QuitLoc
 
 The CLI looks for a phone by its MTP, PTP or adb interface. A PTP camera matches too, and is then sent AOA request 51, which it should stall. Harmless as far as is known; narrowing the match would miss phones in PTP mode.
 
+## The default DNS filters (2026-12-20)
+
+Settled by the owner: Cloudflare's filter for families (`family.cloudflare-dns.com`) by default, with CleanBrowsing's adult filter (`adult-filter-dns.cleanbrowsing.org`) as the fallback. CleanBrowsing's Family filter, the default before, blocked Reddit and put YouTube in Restricted Mode, which is more than QuitLock sets out to block ([Overview](../design/overview.md)). Both new filters block adult sites and leave those open ([Platform facts](platform-facts.md), item 34). Cloudflare's still forces SafeSearch on Google, Bing and DuckDuckGo, as Chrome's own setting (`chrome.force_safesearch`) does in Chrome. CleanBrowsing's adult filter was the fallback found on another provider that serves DNS over TLS and blocks the same kind of thing; Mullvad's public DNS had closed.
+
 ## A fallback DNS filter (2026-12-20)
 
 Settled by the owner: the config may name a second DNS filter, from another provider, used only while the first does not answer, and the phone may read whether its network works to know when ([Enforcement](../design/enforcement.md#the-fallback-filter)).

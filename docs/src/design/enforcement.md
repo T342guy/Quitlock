@@ -8,7 +8,7 @@ What an armed phone enforces, and how. Android 10 (API 29) is the minimum; the a
 ## DNS
 
 - Private DNS is set with `DevicePolicyManager.setGlobalPrivateDnsModeSpecifiedHost`, off the main thread, with its result code checked, and locked with `DISALLOW_CONFIG_PRIVATE_DNS`.
-- The default host is `family-filter-dns.cleanbrowsing.org` (adult content blocked, SafeSearch enforced). The host is a config field; changing it is a loosening change, whichever way it goes.
+- The default host is `family.cloudflare-dns.com`, Cloudflare's filter for families: adult sites and malware blocked, SafeSearch enforced on Google, Bing and DuckDuckGo. The default fallback is `adult-filter-dns.cleanbrowsing.org`, CleanBrowsing's adult filter. Neither blocks Reddit or puts YouTube in Restricted Mode, as CleanBrowsing's Family filter, the default up to 1.0.0-rc2, did ([Platform facts](../dev/platform-facts.md), item 34). The hosts are config fields; changing either is a loosening change, whichever way it goes.
 - The call tests the resolver before accepting the host, so arming needs the phone online and refuses a host that does not serve DNS over TLS.
 - When the self-check has to restore a DNS setting that drifted and that test fails (no network, DNS over TLS blocked), it writes the Private DNS settings directly instead, without the test: the filter must come back even offline.
 - It fails closed. On a network that blocks DNS over TLS the phone has no name resolution, whichever filter is set. Nothing ever falls back to unfiltered DNS.

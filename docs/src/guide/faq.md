@@ -111,7 +111,7 @@ QuitLock sets Android's Private DNS for the whole phone, not for one network. On
 
 ### What if the filter service stops working?
 
-An armed phone then has no working internet until the service is back, or until you switch to another one. Switching counts as loosening, so it waits out the delay. The default service is CleanBrowsing's Family filter ([Known limits](limits.md)).
+The phone switches to the fallback filter, from another provider, while the first does not answer, and back as soon as it answers again. The recommended settings have one: Cloudflare's filter for families, with CleanBrowsing's adult filter as the fallback. Only when both are down, or there is no fallback, does an armed phone have no working internet until one is back, or until you switch to another. Switching counts as loosening, so it waits out the delay ([Known limits](limits.md)).
 
 ### Can I make it stricter later?
 

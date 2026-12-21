@@ -164,7 +164,7 @@ There is one exception: the [partners' rule](../protocol/verification.md#the-par
 
 The exceptions, each for one job:
 
-- **The DNS filter the user chooses**, and the fallback filter if they set one (CleanBrowsing's Family filter and no fallback, unless they choose otherwise). It is the filter itself. Android's resolver talks to it, not QuitLock's code.
+- **The DNS filter the user chooses**, and the fallback filter if they set one (Cloudflare's filter for families, with CleanBrowsing's adult filter as the fallback, unless they choose otherwise). It is the filter itself. Android's resolver talks to it, not QuitLock's code.
 - **The desktop programs' download of a release** from the project's GitHub releases. What arrives goes through the signed update path like any other APK.
 - **The desktop programs' check that a DNS filter answers** DNS over TLS, before the phone is told to use it.
 - **A dev build's live log stream** to a developer's own computer, which is a peer. Release builds do not contain it.

@@ -10,10 +10,14 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use crate::cjson::Value;
 
-pub const DEFAULT_DNS_HOST: &str = "family-filter-dns.cleanbrowsing.org";
+/// The default DNS filter, Cloudflare's for families: adult sites and
+/// malware blocked, and nothing else (docs/src/dev/platform-facts.md,
+/// item 34). The same as the phone's (Defaults.kt).
+pub const DEFAULT_DNS_HOST: &str = "family.cloudflare-dns.com";
 /// The default fallback filter, on another provider than [`DEFAULT_DNS_HOST`]:
-/// none until the defaults change.
-pub const DEFAULT_DNS_FALLBACK: Option<&str> = None;
+/// CleanBrowsing's adult filter, which blocks adult sites and leaves
+/// sites such as Reddit and YouTube open.
+pub const DEFAULT_DNS_FALLBACK: Option<&str> = Some("adult-filter-dns.cleanbrowsing.org");
 const MAX_LIST: usize = 1000;
 const MAX_ENTRY: usize = 2048;
 

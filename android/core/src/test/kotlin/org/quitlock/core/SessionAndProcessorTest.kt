@@ -517,7 +517,7 @@ class SessionAndProcessorTest {
         assertFalse(rig.engine.cancel())
         rig.clock.advance(100 * HOUR)
         assertNull(rig.processor.runDue())
-        assertEquals("family-filter-dns.cleanbrowsing.org", Config.parse(rig.store.value.config!!)!!.dnsHost)
+        assertEquals("family.cloudflare-dns.com", Config.parse(rig.store.value.config!!)!!.dnsHost)
     }
 
     @Test

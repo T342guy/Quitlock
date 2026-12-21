@@ -121,7 +121,8 @@ When nothing stops setup, press **Next**.
 | Setting | What it does | Recommended |
 |---|---|---|
 | **Delay** | How long a change that weakens protection waits | 24 hours |
-| **DNS filter** | The service every app's web lookups go through, which refuses adult sites. **Check** tries it from this computer | CleanBrowsing's Family filter |
+| **DNS filter** | The service every app's web lookups go through, which refuses adult sites. **Check** tries it from this computer | Cloudflare's filter for families |
+| **Fallback DNS filter** | Used only while the DNS filter does not answer, so an outage there does not leave the phone without internet. It must come from another provider | CleanBrowsing's adult filter |
 | **Installing apps** | Which new apps may run | Only apps from trusted app stores (the Play Store and F-Droid) |
 | **Chrome** | SafeSearch always on, no incognito tabs, and Chrome's own filter of adult sites | All on |
 | **The lists** | Blocked and allowed apps, allowed browsers, trusted app stores, and blocked and allowed sites | Empty, except the two app stores |

@@ -30,7 +30,7 @@ The words you will meet in this guide, in plain language. Technical readers will
 - **adb** (Android Debug Bridge): A free tool from Google that lets a computer control an Android phone over USB. QuitLock uses it for setup. See [Installing](install.md).
 - **USB debugging**: The phone setting that lets adb work. It lives in Android's hidden **Developer options**, which you unlock by tapping **Build number** seven times in Settings, About phone. QuitLock turns it off while armed, so nobody can use adb to get around it.
 - **USB accessory**: On Linux, the way the computer talks to an armed phone without USB debugging. The first time, the phone asks which app to open: choose QuitLock and tick **Always**.
-- **DNS filter** (Private DNS): The phone looks up every web address through a DNS service. QuitLock points that lookup at a filter that refuses adult sites (CleanBrowsing's Family filter, unless you choose another), and locks the setting.
+- **DNS filter** (Private DNS): The phone looks up every web address through a DNS service. QuitLock points that lookup at a filter that refuses adult sites (Cloudflare's filter for families, unless you choose another), and locks the setting. A fallback filter, from another provider, takes over while the first does not answer.
 - **VPN and proxy**: Services that route your internet through somewhere else. They are the usual way around a filter, so QuitLock blocks them.
 - **Suspended app**: An app QuitLock has paused. Its icon is greyed out and it cannot open, but nothing is deleted. Browsers QuitLock cannot control, and apps from outside trusted stores, are suspended.
 - **Supported browser**: A browser QuitLock can configure: for now Chrome and Vivaldi ([Browsers](browsers.md)).

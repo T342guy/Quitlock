@@ -31,6 +31,7 @@ What must happen before the first release (added 2026-12-15).
 - **The tamper watch in a release build with adb really switched off.**
 - **Android's backup on a QuitLock phone** ([platform facts](platform-facts.md), item 31): off by default with a device owner, from Android's documentation, and not yet seen on a phone ([manual check](manual-checks.md#backups-added-2026-12-18)). Whether QuitLock should turn it back on is [open](decisions.md#android-backup-on-a-quitlock-phone-2026-12-18).
 - **Arming with a waiting change and a countdown on a device:** arming turns adb off, which ends a scripted emulator run.
+- **A Wi-Fi network's own proxy** (added 2026-12-20). QuitLock clears a global proxy and tells Chrome and Vivaldi to ignore proxies, but a proxy set on one Wi-Fi network in its settings stays. Android's documentation says web pages shown inside other apps (WebView) use the system's proxy unless the app chooses otherwise ([ProxyController](https://developer.android.com/reference/androidx/webkit/ProxyController)). So such a proxy, pointing at a proxy app on the phone that runs without a VPN (Orbot, v2rayNG, Shadowsocks and the like, in their proxy-only modes), may carry pages inside apps around the DNS filter. Not tried on a phone. If it does, the [standard blocklist](../guide/app-lists.md) can take those apps, or the per-network proxy can be watched for.
 
 ## Known gaps
 

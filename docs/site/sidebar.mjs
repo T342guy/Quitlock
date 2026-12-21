@@ -6,9 +6,14 @@ import { readFileSync } from "node:fs";
 import { pagePath } from "./markdown.mjs";
 
 export function sidebarFromSummary(file) {
+  return sidebarFromText(readFileSync(file, "utf8"));
+}
+
+/** The same, from SUMMARY.md's text: site/llms.mjs reads it at build time. */
+export function sidebarFromText(summary) {
   const sidebar = [];
   let group = null;
-  for (const line of readFileSync(file, "utf8").split("\n")) {
+  for (const line of summary.split("\n")) {
     const heading = /^#\s+(.+)$/.exec(line);
     if (heading) {
       const collapsed = /<!--\s*collapsed\s*-->\s*$/.test(heading[1]);

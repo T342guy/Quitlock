@@ -33,6 +33,7 @@ The words you will meet in this guide, in plain language. Technical readers will
 - **DNS filter** (Private DNS): The phone looks up every web address through a DNS service. QuitLock points that lookup at a filter that refuses adult sites (Cloudflare's filter for families, unless you choose another), and locks the setting. A fallback filter, from another provider, takes over while the first does not answer.
 - **VPN and proxy**: Services that route your internet through somewhere else. They are the usual way around a filter, so QuitLock blocks them.
 - **Suspended app**: An app QuitLock has paused. Its icon is greyed out and it cannot open, but nothing is deleted. Browsers QuitLock cannot control, and apps from outside trusted stores, are suspended.
+- **Standard blocklist**: QuitLock's own list of apps that get around the DNS filter, suspended on every armed phone unless you add them to **Allowed apps** ([Apps QuitLock allows and blocks](app-lists.md)).
 - **Supported browser**: A browser QuitLock can configure: for now Chrome and Vivaldi ([Browsers](browsers.md)).
 - **Factory reset**: Wiping the phone back to how it came from the shop. It removes QuitLock along with everything else, and is the last-resort way out.
 

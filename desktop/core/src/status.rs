@@ -36,7 +36,7 @@ pub struct Waiting {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SuspendedApp {
     pub package: String,
-    /// `blocklist`, `browser`, `untrusted_source` or `needs_approval`.
+    /// `blocklist`, `standard_blocklist`, `browser`, `untrusted_source` or `needs_approval`.
     pub reason: String,
 }
 
@@ -47,14 +47,16 @@ impl SuspendedApp {
     }
 
     /// [config] with this app allowed: a browser on `browser_allowlist`,
-    /// another app on `allowlist`. None for a blocklisted app, which is
+    /// another app, or one on QuitLock's standard blocklist, on `allowlist`. None for a blocklisted app, which is
     /// taken off the blocklist instead, or one already on the list. A
     /// loosening change either way, so it waits out the delay.
     pub fn allowed_in(&self, config: &Config) -> Option<Config> {
         let mut allowed = config.clone();
         let list = match self.reason.as_str() {
             "browser" => &mut allowed.browser_allowlist,
-            "untrusted_source" | "needs_approval" => &mut allowed.app_allowlist,
+            "standard_blocklist" | "untrusted_source" | "needs_approval" => {
+                &mut allowed.app_allowlist
+            }
             _ => return None,
         };
         list.insert(self.package.clone()).then_some(allowed)
@@ -65,6 +67,7 @@ impl SuspendedApp {
 pub fn suspension_text(reason: &str) -> &str {
     match reason {
         "blocklist" => "on the blocklist",
+        "standard_blocklist" => "on QuitLock's standard blocklist",
         "browser" => "a browser QuitLock cannot manage",
         "untrusted_source" => "not from a trusted store",
         "needs_approval" => "needs approval",
@@ -535,6 +538,19 @@ mod tests {
         assert_eq!(sideloaded.allowed_in(&allowed), None);
         // A blocklisted app is taken off the blocklist instead.
         assert_eq!(blocked.allowed_in(&config), None);
+        // One on QuitLock's own list goes on the allowlist.
+        let standard = SuspendedApp {
+            package: "com.example.vpn".into(),
+            reason: "standard_blocklist".into(),
+        };
+        assert_eq!(standard.why(), "on QuitLock's standard blocklist");
+        assert!(
+            standard
+                .allowed_in(&config)
+                .unwrap()
+                .app_allowlist
+                .contains("com.example.vpn")
+        );
         assert!(
             PhoneStatus::parse(&obj(vec![("state", s("unarmed"))]))
                 .suspended

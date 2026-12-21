@@ -21,6 +21,7 @@
 - [Partners](guide/partner.md)
 - [Keys, PINs and passwords](guide/keys.md)
 - [Browsers](guide/browsers.md)
+- [Apps QuitLock allows and blocks](guide/app-lists.md)
 - [Known limits](guide/limits.md)
 - [Tested devices](guide/tested-devices.md)
 - [CLI reference](guide/cli-reference.md)

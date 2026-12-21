@@ -44,6 +44,32 @@ class AppRulesTest {
         assertEquals(Reason.BLOCKLIST, reason("a.b", play.copy(browser = true), all))
     }
 
+    /** QuitLock's own list: the baseline too, whatever the policy, until the allowlist names the app. */
+    @Test
+    fun theStandardBlocklistGivesWayOnlyToTheAllowlist() {
+        val standard = setOf("vpn.inside")
+        fun standard(name: String, facts: PackageFacts?, config: Config) =
+            AppRules.reason(name, facts, config, self, managed, standard = standard)
+        for (policy in InstallPolicy.entries) {
+            assertEquals(Reason.STANDARD_BLOCKLIST, standard("vpn.inside", null, config(policy)), policy.name)
+            assertEquals(Reason.STANDARD_BLOCKLIST, standard("vpn.inside", play, config(policy)), policy.name)
+            assertNull(standard("vpn.inside", null, config(policy, allowlist = setOf("vpn.inside"))), policy.name)
+        }
+        // browser_allowlist is for the browser rule only.
+        assertEquals(Reason.STANDARD_BLOCKLIST, standard("vpn.inside", play.copy(browser = true), config(browsers = setOf("vpn.inside"))))
+        // The owner's own blocklist still comes first, and other apps are untouched.
+        assertEquals(Reason.BLOCKLIST, standard("vpn.inside", play, config(blocklist = setOf("vpn.inside"))))
+        assertNull(standard("a.b", play, config()))
+        assertNull(AppRules.reason(self, null, config(), self, managed, standard = setOf(self)))
+    }
+
+    /** The way out for an app on QuitLock's list is the allowlist, so every entry must fit there. */
+    @Test
+    fun everyStandardEntryCanBeAllowed() {
+        val allowing = Config.DEFAULT.copy(appAllowlist = StandardBlocklist.PACKAGES).toJson()
+        assertEquals(StandardBlocklist.PACKAGES, Config.parse(allowing)?.appAllowlist)
+    }
+
     @Test
     fun quitLockItselfIsNeverSuspended() {
         assertNull(reason(self, viaAdb.copy(browser = true), config(InstallPolicy.APPROVAL_REQUIRED, blocklist = setOf(self))))

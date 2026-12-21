@@ -42,7 +42,7 @@ The desktop app's Settings page edits it, and its **Open file…** and **Save as
 | `apps.install_policy` | `open`, `trusted_installers`, `approval_required` | Moved toward `approval_required` |
 | `apps.trusted_installers` | Package names of app stores whose installs are trusted. A store QuitLock knows by its signing certificate (F-Droid) may also run itself, however it was installed | An entry removed |
 | `apps.blocklist` | Package names always suspended | An entry added |
-| `apps.allowlist` | Package names allowed whatever the install policy | An entry removed |
+| `apps.allowlist` | Package names allowed whatever the install policy, and apps on QuitLock's standard blocklist allowed after all ([Apps QuitLock allows and blocks](../guide/app-lists.md)) | An entry removed |
 | `apps.browser_allowlist` | Browsers QuitLock cannot configure that may run anyway ([Browsers](../guide/browsers.md)) | An entry removed |
 | `chrome.force_safesearch` | `true` or `false` | Turned on |
 | `chrome.disable_incognito` | `true` or `false` | Turned on |

@@ -39,6 +39,14 @@ Android turns its backup service off on a phone with a device owner, and QuitLoc
 
 The CLI looks for a phone by its MTP, PTP or adb interface. A PTP camera matches too, and is then sent AOA request 51, which it should stall. Harmless as far as is known; narrowing the match would miss phones in PTP mode.
 
+## The standard blocklist (2026-12-20)
+
+Settled by the owner: QuitLock keeps its own list of apps to suspend, beside the config's, so an app found to get around the filter can be blocked on every phone by a new release ([Apps QuitLock allows and blocks](../guide/app-lists.md)).
+
+- **The config's `allowlist` overrides it**, and adding a name there is loosening, so it waits out the delay and needs the partners. A list that nothing could override would make QuitLock's mistakes permanent on a phone; one the owner could override at once would block nothing.
+- **It covers apps installed before arming**, like the config's blocklist, since such an app gets around the filter however it arrived.
+- **It shipped empty.** Candidates are researched first and each one is shown to the owner before it is added.
+
 ## Moving phones to the new filters (2026-12-20)
 
 Settled by the owner, for this one update: a phone whose config uses CleanBrowsing's Family filter is moved, at the first start of the new app, to Cloudflare's filter for families, with CleanBrowsing's adult filter as the fallback unless it has a fallback already ([The default DNS filters](#the-default-dns-filters-2026-12-20)). Otherwise every phone set up with the old default would have to send a change and wait out the delay to have Reddit and YouTube back, which the owner wanted to spare its users.

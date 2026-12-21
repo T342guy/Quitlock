@@ -36,6 +36,7 @@ These changes need no new version, because a released phone or an older desktop 
 
 - **A new key in the hello, the status or a result.** The desktop programs read the keys they know and ignore the rest. Each new key is optional, and the page that defines it says what its absence means, so a newer desktop program can still read an older phone.
 - **A new `BYE` reason.** A reader treats a reason it does not know as a plain end of the connection.
+- **A new value of an app's suspension `reason`**, in the status and the event log. A reader shows a reason it does not know as it is, and offers no **Allow** for it, as older desktop programs do with `standard_blocklist`.
 - **A new event kind, or a new key in an entry's `data`.** The desktop programs show an entry of a kind they do not know as such, without failing, and the hash chain is checked the same way.
 - **A new optional config key.** A released phone accepts a config with a key it does not know, but counts every change involving it as loosening ([When unsure, it loosens](../design/invariants.md#when-unsure-it-loosens)). So a new key should have a default that keeps old phones as they are, and writers leave it out while it has that default, as `chrome.safe_sites` does.
 - **A stronger Argon2id setting in a key file.** The parameters are stored in each file, up to the limits a reader accepts ([Key files](files.md)).

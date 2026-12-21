@@ -4,7 +4,7 @@ package org.quitlock.core
  * App rules (docs/src/design/enforcement.md, "App rules"): which installed apps are suspended.
  *
  * Apps installed when QuitLock was armed form the baseline and are only
- * affected by the blocklist and, if they are browsers, the browser rule. An app that appears later is looked at once,
+ * affected by the blocklists and, if they are browsers, the browser rule. An app that appears later is looked at once,
  * when first seen, and what was found ([PackageFacts]) is kept: an update
  * to an app does not change its facts ("updates to an already approved app
  * are not re-checked"). Whether it is suspended is then worked out from
@@ -16,6 +16,9 @@ object AppRules {
     /** Why an app is suspended, in order of precedence. */
     enum class Reason(val wire: String) {
         BLOCKLIST("blocklist"),
+
+        /** On QuitLock's own list ([StandardBlocklist]), and not on the config's `allowlist`. */
+        STANDARD_BLOCKLIST("standard_blocklist"),
         BROWSER("browser"),
         UNTRUSTED_SOURCE("untrusted_source"),
         NEEDS_APPROVAL("needs_approval"),
@@ -41,7 +44,10 @@ object AppRules {
      * a known store with its real certificate ([Stores]): one that is also
      * in `trusted_installers` passes the install policy itself. [essentials]
      * are the apps [Essentials.vouched] for: they pass the install policy
-     * whatever it is.
+     * whatever it is. [standard] is QuitLock's own blocklist
+     * ([StandardBlocklist]): like the config's, it covers the baseline, but
+     * an `allowlist` entry lets an app on it run, once that change has
+     * waited out the delay.
      *
      * The browser rule covers the baseline too: a browser that was there at
      * arming (a phone maker's own, say) is no more filtered than one
@@ -62,9 +68,11 @@ object AppRules {
         stores: Set<String> = emptySet(),
         suspendBrowsers: Boolean = true,
         essentials: Set<String> = emptySet(),
+        standard: Set<String> = StandardBlocklist.PACKAGES,
     ): Reason? {
         if (packageName == self) return null
         if (packageName in config.appBlocklist) return Reason.BLOCKLIST
+        if (packageName in standard && packageName !in config.appAllowlist) return Reason.STANDARD_BLOCKLIST
         val browser = (facts?.browser ?: baselineBrowser) || Browsers.isKnown(packageName)
         if (browser && suspendBrowsers && packageName !in managed && packageName !in config.browserAllowlist) return Reason.BROWSER
         if (facts == null) return null

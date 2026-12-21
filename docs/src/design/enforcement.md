@@ -70,9 +70,10 @@ Checked on every package install (while QuitLock's process runs), at boot and on
 | `install_policy = "approval_required"` | Every new app is suspended until allowed |
 | `trusted_installers` | Default: the Play Store and F-Droid |
 | `blocklist` | Always suspended |
-| `allowlist` | Allowed apps |
+| `allowlist` | Allowed apps, and apps on the standard blocklist allowed after all |
 | `browser_allowlist` | Browsers exempt from automatic suspension |
 
+- **The standard blocklist:** QuitLock's own list of apps that get around the DNS filter (`StandardBlocklist.kt`, [Apps QuitLock allows and blocks](../guide/app-lists.md)). Like `blocklist`, it covers apps installed before arming, whatever the install policy, and only `blocklist` comes before it. Unlike `blocklist`, an app on it runs if the config's `allowlist` names it; adding it there loosens, so it waits out the delay. `browser_allowlist` does not exempt from it. The list changes only with a new version of QuitLock, and is empty so far.
 - **Browsers:** any app that can open `http` or `https` links as a browser is suspended unless it is a managed browser (see above) or on `browser_allowlist`, whatever the install policy. This includes browsers installed before arming, such as one that came with the phone. A browser found in the baseline is remembered, so it stays suspended even if, once suspended, it no longer answers the browser query.
 - Apps installed through adb (possible only while USB debugging is allowed) count as coming from an untrusted source.
 - **A trusted store itself runs.** F-Droid has to be installed from its web site, so it would count as coming from an untrusted source and be suspended. A store in `trusted_installers` whose signing certificate matches the one QuitLock knows for it (`Stores.kt`; so far F-Droid, `org.fdroid.fdroid`) is allowed however it was installed. The name alone is not enough: a sideloaded app can take any free package name, and one that passed for a trusted store would have its own installs trusted. Another store must be added to `allowlist`.
@@ -81,7 +82,7 @@ Checked on every package install (while QuitLock's process runs), at boot and on
   - an app signed with a phone maker's certificate on the list there (so far Samsung's), installed by another app signed with the same certificate: the maker's own app installed a part of itself. The installer must be one the system recorded, not the adb shell or an install that may have come through adb. This covers plugins for watches and earbuds not yet on the list.
 
   Certificates decide, as with stores: a name alone is not enough. The blocklist and the browser rule still apply. Changing either list takes a new version of QuitLock.
-- Apps already installed when the phone is armed are left alone unless they are on the blocklist or are browsers.
+- Apps already installed when the phone is armed are left alone unless they are on either blocklist or are browsers.
 - Suspension uses `setPackagesSuspended`. Some system packages cannot be suspended; failures are logged and shown in the status.
 - **What the phone needs is never suspended,** whatever the config, so the phone can always be unlocked and QuitLock reached ([The phone stays usable](invariants.md#the-phone-stays-usable); `AppRules.kept`):
   - core system apps: Settings, the system UI, the phone, telecom and emergency apps, the permission controller and the package installer, matched only against system apps, since another phone's system app name can be taken by a sideloaded one;

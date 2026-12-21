@@ -29,6 +29,7 @@
     <string name="apps_suspended_title">Suspended apps</string>
     <string name="apps_suspended">To allow one, tap Allow and approve the change, or push a config from your computer.</string>
     <string name="why_app_blocklist">on the blocklist</string>
+    <string name="why_app_standard">on QuitLock\'s standard blocklist, of apps that get around the DNS filter; add it to allowlist to allow it</string>
     <string name="why_app_browser">a browser QuitLock cannot configure; add it to browser_allowlist to allow it</string>
     <string name="why_app_browser_known">%1$s %2$s. Allowing it means browsing there is unfiltered except by DNS; to allow it anyway, add it to browser_allowlist</string>
     <string name="why_app_source">not installed from a trusted app store; add it to allowlist to allow it</string>

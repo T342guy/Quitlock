@@ -18,14 +18,14 @@ So far they are all proxy and tunnel apps, made to get around network filters. T
 
 | App | Package | Why | Since |
 |---|---|---|---|
-| Orbot | `org.torproject.android` | Tor, with a proxy and no VPN in its Power User Mode | After 1.0.0-rc2 |
-| Psiphon | `com.psiphon3` | A tunnel, with a browser of its own | After 1.0.0-rc2 |
-| v2rayNG | `com.v2ray.ang`, and `com.v2ray.ang.fdroid` for its F-Droid build | A "Proxy only" mode | After 1.0.0-rc2 |
-| Shadowsocks | `com.github.shadowsocks` | A "Proxy only" mode | After 1.0.0-rc2 |
-| Clash Meta | `com.github.metacubex.clash.meta` | A proxy client | After 1.0.0-rc2 |
-| sing-box | `io.nekohasekai.sfa` | A proxy client | After 1.0.0-rc2 |
-| Hiddify | `app.hiddify.com` | A proxy client | After 1.0.0-rc2 |
-| NekoBox | `moe.nb4a` | A proxy client | After 1.0.0-rc2 |
+| Orbot | `org.torproject.android` | Tor, with a proxy and no VPN in its Power User Mode | 1.0.0-rc3 |
+| Psiphon | `com.psiphon3` | A tunnel, with a browser of its own | 1.0.0-rc3 |
+| v2rayNG | `com.v2ray.ang`, and `com.v2ray.ang.fdroid` for its F-Droid build | A "Proxy only" mode | 1.0.0-rc3 |
+| Shadowsocks | `com.github.shadowsocks` | A "Proxy only" mode | 1.0.0-rc3 |
+| Clash Meta | `com.github.metacubex.clash.meta` | A proxy client | 1.0.0-rc3 |
+| sing-box | `io.nekohasekai.sfa` | A proxy client | 1.0.0-rc3 |
+| Hiddify | `app.hiddify.com` | A proxy client | 1.0.0-rc3 |
+| NekoBox | `moe.nb4a` | A proxy client | 1.0.0-rc3 |
 
 Each app on the list was checked and approved by the project owner before it was added.
 

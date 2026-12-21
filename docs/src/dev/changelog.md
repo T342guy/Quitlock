@@ -5,8 +5,9 @@ description: "What each milestone of QuitLock added, newest first, with links to
 
 QuitLock was built in milestones. Each entry says what it added; the reasons for choices along the way are in [Decisions](decisions.md), and what is still unchecked in [Open items](open-items.md). The full record is in the git history.
 
-## 36. DNS filters and app lists (2026-12-20, not yet released)
+## 36. Version 1.0.0-rc3: DNS filters and app lists (2026-12-20)
 
+- **Version 1.0.0-rc3,** the third release candidate, with the changes below. Phones running 1.0.0-rc2 install it at once with the owner's approval; phones still on 1.0.0-rc1 make it wait out their delay.
 - **New default DNS filters:** Cloudflare's filter for families, with CleanBrowsing's adult filter as the fallback. CleanBrowsing's Family filter, the default before, blocked Reddit and put YouTube in Restricted Mode ([Decisions](decisions.md#the-default-dns-filters-2026-12-20); [Platform facts](platform-facts.md), item 34).
 - **A fallback DNS filter,** from another provider, which the phone uses while the first does not answer and leaves as soon as it answers again. The phone reads whether its network works to know when, with a new read-only permission, `ACCESS_NETWORK_STATE` ([Enforcement](../design/enforcement.md#the-fallback-filter); [Decisions](decisions.md#a-fallback-dns-filter-2026-12-20)). Both desktop programs and the phone's Propose a change can set it; phones on 1.0.0-rc1 and rc2 do not get it.
 - **Phones move off the old filter once,** at the first start after updating, without a delay: an exception the owner made for this update only ([Decisions](decisions.md#moving-phones-to-the-new-filters-2026-12-20)).

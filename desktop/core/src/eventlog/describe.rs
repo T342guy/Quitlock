@@ -507,11 +507,32 @@ fn people(
     })
 }
 
-/// Tampering, the self-check, app rules and updates.
+/// Tampering, the self-check, the DNS fallback, app rules and updates.
 fn guard(entry: &Entry, details: &mut Vec<String>) -> Option<Words> {
     let data = &entry.data;
     let s = |key: &str| str_of(data, key);
     Some(match entry.kind.as_str() {
+        "dns_fallback" => {
+            let host: String = s("host").chars().filter(|c| !c.is_control()).collect();
+            match (s("step"), s("why")) {
+                ("on", _) => (
+                    format!(
+                        "Switched to the fallback DNS filter, {host}: the DNS filter did not answer"
+                    ),
+                    Tone::Notice,
+                ),
+                (_, "fallback_no_help") => (
+                    format!(
+                        "Back on the DNS filter, {host}: the fallback did not answer either, so the network itself may be down"
+                    ),
+                    Tone::Plain,
+                ),
+                _ => (
+                    format!("Back on the DNS filter, {host}: it answers again"),
+                    Tone::Plain,
+                ),
+            }
+        }
         "tamper" => {
             if let Some(Value::Array(what)) = data.get("what") {
                 for code in what {

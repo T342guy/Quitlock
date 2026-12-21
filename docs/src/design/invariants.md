@@ -164,14 +164,14 @@ There is one exception: the [partners' rule](../protocol/verification.md#the-par
 
 The exceptions, each for one job:
 
-- **The DNS filter the user chooses** (CleanBrowsing's Family filter, unless they choose another). It is the filter itself. Android's resolver talks to it, not QuitLock's code.
+- **The DNS filter the user chooses**, and the fallback filter if they set one (CleanBrowsing's Family filter and no fallback, unless they choose otherwise). It is the filter itself. Android's resolver talks to it, not QuitLock's code.
 - **The desktop programs' download of a release** from the project's GitHub releases. What arrives goes through the signed update path like any other APK.
 - **The desktop programs' check that a DNS filter answers** DNS over TLS, before the phone is told to use it.
 - **A dev build's live log stream** to a developer's own computer, which is a peer. Release builds do not contain it.
 
 A new exception is an owner decision.
 
-Today the app opens no network connection of its own. It holds `INTERNET` only because the Private DNS call tests the resolver from inside the calling app ([Platform facts](../dev/platform-facts.md), item 12). `scripts/check-invariants.sh` fails on any networking code in the app other than the dev-only log stream. The first peer connection will change that check in the same change, under an owner decision ([Contributing](../dev/contributing.md#rules)).
+Today the app opens no network connection of its own. It holds `INTERNET` only because the Private DNS call tests the resolver from inside the calling app ([Platform facts](../dev/platform-facts.md), item 12). It holds `ACCESS_NETWORK_STATE` to read whether its network works, which tells it when to use the fallback filter ([Enforcement](enforcement.md#the-fallback-filter)); that opens no connection, and only one file may use it. `scripts/check-invariants.sh` fails on any networking code in the app other than that reading and the dev-only log stream. The first peer connection will change that check in the same change, under an owner decision ([Contributing](../dev/contributing.md#rules)).
 
 - **Why:** a third party could log what QuitLock does, or go away and take QuitLock with it. A device the user or a partner owns can do neither. With no server there is no account to make, nothing to keep running and nothing to leak.
 - **Enforced by:** `scripts/check-invariants.sh`. It checks the exact permission list, rejects networking code in the app, keeps `tracemark-otlp` in the debug build only, and allows cleartext traffic only in the debug manifest. On the computer, `desktop/deny.toml` bans a second HTTP client, a second TLS stack and async runtimes, so the desktop's network use stays in `github.rs` and `dnscheck.rs`.

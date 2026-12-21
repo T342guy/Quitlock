@@ -54,6 +54,14 @@ class EventWords(private val host: QuitLockActivity) {
             "teardown_failed" -> getString(R.string.ev_teardown_failed)
             "removal_abandoned" -> getString(R.string.ev_removal_abandoned)
             "upkeep_error" -> getString(R.string.ev_upkeep_error)
+            "dns_fallback" -> getString(
+                when {
+                    str("step") == "on" -> R.string.ev_dns_fallback_on
+                    str("why") == "fallback_no_help" -> R.string.ev_dns_fallback_off_no_help
+                    else -> R.string.ev_dns_fallback_off
+                },
+                str("host"),
+            )
             "state" -> getString(if (str("step") == "restored") R.string.ev_state_restored else R.string.ev_state_damaged)
             "session_open" -> getString(if ((data["adb"] as? Json.Bool)?.value == true) R.string.ev_session_open_adb else R.string.ev_session_open)
             // Written by versions before 0.2, which had sessions.

@@ -94,6 +94,8 @@ class MainActivity : QuitLockActivity() {
         /** A removal gave up device owner; the app can be uninstalled. */
         val removed: Boolean,
         val removedDnsHost: String?,
+        /** Private DNS is on the fallback filter, since the DNS filter did not answer. */
+        val onDnsFallback: Boolean,
         /** What the last background upkeep could not do. */
         val upkeepError: String?,
         /** What the last self-check found. */
@@ -121,6 +123,7 @@ class MainActivity : QuitLockActivity() {
             removing = enforcer.store.removing,
             removed = enforcer.store.removed,
             removedDnsHost = enforcer.store.removedDnsHost,
+            onDnsFallback = enforcer.onDnsFallback,
             upkeepError = enforcer.store.upkeepError,
             problems = enforcer.lastProblems,
             suspended = if (armed) enforcer.apps.suspendedApps().size else 0,
@@ -373,7 +376,9 @@ class MainActivity : QuitLockActivity() {
         val facts = if (config == null || lifecycle == Lifecycle.NOT_OWNER) emptyList() else listOf(
             getString(R.string.label_mode) to getString(if (s.enrolment.hasPartner) R.string.mode_partner else R.string.mode_solo),
             getString(R.string.label_delay) to tierText(config.delayTier),
-            getString(R.string.label_dns) to config.dnsHost,
+            getString(R.string.label_dns) to
+                if (s.onDnsFallback && config.dnsFallback != null) getString(R.string.dns_on_fallback, config.dnsFallback, config.dnsHost)
+                else config.dnsHost,
         )
         if (facts != shownFacts) {
             shownFacts = facts

@@ -86,8 +86,8 @@ class Core internal constructor(
     val tier: DelayTier get() = enforcer.config.delayTier
 
     /**
-     * Routine upkeep: apply a pending action whose delay has passed, then
-     * verify policy, then install an update that waited for a debugging window
+     * Routine upkeep: apply a pending action whose delay has passed, move
+     * Private DNS to or from the fallback filter, then verify policy, then install an update that waited for a debugging window
      * to close. Called on app open, on a timer while the screen shows, at boot,
      * after an update and when a debugging window closes. Returns the action applied, if any.
      * [reason] says who asked, for the developer log.
@@ -125,6 +125,7 @@ class Core internal constructor(
                 enforcer.store.removedDnsHost = null
             }
         }
+        step("dns_fallback") { enforcer.dnsFailover() }
         step("self_check") { enforcer.selfCheck() }
         step("update") { updater.commitIfFree() }
         noteErrors(errors)
@@ -186,6 +187,17 @@ class Core internal constructor(
         }
         noteVersion(context)
         PackageWatcher.register(context.applicationContext, this)
+        // A network change can mean the DNS filter stopped or started
+        // answering; between upkeeps, only while the process lives.
+        NetworkState.watch(context.applicationContext) {
+            background.execute {
+                try {
+                    enforcer.dnsFailover()
+                } catch (e: Exception) {
+                    trace.warn("DNS fallback check failed; upkeep tries again", cause = e)
+                }
+            }
+        }
         UpkeepJob.schedule(context.applicationContext)
     }
 

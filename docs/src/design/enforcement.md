@@ -11,7 +11,18 @@ What an armed phone enforces, and how. Android 10 (API 29) is the minimum; the a
 - The default host is `family-filter-dns.cleanbrowsing.org` (adult content blocked, SafeSearch enforced). The host is a config field; changing it is a loosening change, whichever way it goes.
 - The call tests the resolver before accepting the host, so arming needs the phone online and refuses a host that does not serve DNS over TLS.
 - When the self-check has to restore a DNS setting that drifted and that test fails (no network, DNS over TLS blocked), it writes the Private DNS settings directly instead, without the test: the filter must come back even offline.
-- It fails closed. On a network that blocks DNS over TLS the phone has no name resolution. There is no fallback to unfiltered DNS.
+- It fails closed. On a network that blocks DNS over TLS the phone has no name resolution, whichever filter is set. Nothing ever falls back to unfiltered DNS.
+
+### The fallback filter
+
+The config may name a fallback host, run by another provider (`dns.fallback_host`, [Config](config.md)). Android's Private DNS takes one host, so QuitLock moves between the two:
+
+- In strict mode, Android counts a network as working only when the Private DNS host answers too ([Platform facts](../dev/platform-facts.md), item 33). QuitLock reads that judgment (`ACCESS_NETWORK_STATE`; it opens no connection). Connected but not working, while on the DNS filter, is the sign that the filter does not answer, and QuitLock sets the fallback. It writes the settings directly: the platform's test would fail, since the fallback's own name cannot be looked up through a filter that does not answer.
+- On the fallback, with a working network, QuitLock tries the DNS filter with the documented call, which can now look its name up through the fallback, and moves back as soon as it answers.
+- On the fallback, with a network that still does not work, the trouble is most likely the network itself: QuitLock sets the DNS filter back and does not try the fallback again for an hour.
+- Each move is given two minutes to settle before the network is judged again. A captive portal (a sign-in page on public Wi-Fi) or no network at all moves nothing.
+- QuitLock looks at each background check (about every 15 minutes, [Platform facts](../dev/platform-facts.md), item 29), when the app opens and, while its process runs, as soon as Android reports a change of network.
+- Only the two hosts of the config in force are ever set, so the phone is filtered throughout. The self-check accepts either; any other host it puts back to the DNS filter. Each move is in the history (`dns_fallback`), and the phone's main screen and the desktop's phone page say when the fallback is in use.
 
 ## Restrictions applied at arm
 

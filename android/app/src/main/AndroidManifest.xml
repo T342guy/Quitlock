@@ -20,6 +20,16 @@
     -->
     <uses-permission android:name="android.permission.INTERNET" />
 
+    <!--
+      Read only: whether the network reaches the internet, as Android judges
+      it, so Private DNS can move to the config's fallback filter while the
+      first does not answer (docs/src/design/enforcement.md, "DNS"). It lets
+      QuitLock read network state, not open connections; only NetworkState.kt
+      may use it, and scripts/check-invariants.sh holds it to that. An owner
+      decision of 2026-12-20 (docs/src/dev/decisions.md).
+    -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+
     <!-- So countdowns and the self-check resume after a reboot without the app being opened. -->
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 

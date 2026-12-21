@@ -353,9 +353,15 @@ class Links private constructor(context: Context, private val core: Core) {
         override fun bundle(bytes: ByteArray, apk: ByteArray?) = processor.process(bytes, apk, BundleProcessor.Via.SESSION)
     }
 
-    /** The enrolled config's headline settings; none before a config has arrived, never the defaults. */
+    /**
+     * The enrolled config's headline settings; none before a config has
+     * arrived, never the defaults. The fallback filter, and whether it is in
+     * use, only when the config has one.
+     */
     private fun configFields(): Map<String, Json> = enforcer.storedConfig?.let {
-        mapOf("dns_host" to Json.Str(it.dnsHost), "delay_tier" to Json.Str(it.delayTier.wire))
+        val fields = mapOf("dns_host" to Json.Str(it.dnsHost), "delay_tier" to Json.Str(it.delayTier.wire))
+        val fallback = it.dnsFallback ?: return@let fields
+        fields + mapOf("dns_fallback" to Json.Str(fallback), "dns_fallback_in_use" to Json.Bool(enforcer.onDnsFallback))
     } ?: emptyMap()
 
     private fun roles(set: Set<Role>) = Json.Arr(set.sortedBy { it.wire }.map { Json.Str(it.wire) })

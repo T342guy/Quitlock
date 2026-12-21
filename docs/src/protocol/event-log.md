@@ -28,7 +28,7 @@ A reader checks that each line's `prev` is the SHA-256 of the line before it and
 | `tester_mode` | `step`: `on` or `off`. A dev build's tester mode was switched ([Building](../dev/building.md#tester-mode)). |
 | `teardown` | `private_dns_left`: the host Private DNS is still set to, only when it could not be set back to automatic |
 | `state` | `step`: `restored` (the backup copy was used) or `damaged` (salvaged; see [Damaged state](../design/authorisation.md#damaged-state-on-the-phone)); `fields`: the stored values that could not be read |
-| `upkeep_error` | `errors`: a list of strings, one for each step of the background check (`due`, `removal`, `self_check`, `update`) that threw. Written only when the list changes. |
+| `upkeep_error` | `errors`: a list of strings, one for each step of the background check (`due`, `removal`, `removed`, `dns_fallback`, `self_check`, `update`) that threw. Written only when the list changes. |
 | `teardown_failed` | `failed`: a list of strings, one for each step that did not take. Device owner is kept, and the phone tries again; written again only when the failures change. |
 | `removal_abandoned` | `why`: `enrolled`. A removal that had not finished was dropped because keys were enrolled again; without this the next background check would finish it and wipe the new enrolment. |
 | `debug_window_open` | `limit_ms`. USB debugging was allowed on the phone ([Connecting](../design/connecting.md#the-debugging-window)). |
@@ -47,6 +47,7 @@ A reader checks that each line's `prev` is the SHA-256 of the line before it and
 | `partner_ready` | `step` (`ready`, `stopped`, `expired`) |
 | `re_pair` | `step`: `ready` or `cancelled` |
 | `self_check` | `problems`: a list of strings, empty when problems found earlier have cleared. Written only when the list changes. |
+| `dns_fallback` | `step`: `on` (Private DNS moved to the fallback filter) or `off` (back to the DNS filter); `host`, the host now set; `why`: `no_answer` (the DNS filter did not answer), `answers` (it answers again) or `fallback_no_help` (the fallback did not answer either). See [Enforcement](../design/enforcement.md#the-fallback-filter). |
 | `app` | `package`, `step` (`suspended`, `resuspended`, `released`), `reason` (`blocklist`, `browser`, `untrusted_source`, `needs_approval`) unless released |
 | `update` | `step` (`installing`, `installed`, `failed`, `outside`), `version`, `error` when failed. `installed` and `outside` are written at the first start as a new version: `installed` when QuitLock's own update path was installing that version, `outside` when it came another way, such as `adb install -r` while USB debugging was allowed, which skips the update delay |
 

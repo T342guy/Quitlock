@@ -355,6 +355,40 @@ fn an_app_replaced_outside_its_own_update_stands_out() {
 }
 
 #[test]
+fn moves_to_and_from_the_dns_fallback_are_described() {
+    let entry = |step: &str, host: &str, why: &str| {
+        (
+            "dns_fallback",
+            Value::object([
+                ("step", Value::string(step)),
+                ("host", Value::string(host)),
+                ("why", Value::string(why)),
+            ]),
+        )
+    };
+    let lines = chain(
+        &[
+            entry("on", "adult-filter-dns.cleanbrowsing.org", "no_answer"),
+            entry("off", "family.cloudflare-dns.com", "answers"),
+            entry("off", "family.cloudflare-dns.com", "fallback_no_help"),
+        ],
+        0,
+    );
+    let entries: Vec<Entry> = lines.iter().map(|l| parse(l).unwrap()).collect();
+    let d = describe_all(&entries);
+    assert_eq!(
+        d[0].text,
+        "Switched to the fallback DNS filter, adult-filter-dns.cleanbrowsing.org: the DNS filter did not answer"
+    );
+    assert_eq!(d[0].tone, Tone::Notice);
+    assert_eq!(
+        d[1].text,
+        "Back on the DNS filter, family.cloudflare-dns.com: it answers again"
+    );
+    assert!(d[2].text.contains("the fallback did not answer either"));
+}
+
+#[test]
 fn durations_read_naturally() {
     assert_eq!(duration(3 * 3_600_000), "3 h");
     assert_eq!(duration(36 * 3_600_000), "1 d 12 h");

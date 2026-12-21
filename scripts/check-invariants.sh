@@ -9,12 +9,13 @@ fail=0
 
 # docs/src/design/invariants.md, "No third-party services": the app holds
 # INTERNET for one platform call only, and its own code opens no network
-# connection. Until an owner decision allows a peer connection, these guards
-# keep it that way.
+# connection. It may read whether the network works (ACCESS_NETWORK_STATE,
+# an owner decision of 2026-12-20), in one file. Until an owner decision
+# allows a peer connection, these guards keep it that way.
 #
 # (a) The permissions in every manifest, source or merged, are exactly the
 #     expected ones.
-allowed='android.permission.INTERNET android.permission.REQUEST_DELETE_PACKAGES android.permission.RECEIVE_BOOT_COMPLETED android.permission.QUERY_ALL_PACKAGES android.permission.FOREGROUND_SERVICE android.permission.FOREGROUND_SERVICE_SPECIAL_USE android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS'
+allowed='android.permission.INTERNET android.permission.ACCESS_NETWORK_STATE android.permission.REQUEST_DELETE_PACKAGES android.permission.RECEIVE_BOOT_COMPLETED android.permission.QUERY_ALL_PACKAGES android.permission.FOREGROUND_SERVICE android.permission.FOREGROUND_SERVICE_SPECIAL_USE android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS'
 while IFS= read -r manifest; do
     for permission in $(tr '\n' ' ' < "$manifest" | grep -o 'uses-permission[^>]*android:name="[^"]*"' | sed 's/.*android:name="//; s/"$//' | grep -v 'DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION$'); do
         case " $allowed " in
@@ -26,11 +27,24 @@ done < <(find android -name AndroidManifest.xml -not -path '*/androidTest/*' -no
 
 # (b) No networking code in the app or its core library. android.net.LocalSocket
 #     (the session socket, reachable only through adb) and the settings and Uri
-#     classes are the only android.net names allowed.
+#     classes are the only android.net names allowed, besides the three that
+#     read network state, imported in NetworkState.kt alone.
+network_state='android/app/src/main/kotlin/org/quitlock/NetworkState.kt'
 if hits=$(grep -rnE 'java\.net\.|javax\.net\.|java\.nio\.channels\.(Socket|Datagram|ServerSocket)|okhttp|HttpURLConnection|URLConnection|android\.webkit|android\.net\.(http|ConnectivityManager|Network|wifi|VpnService|DnsResolver|TrafficStats)|WebView|DownloadManager' \
         android/app/src/main android/app/src/debug android/app/src/release \
-        android/core/src/main 2>/dev/null); then
+        android/core/src/main 2>/dev/null \
+        | grep -vE "^$network_state:[0-9]+:import android\.net\.(ConnectivityManager|Network|NetworkCapabilities)\$"); then
     echo "FAIL: networking code found in the app:"
+    echo "$hits" | sed 's/^/  /'
+    fail=1
+fi
+#     Nor a call that opens a connection, looks a name up or asks Android to
+#     test the network, which need no import to reach through a Network or
+#     ConnectivityManager object.
+if hits=$(grep -rnE '\b(openConnection|socketFactory|getSocketFactory|bindSocket|getAllByName|getByName|bindProcessToNetwork|setProcessDefaultNetwork|requestNetwork|reportNetworkConnectivity|reportBadNetwork|requestRouteToHost|startUsingNetworkFeature|requestBandwidthUpdate)\b' \
+        android/app/src/main android/app/src/debug android/app/src/release \
+        android/core/src/main 2>/dev/null); then
+    echo "FAIL: a call that uses the network, in the app (only reading network state is allowed):"
     echo "$hits" | sed 's/^/  /'
     fail=1
 fi

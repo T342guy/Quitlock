@@ -27,7 +27,7 @@ What touches a network today:
 - **The release download, on the computer.** The desktop app's setup, `quitlock provision --github`, `quitlock update --github` and the desktop app's **Update from GitHub…** download a release APK from the project's GitHub releases. It then goes through the same signed update path as any other APK.
 - **The DNS filter check, on the computer.** A DNS filter host is checked to answer DNS over TLS before the phone is told to use it.
 
-The app's own code opens no network connection. It holds Android's `INTERNET` permission for a single platform call, explained in [No third-party services](invariants.md#no-third-party-services).
+The app's own code opens no network connection. It holds Android's `INTERNET` permission for a single platform call, and reads whether its network works, both explained in [No third-party services](invariants.md#no-third-party-services).
 
 ## Who it defends against
 

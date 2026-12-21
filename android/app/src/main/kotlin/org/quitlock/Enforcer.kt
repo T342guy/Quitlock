@@ -13,6 +13,7 @@ import dev.t342.tracemark.attempt
 import dev.t342.tracemark.logger
 import org.quitlock.core.Browsers
 import org.quitlock.core.Config
+import org.quitlock.core.DnsFailover
 import org.quitlock.core.Json
 import org.quitlock.core.Lifecycle
 
@@ -187,7 +188,8 @@ class Enforcer(context: Context, private val adbManaged: Boolean? = null, browse
             trace.debug("config change: not armed, nothing to enforce")
             return true // Nothing is enforced yet.
         }
-        val dnsWasInPlace = privateDns.inPlace(config.dnsHost)
+        // On the fallback, it stays until the next upkeep finds the primary answering.
+        val dnsWasInPlace = dnsInPlace()
         val dns = dnsWasInPlace || privateDns.apply(config.dnsHost, uncheckedFallback = true) == Result.Ok
         browserPolicy.apply()
         val appProblems = apps.enforce()
@@ -198,6 +200,64 @@ class Enforcer(context: Context, private val adbManaged: Boolean? = null, browse
         )
         return dns && browsers
     }
+
+    /** Whether Private DNS is set to the DNS filter, or to its fallback when the config has one. */
+    private fun dnsInPlace(): Boolean =
+        privateDns.inPlace(config.dnsHost) || config.dnsFallback?.let(privateDns::inPlace) == true
+
+    /**
+     * Move Private DNS between the DNS filter and its fallback when the
+     * network says to ([DnsFailover], docs/src/design/enforcement.md,
+     * "DNS"). Only ever between the two hosts of the config in force, so the
+     * phone is filtered throughout. Returns the step taken.
+     */
+    fun dnsFailover(): DnsFailover.Step = synchronized(POLICY_LOCK) { dnsFailoverLocked() }
+
+    private fun dnsFailoverLocked(): DnsFailover.Step {
+        if (lifecycle != Lifecycle.ARMED) return DnsFailover.Step.STAY
+        val primary = config.dnsHost
+        val fallback = config.dnsFallback ?: return DnsFailover.Step.STAY
+        val now = System.currentTimeMillis()
+        val facts = DnsFailover.Facts(
+            primary, fallback, privateDns.currentHost(), NetworkState.read(appContext), now,
+            store.dnsSwitchedAt, store.dnsFruitlessAt,
+        )
+        val step = DnsFailover.decide(facts)
+        if (step == DnsFailover.Step.STAY) return step
+        trace.info("Private DNS: switching", "step" to step, "network" to facts.network, "in_use" to facts.inUse)
+        val (host, ok) = when (step) {
+            // Written directly if the platform's test fails, as it will when
+            // the primary does not answer: the fallback's own name cannot be
+            // looked up then.
+            DnsFailover.Step.TO_FALLBACK -> fallback to (privateDns.apply(fallback, uncheckedFallback = true) == Result.Ok)
+            // The platform's test only, which now looks the primary up
+            // through the fallback: set only if the primary answers. A
+            // failure is the usual case and changes nothing. With other users
+            // or profiles on the phone the test is refused and the fallback
+            // stays, which still filters.
+            DnsFailover.Step.TRY_PRIMARY -> primary to (privateDns.apply(primary, uncheckedFallback = false) == Result.Ok)
+            // BACK_TO_PRIMARY: neither answers, so most likely nothing would;
+            // the primary is set back, as when the fallback was never there.
+            else -> primary to (privateDns.apply(primary, uncheckedFallback = true) == Result.Ok)
+        }
+        if (!ok) {
+            trace.debug("Private DNS: not switched", "step" to step, "host" to host)
+            return DnsFailover.Step.STAY
+        }
+        store.dnsSwitchedAt = now
+        if (step == DnsFailover.Step.BACK_TO_PRIMARY) store.dnsFruitlessAt = now
+        val why = when (step) {
+            DnsFailover.Step.TO_FALLBACK -> "no_answer"
+            DnsFailover.Step.TRY_PRIMARY -> "answers"
+            else -> "fallback_no_help"
+        }
+        log.record("dns_fallback", mapOf("step" to Json.Str(if (host == fallback) "on" else "off"), "host" to Json.Str(host), "why" to Json.Str(why)))
+        return step
+    }
+
+    /** Whether Private DNS is on the fallback filter now, for the status screens. */
+    val onDnsFallback: Boolean
+        get() = lifecycle == Lifecycle.ARMED && config.dnsFallback?.let(privateDns::inPlace) == true
 
     /**
      * The end of a delayed exit: disarm, then the ordinary teardown. This is
@@ -267,7 +327,7 @@ class Enforcer(context: Context, private val adbManaged: Boolean? = null, browse
 
         step("Private DNS") {
             val host = config.dnsHost
-            val dnsSet = privateDns.inPlace(host)
+            val dnsSet = dnsInPlace()
             if (!dnsSet || !restricted(UserManager.DISALLOW_CONFIG_PRIVATE_DNS)) {
                 val what = if (!dnsSet) "Private DNS was not set to $host" else "Private DNS settings were not locked"
                 repaired(what, privateDns.apply(config.dnsHost, uncheckedFallback = true) == Result.Ok)

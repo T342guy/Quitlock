@@ -14,11 +14,20 @@ Apps that get around the DNS filter, for example with a VPN or a proxy built in.
 
 To use one anyway, add it to **Allowed apps**. That counts as loosening, so it waits out the delay, and in partner mode needs your partners first ([Everyday use](everyday.md)).
 
+So far they are all proxy and tunnel apps, made to get around network filters. Their VPN modes cannot start on an armed phone, because QuitLock locks the VPN settings. A proxy they run on the phone without a VPN still could carry other apps' traffic past the filter.
+
 | App | Package | Why | Since |
 |---|---|---|---|
-| *None yet* | | | |
+| Orbot | `org.torproject.android` | Tor, with a proxy and no VPN in its Power User Mode | After 1.0.0-rc2 |
+| Psiphon | `com.psiphon3` | A tunnel, with a browser of its own | After 1.0.0-rc2 |
+| v2rayNG | `com.v2ray.ang`, and `com.v2ray.ang.fdroid` for its F-Droid build | A "Proxy only" mode | After 1.0.0-rc2 |
+| Shadowsocks | `com.github.shadowsocks` | A "Proxy only" mode | After 1.0.0-rc2 |
+| Clash Meta | `com.github.metacubex.clash.meta` | A proxy client | After 1.0.0-rc2 |
+| sing-box | `io.nekohasekai.sfa` | A proxy client | After 1.0.0-rc2 |
+| Hiddify | `app.hiddify.com` | A proxy client | After 1.0.0-rc2 |
+| NekoBox | `moe.nb4a` | A proxy client | After 1.0.0-rc2 |
 
-The first entries are being researched and wait for the project owner's approval.
+Each app on the list was checked and approved by the project owner before it was added.
 
 ## Apps that always run
 

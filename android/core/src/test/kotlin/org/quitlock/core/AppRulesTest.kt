@@ -70,6 +70,14 @@ class AppRulesTest {
         assertEquals(StandardBlocklist.PACKAGES, Config.parse(allowing)?.appAllowlist)
     }
 
+    /** The list must not fight the lists that let apps in by name, nor reach QuitLock or a store. */
+    @Test
+    fun theStandardBlocklistNamesNothingLetInByName() {
+        val letIn = AppRules.ESSENTIAL + Essentials.KNOWN.keys + Stores.KNOWN.keys +
+            Browsers.KNOWN.map { it.pkg } + Config.DEFAULT.trustedInstallers + self
+        assertEquals(emptySet(), StandardBlocklist.PACKAGES intersect letIn)
+    }
+
     @Test
     fun quitLockItselfIsNeverSuspended() {
         assertNull(reason(self, viaAdb.copy(browser = true), config(InstallPolicy.APPROVAL_REQUIRED, blocklist = setOf(self))))

@@ -8,11 +8,28 @@ package org.quitlock.core
  * unless its `allowlist` names them. Adding a name there loosens, so it
  * waits out the delay ([AppRules.reason]).
  *
- * A release adds a name as one is found and checked. Each entry gets a
- * comment saying why, and the same reason on the page above, in the same
- * change. Empty until the owner approves the first entries.
+ * A release adds a name as one is found and checked, and only once the
+ * project owner has approved it, as
+ * docs/src/dev/decisions.md, "The standard blocklist (2026-12-20)" says.
+ * Each entry gets a comment saying why, and the same reason on the page
+ * above, in the same change.
  */
 object StandardBlocklist {
     /** Package names, each with a comment saying why it is here. */
-    val PACKAGES: Set<String> = emptySet()
+    val PACKAGES: Set<String> = setOf(
+        // Proxy and tunnel apps, made to get around network filters. Their VPN
+        // modes cannot start on an armed phone (DISALLOW_CONFIG_VPN), but a
+        // proxy one runs on the phone can still carry other apps' traffic
+        // around the filter (docs/src/dev/open-items.md, "Not yet checked").
+        // Added 2026-12-20 with the owner's approval.
+        "org.torproject.android", // Orbot: Tor, with a proxy and no VPN in its Power User Mode.
+        "com.psiphon3", // Psiphon: a tunnel, with a browser of its own.
+        "com.v2ray.ang", // v2rayNG: a "Proxy only" mode.
+        "com.v2ray.ang.fdroid", // v2rayNG's F-Droid build (its build file's "fdroid" flavour).
+        "com.github.shadowsocks", // Shadowsocks: a "Proxy only" mode.
+        "com.github.metacubex.clash.meta", // Clash Meta: a proxy client.
+        "io.nekohasekai.sfa", // sing-box: a proxy client.
+        "app.hiddify.com", // Hiddify: a proxy client.
+        "moe.nb4a", // NekoBox: a proxy client.
+    )
 }

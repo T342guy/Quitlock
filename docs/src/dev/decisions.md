@@ -45,7 +45,7 @@ Settled by the owner: QuitLock keeps its own list of apps to suspend, beside the
 
 - **The config's `allowlist` overrides it**, and adding a name there is loosening, so it waits out the delay and needs the partners. A list that nothing could override would make QuitLock's mistakes permanent on a phone; one the owner could override at once would block nothing.
 - **It covers apps installed before arming**, like the config's blocklist, since such an app gets around the filter however it arrived.
-- **It shipped empty.** Candidates are researched first and each one is shown to the owner before it is added.
+- **Each entry is approved by the owner.** Candidates are researched first and shown to the owner before they are added. The first ones, approved the same day, are eight proxy and tunnel apps: Orbot, Psiphon, v2rayNG (both its builds), Shadowsocks, Clash Meta, sing-box, Hiddify and NekoBox. Their VPN modes are already locked, so they matter for the proxies they can run without one.
 
 ## Moving phones to the new filters (2026-12-20)
 

@@ -155,7 +155,8 @@ class ConfigActivity : QuitLockActivity() {
             val tiers = DelayTier.entries
             choose(Setting.DELAY_TIER, tiers.map(::tierText), tiers.indexOf(proposed.delayTier)) { set("delay", "tier", Json.Str(tiers[it].wire)) }
         }
-        valueRow(main, Setting.DNS_HOST, proposed.dnsHost) { editHost(proposed.dnsHost) }
+        valueRow(main, Setting.DNS_HOST, proposed.dnsHost) { editHost(proposed) }
+        valueRow(main, Setting.DNS_FALLBACK, words.fallbackText(proposed.dnsFallback)) { editFallback(proposed) }
         valueRow(main, Setting.INSTALL_POLICY, words.policyName(proposed.installPolicy)) {
             val policies = InstallPolicy.entries
             choose(Setting.INSTALL_POLICY, policies.map(words::policyName), policies.indexOf(proposed.installPolicy)) {
@@ -292,10 +293,29 @@ class ConfigActivity : QuitLockActivity() {
         }
     }
 
-    private fun editHost(now: String) {
-        ask(words.settingName(Setting.DNS_HOST), now, R.string.hint_host) { host ->
+    private fun editHost(proposed: Config) {
+        ask(words.settingName(Setting.DNS_HOST), proposed.dnsHost, R.string.hint_host) { host ->
             if (!Hostnames.isValid(host)) return@ask getString(R.string.config_bad_host)
+            // The phone refuses a config whose two filters share a provider.
+            val fallback = proposed.dnsFallback
+            if (fallback != null && Hostnames.sameProvider(host, fallback)) return@ask getString(R.string.config_same_provider_as_fallback)
             set("dns", "provider_host", Json.Str(host.lowercase()))
+            null
+        }
+    }
+
+    /** The fallback filter: a host on another provider than the DNS filter, or empty for none. */
+    private fun editFallback(proposed: Config) {
+        ask(words.settingName(Setting.DNS_FALLBACK), proposed.dnsFallback.orEmpty(), R.string.hint_fallback) { host ->
+            if (host.isEmpty()) {
+                val dns = section(draft, "dns")
+                draft = Json.Obj(draft.fields + ("dns" to Json.Obj(dns.fields - "fallback_host")))
+                build()
+                return@ask null
+            }
+            if (!Hostnames.isValid(host)) return@ask getString(R.string.config_bad_host)
+            if (Hostnames.sameProvider(proposed.dnsHost, host)) return@ask getString(R.string.config_same_provider)
+            set("dns", "fallback_host", Json.Str(host.lowercase()))
             null
         }
     }

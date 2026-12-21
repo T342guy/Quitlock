@@ -440,7 +440,10 @@
     <string name="hint_package">com.example.app</string>
     <string name="hint_url">example.com</string>
     <string name="hint_host">family-filter-dns.cleanbrowsing.org</string>
+    <string name="hint_fallback">Empty for none</string>
     <string name="config_bad_host">That is not a host name.</string>
+    <string name="config_same_provider">That is run by the same provider as the DNS filter, so it would most likely fail with it. Choose one from another provider.</string>
+    <string name="config_same_provider_as_fallback">That is run by the same provider as the fallback filter. Change the fallback first.</string>
     <string name="config_bad_entry">That entry is not allowed.</string>
     <string name="config_bad_package">That is not a package name, like com.example.app.</string>
     <string name="step_interrupted">Android closed QuitLock while another screen was open over it, so the step waiting for it did not go ahead. Please try it again.</string>

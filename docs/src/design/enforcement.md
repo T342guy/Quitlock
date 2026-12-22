@@ -44,6 +44,10 @@ Deliberately not set:
 - `DISALLOW_USB_FILE_TRANSFER`: the file fallback needs it.
 - `DISALLOW_SAFE_BOOT` and `DISALLOW_FACTORY_RESET`: QuitLock does not block safe mode or a factory reset, whether from Settings or recovery mode ([Decisions](../dev/decisions.md#not-blocking-safe-mode-or-a-factory-reset-2026-12-15)). Safe mode leaves QuitLock's protections in force, and QuitLock keeps running there ([Manual checks](../dev/manual-checks.md#filtering)), so blocking it would add nothing.
 
+## What Android says
+
+Android names the organisation that manages a phone on the lock screen and in Settings, and shows a message when a blocked setting or a suspended app is opened. Without a name and message from the device owner it says "your organization" and shows text of its own. QuitLock gives it both: the name **QuitLock** and the message "QuitLock has blocked this action." (`setOrganizationName`, `setShortSupportMessage`; [Platform facts](../dev/platform-facts.md), item 35). They block nothing, so they are set as soon as QuitLock is device owner, before arming too, and checked at every upkeep. The dialog's title is Android's own and cannot be changed by an app.
+
 ## Browsers
 
 The browsers QuitLock can configure are listed in `Browsers.kt`: verified ones, tested on a phone, and Chromium-based candidates. [Browsers](../guide/browsers.md) has the current list. Every verified and candidate browser gets the same managed configuration (`setApplicationRestrictions`), installed or not, so one installed later has it before it first opens. Keys are Chromium policy names:
@@ -109,7 +113,7 @@ The policies above stay in force whatever happens to the app; only the app can l
 
 ## Teardown
 
-In order: unsuspend everything QuitLock suspended, clear the browsers' managed configuration, return Private DNS to automatic, clear every user restriction, lift the uninstall block, then clear device owner. Only then does the app offer to uninstall itself. Teardown is safe to re-run if it was interrupted.
+In order: unsuspend everything QuitLock suspended, clear the browsers' managed configuration, return Private DNS to automatic, clear every user restriction, lift the uninstall block, clear the name and message Android shows, then clear device owner. Only then does the app offer to uninstall itself. Teardown is safe to re-run if it was interrupted.
 
 Nothing may hold a removal up for good ([Teardown is complete](invariants.md#teardown-is-complete)):
 
@@ -117,3 +121,4 @@ Nothing may hold a removal up for good ([Teardown is complete](invariants.md#tea
 - A removal is marked as started before anything is undone, and upkeep (boot, the periodic job, opening the app) finishes one left half-done.
 - Device owner is given up only once every step that only the device owner can undo has taken. Otherwise something could be left that nobody can remove.
 - Private DNS is the exception: once its lock is cleared the user can change it in Settings, so failing to set it back to automatic does not stop the removal; the screen and the log name the host it was left at.
+- The name and message are only words, so failing to clear them does not stop the removal either.

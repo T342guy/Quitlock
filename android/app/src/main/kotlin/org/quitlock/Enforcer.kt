@@ -288,6 +288,31 @@ class Enforcer(context: Context, private val adbManaged: Boolean? = null, browse
     }
 
     /**
+     * Give Android QuitLock's name and message for the places where it would
+     * say "your organization" or show its stock text for a blocked action
+     * (docs/src/design/enforcement.md, "What Android says"). They block
+     * nothing, so they are set as soon as QuitLock is device owner, armed or
+     * not. Not during a removal, which clears them.
+     */
+    fun applyLabels() = synchronized(POLICY_LOCK) {
+        if (!isDeviceOwner || store.removing) return@synchronized
+        val name = appContext.getString(R.string.app_name)
+        val message = appContext.getString(R.string.blocked_message)
+        if (dpm.getOrganizationName(admin)?.toString() != name) dpm.setOrganizationName(admin, name)
+        if (dpm.getShortSupportMessage(admin)?.toString() != message) dpm.setShortSupportMessage(admin, message)
+    }
+
+    /** Teardown: take back what [applyLabels] set. Only words, so a failure must not hold the removal up. */
+    private fun clearLabels() {
+        try {
+            dpm.setOrganizationName(admin, null)
+            dpm.setShortSupportMessage(admin, null)
+        } catch (e: RuntimeException) {
+            trace.warn("teardown: could not clear QuitLock's name and message; carrying on", cause = e)
+        }
+    }
+
+    /**
      * Finish a removal that was started and did not complete (a step failed,
      * or the process died part-way). Called by upkeep. Returns null when
      * there was none to finish.
@@ -510,6 +535,7 @@ class Enforcer(context: Context, private val adbManaged: Boolean? = null, browse
         }
 
         trace.info("teardown: policies released, clearing enrolment and device owner", "private_dns_left" to dnsLeft)
+        clearLabels()
         store.clearEnrolment()
         // Deprecated since API 26 as "for testing", but it is the only way to
         // give up device owner without a factory reset. See docs/src/dev/platform-facts.md.

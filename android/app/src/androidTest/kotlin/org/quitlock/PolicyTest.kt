@@ -56,6 +56,16 @@ class PolicyTest {
         assertFalse(Device.dpm.isUninstallBlocked(Device.admin, Device.context.packageName))
     }
 
+    /** Android's own screens name QuitLock, armed or not (docs/src/design/enforcement.md, "What Android says"). */
+    @Test
+    fun androidIsGivenQuitLocksNameAndMessage() {
+        Device.dpm.setOrganizationName(Device.admin, null)
+        Device.dpm.setShortSupportMessage(Device.admin, null)
+        Device.core().upkeep("test")
+        assertEquals("QuitLock", Device.dpm.getOrganizationName(Device.admin)?.toString())
+        assertEquals("QuitLock has blocked this action.", Device.dpm.getShortSupportMessage(Device.admin)?.toString())
+    }
+
     @Test
     fun armAppliesEveryRestrictionAndChromePolicy() {
         assertEquals(Enforcer.Result.Ok, enforcer.arm())

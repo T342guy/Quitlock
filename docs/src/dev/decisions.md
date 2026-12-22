@@ -39,6 +39,10 @@ Android turns its backup service off on a phone with a device owner, and QuitLoc
 
 The CLI looks for a phone by its MTP, PTP or adb interface. A PTP camera matches too, and is then sent AOA request 51, which it should stall. Harmless as far as is known; narrowing the match would miss phones in PTP mode.
 
+## The name and message Android shows (2026-12-22)
+
+Android said the phone belonged to "your organization", and showed its stock text for a blocked action. The owner chose the name **QuitLock** and the message "QuitLock has blocked this action.": short, and not overbearing. Both are set before arming too, since they block nothing and say which app manages the phone ([Enforcement](../design/enforcement.md#what-android-says)).
+
 ## The standard blocklist (2026-12-20)
 
 Settled by the owner: QuitLock keeps its own list of apps to suspend, beside the config's, so an app found to get around the filter can be blocked on every phone by a new release ([Apps QuitLock allows and blocks](../guide/app-lists.md)).

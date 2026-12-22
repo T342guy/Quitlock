@@ -126,6 +126,7 @@ class Core internal constructor(
                 enforcer.store.removedDnsHost = null
             }
         }
+        step("labels") { enforcer.applyLabels() }
         step("dns_fallback") { enforcer.dnsFailover() }
         step("self_check") { enforcer.selfCheck() }
         step("update") { updater.commitIfFree() }

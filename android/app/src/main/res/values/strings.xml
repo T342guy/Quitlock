@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">QuitLock</string>
+    <!-- Android's own dialog for a blocked setting or suspended app shows this. At most 200 characters. -->
+    <string name="blocked_message">QuitLock has blocked this action.</string>
 
 
     <string name="state_not_owner">Not set up</string>

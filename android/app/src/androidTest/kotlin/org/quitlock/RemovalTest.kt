@@ -21,6 +21,8 @@ class RemovalTest {
         Device.resetToUnarmed()
         val enforcer = Enforcer(Device.context)
         assertEquals(Enforcer.Result.Ok, enforcer.arm())
+        // Set, so the removal has them to clear.
+        enforcer.applyLabels()
         assertTrue(Device.dnsLocked)
         // An app installed through the shell after arming is suspended.
         Device.shell("pm install -t /data/local/tmp/quitlock-testapps/hidden.apk")

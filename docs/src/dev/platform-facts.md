@@ -358,6 +358,16 @@ The owner found CleanBrowsing's Family filter, the default until then, blocking 
 - Mullvad's public DNS, another candidate, closed on 2026-11-02.
 - Lists change on the provider's side without notice. These are answers on one day, from one place, not promises.
 
+### 35. The name and message Android shows for a device owner (read 2026-12-22)
+
+From the [DevicePolicyManager reference](https://developer.android.com/reference/android/app/admin/DevicePolicyManager):
+
+- `setOrganizationName` (API 24; a device owner from API 26) sets the name of the organisation managing the phone. Null clears it. No length limit is given.
+- `setShortSupportMessage` (API 24) sets the message shown "in settings screens where functionality has been disabled by the admin". Null clears it, and past 200 characters it may be cut.
+- Neither follows the phone's language: the app must set it again when that changes.
+- `setDeviceOwnerLockScreenInfo` is another text on the lock screen. It overrides the owner information the user wrote there and stops them changing it, so QuitLock does not use it.
+- **Not yet seen on a phone:** where each phone maker shows the two, and whether a suspended app's dialog uses the message ([manual check](manual-checks.md#filtering)).
+
 ## Other findings
 
 - **`DISALLOW_ADD_MANAGED_PROFILE` is always in force on a device with a device owner,** armed or not, and clearing it as device owner has no effect (API 36 and API 29 emulators). The app still applies it at arm, which is harmless, and it goes away when device owner is cleared.

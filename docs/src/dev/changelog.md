@@ -5,6 +5,11 @@ description: "What each milestone of QuitLock added, newest first, with links to
 
 QuitLock was built in milestones. Each entry says what it added; the reasons for choices along the way are in [Decisions](decisions.md), and what is still unchecked in [Open items](open-items.md). The full record is in the git history.
 
+## 37. QuitLock's name in Android's screens, and fixes (2026-12-22)
+
+- **Android names QuitLock** where it said "your organization", and says "QuitLock has blocked this action." for a blocked setting or suspended app ([Enforcement](../design/enforcement.md#what-android-says)).
+- Not yet seen on a phone: [manual checks](manual-checks.md#filtering) cover it.
+
 ## 36. Version 1.0.0-rc3: DNS filters and app lists (2026-12-20)
 
 - **Version 1.0.0-rc3,** the third release candidate, with the changes below. Phones running 1.0.0-rc2 install it at once with the owner's approval; phones still on 1.0.0-rc1 make it wait out their delay.

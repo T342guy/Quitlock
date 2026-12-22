@@ -88,7 +88,7 @@ Checked on every package install (while QuitLock's process runs), at boot and on
 
   Certificates decide, as with stores: a name alone is not enough. The blocklist and the browser rule still apply. Changing either list takes a new version of QuitLock.
 - Apps already installed when the phone is armed are left alone unless they are on either blocklist or are browsers.
-- Suspension uses `setPackagesSuspended`. Some system packages cannot be suspended; failures are logged and shown in the status.
+- Suspension uses `setPackagesSuspended`. Some system packages cannot be suspended; failures are logged and shown in the status. If Android refuses to unsuspend an app that is allowed again, QuitLock tries again at every check, and the self-check names the app.
 - **What the phone needs is never suspended,** whatever the config, so the phone can always be unlocked and QuitLock reached ([The phone stays usable](invariants.md#the-phone-stays-usable); `AppRules.kept`):
   - core system apps: Settings, the system UI, the phone, telecom and emergency apps, the permission controller and the package installer, matched only against system apps, since another phone's system app name can be taken by a sideloaded one;
   - a keyboard, home screen, dialer or SMS app that is a system app or was installed before arming;

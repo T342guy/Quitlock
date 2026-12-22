@@ -113,6 +113,15 @@ object AppRules {
             installedAtMs >= start - SLACK_MS && installedAtMs <= (end ?: nowMs) + SLACK_MS
         }
 
+    /**
+     * The apps to unsuspend: those QuitLock has [suspended], and those it
+     * tried to release before and the system refused ([releasing]), that the
+     * rules no longer want suspended ([wanted]) and that are still installed
+     * ([present]).
+     */
+    fun toRelease(suspended: Set<String>, releasing: Set<String>, wanted: Set<String>, present: Set<String>): Set<String> =
+        ((suspended + releasing) - wanted) intersect present
+
     /** Why an app the rules would suspend is kept running: the phone needs it. */
     enum class Kept(val wire: String) {
         /** A system app the phone cannot work without. */

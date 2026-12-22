@@ -124,21 +124,22 @@ class AppGuard(context: Context, private val browsersSuspended: Boolean? = null,
         val wanted = ruled - kept.keys
 
         val toSuspend = wanted.filter { it !in state.suspended || !isSuspended(it) }
-        val toRelease = (state.suspended - wanted).filter { it in present }
+        val toRelease = AppRules.toRelease(state.suspended, state.releasing, wanted, present)
         val refused = suspend(toSuspend, true)
-        suspend(toRelease, false)
+        val stuck = suspend(toRelease, false).toSet()
         trace.debug(
             "app rules applied", "installed" to present.size, "baseline" to baseline.size, "ruled" to ruled.size,
             "suspending" to toSuspend.size, "releasing" to toRelease.size, "refused" to refused.size, "kept" to kept.size,
         )
         if (refused.isNotEmpty()) trace.warn("the system refused to suspend apps", "packages" to refused)
+        if (stuck.isNotEmpty()) trace.warn("the system refused to release apps; tried again at the next check", "packages" to stuck)
         if (kept.isNotEmpty()) trace.info("apps the rules matched but the phone needs, left running", "kept" to kept)
 
         val suspended = (wanted - refused.toSet())
         store.save(
             state.copy(
                 baseline = baseline, dormant = dormant, facts = facts, baselineBrowsers = baselineBrowsers,
-                suspended = suspended, failed = refused.toSet(),
+                suspended = suspended, failed = refused.toSet(), releasing = stuck,
             )
         )
 
@@ -149,7 +150,7 @@ class AppGuard(context: Context, private val browsersSuspended: Boolean? = null,
             trace.info("app $step", "package" to name, "reason" to why.wire, "facts" to facts[name])
             log.record("app", mapOf("package" to Json.Str(name), "step" to Json.Str(step), "reason" to Json.Str(why.wire)))
         }
-        for (name in toRelease.sorted()) {
+        for (name in (toRelease - stuck).sorted()) {
             trace.info("app released", "package" to name)
             log.record("app", mapOf("package" to Json.Str(name), "step" to Json.Str("released")))
         }
@@ -158,6 +159,7 @@ class AppGuard(context: Context, private val browsersSuspended: Boolean? = null,
         val drifted = toSuspend.filter { it in state.suspended && it !in refused }
         if (drifted.isNotEmpty()) problems += "Suspended apps had been unsuspended (re-applied): " + drifted.sorted().joinToString()
         if (refused.isNotEmpty()) problems += "Could not suspend: " + refused.sorted().joinToString()
+        if (stuck.isNotEmpty()) problems += "Could not release: " + stuck.sorted().joinToString()
         if (kept.isNotEmpty()) {
             problems += "Not suspended, because the phone needs them to be usable: " + kept.keys.sorted().joinToString()
         }
@@ -168,7 +170,7 @@ class AppGuard(context: Context, private val browsersSuspended: Boolean? = null,
     fun releaseAll() = synchronized(APP_RULES_LOCK) {
         val state = store.load()
         val present = installed().map { it.packageName }.toSet()
-        val refused = suspend(state.suspended.filter { it in present }, false)
+        val refused = suspend(AppRules.toRelease(state.suspended, state.releasing, emptySet(), present), false)
         trace.info("released every app QuitLock suspended", "count" to state.suspended.size, "refused" to refused)
         store.save(AppState.EMPTY)
     }
@@ -395,6 +397,9 @@ class AppGuard(context: Context, private val browsersSuspended: Boolean? = null,
 /**
  * What [AppGuard] keeps. [ready] is true once a baseline has been taken.
  * [sessions] are (start, end) wall-clock times; an end of null means open.
+ * [releasing] are apps the rules allow again that the system refused to
+ * unsuspend. They are apart from [suspended], so that one coming loose later
+ * is not taken for tampering ([AppGuard.unsuspended]).
  */
 data class AppState(
     val ready: Boolean,
@@ -405,6 +410,7 @@ data class AppState(
     val suspended: Set<String>,
     val failed: Set<String>,
     val sessions: List<Pair<Long, Long?>>,
+    val releasing: Set<String> = emptySet(),
 ) {
     companion object {
         val EMPTY = AppState(false, emptySet(), emptySet(), emptyMap(), emptySet(), emptySet(), emptySet(), emptyList())
@@ -434,6 +440,7 @@ private class AppStateStore(context: Context) {
                 val (start, end) = pair.split('-', limit = 2).takeIf { it.size == 2 } ?: return@mapNotNull null
                 (start.toLongOrNull() ?: return@mapNotNull null) to end.toLongOrNull()
             },
+            releasing = prefs.getStringSet(RELEASING, null).orEmpty().toSet(),
         )
     }
 
@@ -450,6 +457,7 @@ private class AppStateStore(context: Context) {
             .putStringSet(BASELINE_BROWSERS, state.baselineBrowsers)
             .putStringSet(SUSPENDED, state.suspended)
             .putStringSet(FAILED, state.failed)
+            .putStringSet(RELEASING, state.releasing)
             .putString(SESSIONS, state.sessions.joinToString(";") { (start, end) -> "$start-${end ?: ""}" })
             .commit()
         check(ok) { "could not save app rules state" }
@@ -468,6 +476,7 @@ private class AppStateStore(context: Context) {
         const val BASELINE_BROWSERS = "baseline_browsers"
         const val SUSPENDED = "suspended"
         const val FAILED = "failed"
+        const val RELEASING = "releasing"
         const val SESSIONS = "sessions"
     }
 }

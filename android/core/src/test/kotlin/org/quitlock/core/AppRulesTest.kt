@@ -378,6 +378,15 @@ class AppRulesTest {
     }
 
     @Test
+    fun anAppTheSystemWouldNotReleaseIsTriedAgain() {
+        val both = setOf("a.new", "b.refused")
+        assertEquals(both, AppRules.toRelease(setOf("a.new"), setOf("b.refused"), wanted = emptySet(), present = both))
+        // Not once the rules want it suspended again, or it is gone.
+        assertEquals(setOf("a.new"), AppRules.toRelease(setOf("a.new"), setOf("b.refused"), wanted = setOf("b.refused"), present = both))
+        assertEquals(setOf("a.new"), AppRules.toRelease(setOf("a.new"), setOf("b.refused"), wanted = emptySet(), present = setOf("a.new")))
+    }
+
+    @Test
     fun suspendedAppsAreListedSortedWithTheirReason() {
         val json = AppRules.suspendedJson(mapOf("org.b.browser" to Reason.BROWSER, "com.a.app" to Reason.UNTRUSTED_SOURCE))
         assertEquals(

@@ -47,8 +47,7 @@ class PendingTest {
 
     @After
     fun tearDown() {
-        Device.setOffline(false)
-        if (Device.isOwner) Device.resetToUnarmed()
+        Device.restore()
     }
 
     @Test

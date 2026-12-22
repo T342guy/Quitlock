@@ -202,6 +202,8 @@ class SecretPadTest {
             assertEquals("", field.text.toString())
             scenario.onActivity { assertEquals(null, it.openSecret) }
             if (Device.isOwner) assertFalse("capture allowed again", Device.dpm.getScreenCaptureDisabled(Device.admin))
+            // Closing a screen that is not in front waits 45 s for nothing.
+            scenario.moveToState(Lifecycle.State.RESUMED)
         }
     }
 

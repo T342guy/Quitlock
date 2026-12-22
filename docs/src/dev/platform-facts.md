@@ -369,6 +369,16 @@ From the [DevicePolicyManager reference](https://developer.android.com/reference
 - `setDeviceOwnerLockScreenInfo` is another text on the lock screen. It overrides the owner information the user wrote there and stops them changing it, so QuitLock does not use it.
 - **Not yet seen on a phone:** where each phone maker shows the two, and whether a suspended app's dialog uses the message ([manual check](manual-checks.md#filtering)).
 
+### 36. Looking names up while Private DNS changes (emulators, 2026-12-22)
+
+Three things made the device tests fail now and then, first on GitHub and then on emulators here:
+
+- **Private DNS set off and back to the same host can leave the phone without lookups for minutes** (API 29 and 36). Each change empties the network's list of DNS-over-TLS servers, and Android's network check fills it again once it has looked the host up. But if the check is still under way for that same host, it takes the host as looked up already and does not pass the addresses on; it then tries again with growing pauses (AOSP `NetworkMonitor.java`, `EvaluatingPrivateDnsState`, Android 16, and the emulators' logs). It fails closed: nothing is looked up unfiltered. QuitLock does this only when it puts back a setting that something else changed, moments after it was set. Not seen on a phone.
+- **On API 29, a lookup under way as the network goes away can block for more than 100 seconds.**
+- **CleanBrowsing's family filter does not look up Cloudflare's names.** `family-filter-dns.cleanbrowsing.org` answers NXDOMAIN for `family.cloudflare-dns.com` and `one.one.one.one`. The adult filter, QuitLock's default fallback, answers both, and Cloudflare's family filter answers CleanBrowsing's. On the family filter, the platform's test of a Cloudflare host (item 33) therefore fails even when that host works.
+
+So a device test releases Private DNS before it waits for the network, waits before it arms again, and takes "offline" from Android rather than from a failed lookup (`Device.kt`).
+
 ## Other findings
 
 - **`DISALLOW_ADD_MANAGED_PROFILE` is always in force on a device with a device owner,** armed or not, and clearing it as device owner has no effect (API 36 and API 29 emulators). The app still applies it at arm, which is harmless, and it goes away when device owner is cleared.

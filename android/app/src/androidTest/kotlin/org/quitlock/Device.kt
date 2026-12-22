@@ -39,7 +39,12 @@ object Device {
      */
     fun <T> holdingPolicy(block: () -> T): T = synchronized(Enforcer.POLICY_LOCK) { block() }
 
-    /** Put an owned device back to UNARMED with no policy, without giving up ownership. */
+    /**
+     * Put an owned device back to UNARMED with no policy, without giving up
+     * ownership, and wait until it can look names up again, unless it is
+     * offline. Android takes a changed Private DNS setting into use a moment
+     * later, and until then arming finds no resolver ([awaitOnline]).
+     */
     fun resetToUnarmed() {
         check(isOwner) { NOT_OWNER }
         // Before taking the policy lock: closing runs upkeep, which takes
@@ -47,6 +52,17 @@ object Device {
         // deadlock with upkeep running in the background.
         DebugWindow.peek()?.close()
         holdingPolicy { releasePolicy() }
+        if (Settings.Global.getInt(context.contentResolver, Settings.Global.AIRPLANE_MODE_ON, 0) == 0) awaitOnline()
+    }
+
+    /**
+     * Back online and unarmed, for a teardown after a test that may have gone
+     * offline. The policy goes first: with a Private DNS host still set, it
+     * can be minutes before names are looked up again (platform facts, item 36).
+     */
+    fun restore() {
+        if (isOwner) resetToUnarmed()
+        setOffline(false)
     }
 
     /** What [resetToUnarmed] undoes, with the policy lock held. */
@@ -90,9 +106,39 @@ object Device {
     fun setOffline(offline: Boolean) {
         val airplane = shell("settings get global airplane_mode_on").trim() == "1"
         if (airplane != offline) shell("cmd connectivity airplane-mode " + if (offline) "enable" else "disable")
+        if (airplane && !offline) awaitWifi()
+        awaitNetwork(offline)
+    }
+
+    /**
+     * After airplane mode mobile data is back first, and Wi-Fi takes over a
+     * moment later: a lookup under way at that point fails. An image without
+     * Wi-Fi only waits this out.
+     */
+    private fun awaitWifi() {
+        val cm = context.getSystemService(android.net.ConnectivityManager::class.java)
+        val until = System.currentTimeMillis() + 10_000
+        while (System.currentTimeMillis() < until) {
+            val now = cm.getNetworkCapabilities(cm.activeNetwork)
+            if (now != null && now.hasTransport(android.net.NetworkCapabilities.TRANSPORT_WIFI) &&
+                now.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_VALIDATED)
+            ) return
+            Thread.sleep(100)
+        }
+    }
+
+    /**
+     * Wait until names are looked up and the DNS filter answers. Only with
+     * Private DNS released: with a host set, that can take minutes.
+     */
+    private fun awaitOnline() = awaitNetwork(offline = false)
+
+    private fun awaitNetwork(offline: Boolean) {
         val start = System.currentTimeMillis()
-        while (System.currentTimeMillis() < start + 60_000) {
-            if (resolverReachable() != offline) {
+        while (System.currentTimeMillis() < start + 40_000) {
+            // Offline by Android's word, not by a lookup that fails: on API
+            // 29 one under way as the network goes can block for minutes.
+            if (if (offline) noNetwork() else resolverReachable()) {
                 android.util.Log.i("QuitLockTest", "offline=$offline after ${System.currentTimeMillis() - start} ms")
                 return
             }
@@ -101,10 +147,13 @@ object Device {
         error("network did not go " + if (offline) "offline" else "online")
     }
 
+    private fun noNetwork() =
+        context.getSystemService(android.net.ConnectivityManager::class.java).activeNetwork == null
+
     /**
-     * Whether the default DNS filter takes a TCP connection on the Private
-     * DNS port: what arming checks (platform facts, item 12), so the same
-     * thing a test depends on. Not ping: on GitHub's runners the emulator's
+     * Whether the default DNS filter takes a TCP connection on the Private DNS port:
+     * what arming checks (platform facts, item 12), so the same thing a test
+     * depends on. Not ping: on GitHub's runners the emulator's
      * pings got no reply even while that connection worked, and each failed
      * teardown waited a minute. The test runs in the app's process, which
      * holds INTERNET for the platform's own check; this code is test-only.

@@ -28,7 +28,9 @@ class UpkeepJob : JobService() {
         trace.debug("job started", "job_id" to params.jobId)
         Crashes.thread("quitlock-job") {
             try {
-                Core.get(this).upkeep(if (params.jobId == SESSION_END_ID) "job after a debugging window" else "periodic job")
+                val core = Core.get(this)
+                core.upkeep(if (params.jobId == SESSION_END_ID) "job after a debugging window" else "periodic job")
+                core.awaitDnsFallback()
             } finally {
                 jobFinished(params, false)
             }

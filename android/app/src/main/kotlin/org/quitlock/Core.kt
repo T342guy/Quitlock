@@ -11,6 +11,7 @@ import org.quitlock.core.Bytes
 import org.quitlock.core.Clock
 import org.quitlock.core.DelayEngine
 import org.quitlock.core.DelayTier
+import org.quitlock.core.DnsFailover
 import org.quitlock.core.DnsMigration
 import org.quitlock.core.Effects
 import org.quitlock.core.Json
@@ -136,6 +137,20 @@ class Core internal constructor(
             "took_ms" to SystemClock.elapsedRealtime() - started,
         )
         return applied
+    }
+
+    /**
+     * For the periodic job, after [upkeep]: a network that does not work
+     * counts only once it has stayed so for a while ([DnsFailover]), and a
+     * process started for the job has only just seen it. Wait that out here,
+     * while the job keeps the process running, rather than until the next
+     * job. Returns at once when there is nothing to wait for.
+     */
+    fun awaitDnsFallback() {
+        val waitMs = enforcer.dnsRecheckInMs() ?: return
+        trace.debug("waiting to see whether the network starts working", "wait_ms" to waitMs)
+        Thread.sleep(waitMs)
+        enforcer.dnsFailover()
     }
 
     /**

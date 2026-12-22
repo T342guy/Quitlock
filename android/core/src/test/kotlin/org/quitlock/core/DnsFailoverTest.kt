@@ -18,7 +18,32 @@ class DnsFailoverTest {
         fallback: String? = this.fallback,
         switchedAtMs: Long? = null,
         fruitlessAtMs: Long? = null,
-    ) = DnsFailover.Facts(primary, fallback, inUse, network, now, switchedAtMs, fruitlessAtMs)
+        notValidatedForMs: Long? = DnsFailover.GRACE_MS,
+    ) = DnsFailover.Facts(primary, fallback, inUse, network, now, switchedAtMs, fruitlessAtMs, notValidatedForMs)
+
+    /** Android is still checking a network it has just joined: that says nothing of either filter. */
+    @Test
+    fun aNetworkJustJoinedMovesNothing() {
+        for (host in listOf(primary, fallback)) {
+            for (time in listOf(null, 0L, DnsFailover.GRACE_MS - 1)) {
+                assertEquals(Step.STAY, DnsFailover.decide(facts(host, Network.NOT_VALIDATED, notValidatedForMs = time)), "$host $time")
+            }
+        }
+        assertEquals(Step.TO_FALLBACK, DnsFailover.decide(facts(primary, Network.NOT_VALIDATED)))
+        assertEquals(Step.BACK_TO_PRIMARY, DnsFailover.decide(facts(fallback, Network.NOT_VALIDATED)))
+    }
+
+    @Test
+    fun aRecheckIsWantedOnlyWhenWaitingLongerCouldMoveSomething() {
+        val new = facts(primary, Network.NOT_VALIDATED, notValidatedForMs = 10_000)
+        assertEquals(DnsFailover.GRACE_MS - 10_000, DnsFailover.recheckInMs(new))
+        assertEquals(DnsFailover.GRACE_MS, DnsFailover.recheckInMs(new.copy(notValidatedForMs = null)))
+        assertEquals(null, DnsFailover.recheckInMs(new.copy(notValidatedForMs = DnsFailover.GRACE_MS)))
+        assertEquals(null, DnsFailover.recheckInMs(new.copy(network = Network.VALIDATED, notValidatedForMs = null)))
+        assertEquals(null, DnsFailover.recheckInMs(new.copy(fallback = null)))
+        // Resting after a fruitless try.
+        assertEquals(null, DnsFailover.recheckInMs(new.copy(fruitlessAtMs = now)))
+    }
 
     @Test
     fun onThePrimaryOnlyAFailedValidationMovesToTheFallback() {

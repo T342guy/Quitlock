@@ -6,6 +6,7 @@ import android.net.Network
 import android.net.NetworkCapabilities
 import android.os.Handler
 import android.os.HandlerThread
+import android.os.SystemClock
 import dev.t342.tracemark.logger
 import org.quitlock.core.DnsFailover
 
@@ -25,44 +26,74 @@ private val trace = logger("NetworkState")
  */
 object NetworkState {
 
+    /** The default network's state, and how long QuitLock has seen it not validated (null when it is not). */
+    data class Reading(val state: DnsFailover.Network, val notValidatedForMs: Long?)
+
+    /** The network last seen not validated, and since when (elapsedRealtime). Null while there is none. */
+    private var notValidated: Pair<Network, Long>? = null
+
     /** The default network now. */
-    fun read(context: Context): DnsFailover.Network {
-        val cm = context.getSystemService(ConnectivityManager::class.java) ?: return DnsFailover.Network.NONE
-        val network = cm.activeNetwork ?: return DnsFailover.Network.NONE
-        return judge(cm.getNetworkCapabilities(network))
+    fun read(context: Context): Reading {
+        val cm = context.getSystemService(ConnectivityManager::class.java)
+        val network = cm?.activeNetwork
+        return note(network, judge(network?.let(cm::getNetworkCapabilities)))
+    }
+
+    /** Keep [notValidated] in step with what was just seen. Another network starts the time again. */
+    @Synchronized
+    private fun note(network: Network?, state: DnsFailover.Network): Reading {
+        if (network == null || state != DnsFailover.Network.NOT_VALIDATED) {
+            notValidated = null
+            return Reading(state, null)
+        }
+        val now = SystemClock.elapsedRealtime()
+        val since = notValidated?.takeIf { it.first == network } ?: (network to now).also { notValidated = it }
+        return Reading(state, now - since.second)
     }
 
     /**
      * Call [onChange] on a background thread whenever the default network's
      * state changes, while the process lives. The upkeep job covers the
      * time it does not. Capabilities change often (signal strength among
-     * them), so only a change of the judged state is passed on.
+     * them), so only a change of the judged state is passed on. A network
+     * that is not validated is passed on only once it has stayed so for
+     * [DnsFailover.GRACE_MS]: Android checks each network it joins, and
+     * until it has, the network looks like one that does not work.
      */
-    fun watch(context: Context, onChange: (DnsFailover.Network) -> Unit) {
+    fun watch(context: Context, onChange: () -> Unit) {
         val cm = context.getSystemService(ConnectivityManager::class.java) ?: return
         val thread = HandlerThread("quitlock-network").apply { start() }
+        val handler = Handler(thread.looper)
         val callback = object : ConnectivityManager.NetworkCallback() {
-            private var last: DnsFailover.Network? = null
+            private var last: Pair<Network?, DnsFailover.Network>? = null
+            private val report = Runnable { onChange() }
 
-            private fun note(now: DnsFailover.Network) {
-                if (now == last) return
-                last = now
+            private fun seen(network: Network?, now: DnsFailover.Network) {
+                note(network, now)
+                val before = last
+                last = network to now
+                val waits = now == DnsFailover.Network.NOT_VALIDATED
+                if (before?.second == now && (!waits || before.first == network)) return
                 trace.debug("network state changed", "state" to now)
-                onChange(now)
+                handler.removeCallbacks(report)
+                handler.postDelayed(report, if (waits) DnsFailover.GRACE_MS + MARGIN_MS else 0)
             }
 
-            override fun onCapabilitiesChanged(network: Network, capabilities: NetworkCapabilities) = note(judge(capabilities))
+            override fun onCapabilitiesChanged(network: Network, capabilities: NetworkCapabilities) = seen(network, judge(capabilities))
 
-            override fun onLost(network: Network) = note(DnsFailover.Network.NONE)
+            override fun onLost(network: Network) = seen(null, DnsFailover.Network.NONE)
         }
         try {
-            cm.registerDefaultNetworkCallback(callback, Handler(thread.looper))
+            cm.registerDefaultNetworkCallback(callback, handler)
         } catch (e: RuntimeException) {
             // Too many callbacks, or the permission missing: upkeep still runs.
             trace.warn("could not watch the network; upkeep still checks it", cause = e)
             thread.quitSafely()
         }
     }
+
+    /** So that the time has surely passed when the report comes. */
+    private const val MARGIN_MS = 500L
 
     /**
      * In strict Private DNS mode, Android counts a network as validated only

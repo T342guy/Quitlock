@@ -8,7 +8,8 @@ QuitLock was built in milestones. Each entry says what it added; the reasons for
 ## 37. QuitLock's name in Android's screens, and fixes (2026-12-22)
 
 - **Android names QuitLock** where it said "your organization", and says "QuitLock has blocked this action." for a blocked setting or suspended app ([Enforcement](../design/enforcement.md#what-android-says)).
-- Not yet seen on a phone: [manual checks](manual-checks.md#filtering) cover it.
+- **Joining a network no longer sets off the fallback DNS filter.** Android checks each network it joins, and until it has, the network looked like one where the filter does not answer. The phone now waits until that has lasted 30 seconds ([Enforcement](../design/enforcement.md#the-fallback-filter)).
+- Not yet seen on a phone: [manual checks](manual-checks.md#filtering) cover both.
 
 ## 36. Version 1.0.0-rc3: DNS filters and app lists (2026-12-20)
 

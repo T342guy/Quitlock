@@ -213,15 +213,26 @@ class Enforcer(context: Context, private val adbManaged: Boolean? = null, browse
      */
     fun dnsFailover(): DnsFailover.Step = synchronized(POLICY_LOCK) { dnsFailoverLocked() }
 
-    private fun dnsFailoverLocked(): DnsFailover.Step {
-        if (lifecycle != Lifecycle.ARMED) return DnsFailover.Step.STAY
-        val primary = config.dnsHost
-        val fallback = config.dnsFallback ?: return DnsFailover.Step.STAY
-        val now = System.currentTimeMillis()
-        val facts = DnsFailover.Facts(
-            primary, fallback, privateDns.currentHost(), NetworkState.read(appContext), now,
-            store.dnsSwitchedAt, store.dnsFruitlessAt,
+    /** How long until [dnsFailover] may move, if the network stays as it is, or null ([DnsFailover.recheckInMs]). */
+    fun dnsRecheckInMs(): Long? = synchronized(POLICY_LOCK) { dnsFacts()?.let(DnsFailover::recheckInMs) }
+
+    /** What [DnsFailover] decides from, or null when there is nothing to decide: not armed, or no fallback. */
+    private fun dnsFacts(): DnsFailover.Facts? {
+        if (lifecycle != Lifecycle.ARMED) return null
+        val config = config
+        val fallback = config.dnsFallback ?: return null
+        val network = NetworkState.read(appContext)
+        return DnsFailover.Facts(
+            config.dnsHost, fallback, privateDns.currentHost(), network.state, System.currentTimeMillis(),
+            store.dnsSwitchedAt, store.dnsFruitlessAt, network.notValidatedForMs,
         )
+    }
+
+    private fun dnsFailoverLocked(): DnsFailover.Step {
+        val facts = dnsFacts() ?: return DnsFailover.Step.STAY
+        val primary = facts.primary
+        val fallback = facts.fallback ?: return DnsFailover.Step.STAY
+        val now = facts.nowMs
         val step = DnsFailover.decide(facts)
         if (step == DnsFailover.Step.STAY) return step
         trace.info("Private DNS: switching", "step" to step, "network" to facts.network, "in_use" to facts.inUse)

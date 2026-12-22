@@ -364,6 +364,7 @@ From the [DevicePolicyManager reference](https://developer.android.com/reference
 
 - `setOrganizationName` (API 24; a device owner from API 26) sets the name of the organisation managing the phone. Null clears it. No length limit is given.
 - `setShortSupportMessage` (API 24) sets the message shown "in settings screens where functionality has been disabled by the admin". Null clears it, and past 200 characters it may be cut.
+- **A device owner cannot read its name back.** `getOrganizationName` is for managed profiles only and throws `SecurityException` for a device owner (AOSP `DevicePolicyManagerService`, Android 10 and 16; both emulators in CI, 2026-12-22). Reading it first kept the name from being set at all. Both setters write nothing when the text is the same, so QuitLock sets them each time; the tests read the name from `dumpsys device_policy`.
 - Neither follows the phone's language: the app must set it again when that changes.
 - `setDeviceOwnerLockScreenInfo` is another text on the lock screen. It overrides the owner information the user wrote there and stops them changing it, so QuitLock does not use it.
 - **Not yet seen on a phone:** where each phone maker shows the two, and whether a suspended app's dialog uses the message ([manual check](manual-checks.md#filtering)).

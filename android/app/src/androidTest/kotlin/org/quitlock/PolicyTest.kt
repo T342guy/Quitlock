@@ -61,10 +61,18 @@ class PolicyTest {
     fun androidIsGivenQuitLocksNameAndMessage() {
         Device.dpm.setOrganizationName(Device.admin, null)
         Device.dpm.setShortSupportMessage(Device.admin, null)
-        Device.core().upkeep("test")
-        assertEquals("QuitLock", Device.dpm.getOrganizationName(Device.admin)?.toString())
+        assertEquals(null, organizationName())
+        val core = Device.core()
+        core.upkeep("test")
+        assertEquals(null, core.enforcer.store.upkeepError)
+        assertEquals("QuitLock", organizationName())
         assertEquals("QuitLock has blocked this action.", Device.dpm.getShortSupportMessage(Device.admin)?.toString())
     }
+
+    /** From the shell: Android tells a device owner everything about itself but this (platform facts, item 35). */
+    private fun organizationName(): String? =
+        Device.shell("dumpsys device_policy").lines().map(String::trim)
+            .firstOrNull { it.startsWith("organizationName=") }?.substringAfter('=')?.takeIf { it != "null" }
 
     @Test
     fun armAppliesEveryRestrictionAndChromePolicy() {

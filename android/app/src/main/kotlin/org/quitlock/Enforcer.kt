@@ -303,14 +303,15 @@ class Enforcer(context: Context, private val adbManaged: Boolean? = null, browse
      * say "your organization" or show its stock text for a blocked action
      * (docs/src/design/enforcement.md, "What Android says"). They block
      * nothing, so they are set as soon as QuitLock is device owner, armed or
-     * not. Not during a removal, which clears them.
+     * not. Not during a removal, which clears them. Set without a look at
+     * what is there: Android refuses to tell a device owner its own
+     * organisation name, and writes nothing when the text is the same
+     * (docs/src/dev/platform-facts.md, item 35).
      */
     fun applyLabels() = synchronized(POLICY_LOCK) {
         if (!isDeviceOwner || store.removing) return@synchronized
-        val name = appContext.getString(R.string.app_name)
-        val message = appContext.getString(R.string.blocked_message)
-        if (dpm.getOrganizationName(admin)?.toString() != name) dpm.setOrganizationName(admin, name)
-        if (dpm.getShortSupportMessage(admin)?.toString() != message) dpm.setShortSupportMessage(admin, message)
+        dpm.setOrganizationName(admin, appContext.getString(R.string.app_name))
+        dpm.setShortSupportMessage(admin, appContext.getString(R.string.blocked_message))
     }
 
     /** Teardown: take back what [applyLabels] set. Only words, so a failure must not hold the removal up. */

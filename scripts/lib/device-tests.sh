@@ -4,9 +4,13 @@
 # summary table), and making the app device owner.
 #
 # Needs from the caller: APP, ADMIN, RUNNER, and REPORTS (an existing folder).
-# Each class may run for CLASS_LIMIT seconds (default 480).
+# Limits, in seconds, so that a hang is reported while there is still time to
+# keep what shows why: one test, one try of a class (the slowest takes under
+# a minute), and the whole suite (about four minutes).
 
-CLASS_LIMIT=${CLASS_LIMIT:-480}
+TEST_LIMIT=${TEST_LIMIT:-100}
+CLASS_LIMIT=${CLASS_LIMIT:-150}
+SUITE_LIMIT=${SUITE_LIMIT:-540}
 SUMMARY_ROWS=()
 
 on_github() { [ "${GITHUB_ACTIONS:-}" = true ]; }
@@ -94,6 +98,38 @@ keep_evidence() {
     adb exec-out screencap -p >"$base.png" 2>/dev/null || true
 }
 
+# The emulator, not the app, is what failed: say so and stop at once, since
+# every later class would fail for the same reason, slowly. The reports then
+# lack the "finished" file, and CI starts over once on a new emulator
+# (.github/workflows/device-tests.yml).
+give_up() {
+    annotate "$([ "${LAST_EMULATOR:-true}" = true ] && echo error || echo warning)" "Emulator" "$1"
+    adb shell dumpsys connectivity >"$REPORTS/connectivity.txt" 2>&1 || true
+    exit 1
+}
+
+# What arming needs: the Private DNS port of both filters the tests use, the
+# families' ones of Cloudflare and CleanBrowsing. By address, since a class
+# cut off while armed leaves a Private DNS host set, and names may not be
+# looked up through it (platform facts, item 36).
+# Run from the emulator's shell, and from this computer when that fails, to
+# tell a broken emulator from a broken network.
+FILTERS="1.1.1.3 185.228.168.168"
+network_works() {
+    local host
+    for host in $FILTERS; do
+        with_timeout 15 adb shell "nc -w 5 $host 853 </dev/null >/dev/null 2>&1 && echo reached" 2>/dev/null |
+            grep -q reached || { NETWORK_WHY="The emulator cannot reach $host, port 853; $(from_here "$host")."; return 1; }
+    done
+}
+from_here() {
+    if with_timeout 10 bash -c "exec 3<>/dev/tcp/$1/853" 2>/dev/null; then
+        echo "the computer it runs on can"
+    else
+        echo "nor can the computer it runs on"
+    fi
+}
+
 # The emulator still answers adb.
 emulator_answers() {
     with_timeout 60 adb wait-for-device >/dev/null 2>&1 && with_timeout 20 adb shell true >/dev/null 2>&1
@@ -106,7 +142,7 @@ emulator_answers() {
 try_class() {
     local class=$1 base="$REPORTS/${1#org.quitlock.}.try$2" out
     adb logcat -c >/dev/null 2>&1 || true
-    with_timeout "$CLASS_LIMIT" adb shell am instrument -w -e class "$class" "$RUNNER" | tee "$base.txt" || true
+    with_timeout "$CLASS_LIMIT" adb shell am instrument -w -e timeout_msec "${TEST_LIMIT}000" -e class "$class" "$RUNNER" | tee "$base.txt" || true
     out=$(tr -d '\r' <"$base.txt")
     grep -q '^OK (' <<<"$out" && return 0
     WHY=$(why_failed "$base.txt")
@@ -134,10 +170,14 @@ try_detached() {
 # run_class <class> [tries] [try_class|try_detached]: run a class, once
 # more if it fails (the owner's decision, 2026-12-16). Passing the second
 # time is a pass with a "flaky" warning; failing twice is an error. With
-# tries 1, no second try. Stops the whole run if the emulator is gone.
+# tries 1, no second try. Stops the whole run if the emulator or its network
+# is gone, or time is up. A last try that failed for want of the DNS filter
+# stops it too, even if the network is back: a new emulator tells an outage
+# from a fault in the app, which fails there again.
 run_class() {
     local class=$1 tries=${2:-2} how=${3:-try_class}
     local name=${1#org.quitlock.} start=$SECONDS first="" try
+    [ "$SECONDS" -lt "$SUITE_LIMIT" ] || give_up "Out of time: $name and the rest were not run after $SECONDS s."
     for ((try = 1; try <= tries; try++)); do
         if [ "$try" -gt 1 ]; then group "$name, try $try"; else group "$name"; fi
         if "$how" "$class" "$try"; then
@@ -153,9 +193,16 @@ run_class() {
         endgroup
         [ -n "$first" ] || first=$WHY
         if ! emulator_answers; then
-            annotate error "$name" "The emulator stopped answering, so the rest were not run. $WHY"
             record "$class" "failed: the emulator stopped answering" $((SECONDS - start))
-            exit 1
+            give_up "The emulator stopped answering during $name, so the rest were not run. $WHY"
+        fi
+        if ! network_works; then
+            record "$class" "failed: no network" $((SECONDS - start))
+            give_up "$NETWORK_WHY The rest were not run. $name: $WHY"
+        fi
+        if [ "$try" -eq "$tries" ] && grep -qE 'DNS_NOT_SERVING|network did not go online' <<<"$WHY"; then
+            record "$class" "failed: the DNS filter did not answer" $((SECONDS - start))
+            give_up "The DNS filter did not answer during $name, though it does now. The rest were not run. $WHY"
         fi
     done
     if [ "$tries" -gt 1 ] && [ "$WHY" != "$first" ]; then

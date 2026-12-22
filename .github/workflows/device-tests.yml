@@ -28,9 +28,9 @@ jobs:
   emulator:
     name: Emulator (API ${{ matrix.api }})
     runs-on: ubuntu-latest
-    # The suite takes a few minutes; each class is cut off after 8, and a
-    # failed one is tried once more.
-    timeout-minutes: 45
+    # The suite takes about four minutes. Two emulators at their limits, and
+    # the build.
+    timeout-minutes: 35
     strategy:
       fail-fast: false
       matrix:
@@ -65,9 +65,17 @@ jobs:
           :testapps:browser:assembleDebug :testapps:plain:assembleDebug :testapps:hidden:assembleDebug
       # AOSP images without Google services, as the script needs: they have
       # no accounts, so the dev build can be made device owner directly.
+      # The time limit ends the step, not the job, so the evidence below is
+      # still kept.
       - name: Instrumented tests
+        id: first
+        continue-on-error: true
+        timeout-minutes: 14
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
-        with:
+        env:
+          RUN_NAME: emulator-1
+          LAST_EMULATOR: "false"
+        with: &emulator
           api-level: ${{ matrix.api }}
           target: default
           arch: x86_64
@@ -79,17 +87,39 @@ jobs:
           cores: 3
           ram-size: 4096M
           disable-spellchecker: true
-          emulator-boot-timeout: 300
+          emulator-boot-timeout: 240
           script: scripts/emulator-test.sh
+      # A step stopped by its time limit leaves its emulator running, on the
+      # port the next one wants.
+      - name: Stop an emulator left running
+        if: ${{ steps.first.outcome == 'failure' && hashFiles('android/build/device-tests/emulator-1/finished') == '' }}
+        run: pkill -9 -f qemu-system || true
+      # Only when the first emulator did not get through every class: it did
+      # not boot, stopped answering, lost its network or ran out of time. A
+      # test that failed is a verdict, and is not run again here.
+      - name: Instrumented tests, on a new emulator
+        id: second
+        if: ${{ steps.first.outcome == 'failure' && hashFiles('android/build/device-tests/emulator-1/finished') == '' }}
+        continue-on-error: true
+        timeout-minutes: 14
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        env:
+          RUN_NAME: emulator-2
+        with: *emulator
       # Each failed try's output, logcat, device policy state and screen,
       # kept by the script (docs/src/dev/testing.md, "Reading a failed run"):
-      # when the job failed, and when a class passed only on its second try,
-      # as a failed try leaves a logcat.
+      # when an emulator failed, and when a class passed only on its second
+      # try, as a failed try leaves a logcat.
       - name: Keep what shows why
-        if: ${{ !cancelled() && (failure() || hashFiles('android/build/device-tests/*.logcat.txt') != '') }}
+        if: ${{ !cancelled() && (steps.first.outcome == 'failure' || hashFiles('android/build/device-tests/**/*.logcat.txt') != '') }}
         uses: actions/upload-artifact@v7
         with:
           name: device-tests-api-${{ matrix.api }}
           path: android/build/device-tests/
           if-no-files-found: ignore
           retention-days: 14
+      - name: Result
+        if: ${{ steps.first.outcome != 'success' && steps.second.outcome != 'success' }}
+        run: |
+          echo "The device tests failed; the annotations and the artifact say why." >&2
+          exit 1

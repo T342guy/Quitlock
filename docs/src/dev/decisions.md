@@ -135,6 +135,14 @@ Its certificate SHA-256 is `30560cadc73805cf463e45e444bcafc8ba6895991c8789aa8b54
 - **One Approvals card for change files.** Which of the two cards to use depended on the role and on how far the change had got. One card opens any change file and offers what applies: approve with a key that has not signed, send to the phone it was made for, or both. An unsigned file can be sent (it is a draft to approve on the phone) but not approved, as before: a partner approves only what the owner has signed.
 - **The phone's People screen shows the waiting change,** so a partner key that arrives while the owner is there is confirmed without going back. A new partner key is always confirmed by its fingerprint first, then by a tap or the owner's phone PIN, as the phone allows.
 
+## Device tests after an emulator fails (2026-12-22)
+
+The API 29 job ran for 45 minutes and was cancelled, with nothing kept to show why. The owner asked for the device tests in CI to be overhauled.
+
+- **A broken emulator is told apart from a failing test.** Losing the network used to fail each class in turn, slowly. Now the script stops at once, and the workflow starts over once on a new emulator. Failing tests keep the rule below: one more try, on the same emulator.
+- **A class that fails twice for want of the DNS filter also gets the new emulator,** even if the filter answers again, since an outage and a fault in arming look the same from there. A fault fails on the second emulator too.
+- **Rejected: a DNS filter of our own on the runner,** which would take the internet out of the tests. Android would have to trust its certificate, so the dev build would arm by rules a release does not have.
+
 ## Made for CI (2026-12-16)
 
 - **A device test class that fails is run once more** (owner, 2026-12-16). Passing the second time counts, with a **Flaky** warning that names the first failure; failing twice fails the run. Emulators on shared runners stall for reasons of their own, and the retry keeps those from turning runs red, while the warning keeps an intermittent real failure in sight. Rejected: retrying only hangs and crashes, or never retrying. The removal tests are never tried twice ([Testing](testing.md#in-ci)).

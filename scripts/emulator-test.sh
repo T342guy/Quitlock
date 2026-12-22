@@ -12,11 +12,15 @@
 # A class that fails is run once more; passing then is a pass with a
 # "flaky" warning (docs/src/dev/testing.md). Each try's output, and for a
 # failed one its logcat, device policy state and screen, are kept in
-# android/build/device-tests/. On GitHub, failures are annotations on the
-# run page and the job summary has a table of classes.
+# android/build/device-tests/, in a folder RUN_NAME if that is set. A run
+# that got through every class leaves a file "finished" there; one stopped by
+# the emulator or its network does not. On GitHub, failures are annotations
+# on the run page and the job summary has a table of classes.
 set -euo pipefail
 cd "$(dirname "$0")/../android"
 source ../scripts/lib/device-tests.sh
+
+case ${RUN_NAME:-} in *[!a-z0-9-]*) echo "RUN_NAME: a-z, 0-9 and - only" >&2; exit 1 ;; esac
 
 : "${ANDROID_HOME:?set ANDROID_HOME to the Android SDK}"
 PATH="$ANDROID_HOME/platform-tools:$PATH"
@@ -24,7 +28,7 @@ PATH="$ANDROID_HOME/platform-tools:$PATH"
 APP=org.quitlock.dev
 ADMIN="$APP/org.quitlock.QuitLockAdminReceiver"
 RUNNER="$APP.test/androidx.test.runner.AndroidJUnitRunner"
-REPORTS=build/device-tests
+REPORTS=build/device-tests${RUN_NAME:+/$RUN_NAME}
 
 if [ "$(adb shell getprop ro.kernel.qemu | tr -d '\r')" != 1 ] &&
    [ "$(adb shell getprop ro.boot.qemu | tr -d '\r')" != 1 ]; then
@@ -64,8 +68,7 @@ adb shell cmd deviceidle whitelist "+$APP" >/dev/null
 # The network first: without the DNS filter every network test would fail
 # in turn, for one reason that is not the app's.
 if ! run_class org.quitlock.NetworkReadyTest; then
-    echo "The emulator cannot reach the DNS filter's Private DNS port; the device tests need it. Not running them." >&2
-    exit 1
+    give_up "The emulator's network is not ready: $WHY"
 fi
 
 status=0
@@ -94,5 +97,6 @@ fi
 adb uninstall "$APP.test" >/dev/null 2>&1 || true
 adb uninstall "$APP" >/dev/null 2>&1 || true
 
+echo "status $status" >"$REPORTS/finished"
 [ "$status" -eq 0 ] && echo "Instrumented tests passed."
 exit "$status"

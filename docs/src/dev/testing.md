@@ -36,18 +36,22 @@ The script refuses to run against anything that is not an emulator. Emulators ha
 
 ## In CI
 
-The **Device tests** workflow (`.github/workflows/device-tests.yml`) runs the same script on GitHub, on AOSP emulators at API 29 and 36, after each push to `dev` or `main` that touches `android/`, `protocol/` or the scripts it uses, and by hand from the Actions tab (**Run workflow**). It allows 45 minutes. It is not a required check yet: emulators on shared runners are slow and sometimes fail for reasons of their own, so read a failure's log before merging over it. Its first run (2026-12-16) found that the emulator gets no reply to `ping` there, so the tests that go offline check the network with a TCP connection to the DNS filter's Private DNS port instead, the connection arming itself needs.
+The **Device tests** workflow (`.github/workflows/device-tests.yml`) runs the same script on GitHub, on AOSP emulators at API 29 and 36, after each push to `dev` or `main` that touches `android/`, `protocol/` or the scripts it uses, and by hand from the Actions tab (**Run workflow**). It usually takes five to six minutes, and is stopped after 35. It is not a required check yet: emulators on shared runners are slow and sometimes fail for reasons of their own, so read a failure's log before merging over it. Its first run (2026-12-16) found that the emulator gets no reply to `ping` there, so the tests that go offline check the network with a TCP connection to the DNS filter's Private DNS port instead, the connection arming itself needs.
 
 The emulator gets three of the runner's four cores and 4 GB of memory, with the spell checker off. The script waits until it has finished starting, then makes the app device owner, up to three tries: Android once refused for accounts that were gone on the next run, and the script lists the emulator's users and accounts after a refusal. Then `NetworkReadyTest`: if the emulator cannot reach the DNS filter, the script stops there with one message, rather than failing every network test in turn.
 
-Each class is cut off after 8 minutes. **A class that fails runs once more** ([Decisions](decisions.md#made-for-ci-2026-12-16)): passing then counts as a pass, with a **Flaky** warning naming the first failure, and failing twice fails the run. The removal tests are not tried twice, since a second try would start from wherever the first left the phone. Read a flaky warning all the same: an intermittent failure can be a real race in the app.
+**Everything has a limit:** a test 100 seconds, one try of a class 150, the whole suite 9 minutes. The step around it has 14, so the job itself never runs out of time, which would lose what shows why. After each failed try the script checks that the emulator still answers and still reaches the DNS filters, from the emulator and then from the computer it runs on. If not, it stops at once and says which of the two is at fault.
+
+**An emulator that fails is replaced once** ([Decisions](decisions.md#device-tests-after-an-emulator-fails-2026-12-22)). When the first one does not boot, stops answering, loses the DNS filter or runs out of time, the workflow starts the suite again on a new one, and that result counts. A run that got through every class is a verdict and is not repeated, whatever it says.
+
+**A class that fails runs once more** ([Decisions](decisions.md#made-for-ci-2026-12-16)): passing then counts as a pass, with a **Flaky** warning naming the first failure, and failing twice fails the run. The removal tests are not tried twice, since a second try would start from wherever the first left the phone. Read a flaky warning all the same: an intermittent failure can be a real race in the app.
 
 ### Reading a failed run
 
 - **Annotations,** at the top of the run's page, readable by anyone: one for each failed or flaky class, with each failing test and the first line of its error, and one when the emulator stopped answering or would not take device owner. GitHub's API gives them without signing in too (`/repos/<owner>/<repo>/check-runs/<job id>/annotations`), unlike the job log.
 - **The job summary:** every class, its result and how long it took.
 - **The log:** each class in a group of its own, its output as it came.
-- **The artifact** `device-tests-api-<level>`, on a failed job or one with a flaky class, kept 14 days: each failed try's output, logcat, `dumpsys device_policy` and a screenshot (black where a window is marked secure).
+- **The artifact** `device-tests-api-<level>`, on a failed job or one with a flaky class, kept 14 days, with a folder for each emulator used (`emulator-1`, `emulator-2`): each failed try's output, logcat, `dumpsys device_policy` and a screenshot (black where a window is marked secure).
 
 ### Downloads
 

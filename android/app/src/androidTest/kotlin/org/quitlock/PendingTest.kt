@@ -40,7 +40,7 @@ class PendingTest {
         Device.resetToUnarmed()
         core = Device.core(clock = clock)
         core.enforcer.store.save(
-            Enrolment(deviceId = Bytes(ByteArray(16) { 1 }), ownerKeys = listOf(ownerKey), config = config("family-filter-dns.cleanbrowsing.org"))
+            Enrolment(deviceId = Bytes(ByteArray(16) { 1 }), ownerKeys = listOf(ownerKey), config = config("family.cloudflare-dns.com"))
         )
         assertEquals(Enforcer.Result.Ok, core.enforcer.arm())
     }
@@ -126,7 +126,7 @@ class PendingTest {
         assertNotNull(core.engine.start(PendingKind.CONFIG, data, 3 * hour))
         clock.pass(2 * hour)
         assertNull(core.upkeep())
-        assertEquals("family-filter-dns.cleanbrowsing.org", Device.dnsHost)
+        assertEquals("family.cloudflare-dns.com", Device.dnsHost)
 
         clock.pass(hour)
         assertEquals(PendingKind.CONFIG, core.upkeep()?.kind)

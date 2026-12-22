@@ -37,7 +37,7 @@ class ExitTest {
             ("""{"apps":{"allowlist":[],"blocklist":[],"browser_allowlist":[],"install_policy":"trusted_installers",""" +
                 """"trusted_installers":[]},"chrome":{"disable_incognito":true,"force_safesearch":true,""" +
                 """"url_allowlist":[],"url_blocklist":[]},"delay":{"tier":"long"},""" +
-                """"dns":{"provider_host":"family-filter-dns.cleanbrowsing.org"},"schema":1}""").toByteArray()
+                """"dns":{"provider_host":"family.cloudflare-dns.com"},"schema":1}""").toByteArray()
         ) as Json.Obj
         core.enforcer.store.save(Enrolment(deviceId = deviceId, ownerKeys = listOf(lost.publicKey), config = config))
         assertEquals(Enforcer.Result.Ok, core.enforcer.arm())

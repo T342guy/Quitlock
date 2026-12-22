@@ -44,7 +44,7 @@ class AppRulesTest {
             """"browser_allowlist":[${list(browsers.sorted())}],"install_policy":"$policy",""" +
             """"trusted_installers":["com.android.vending","org.fdroid.fdroid"]},"chrome":{"disable_incognito":true,""" +
             """"force_safesearch":true,"url_allowlist":[],"url_blocklist":[]},"delay":{"tier":"short"},""" +
-            """"dns":{"provider_host":"family-filter-dns.cleanbrowsing.org"},"schema":1}"""
+            """"dns":{"provider_host":"family.cloudflare-dns.com"},"schema":1}"""
         return CanonicalJson.parse(text.toByteArray()) as Json.Obj
     }
 

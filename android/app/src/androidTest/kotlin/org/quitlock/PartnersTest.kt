@@ -41,7 +41,7 @@ class PartnersTest {
         val text = """{"apps":{"allowlist":[],"blocklist":[],"browser_allowlist":[],"install_policy":"trusted_installers",""" +
             """"trusted_installers":[]},"chrome":{"disable_incognito":true,"force_safesearch":$safeSearch,""" +
             """"url_allowlist":[],"url_blocklist":[]},"delay":{"tier":"short"},""" +
-            """"dns":{"provider_host":"family-filter-dns.cleanbrowsing.org"},"schema":1}"""
+            """"dns":{"provider_host":"family.cloudflare-dns.com"},"schema":1}"""
         return CanonicalJson.parse(text.toByteArray()) as Json.Obj
     }
 

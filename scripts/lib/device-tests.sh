@@ -108,19 +108,21 @@ give_up() {
     exit 1
 }
 
-# What arming needs: the Private DNS port of both filters the tests use, the
-# families' ones of Cloudflare and CleanBrowsing. By address, since a class
+# What arming needs: the Private DNS port of the filter the tests use,
+# Cloudflare's for families, at either address. By address, since a class
 # cut off while armed leaves a Private DNS host set, and names may not be
 # looked up through it (platform facts, item 36).
 # Run from the emulator's shell, and from this computer when that fails, to
 # tell a broken emulator from a broken network.
-FILTERS="1.1.1.3 185.228.168.168"
+FILTERS="1.1.1.3 1.0.0.3"
 network_works() {
     local host
     for host in $FILTERS; do
         with_timeout 15 adb shell "nc -w 5 $host 853 </dev/null >/dev/null 2>&1 && echo reached" 2>/dev/null |
-            grep -q reached || { NETWORK_WHY="The emulator cannot reach $host, port 853; $(from_here "$host")."; return 1; }
+            grep -q reached && return 0
     done
+    NETWORK_WHY="The emulator cannot reach the DNS filter ($FILTERS, port 853); $(from_here "$host")."
+    return 1
 }
 from_here() {
     if with_timeout 10 bash -c "exec 3<>/dev/tcp/$1/853" 2>/dev/null; then

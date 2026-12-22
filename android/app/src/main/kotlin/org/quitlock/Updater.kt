@@ -177,8 +177,7 @@ class Updater(context: Context) {
         val installer = context.packageManager.packageInstaller
         if (installer.getSessionInfo(id) == null) {
             trace.error("the written update session was gone before its commit", "session" to id)
-            store.lastUpdateError = "the written update was gone before it could be installed; send it again"
-            store.expectedVersionCode = null
+            updateFailed(context, "the written update was gone before it could be installed; send it again")
             return
         }
         val intent = Intent(context, UpdateResultReceiver::class.java)
@@ -191,10 +190,10 @@ class Updater(context: Context) {
             installer.openSession(id).use { it.commit(callback.intentSender) }
         } catch (e: IOException) {
             trace.error("committing the update failed", "session" to id, cause = e)
-            store.lastUpdateError = e.toString()
+            updateFailed(context, e.toString())
         } catch (e: SecurityException) {
             trace.error("committing the update was refused", "session" to id, cause = e)
-            store.lastUpdateError = e.toString()
+            updateFailed(context, e.toString())
         }
     }
 
@@ -240,6 +239,18 @@ class Updater(context: Context) {
     }
 }
 
+/**
+ * An update that was written did not install: show it on the status screen,
+ * put it in the history, and stop expecting its version. A later start as
+ * that version would be someone else's doing ([org.quitlock.core.VersionChange]).
+ */
+private fun updateFailed(context: Context, error: String) {
+    val store = StateStore(context)
+    store.lastUpdateError = error
+    store.expectedVersionCode = null
+    Events.get(context).record("update", mapOf("step" to Json.Str("failed"), "error" to Json.Str(error.take(300))))
+}
+
 /** Where the installer reports how an update went. On success the app has already restarted. */
 class UpdateResultReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
@@ -247,11 +258,6 @@ class UpdateResultReceiver : BroadcastReceiver() {
         val message = intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE)
         trace.info("installer result", "status" to status, "message" to message)
         if (status == PackageInstaller.STATUS_SUCCESS) return
-        val error = "status $status" + (message?.let { ": $it" } ?: "")
-        val store = StateStore(context)
-        store.lastUpdateError = error
-        // Not coming after all: a later start as that version would be someone else's doing.
-        store.expectedVersionCode = null
-        Events.get(context).record("update", mapOf("step" to Json.Str("failed"), "error" to Json.Str(error.take(300))))
+        updateFailed(context, "status $status" + (message?.let { ": $it" } ?: ""))
     }
 }

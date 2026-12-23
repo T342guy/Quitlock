@@ -20,7 +20,7 @@ class RemovalTest {
         assertTrue(Device.NOT_OWNER, Device.isOwner)
         Device.resetToUnarmed()
         val enforcer = Enforcer(Device.context)
-        assertEquals(Enforcer.Result.Ok, enforcer.arm())
+        assertEquals(Enforcer.Result.Ok, Device.arm(enforcer))
         // Set, so the removal has them to clear.
         enforcer.applyLabels()
         assertTrue(Device.dnsLocked)

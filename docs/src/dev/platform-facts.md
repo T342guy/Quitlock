@@ -371,13 +371,14 @@ From the [DevicePolicyManager reference](https://developer.android.com/reference
 
 ### 36. Looking names up while Private DNS changes (emulators, 2026-12-22)
 
-Three things made the device tests fail now and then, first on GitHub and then on emulators here:
+Four things made the device tests fail now and then, first on GitHub and then on emulators here:
 
 - **Private DNS set off and back to the same host can leave the phone without lookups for minutes** (API 29 and 36). Each change empties the network's list of DNS-over-TLS servers, and Android's network check fills it again once it has looked the host up. But if the check is still under way for that same host, it takes the host as looked up already and does not pass the addresses on; it then tries again with growing pauses (AOSP `NetworkMonitor.java`, `EvaluatingPrivateDnsState`, Android 16, and the emulators' logs). It fails closed: nothing is looked up unfiltered. QuitLock does this only when it puts back a setting that something else changed, moments after it was set. Not seen on a phone.
 - **On API 29, a lookup under way as the network goes away can block for more than 100 seconds.**
 - **CleanBrowsing's family filter does not look up Cloudflare's names, and the answer outlives it.** `family-filter-dns.cleanbrowsing.org` answers NXDOMAIN for `family.cloudflare-dns.com` and `one.one.one.one`. The adult filter, QuitLock's default fallback, answers both, and Cloudflare's family filter answers CleanBrowsing's. While the family filter is in use, the platform's test of a Cloudflare host (item 33) therefore fails even when that host works. On API 29 both names still failed at once, minutes after Private DNS was back to automatic, while other names were found.
+- **After several Private DNS changes in a row, Android can move from Wi-Fi to mobile data and back,** when its network check fails in between. A connection made at that moment fails with "network is unreachable" (API 29, an emulator's log: the switch, and 49 ms later arming's check of the filter). Arming is then refused, and works when tried again.
 
-So the device tests use Cloudflare's filters only. A test releases Private DNS before it waits for the network, waits before it arms again, and takes "offline" from Android rather than from a failed lookup (`Device.kt`).
+So the device tests use Cloudflare's filters only. A test releases Private DNS before it waits for the network, waits before it arms again, takes "offline" from Android rather than from a failed lookup, and tries again when arming is refused because the filter did not answer (`Device.kt`).
 
 ### 37. The memory limit of an API 29 emulator (2026-12-22)
 

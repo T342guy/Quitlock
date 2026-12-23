@@ -65,6 +65,24 @@ object Device {
         setOffline(false)
     }
 
+    /**
+     * Arm, for a test that needs the phone armed. Private DNS changes in
+     * quick succession make Android doubt a network and move to another, and
+     * a connection made at that moment fails, so arming is rightly refused
+     * (platform facts, item 36). A user would try again; so does this, for
+     * that one reason only.
+     */
+    fun arm(enforcer: Enforcer): Enforcer.Result {
+        repeat(2) {
+            val result = enforcer.arm()
+            if (result != Enforcer.Result.Failed(Enforcer.Reason.DNS_NOT_SERVING)) return result
+            android.util.Log.w("QuitLockTest", "arming refused: the DNS filter did not answer; trying again")
+            Thread.sleep(2_000)
+            awaitOnline()
+        }
+        return enforcer.arm()
+    }
+
     /** What [resetToUnarmed] undoes, with the policy lock held. */
     private fun releasePolicy() {
         val store = StateStore(context)

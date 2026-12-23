@@ -24,7 +24,7 @@ class InterruptedRemovalTest {
         val core = Device.core()
         val store = core.enforcer.store
         store.save(Enrolment(config = org.quitlock.core.CanonicalJson.parse(CONFIG.toByteArray()) as Json.Obj))
-        assertEquals(Enforcer.Result.Ok, core.enforcer.arm())
+        assertEquals(Enforcer.Result.Ok, Device.arm(core.enforcer))
         assertTrue(Device.dnsLocked)
 
         // Where an exit stops if the process dies right after disarming.

@@ -65,7 +65,7 @@ class PartnersTest {
                 rule = Rule(delayed = 1, atOnce = 2, tighten = 1),
             )
         )
-        assertEquals(Enforcer.Result.Ok, core.enforcer.arm())
+        assertEquals(Enforcer.Result.Ok, Device.arm(core.enforcer))
     }
 
     @After

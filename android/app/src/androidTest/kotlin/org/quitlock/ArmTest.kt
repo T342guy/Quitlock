@@ -37,7 +37,7 @@ class ArmTest {
 
     @Test
     fun armAppliesAndLocksDns() {
-        assertEquals(Enforcer.Result.Ok, enforcer.arm())
+        assertEquals(Enforcer.Result.Ok, Device.arm(enforcer))
 
         assertEquals(Lifecycle.ARMED, enforcer.lifecycle)
         assertEquals("hostname", Device.dnsMode)
@@ -48,19 +48,19 @@ class ArmTest {
 
     @Test
     fun armedStateSurvivesANewEnforcer() {
-        assertEquals(Enforcer.Result.Ok, enforcer.arm())
+        assertEquals(Enforcer.Result.Ok, Device.arm(enforcer))
         assertEquals(Lifecycle.ARMED, Enforcer(Device.context).lifecycle)
     }
 
     @Test
     fun armingTwiceIsRefused() {
-        assertEquals(Enforcer.Result.Ok, enforcer.arm())
+        assertEquals(Enforcer.Result.Ok, Device.arm(enforcer))
         assertEquals(Enforcer.Result.Failed(Enforcer.Reason.ALREADY_ARMED), enforcer.arm())
     }
 
     @Test
     fun teardownIsRefusedWhileArmed() {
-        assertEquals(Enforcer.Result.Ok, enforcer.arm())
+        assertEquals(Enforcer.Result.Ok, Device.arm(enforcer))
         assertEquals(Enforcer.Result.Failed(Enforcer.Reason.ARMED), enforcer.teardown())
         assertTrue(Device.isOwner)
         assertTrue(Device.dnsLocked)
@@ -68,7 +68,7 @@ class ArmTest {
 
     @Test
     fun selfCheckRestoresALiftedLock() {
-        assertEquals(Enforcer.Result.Ok, enforcer.arm())
+        assertEquals(Enforcer.Result.Ok, Device.arm(enforcer))
         Device.holdingPolicy {
             Device.dpm.clearUserRestriction(Device.admin, UserManager.DISALLOW_CONFIG_PRIVATE_DNS)
             assertFalse(Device.dnsLocked)
@@ -80,7 +80,7 @@ class ArmTest {
 
     @Test
     fun selfCheckRestoresChangedDns() {
-        assertEquals(Enforcer.Result.Ok, enforcer.arm())
+        assertEquals(Enforcer.Result.Ok, Device.arm(enforcer))
         Device.holdingPolicy {
             Device.dpm.setGlobalSetting(Device.admin, "private_dns_mode", "opportunistic")
             assertEquals("opportunistic", Device.dnsMode)
@@ -103,7 +103,7 @@ class ArmTest {
 
     @Test
     fun selfCheckRestoresDnsEvenWhenOffline() {
-        assertEquals(Enforcer.Result.Ok, enforcer.arm())
+        assertEquals(Enforcer.Result.Ok, Device.arm(enforcer))
         Device.setOffline(true)
         // The resolver cannot be tested now, and the filter must come back anyway.
         Device.holdingPolicy {

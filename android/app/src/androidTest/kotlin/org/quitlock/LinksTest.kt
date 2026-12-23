@@ -63,7 +63,7 @@ class LinksTest {
     @Test
     fun aWindowOpensClosesAndCanBeReopened() {
         val core = Device.core()
-        assertEquals(Enforcer.Result.Ok, core.enforcer.arm())
+        assertEquals(Enforcer.Result.Ok, Device.arm(core.enforcer))
         window = DebugWindow(Device.context, core, 60_000, evenWithAdbUnmanaged = true)
         val w = window!!
         assertNull(w.remainingMs)
@@ -85,7 +85,7 @@ class LinksTest {
     @Test
     fun theTimeLimitClosesTheWindow() {
         val core = Device.core()
-        assertEquals(Enforcer.Result.Ok, core.enforcer.arm())
+        assertEquals(Enforcer.Result.Ok, Device.arm(core.enforcer))
         window = DebugWindow(Device.context, core, 400, evenWithAdbUnmanaged = true)
         assertTrue(window!!.open())
         Thread.sleep(1500)

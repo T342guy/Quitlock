@@ -42,7 +42,7 @@ class PendingTest {
         core.enforcer.store.save(
             Enrolment(deviceId = Bytes(ByteArray(16) { 1 }), ownerKeys = listOf(ownerKey), config = config("family.cloudflare-dns.com"))
         )
-        assertEquals(Enforcer.Result.Ok, core.enforcer.arm())
+        assertEquals(Enforcer.Result.Ok, Device.arm(core.enforcer))
     }
 
     @After

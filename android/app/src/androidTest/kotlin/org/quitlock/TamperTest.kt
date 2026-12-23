@@ -31,7 +31,7 @@ class TamperTest {
     fun setUp() {
         Device.resetToUnarmed()
         core = Device.core()
-        assertEquals(Enforcer.Result.Ok, core.enforcer.arm())
+        assertEquals(Enforcer.Result.Ok, Device.arm(core.enforcer))
         assertTrue("clean after arming", core.enforcer.selfCheck().isEmpty())
         window = DebugWindow(Device.context, core, limitOverrideMs = 60_000, evenWithAdbUnmanaged = true)
     }
@@ -142,6 +142,8 @@ class TamperTest {
         while (window.remainingMs != null && System.currentTimeMillis() < until) Thread.sleep(100)
         assertNull("window closed", window.remainingMs)
         assertFalse(DebugWindow.isOpen)
+        // The window is marked closed first and the closing logged after.
+        while (lastOf("debug_window_close", windowOpenIndex()) == null && System.currentTimeMillis() < until) Thread.sleep(50)
         // Closing runs the self-check after the window is marked closed;
         // upkeep is synchronized, so this waits for that run to finish.
         core.upkeep()

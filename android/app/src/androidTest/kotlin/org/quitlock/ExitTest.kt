@@ -40,7 +40,7 @@ class ExitTest {
                 """"dns":{"provider_host":"family.cloudflare-dns.com"},"schema":1}""").toByteArray()
         ) as Json.Obj
         core.enforcer.store.save(Enrolment(deviceId = deviceId, ownerKeys = listOf(lost.publicKey), config = config))
-        assertEquals(Enforcer.Result.Ok, core.enforcer.arm())
+        assertEquals(Enforcer.Result.Ok, Device.arm(core.enforcer))
 
         // The owner key is lost. Pairing a new one needs no key and no wait.
         assertEquals(RePair.Ready, core.processor.requestRePair())

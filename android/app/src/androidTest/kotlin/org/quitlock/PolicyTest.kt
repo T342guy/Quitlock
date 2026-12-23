@@ -76,7 +76,7 @@ class PolicyTest {
 
     @Test
     fun armAppliesEveryRestrictionAndChromePolicy() {
-        assertEquals(Enforcer.Result.Ok, enforcer.arm())
+        assertEquals(Enforcer.Result.Ok, Device.arm(enforcer))
 
         assertEquals(emptyList<String>(), Enforcer.RESTRICTIONS.filterNot(Device::restricted))
         assertTrue(Device.dpm.isUninstallBlocked(Device.admin, Device.context.packageName))
@@ -102,7 +102,7 @@ class PolicyTest {
      */
     @Test
     fun everyConfiguredBrowserGetsThePolicyInstalledOrNot() {
-        assertEquals(Enforcer.Result.Ok, enforcer.arm())
+        assertEquals(Enforcer.Result.Ok, Device.arm(enforcer))
         assertTrue("com.brave.browser" in Browsers.configured)
         for (name in Browsers.configured) {
             val bundle = Device.dpm.getApplicationRestrictions(Device.admin, name)
@@ -117,7 +117,7 @@ class PolicyTest {
     @Test
     fun armUsesTheEnrolledConfig() {
         enforcer.store.save(Enrolment(config = config(urlBlocklist = "\"b.example\",\"a.example\"", safeSearch = false)))
-        assertEquals(Enforcer.Result.Ok, enforcer.arm())
+        assertEquals(Enforcer.Result.Ok, Device.arm(enforcer))
         assertFalse(chrome.getBoolean("ForceGoogleSafeSearch"))
         assertArrayEquals(arrayOf("a.example", "b.example"), chrome.getStringArray("URLBlocklist"))
         assertArrayEquals(arrayOf("good.example"), chrome.getStringArray("URLAllowlist"))
@@ -125,7 +125,7 @@ class PolicyTest {
 
     @Test
     fun selfCheckRestoresEachRestriction() {
-        assertEquals(Enforcer.Result.Ok, enforcer.arm())
+        assertEquals(Enforcer.Result.Ok, Device.arm(enforcer))
         for (restriction in liftable) {
             Device.holdingPolicy {
                 Device.dpm.clearUserRestriction(Device.admin, restriction)
@@ -144,7 +144,7 @@ class PolicyTest {
 
     @Test
     fun selfCheckRestoresChromePolicy() {
-        assertEquals(Enforcer.Result.Ok, enforcer.arm())
+        assertEquals(Enforcer.Result.Ok, Device.arm(enforcer))
         Device.holdingPolicy {
             Device.dpm.setApplicationRestrictions(Device.admin, Enforcer.CHROME, Bundle().apply {
                 putInt("IncognitoModeAvailability", 0)
@@ -157,7 +157,7 @@ class PolicyTest {
 
     @Test
     fun selfCheckClearsAGlobalProxy() {
-        assertEquals(Enforcer.Result.Ok, enforcer.arm())
+        assertEquals(Enforcer.Result.Ok, Device.arm(enforcer))
         Device.holdingPolicy {
             Device.dpm.setRecommendedGlobalProxy(Device.admin, ProxyInfo.buildDirectProxy("192.0.2.1", 8080))
             assertEquals("192.0.2.1", Settings.Global.getString(Device.context.contentResolver, PROXY_HOST))
@@ -170,7 +170,7 @@ class PolicyTest {
     @Test
     fun aConfigChangeWhileArmedReachesChrome() {
         enforcer.store.save(Enrolment(config = config()))
-        assertEquals(Enforcer.Result.Ok, enforcer.arm())
+        assertEquals(Enforcer.Result.Ok, Device.arm(enforcer))
         assertArrayEquals(emptyArray<String>(), chrome.getStringArray("URLBlocklist"))
 
         enforcer.store.save(Enrolment(config = config(urlBlocklist = "\"new.example\"")))

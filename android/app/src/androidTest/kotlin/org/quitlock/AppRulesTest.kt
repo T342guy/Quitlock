@@ -56,7 +56,7 @@ class AppRulesTest {
 
     private fun arm(config: Json.Obj = config()) {
         enforcer.store.save(Enrolment(config = config))
-        assertEquals(Enforcer.Result.Ok, enforcer.arm())
+        assertEquals(Enforcer.Result.Ok, Device.arm(enforcer))
     }
 
     /**

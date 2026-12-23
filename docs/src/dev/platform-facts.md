@@ -379,6 +379,16 @@ Three things made the device tests fail now and then, first on GitHub and then o
 
 So the device tests use Cloudflare's filters only. A test releases Private DNS before it waits for the network, waits before it arms again, and takes "offline" from Android rather than from a failed lookup (`Device.kt`).
 
+### 37. The memory limit of an API 29 emulator (2026-12-22)
+
+On GitHub, `UpdateTest` ran out of memory on an API 29 emulator where each app had 16 MB, too little for the two copies of the APK it holds.
+
+- **The AOSP image has a race at boot.** It starts `zygote`, the process every app is copied from, about 0.1 s before `init.ranchu.rc` sets `dalvik.vm.heapsize` (log of an emulator here). If `zygote` reads the limit first, it takes Android's fallback of 16 MB, and so does every app until `zygote` starts again. `getprop` shows the right limit all the same.
+- Reproduced here by starting `zygote` with no limit set: the same test failed with the same error. Restarting `zygote` alone (`ctl.restart`) with the limit set put it right each time. Restarting all of Android's framework (`stop`, `start`) crashed the emulator once in three tries.
+- API 36's image sets the limit earlier. Only the emulator image is known to do this; it is not something seen on a phone.
+
+So the test script reads the room `zygote` really has, and restarts it when that is too small (`fix_app_memory` in `scripts/lib/device-tests.sh`).
+
 ## Other findings
 
 - **`DISALLOW_ADD_MANAGED_PROFILE` is always in force on a device with a device owner,** armed or not, and clearing it as device owner has no effect (API 36 and API 29 emulators). The app still applies it at arm, which is harmless, and it goes away when device owner is cleared.

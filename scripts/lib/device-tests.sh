@@ -37,7 +37,7 @@ escape_property() {
     printf '%s' "$s"
 }
 
-# annotate error|warning <title> <message>: an annotation on GitHub, a line
+# annotate error|warning|notice <title> <message>: an annotation on GitHub, a line
 # on stderr elsewhere.
 annotate() {
     if on_github; then
@@ -255,4 +255,35 @@ wait_ready() {
     done
     annotate error "Emulator" "The emulator had not finished starting after two minutes."
     return 1
+}
+
+# The room Android gives an app's memory, in MB, as the process every app is
+# copied from has it (a few times the limit itself); nothing if it cannot be
+# read. As root, which the shell of an AOSP emulator can be.
+app_memory() {
+    local range try
+    for try in 1 2 3; do
+        range=$(adb shell 'su 0 grep "dalvik-main space" /proc/$(pidof -s zygote64)/maps' 2>/dev/null |
+            tr -d '\r' | awk '{ split($1, a, "-"); if (!from) from = a[1]; to = a[2] } END { if (to) print "0x" to " - 0x" from }') || true
+        if [ -n "$range" ]; then
+            echo $(((range) >> 20))
+            return 0
+        fi
+        sleep 1
+    done
+}
+
+# On API 29 the emulator image starts that process a moment before it sets
+# the memory limit. When the process reads the limit first, every app gets
+# Android's fallback of 16 MB (room for 32), too little to hold an update,
+# until the process starts again (platform facts, item 37).
+fix_app_memory() {
+    local room
+    room=$(app_memory)
+    { [ -n "$room" ] && [ "$room" -lt 64 ]; } || return 0
+    annotate notice "Emulator" "It started with 16 MB of memory for each app; restarting Android's app processes."
+    adb shell 'su 0 setprop sys.boot_completed 0; su 0 setprop ctl.restart zygote'
+    wait_ready || give_up "The emulator did not come back after its app processes were restarted."
+    room=$(app_memory)
+    [ "${room:-0}" -ge 64 ] || give_up "The emulator still gives each app too little memory (room for ${room:-an unknown number of} MB)."
 }

@@ -11,7 +11,7 @@ QuitLock was built in milestones. Each entry says what it added; the reasons for
 - **Joining a network no longer sets off the fallback DNS filter.** Android checks each network it joins, and until it has, the network looked like one where the filter does not answer. The phone now waits until that has lasted 30 seconds ([Enforcement](../design/enforcement.md#the-fallback-filter)).
 - **An allowed app that Android refuses to unsuspend is tried again** at every check, and the self-check names it. Before, QuitLock recorded it as released and forgot it ([Enforcement](../design/enforcement.md#app-rules)).
 - **An update that fails at its last step is in the history,** and its version is no longer expected, so installing that version by other means later is not recorded as QuitLock's own update.
-- **The device tests in CI are quicker to fail and say why:** a limit on everything, a new emulator once when the first one fails, and no more waits on a DNS setting that was still changing ([Testing](testing.md#in-ci), [Platform facts](platform-facts.md), item 36).
+- **The device tests in CI are quicker to fail and say why:** a limit on everything, a new emulator once when the first one fails, no more waits on a DNS setting that was still changing, and a repair for an API 29 emulator that starts with too little memory ([Testing](testing.md#in-ci), [Platform facts](platform-facts.md), items 36 and 37).
 - Not yet seen on a phone: [manual checks](manual-checks.md#filtering) cover the first two.
 
 ## 36. Version 1.0.0-rc3: DNS filters and app lists (2026-12-20)

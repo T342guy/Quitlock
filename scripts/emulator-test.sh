@@ -42,6 +42,7 @@ trap write_summary EXIT
 wait_ready
 API_LEVEL=$(adb shell getprop ro.build.version.sdk | tr -d '\r')
 echo "Emulator ready: API $API_LEVEL"
+fix_app_memory
 
 # Start clean: drop ownership left by an interrupted run, then the apps.
 adb shell dpm remove-active-admin "$ADMIN" >/dev/null 2>&1 || true

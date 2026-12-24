@@ -40,7 +40,7 @@ body:
     id: version
     attributes:
       label: App version
-      placeholder: "1.0.0-rc3"
+      placeholder: "1.0.0-rc4"
     validations:
       required: true
   - type: dropdown

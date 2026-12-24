@@ -5,8 +5,9 @@ description: "What each milestone of QuitLock added, newest first, with links to
 
 QuitLock was built in milestones. Each entry says what it added; the reasons for choices along the way are in [Decisions](decisions.md), and what is still unchecked in [Open items](open-items.md). The full record is in the git history.
 
-## 39. Logs that say more (2026-12-24)
+## 39. Version 1.0.0-rc4: logs that say more (2026-12-24)
 
+- **Version 1.0.0-rc4,** the fourth release candidate, with the changes below and those of the two entries before this one. Phones running 1.0.0-rc2 or later install it at once with the owner's approval; phones still on 1.0.0-rc1 make it wait out their delay.
 - **Tracemark 0.3.0.** A saved log named the wrong Tracemark version before.
 - **Fuller log dumps:** QuitLock's own state, the phone's model and Android version, the error's stack trace and what every thread was doing. Settings says what the file holds ([Debugging](debugging.md#dumps)).
 - **Metrics:** how often upkeep, self-checks, bundles, connections and DNS filter tests ran and how long they took, with counts of refusals and repairs. Numbers only, never a name ([Debugging](debugging.md#metrics)).

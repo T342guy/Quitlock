@@ -44,7 +44,7 @@ body:
     attributes:
       label: Desktop app version
       description: Shown at the bottom of the side bar.
-      placeholder: "1.0.0-rc3"
+      placeholder: "1.0.0-rc4"
     validations:
       required: true
   - type: input

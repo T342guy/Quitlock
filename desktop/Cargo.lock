@@ -2996,7 +2996,7 @@ dependencies = [
 
 [[package]]
 name = "quitlock"
-version = "1.0.0-rc3"
+version = "1.0.0-rc4"
 dependencies = [
  "clap",
  "ed25519-dalek",
@@ -3012,7 +3012,7 @@ dependencies = [
 
 [[package]]
 name = "quitlock-core"
-version = "1.0.0-rc3"
+version = "1.0.0-rc4"
 dependencies = [
  "argon2",
  "bip39",
@@ -3036,7 +3036,7 @@ dependencies = [
 
 [[package]]
 name = "quitlock-gui"
-version = "1.0.0-rc3"
+version = "1.0.0-rc4"
 dependencies = [
  "ed25519-dalek",
  "eframe",

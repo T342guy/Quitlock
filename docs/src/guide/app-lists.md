@@ -26,8 +26,8 @@ Most of them are proxy and tunnel apps, made to get around network filters. Thei
 | sing-box | `io.nekohasekai.sfa` | A proxy client | 1.0.0-rc3 |
 | Hiddify | `app.hiddify.com` | A proxy client | 1.0.0-rc3 |
 | NekoBox | `moe.nb4a` | A proxy client | 1.0.0-rc3 |
-| Pix-EzViewer | `com.perol.asdpl.play.pixivez.libre` for its F-Droid build, and `com.perol.asdpl.play.pixivez` | Its own secure DNS | After 1.0.0-rc3 |
-| Pixiv-MultiPlatform | `top.kagg886.pmf` | Its own secure DNS, or a proxy, as a setting | After 1.0.0-rc3 |
+| Pix-EzViewer | `com.perol.asdpl.play.pixivez.libre` for its F-Droid build, and `com.perol.asdpl.play.pixivez` | Its own secure DNS | 1.0.0-rc4 |
+| Pixiv-MultiPlatform | `top.kagg886.pmf` | Its own secure DNS, or a proxy, as a setting | 1.0.0-rc4 |
 
 The last two are apps for one site, Pixiv, which hosts adult content among other things. They look up addresses themselves, so the phone's DNS filter has no say in what they reach. Other Pixiv apps are not on the list: add them to **Blocked apps** if you want them suspended.
 

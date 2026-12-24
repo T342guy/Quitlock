@@ -35,6 +35,12 @@ A change proposed on the phone waits as an unsigned draft, with the owner's appr
 
 Android turns its backup service off on a phone with a device owner, and QuitLock leaves it off ([Platform facts](platform-facts.md), item 31), so the phone's own cloud backup presumably stops at setup and stays off until QuitLock is removed. As device owner, QuitLock could turn it back on at setup (`setBackupServiceEnabled(true)`); its own data would still stay out of backups (item 25). Before it does, someone should check on a phone that a backup, or restoring one, cannot bring anything around the protection. Until the owner decides, the guide asks for a full backup before setup ([When something goes badly wrong](../guide/emergencies.md#save-what-you-can-first)).
 
+### Registering with Google for developer verification (2026-12-24)
+
+From 2027 Android will refuse to install or update apps whose developer has not registered with Google, on certified phones, unless the phone is managed. QuitLock's phones have a device owner, but Google describes managed phones as enrolled through a management service, which these are not, and has not said whether one set over adb counts ([Platform facts](platform-facts.md), item 27). If it does not, an armed phone running an unregistered QuitLock could be updated only over adb, in a debugging window, or after an exit.
+
+Registering `org.quitlock` and its release certificate would settle it either way. It costs $25 and an identity check with Google. The free kind of account covers 50 devices, too few for a public app. The other choice is to ask Google first, or to try an update on a phone where verification is in force. Left for the owner to decide.
+
 ### `looks_like_android` matches cameras (milestone 12)
 
 The CLI looks for a phone by its MTP, PTP or adb interface. A PTP camera matches too, and is then sent AOA request 51, which it should stall. Harmless as far as is known; narrowing the match would miss phones in PTP mode.

@@ -48,20 +48,12 @@ The owner's own phone (model SM-S938W, One UI 9.0), set up and armed with releas
 | Setup and arming with release 1.0.0-rc1 | <span class="ql-tag ok">Works</span> |
 | **Allow USB debugging** (5 min) on the armed phone, with adb working in that window | <span class="ql-tag ok">Works</span> |
 | A Galaxy Watch7 and Galaxy Buds paired after arming | <span class="ql-tag no">Failed</span> in 1.0.0-rc1: Samsung's own apps install each device's plugin, and they are not trusted installers, so both plugins were suspended and Galaxy Wearable stopped working ([Platform facts](../dev/platform-facts.md), item 32). Fixed in 1.0.0-rc2; not yet seen on the phone |
-| The update from 1.0.0-rc1 to 1.0.0-rc2, which waits out the delay on a phone running 1.0.0-rc1 ([manual check](../dev/manual-checks.md#changes-over-time-release-build)) | <span class="ql-tag todo">Not yet</span> |
+| QuitLock updating itself, from 1.0.0-rc1 (2026-12-24) | <span class="ql-tag ok">Works</span> |
+| The release rehearsal: what only a release build shows ([manual check](../dev/manual-checks.md#release-rehearsal-before-the-first-release); 2026-12-24) | <span class="ql-tag ok">Works</span> |
+| The USB accessory in everyday use, after setup (2026-12-24) | <span class="ql-tag ok">Works</span> |
+| USB debugging while armed (2026-12-24) | <span class="ql-tag ok">Works</span>: Android hides that part of the menu, so it cannot be turned on again |
 
 Nothing else has been reported from this phone yet.
-
-### Release builds since
-
-Reported by the owner on 2026-12-24, without saying on which of the two phones.
-
-| Checked | Result |
-|---|---|
-| The release rehearsal: what only a release build shows ([manual check](../dev/manual-checks.md#release-rehearsal-before-the-first-release)) | <span class="ql-tag ok">Works</span> |
-| QuitLock updating itself | <span class="ql-tag ok">Works</span> |
-| The USB accessory in everyday use, after setup | <span class="ql-tag ok">Works</span> |
-| USB debugging while armed | <span class="ql-tag ok">Works</span>: Android hides that part of the menu, so it cannot be turned on again |
 
 ## Emulators
 

@@ -10,7 +10,7 @@ Each limit, in plain words:
 
 - **A factory reset**, from Settings or from recovery mode, removes QuitLock and wipes the phone.
 - **Allow USB debugging** turns USB debugging on for at most 5 minutes. It is opened only on the phone, logged and followed by a self-check, but it is a window. On Linux the computer uses the USB accessory instead and USB debugging stays off; on Windows, for now, USB debugging is needed.
-- **Content inside apps that are not suspended** (social and messaging apps) is not filtered.
+- **Content inside apps that are not suspended** (social and messaging apps) is not filtered by QuitLock. What has been seen so far, app by app, is in [Content inside apps](content-in-apps.md).
 - **Browser detection** finds apps that declare they open web links. An app that shows web pages without declaring that is not recognised as a browser.
 - **Apps already installed when you arm** are left alone unless you block them (**Blocked apps** in Settings), except browsers: an unsupported browser is suspended even if it came with the phone ([Browsers](browsers.md)).
 - **An unsupported browser you allow** (under **Allowed browsers** in Settings) is filtered by DNS only, and not at all if it has its own VPN or proxy, such as Opera's.

@@ -390,6 +390,22 @@ On GitHub, `UpdateTest` ran out of memory on an API 29 emulator where each app h
 
 So the test script reads the room `zygote` really has, and restarts it when that is too small (`fix_app_memory` in `scripts/lib/device-tests.sh`).
 
+### 38. What the DNS filters answer for social media (tested 2026-12-23)
+
+Asked from a computer, over plain DNS to Cloudflare for families (1.1.1.3) and CleanBrowsing Adult (185.228.168.10), with Cloudflare's unfiltered 1.1.1.1 beside them:
+
+| Service | Hosts asked for | Both filters |
+|---|---|---|
+| X (Twitter) | `x.com`, `twitter.com`, `pbs.twimg.com`, `video.twimg.com`, `abs.twimg.com`, `ton.twimg.com` | Open |
+| Bluesky | `bsky.app`, `cdn.bsky.app`, `video.bsky.app`, `video.cdn.bsky.app` | Open |
+| Reddit | `reddit.com`, `i.redd.it`, `v.redd.it`, `preview.redd.it`, `external-preview.redd.it` | Open |
+| Redgifs, a clip host | `redgifs.com`, and its `www`, `media` and `api` hosts | Blocked: `0.0.0.0` from Cloudflare, no such name from CleanBrowsing |
+| Others | `tumblr.com`, `64.media.tumblr.com`, `cdn.discordapp.com`, `media.discordapp.net`, `telegram.org`, `t.me`, `i.imgur.com`, `mastodon.social` | Open |
+
+- So the DNS filter does not explain why images X marks as explicit fail to load ([Content inside apps](../guide/content-in-apps.md)), unless X serves them from a host not in this list. The app's own lookups have not been watched.
+- "Open" means the name resolves. It says nothing about what the app then shows.
+- These are answers on one day, from one place, as in item 34.
+
 ## Other findings
 
 - **`DISALLOW_ADD_MANAGED_PROFILE` is always in force on a device with a device owner,** armed or not, and clearing it as device owner has no effect (API 36 and API 29 emulators). The app still applies it at arm, which is harmless, and it goes away when device owner is cleared.

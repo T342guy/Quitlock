@@ -74,6 +74,43 @@ Use a phone you can wipe. Where an item says "release build", a dev build in [te
 - [ ] **How late the periodic check runs** ([platform facts](platform-facts.md), item 3). With QuitLock's process stopped (reboot, don't open it), install an app from a browser download and leave the phone idle. Note how long until it is suspended, with the battery exemption allowed.
 - [ ] **Suspended apps on the computer** (added 2026-12-15). Armed, with a sideloaded app and an unsupported browser suspended, run `quitlock status` and open the desktop app's Phone page. Expected: both listed with their reasons, as on the phone's Checks and apps screen. **Allow…** next to the browser opens Settings with it under Allowed browsers; sending it starts a delayed change, and once it applies the browser runs.
 
+## Content inside apps (added 2026-12-23)
+
+What apps still show on an armed phone. These are questions, not checks with an expected result: record the answer in [Content inside apps](../guide/content-in-apps.md), with the phone, the QuitLock version, the DNS filter and the date. Nobody needs to go looking for adult content: an app's settings, and content already known to be marked, answer most of them.
+
+For each app, the same five questions:
+
+1. Does content the app marks as adult load? Images, videos and previews can differ.
+2. Does content nobody marked load?
+3. Is there a switch for adult content, what is it set to on a new account, and can it be turned back on in the app?
+4. Does the web site, in Chrome and Vivaldi, behave like the app?
+5. Does the app read managed configuration (`android.content.APP_RESTRICTIONS` in its manifest), and is there a setting for adult content in it?
+
+### X (Twitter) and Bluesky
+
+- [ ] **Why X's marked images fail.** Compare the same post on a phone without QuitLock, with the same account; then with the fallback filter (CleanBrowsing) in place of Cloudflare's. This tells X's own doing from QuitLock's. If it is the filter, find the host that is refused: those in [platform facts](platform-facts.md), item 38, are not.
+- [ ] **Where X's result holds:** in the app, in the browser or in both; signed out; for videos and GIFs, profile pictures, link previews and direct messages; and after tapping through a content warning.
+- [ ] **Bluesky beyond the app:** `bsky.app` in Chrome and Vivaldi, videos, custom feeds, and other apps for the same network.
+- [ ] **Bluesky's managed configuration:** watch [issue 12854](https://github.com/bluesky-social/social-app/issues/12854). If it is added, QuitLock setting it is a new feature, for the owner to decide.
+
+### Other apps
+
+- [ ] **Reddit:** communities and posts marked NSFW, and clips embedded from Redgifs, which both filters block.
+- [ ] **Photo and video apps:** Instagram, Threads, Facebook, TikTok, Snapchat, YouTube, Twitch, Pinterest and Tumblr.
+- [ ] **Mastodon and other federated networks,** where each server has its own rules and address.
+- [ ] **Messaging apps:** Telegram (public channels and bots), Discord (age-restricted channels), WhatsApp channels, and Google Messages.
+- [ ] **AI chat and image apps:** whether they produce adult content, and whether they have a switch for it.
+- [ ] **Streaming, reading and game apps:** films, web comics, e-books, audio, and games with adult content.
+- [ ] **App stores:** whether the Play Store and F-Droid, both trusted by default, offer adult apps, and what limits the Play Store's own parental controls add.
+
+### Ways round that any app could have
+
+- [ ] **Pages opened inside an app** (its built-in browser): whether the DNS filter blocks an adult site there, and whether SafeSearch holds. Some apps open Chrome's own tabs, where Chrome's settings should apply, and others show the page themselves, where they do not. Note which app does which.
+- [ ] **Search inside apps:** image results in the Google app, the home screen's search bar and Google Lens, which are not a configured browser.
+- [ ] **Search engines the default filter does not force SafeSearch on** (Brave Search and Ecosia, [platform facts](platform-facts.md), item 34): what their image results show in Chrome and Vivaldi.
+- [ ] **Apps that look names up themselves,** by their own secure DNS or fixed addresses. The phone's DNS filter never sees those lookups. Find out whether any common app does this; one that does could be a case for the standard blocklist ([Apps QuitLock allows and blocks](../guide/app-lists.md#tell-us-about-an-app)).
+- [ ] **Apps that carry other sites' content,** such as translators, web archives, news readers and cloud storage.
+
 ## Secrets and screens
 
 - [ ] **Argon2id timing** ([platform facts](platform-facts.md), item 21). On a low-end phone, check a phone PIN (approve a draft). Expected: a few seconds at most.

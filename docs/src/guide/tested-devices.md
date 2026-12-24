@@ -30,12 +30,11 @@ The owner's own test phone, set up from a Linux computer over adb.
 | CLI commands over adb with nothing tapped on the phone (`quitlock status` in 0.4 seconds) | <span class="ql-tag ok">Works</span> |
 | The USB accessory (Linux, adb off), with a tester build armed (2026-12-03) | <span class="ql-tag ok">Works</span>, after a fix to the program ([Changelog](../dev/changelog.md), milestone 17); the details in [Manual checks](../dev/manual-checks.md#usb-accessory-linux-computer-release-build-armed) are still to do |
 | Tester mode, armed (reported by the owner by 2026-12-16): changes apply after their delay, removal and teardown; adb turns off at arming and the desktop program reconnects over the USB accessory by itself | <span class="ql-tag ok">Works</span> |
-| Whether the USB debugging switch can be turned on again while armed | <span class="ql-tag todo">Not yet clear</span>: adb is turned off at arming; whether Settings blocks the switch is still to be checked |
 | Several partners, and one partner on a computer of their own | <span class="ql-tag todo">Not yet</span> |
 | Allow USB debugging (5 min) on an armed phone | <span class="ql-tag todo">Not yet</span>: needs a release build, or tester mode, armed |
 | Browsers, dev build (2026-12-05): Samsung Internet, Firefox, Opera, Opera Mini, DuckDuckGo and Tor suspended; Vivaldi honours every setting; Chrome and Brave refuse blocked sites ([Browsers](browsers.md)) | <span class="ql-tag ok">Works</span>, after fixes (Tor was missed at first) |
 | F-Droid installed from its web site while armed (2026-12-05) | <span class="ql-tag ok">Works</span>, after a fix: it was suspended |
-| Self-update, a delayed exit, Chrome's other managed settings item by item | <span class="ql-tag todo">Not yet</span> |
+| A delayed exit, Chrome's other managed settings item by item | <span class="ql-tag todo">Not yet</span> |
 | From a Windows computer | <span class="ql-tag todo">Not yet</span> |
 
 One thing learned: after the phone switched USB modes, the computer's adb server stopped listing it until it was restarted (`adb kill-server`). [Troubleshooting](troubleshooting.md#adb-lists-no-phone-though-usb-debugging-is-on) has the fix.
@@ -53,6 +52,17 @@ The owner's own phone (model SM-S938W, One UI 9.0), set up and armed with releas
 
 Nothing else has been reported from this phone yet.
 
+### Release builds since
+
+Reported by the owner on 2026-12-24, without saying on which of the two phones.
+
+| Checked | Result |
+|---|---|
+| The release rehearsal: what only a release build shows ([manual check](../dev/manual-checks.md#release-rehearsal-before-the-first-release)) | <span class="ql-tag ok">Works</span> |
+| QuitLock updating itself | <span class="ql-tag ok">Works</span> |
+| The USB accessory in everyday use, after setup | <span class="ql-tag ok">Works</span> |
+| USB debugging while armed | <span class="ql-tag ok">Works</span>: Android hides that part of the menu, so it cannot be turned on again |
+
 ## Emulators
 
 QuitLock was developed on Android's emulators until milestone 12 (November 2026), with the device test suite (`scripts/emulator-test.sh`, see [Testing](../dev/testing.md)). What they confirmed is recorded item by item in [Platform facts](../dev/platform-facts.md).
@@ -62,7 +72,7 @@ QuitLock was developed on Android's emulators until milestone 12 (November 2026)
 | API 29 image | 10, the oldest QuitLock supports | <span class="ql-tag ok">Device owner, adb control, app rules, updates</span> |
 | API 36 image | 16 | <span class="ql-tag ok">All of the above, plus connecting over adb</span> |
 
-Emulators have no Chrome and no USB accessory, and they cannot show what a phone maker changes. Since 2026-11-17 both images crash at boot on the development computer, so later milestones have not run there ([Open items](../dev/open-items.md)).
+Emulators have no Chrome and no USB accessory, and they cannot show what a phone maker changes. Both images run the device test suite on GitHub after each change to the phone app ([Testing](../dev/testing.md#in-ci)).
 
 ## Adding your phone
 

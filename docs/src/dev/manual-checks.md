@@ -28,6 +28,8 @@ Use a phone you can wipe. Where an item says "release build", a dev build in [te
 
 ## USB accessory (Linux computer, release build armed)
 
+The accessory works in everyday use after setup (owner, 2026-12-24). The checks below are particular cases, not yet reported on one by one.
+
 - [ ] **First connection** ([platform facts](platform-facts.md), item 22). With the phone in file transfer mode, run `quitlock status`. Expected: Android asks which app to open for the QuitLock CLI. Choose QuitLock and Always. Expected: the status appears with nothing else tapped; adb stays off throughout (`adb devices` lists nothing).
 - [ ] **The other USB modes.** Repeat from charging only, and from photo transfer (PTP). Note whether the CLI finds the phone in each.
 - [ ] **Later connections.** Run `quitlock status` twice more, unplugging between them and not. Expected: no dialog after Always; each works.
@@ -38,7 +40,7 @@ Use a phone you can wipe. Where an item says "release build", a dev build in [te
 ## The debugging window (release build, armed)
 
 - [ ] **adb switched by the device owner** ([platform facts](platform-facts.md), item 13). Arm. Expected: the computer loses adb; `quitlock status --transport adb` says to tap Allow USB debugging. Tap it. Expected: adb comes back, with no developer-options step; several commands work in a row; the screen counts down from 5:00; at 0:00 adb goes, and the history shows it opened and closed.
-- [ ] **Developer options while armed** ([platform facts](platform-facts.md), item 13). With no window open, open Settings, Developer options, and try to turn on USB debugging and wireless debugging. Expected: the switches are blocked ("Blocked by your admin" or greyed out), or turn themselves off at once; adb stays off.
+- [x] **Developer options while armed** ([platform facts](platform-facts.md), item 13). With no window open, open Settings, Developer options, and try to turn on USB debugging and wireless debugging. Expected: the switches are blocked ("Blocked by your admin" or greyed out), or turn themselves off at once; adb stays off. *Android hides that part of the menu, so there is no switch to turn on (owner, 2026-12-24).*
 - [ ] **Turn off.** Allow USB debugging, then tap Turn off USB debugging, on the screen and in the notification. Expected: adb goes at once.
 - [ ] **adb authorisation survives** ([platform facts](platform-facts.md), item 14). Open a second window. Expected: no new "Allow USB debugging?" prompt on the phone.
 - [ ] **Wireless debugging** ([platform facts](platform-facts.md), item 16). If the phone offers it: try to turn it on during a window. Expected: the window closes, and wireless debugging is off afterwards.
@@ -126,6 +128,8 @@ For each app, the same five questions:
 
 ## Changes over time (release build)
 
+Self-updates work (owner, 2026-12-24). Which of the update cases below were seen was not recorded, so they stay open.
+
 - [ ] **An update from 1.0.0-rc1.** With 1.0.0-rc1 armed on the `short` tier, send `quitlock update` with a newer release APK. Expected: the CLI says the phone's version makes it wait; a 3-hour countdown, then the app updates itself without a prompt and restarts, still armed.
 - [ ] **An update at once** (added 2026-12-19). With a later release armed, in partner mode, send `quitlock update` with a newer release APK signed by the owner alone. Expected: no "Send it?", no countdown and no wait for the partner; the app updates itself without a prompt and restarts, still armed, and an exit already counting down carries on. An older APK is refused before signing.
 - [ ] **A countdown across a reboot and a clock change.** Start an exit, reboot partway, and try to change the time. Expected: the time is locked, and the countdown carries on from where it was.
@@ -205,4 +209,4 @@ Several partners have not been tried at all, and one partner only with two key f
 
 ## Release rehearsal (before the first release)
 
-- [ ] **What only a release build shows, on the spare phone, with a throwaway key** (added 2026-12-15). Tester mode on the S20 FE already showed changes applying after their delay, removal and teardown, adb turned off at arming and the desktop program reconnecting over the USB accessory (owner, 2026-12-16). Still to see with a release build: make a throwaway keystore; build two unsigned release APKs (`scripts/build.sh apk --release --version-code 1`, then `2`) and sign both with it; build the CLI and the desktop app with its certificate hash (`QUITLOCK_RELEASE_CERT_SHA256`). Expected: setup accepts the release APK and refuses one signed otherwise; armed, the USB debugging switch cannot be turned on in Settings; `adb install -r` of version 2 during a debugging window is recorded as outside QuitLock's own update; an update to version 2 from the desktop app counts down and installs; safe mode while armed (note whether the DNS filter stays on). Record each result here and in [Tested devices](../guide/tested-devices.md), then delete the throwaway key.
+- [x] **What only a release build shows, on the spare phone, with a throwaway key** (added 2026-12-15). Tester mode on the S20 FE already showed changes applying after their delay, removal and teardown, adb turned off at arming and the desktop program reconnecting over the USB accessory (owner, 2026-12-16). Still to see with a release build: make a throwaway keystore; build two unsigned release APKs (`scripts/build.sh apk --release --version-code 1`, then `2`) and sign both with it; build the CLI and the desktop app with its certificate hash (`QUITLOCK_RELEASE_CERT_SHA256`). Expected: setup accepts the release APK and refuses one signed otherwise; armed, the USB debugging switch cannot be turned on in Settings; `adb install -r` of version 2 during a debugging window is recorded as outside QuitLock's own update; an update to version 2 from the desktop app counts down and installs; safe mode while armed (note whether the DNS filter stays on). Record each result here and in [Tested devices](../guide/tested-devices.md), then delete the throwaway key. *Works (owner, 2026-12-24).*

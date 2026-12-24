@@ -60,11 +60,11 @@ android {
 dependencies {
     implementation(project(":core"))
     // Logging and log dumps (Tracemark, docs/src/dev/debugging.md).
-    implementation("com.github.T342guy.tracemark:tracemark:0.2.0")
+    implementation("com.github.T342guy.tracemark:tracemark:0.3.0")
     // Dev builds only: send the log live to a computer (LogStream). It holds
     // networking code, so it is never `implementation` and never in :core;
     // scripts/check-invariants.sh fails the build otherwise.
-    debugImplementation("com.github.T342guy.tracemark:tracemark-otlp:0.2.0")
+    debugImplementation("com.github.T342guy.tracemark:tracemark-otlp:0.3.0")
 
     androidTestImplementation("androidx.test:runner:1.7.0")
     androidTestImplementation("androidx.test.ext:junit:1.3.0")

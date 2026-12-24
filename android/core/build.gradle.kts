@@ -22,7 +22,7 @@ dependencies {
     implementation("org.bouncycastle:bcprov-jdk18on:1.87")
     // Logging (Tracemark, docs/src/dev/decisions.md). The JVM variant: no Android
     // dependency, so the core stays testable on any JVM. It holds no networking code.
-    implementation("com.github.T342guy.tracemark:tracemark:0.2.0")
+    implementation("com.github.T342guy.tracemark:tracemark:0.3.0")
 
     testImplementation(kotlin("test"))
     testImplementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.13.0")

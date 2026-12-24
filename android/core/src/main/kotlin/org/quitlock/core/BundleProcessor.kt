@@ -41,6 +41,12 @@ class BundleProcessor(
      */
     @Synchronized
     fun process(received: ByteArray, apk: ByteArray? = null, via: Via = Via.FILE): BundleResult {
+        val result = Meters.bundleTime.time { processAndRecord(received, apk, via) }
+        (if (result.code == ResultCode.OK) Meters.bundlesAccepted else Meters.bundlesRefused).inc()
+        return result
+    }
+
+    private fun processAndRecord(received: ByteArray, apk: ByteArray?, via: Via): BundleResult {
         lateinit var result: BundleResult
         val type = typeOf(received)
         // A span, so every line logged while checking and applying it says which bundle it is about.

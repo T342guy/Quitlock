@@ -1,6 +1,8 @@
 package org.quitlock.core
 
 import dev.t342.tracemark.Level
+import dev.t342.tracemark.MetricSnapshot
+import dev.t342.tracemark.Metrics
 import dev.t342.tracemark.assertLogged
 import dev.t342.tracemark.captureLogs
 import kotlinx.serialization.json.JsonArray
@@ -800,6 +802,22 @@ class SessionAndProcessorTest {
         assertEquals("config", processed.spans.single { it.name == "bundle" }.fields.toMap()["type"])
         val text = records.joinToString("\n") { "${it.message} ${it.fields} ${it.spans.map { s -> s.fields }}" }
         v.enrolment.ownerKeys.forEach { assertFalse(text.contains(it.toHex()), "an owner key is in the log") }
+    }
+
+    @Test
+    fun everyBundleIsCountedAndTimed() {
+        fun timed() = Metrics.snapshot().filterIsInstance<MetricSnapshot.HistogramValue>().single { it.name == "bundle.time_ms" }.count
+        val v = vector("config_loosening_solo_valid")
+        val rig = Rig(v)
+        val (accepted, refused, before) = Triple(Meters.bundlesAccepted.value, Meters.bundlesRefused.value, timed())
+
+        assertEquals(ResultCode.OK, rig.processor.process(v.bytes).code)
+        // The same bundle again has a stale number.
+        assertEquals(ResultCode.STALE_SEQUENCE, rig.processor.process(v.bytes).code)
+
+        assertEquals(accepted + 1, Meters.bundlesAccepted.value)
+        assertEquals(refused + 1, Meters.bundlesRefused.value)
+        assertEquals(before + 2, timed())
     }
 
     @Test

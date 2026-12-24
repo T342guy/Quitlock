@@ -21,6 +21,7 @@ import org.quitlock.core.Browsers
 import org.quitlock.core.Config
 import org.quitlock.core.Essentials
 import org.quitlock.core.Json
+import org.quitlock.core.Meters
 import org.quitlock.core.Stores
 import kotlin.time.Duration.Companion.minutes
 
@@ -106,6 +107,7 @@ class AppGuard(context: Context, private val browsersSuspended: Boolean? = null,
         for ((name, info) in packages) {
             if (name in baseline || name in facts) continue
             facts[name] = factsOf(name, info, state.sessions, now)
+            Meters.appsJudged.inc()
             trace.info("new app judged", "package" to name, "facts" to facts[name])
         }
         // Browsers in the baseline are remembered once found: a suspended app
@@ -147,6 +149,7 @@ class AppGuard(context: Context, private val browsersSuspended: Boolean? = null,
         for (name in toSuspend.filter { it !in refused }.sorted()) {
             val why = reasonFor(name) ?: continue
             val step = if (name in state.suspended) "resuspended" else "suspended"
+            Meters.appsSuspended.inc()
             trace.info("app $step", "package" to name, "reason" to why.wire, "facts" to facts[name])
             log.record("app", mapOf("package" to Json.Str(name), "step" to Json.Str(step), "reason" to Json.Str(why.wire)))
         }

@@ -8,6 +8,7 @@ import dev.t342.tracemark.dumpText
 import dev.t342.tracemark.dumps
 import dev.t342.tracemark.install
 import dev.t342.tracemark.logger
+import org.quitlock.core.Meters
 import java.util.Date
 
 /**
@@ -85,6 +86,7 @@ object Logs {
     /** A connection or task failed and only it ended ([Crashes.contained]): log it and dump, at most once a minute. */
     fun contained(thread: String, error: Throwable) {
         try {
+            Meters.failuresContained.inc()
             log.error("contained failure", "thread" to thread, cause = error)
             val now = System.currentTimeMillis()
             if (now - lastContainedDumpMs < CONTAINED_GAP_MS) return

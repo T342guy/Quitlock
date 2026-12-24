@@ -41,6 +41,23 @@ Work that has parts is logged inside a **span** (Tracemark 0.2.0), so every line
 
 Repeated warnings that could flood the log, such as Android refusing the foreground service, are written at most once a minute.
 
+## Metrics
+
+The app counts and times what it does since its process started. A dump shows every metric, and the live stream of a dev build sends them. They are declared in one file, `Meters.kt` in `android/core`, and a test holds the full list, so a new one is looked at before it ships. A name is fixed text, never made from an app, a site or a key.
+
+| Metric | What it says |
+|---|---|
+| `upkeep.time_ms`, `upkeep.failed_steps` | How many upkeep runs, how long they took, and steps that threw |
+| `self_check.time_ms`, `self_check.drift` | The same for self-checks, and settings found changed |
+| `bundle.time_ms`, `bundles.accepted`, `bundles.refused` | Bundles checked, and with which result |
+| `connection.time_ms`, `connections.refused`, `connections.requests` | Connections from a computer, those turned away, and requests answered |
+| `dns.test_time_ms`, `dns.to_fallback`, `dns.to_primary` | Android's test of a DNS filter, and moves between the filter and its fallback |
+| `apps.judged`, `apps.suspended` | How often the app rules looked at a new app or suspended one: counts only, no names |
+| `windows.opened` | Debugging windows opened |
+| `failures.contained` | Failures that ended one connection or task only |
+
+A `_ms` metric is shown as `upkeep.time_ms{count=12 mean=84.10 min=31.02 max=410.55}`.
+
 ## Reading the log live
 
 Every build writes to Logcat. Dev builds log at Debug, release builds at Info.

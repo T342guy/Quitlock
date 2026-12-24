@@ -4,6 +4,7 @@ import android.content.Context
 import android.os.SystemClock
 import dev.t342.tracemark.logger
 import org.quitlock.core.Json
+import org.quitlock.core.Meters
 import java.util.concurrent.Executors
 import java.util.concurrent.ScheduledFuture
 import java.util.concurrent.TimeUnit
@@ -85,6 +86,7 @@ class DebugWindow internal constructor(
                 UpkeepJob.scheduleAfterSession(appContext, limitMs)
                 WindowAlarmReceiver.set(appContext, limitMs)
                 watch = TamperWatch(appContext, enforcer) { what, pkg -> tampered(what, pkg) }
+                Meters.windowsOpened.inc()
                 trace.info("debugging window open: adb on, tamper watch running")
             } catch (e: Exception) {
                 trace.error("opening the debugging window failed; closing it at once", cause = e)

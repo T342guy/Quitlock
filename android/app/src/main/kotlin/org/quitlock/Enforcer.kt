@@ -16,6 +16,7 @@ import org.quitlock.core.Config
 import org.quitlock.core.DnsFailover
 import org.quitlock.core.Json
 import org.quitlock.core.Lifecycle
+import org.quitlock.core.Meters
 
 /** The developer log (docs/src/dev/debugging.md): steps, results and the reasons for failures. */
 private val trace = logger("Enforcer")
@@ -255,6 +256,7 @@ class Enforcer(context: Context, private val adbManaged: Boolean? = null, browse
             trace.debug("Private DNS: not switched", "step" to step, "host" to host)
             return DnsFailover.Step.STAY
         }
+        (if (host == fallback) Meters.dnsToFallback else Meters.dnsToPrimary).inc()
         store.dnsSwitchedAt = now
         if (step == DnsFailover.Step.BACK_TO_PRIMARY) store.dnsFruitlessAt = now
         val why = when (step) {
@@ -344,9 +346,14 @@ class Enforcer(context: Context, private val adbManaged: Boolean? = null, browse
 
     private fun selfCheckLocked(): List<String> {
         if (lifecycle != Lifecycle.ARMED) return emptyList()
+        return Meters.selfCheckTime.time { selfCheckSteps() }
+    }
+
+    private fun selfCheckSteps(): List<String> {
         val started = System.currentTimeMillis()
         val problems = mutableListOf<String>()
         fun repaired(what: String, ok: Boolean) {
+            Meters.selfCheckDrift.inc()
             if (ok) trace.warn("self-check: drift found and re-applied", "what" to what)
             else trace.error("self-check: drift found and could not be re-applied", "what" to what)
             problems += if (ok) "$what (re-applied)" else "$what (could not re-apply)"

@@ -9,6 +9,7 @@ import dev.t342.tracemark.logger
 import org.quitlock.Enforcer.Reason
 import org.quitlock.Enforcer.Result
 import org.quitlock.core.Hostnames
+import org.quitlock.core.Meters
 
 /** Logged as part of enforcement (docs/src/dev/debugging.md, nickname `Enforcer`). */
 private val trace = logger("Enforcer")
@@ -44,7 +45,7 @@ internal class PrivateDns(
         trace.info("setting Private DNS", "host" to host, "unchecked_fallback" to uncheckedFallback)
 
         val checked: Result = try {
-            when (val code = dpm.setGlobalPrivateDnsModeSpecifiedHost(admin, host)) {
+            when (val code = Meters.dnsTestTime.time { dpm.setGlobalPrivateDnsModeSpecifiedHost(admin, host) }) {
                 DevicePolicyManager.PRIVATE_DNS_SET_NO_ERROR -> Result.Ok
                 DevicePolicyManager.PRIVATE_DNS_SET_ERROR_HOST_NOT_SERVING -> Result.Failed(Reason.DNS_NOT_SERVING)
                 else -> Result.Failed(Reason.DNS_SETTING_FAILED, "code $code")

@@ -96,6 +96,7 @@ class SessionServer(private val backend: SessionBackend) {
     fun serve(input: InputStream, output: OutputStream): SessionEnd {
         try {
             backend.refusal()?.let {
+                Meters.connectionsRefused.inc()
                 trace.info("connection refused", "reason" to it)
                 return bye(output, it)
             }
@@ -110,6 +111,7 @@ class SessionServer(private val backend: SessionBackend) {
                         // A span, so what the request logs says which one it was, and how long it took.
                         val answer = trace.span("request", "op" to op.take(32), level = Level.Debug) { backend.request(op, request) }
                             ?: return SessionEnd.PROTOCOL_ERROR
+                        Meters.requests.inc()
                         Frame.write(output, FrameType.RESPONSE, CanonicalJson.encode(answer))
                     }
                     FrameType.BUNDLE -> {

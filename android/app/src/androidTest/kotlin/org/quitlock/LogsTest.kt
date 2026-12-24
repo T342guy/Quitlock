@@ -30,6 +30,7 @@ class LogsTest {
         assertTrue(report.take(200), report.startsWith("Tracemark dump"))
         assertTrue(section(report, "state"), "after: upkeep, LogsTest" in section(report, "state"))
         assertTrue(section(report, "state"), "lifecycle: " in section(report, "state"))
+        assertTrue(section(report, "metrics"), "upkeep.time_ms{count=" in section(report, "metrics"))
         assertTrue("no records in the dump", "LogsTest" in section(report, "recent records"))
     }
 

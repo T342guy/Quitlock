@@ -15,6 +15,7 @@ import org.quitlock.core.DnsFailover
 import org.quitlock.core.DnsMigration
 import org.quitlock.core.Effects
 import org.quitlock.core.Json
+import org.quitlock.core.Meters
 import org.quitlock.core.Pending
 import org.quitlock.core.VersionChange
 
@@ -95,7 +96,9 @@ class Core internal constructor(
      * [reason] says who asked, for the developer log.
      */
     @Synchronized
-    fun upkeep(reason: String = "unspecified"): Pending? {
+    fun upkeep(reason: String = "unspecified"): Pending? = Meters.upkeepTime.time { upkeepSteps(reason) }
+
+    private fun upkeepSteps(reason: String): Pending? {
         val started = SystemClock.elapsedRealtime()
         trace.debug("upkeep started", "reason" to reason, "lifecycle" to enforcer.lifecycle, "removing" to enforcer.store.removing)
         // Each step on its own: one that throws must not stop the others,
@@ -131,6 +134,7 @@ class Core internal constructor(
         step("dns_fallback") { enforcer.dnsFailover() }
         step("self_check") { enforcer.selfCheck() }
         step("update") { updater.commitIfFree() }
+        Meters.upkeepFailedSteps.inc(errors.size.toLong())
         noteErrors(errors)
         noteState(reason, errors)
         trace.info(

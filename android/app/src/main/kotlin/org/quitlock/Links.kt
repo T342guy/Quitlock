@@ -18,6 +18,7 @@ import org.quitlock.core.Frame
 import org.quitlock.core.FrameType
 import org.quitlock.core.Json
 import org.quitlock.core.Lifecycle
+import org.quitlock.core.Meters
 import org.quitlock.core.Role
 import org.quitlock.core.SessionBackend
 import org.quitlock.core.SessionServer
@@ -117,6 +118,7 @@ class Links private constructor(context: Context, private val core: Core) {
                 return
             }
             if (!peerAllowed(socket)) {
+                Meters.connectionsRefused.inc()
                 trace.warn("adb connection refused: peer is not the shell user", "uid" to runCatching { socket.peerCredentials.uid }.getOrNull())
                 quietly { socket.close() }
                 continue
@@ -125,6 +127,7 @@ class Links private constructor(context: Context, private val core: Core) {
             Crashes.thread("quitlock-link-adb-serve") {
                 try {
                     if (live.get() >= MAX_LIVE) {
+                        Meters.connectionsRefused.inc()
                         trace.warn("adb connection turned away: too many at once", "live" to live.get(), "max" to MAX_LIVE)
                         bye(socket, "busy")
                     } else {
@@ -271,6 +274,7 @@ class Links private constructor(context: Context, private val core: Core) {
             block()
         } finally {
             trace.info("connection ended", "took_ms" to SystemClock.elapsedRealtime() - started, "live" to live.get() - 1)
+            Meters.connectionTime.record(span.elapsedNanos / 1_000_000.0)
             span.close()
             live.decrementAndGet()
             lastEnded = SystemClock.elapsedRealtime()

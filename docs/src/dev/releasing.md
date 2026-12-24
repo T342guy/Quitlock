@@ -102,6 +102,23 @@ The release signing key never exists on a developer machine ([Building](building
 6. **Shut the system down.** Nothing of the key may stay on it or be copied to another computer. To read the backup again later (for its hash or alias), use a live system again, not a developer machine.
 7. Write the certificate hash at the top of this page, and commit that.
 
+## Registering with Google (once)
+
+From 2027 Android refuses to install or update apps whose developer is not registered with Google ([Platform facts](platform-facts.md), item 27). The owner has signed up; the identity check is pending ([Decisions](decisions.md#registering-with-google-for-developer-verification-2026-12-24)). These steps come from Google's [console guide](https://developer.android.com/developer-verification/guides/android-developer-console) and [API reference](https://developer.android.com/developer-verification/guides/developer-console-api), and have not been done yet.
+
+1. **Wait for the identity check.** Packages can be registered only after it.
+2. **Add the package** on the Packages page of the Android Developer Console: the name `org.quitlock`, and the release certificate's SHA-256 from the top of this page.
+3. **Prove the key is yours, if the console asks.** Google asks this for package names it already knows. The console gives a snippet, which goes into an APK signed with the release key:
+   - Save the snippet as `adi-registration.properties` in a new folder `android/app/src/main/assets/`. Do not commit it.
+   - Build a **release** build: `(cd android && ./gradlew :app:assembleRelease)`. A dev build has another package name, `org.quitlock.dev`.
+   - Sign `android/app/build/outputs/apk/release/app-release-unsigned.apk` where the key may be read ([Making the release key](#making-the-release-key-once), step 6):
+     ```
+     apksigner sign --ks quitlock-release.p12 --out proof.apk app-release-unsigned.apk
+     ```
+   - Upload `proof.apk`, and only that. The key and its password are never uploaded.
+   - Delete `proof.apk` and the `assets` folder afterwards. Never publish that APK.
+4. **Wait for the status *Registered*,** which Google also sends by email. Then record it in [Open items](open-items.md) and here.
+
 ## Making a release
 
 1. **Bring `main` up to date.** Work happens on `dev`; merge it into `main` and check that `main` is green in CI. Its run's summary shows the release notes so far and the next version the commits call for: a `fix` raises the patch number, a `feat` the minor one, and a breaking change the major one (the minor one while the version is 0.x).

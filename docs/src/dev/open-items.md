@@ -11,7 +11,7 @@ What must happen before 1.0.0.
 
 - [ ] **Partners:** several partners have not been tried at all, on one computer or on two, and one partner only with two key folders on one computer ([manual checks](manual-checks.md#partners-added-2026-12-16-release-build-or-tester-mode)).
 - [ ] **Protecting releases:** a ruleset on GitHub for tags `v*`, so only maintainers can push them (none on 2026-12-24; the `release` environment's own `v*` filter, which keeps the signing key to version tags, is in place), and a second offline backup of the release key, without which no phone could be updated if the first were lost ([Releasing](releasing.md)). The key itself has signed every release since 1.0.0-rc1.
-- [ ] **Android developer verification,** before it reaches every installation source in 2027. Updates of unregistered apps will be refused, and the exemption for managed devices may not cover a device owner set over adb, so an armed phone might not be able to update itself ([platform facts](platform-facts.md), item 27). Whether to register is [open](decisions.md#registering-with-google-for-developer-verification-2026-12-24).
+- [ ] **Android developer verification:** register `org.quitlock` with Google once the owner's identity check, pending since 2026-12-24, is done ([steps](releasing.md#registering-with-google-once)). It should be finished before verification reaches every installation source in 2027: updates of unregistered apps will be refused, and an armed phone might then not be able to update itself ([platform facts](platform-facts.md), item 27).
 
 ## Not yet checked
 

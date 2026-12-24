@@ -5,6 +5,12 @@ description: "What each milestone of QuitLock added, newest first, with links to
 
 QuitLock was built in milestones. Each entry says what it added; the reasons for choices along the way are in [Decisions](decisions.md), and what is still unchecked in [Open items](open-items.md). The full record is in the git history.
 
+## 38. Content inside apps (2026-12-23)
+
+- **Two more apps on the standard blocklist:** Pix-EzViewer and Pixiv-MultiPlatform, which look names up through their own secure DNS, out of the filter's sight. A phone that has one suspends it after updating; **Allowed apps** overrides it after the delay ([Apps QuitLock allows and blocks](../guide/app-lists.md#the-standard-blocklist), [Decisions](decisions.md#the-standard-blocklist-2026-12-20)).
+- **A page on what apps still show:** what has been seen on X (Twitter) and Bluesky, and a list of what is still to be found out ([Content inside apps](../guide/content-in-apps.md)).
+- Not yet seen on a phone: the two apps being suspended ([manual checks](manual-checks.md#app-rules)).
+
 ## 37. QuitLock's name in Android's screens, and fixes (2026-12-22)
 
 - **Android names QuitLock** where it said "your organization", and says "QuitLock has blocked this action." for a blocked setting or suspended app ([Enforcement](../design/enforcement.md#what-android-says)).

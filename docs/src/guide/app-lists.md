@@ -10,11 +10,11 @@ These lists are part of QuitLock itself, the same on every phone. A new version 
 
 ## The standard blocklist
 
-Apps that get around the DNS filter, for example with a VPN or a proxy built in. Every armed phone suspends them, including ones installed before it was armed, whatever your settings say.
+Apps that get around the DNS filter, for example with a VPN, a proxy or a secure DNS of their own built in. Every armed phone suspends them, including ones installed before it was armed, whatever your settings say.
 
 To use one anyway, add it to **Allowed apps**. That counts as loosening, so it waits out the delay, and in partner mode needs your partners first ([Everyday use](everyday.md)).
 
-So far they are all proxy and tunnel apps, made to get around network filters. Their VPN modes cannot start on an armed phone, because QuitLock locks the VPN settings. A proxy they run on the phone without a VPN still could carry other apps' traffic past the filter.
+Most of them are proxy and tunnel apps, made to get around network filters. Their VPN modes cannot start on an armed phone, because QuitLock locks the VPN settings. A proxy they run on the phone without a VPN still could carry other apps' traffic past the filter.
 
 | App | Package | Why | Since |
 |---|---|---|---|
@@ -26,6 +26,10 @@ So far they are all proxy and tunnel apps, made to get around network filters. T
 | sing-box | `io.nekohasekai.sfa` | A proxy client | 1.0.0-rc3 |
 | Hiddify | `app.hiddify.com` | A proxy client | 1.0.0-rc3 |
 | NekoBox | `moe.nb4a` | A proxy client | 1.0.0-rc3 |
+| Pix-EzViewer | `com.perol.asdpl.play.pixivez.libre` for its F-Droid build, and `com.perol.asdpl.play.pixivez` | Its own secure DNS | After 1.0.0-rc3 |
+| Pixiv-MultiPlatform | `top.kagg886.pmf` | Its own secure DNS, or a proxy, as a setting | After 1.0.0-rc3 |
+
+The last two are apps for one site, Pixiv, which hosts adult content among other things. They look up addresses themselves, so the phone's DNS filter has no say in what they reach. Other Pixiv apps are not on the list: add them to **Blocked apps** if you want them suspended.
 
 Each app on the list was checked and approved by the project owner before it was added.
 

@@ -46,7 +46,7 @@ These come from each service's own published rules, read 2026-12-23. Nobody has 
 
 - **Pinterest** says it is not a place for sexual content, and removes it or shows it to fewer people. It allows some nudity, for example in art ([Community guidelines](https://policy.pinterest.com/en/community-guidelines)).
 - **The Play Store** does not allow apps that contain or promote pornography. Apps where people post their own content, such as X, can still be there ([Google's policy](https://support.google.com/googleplay/android-developer/answer/9878810?hl=en)).
-- **F-Droid** says it considers whether an app suits everyone, children included, before taking it in ([Inclusion policy](https://f-droid.org/docs/Inclusion_Policy/)). It has no label for adult content. It does carry apps for browsing sites that host some, such as Pixiv, and QuitLock's recommended settings let apps from F-Droid run.
+- **F-Droid** says it considers whether an app suits everyone, children included, before taking it in ([Inclusion policy](https://f-droid.org/docs/Inclusion_Policy/)). It has no label for adult content. It does carry apps for browsing sites that host some, such as Pixiv, and QuitLock's recommended settings let apps from F-Droid run. Two of the Pixiv apps go around the DNS filter, so versions of QuitLock after 1.0.0-rc3 suspend them ([Apps QuitLock allows and blocks](app-lists.md#the-standard-blocklist)).
 
 ## What you can do now
 

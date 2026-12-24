@@ -3,8 +3,8 @@ package org.quitlock.core
 /**
  * QuitLock's own blocklist, beside the one in the config
  * (docs/src/guide/app-lists.md): apps found to get around the DNS filter,
- * such as those with a VPN or proxy built in. Every armed phone suspends
- * them, apps installed before arming included, whatever its config says,
+ * such as those with a VPN, a proxy or their own secure DNS built in. Every
+ * armed phone suspends them, apps installed before arming included, whatever its config says,
  * unless its `allowlist` names them. Adding a name there loosens, so it
  * waits out the delay ([AppRules.reason]).
  *
@@ -31,5 +31,13 @@ object StandardBlocklist {
         "io.nekohasekai.sfa", // sing-box: a proxy client.
         "app.hiddify.com", // Hiddify: a proxy client.
         "moe.nb4a", // NekoBox: a proxy client.
+
+        // Apps that look names up through their own DNS over HTTPS, which the
+        // phone's Private DNS never sees, for a site that hosts adult content
+        // among other things (Pixiv). Read in their source, not tried on a
+        // phone. Added 2026-12-23 with the owner's approval.
+        "com.perol.asdpl.play.pixivez.libre", // Pix-EzViewer's F-Droid build: its own DNS by default.
+        "com.perol.asdpl.play.pixivez", // Pix-EzViewer's other builds (its build file's "git" and "play" flavours).
+        "top.kagg886.pmf", // Pixiv-MultiPlatform: its own DNS, or a proxy, as a setting.
     )
 }

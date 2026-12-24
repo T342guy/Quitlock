@@ -73,6 +73,7 @@ Use a phone you can wipe. Where an item says "release build", a dev build in [te
 - [ ] **What the phone needs is kept** (milestone 14). With a password screen lock, blocklist the keyboard in use, the home screen, the dialer and `com.android.settings`, then push the config. Expected: none of them is suspended, the status screen names them as kept, and after a reboot the password can be typed. Note which packages the maker uses for each.
 - [ ] **How late the periodic check runs** ([platform facts](platform-facts.md), item 3). With QuitLock's process stopped (reboot, don't open it), install an app from a browser download and leave the phone idle. Note how long until it is suspended, with the battery exemption allowed.
 - [ ] **Suspended apps on the computer** (added 2026-12-15). Armed, with a sideloaded app and an unsupported browser suspended, run `quitlock status` and open the desktop app's Phone page. Expected: both listed with their reasons, as on the phone's Checks and apps screen. **Allow…** next to the browser opens Settings with it under Allowed browsers; sending it starts a delayed change, and once it applies the browser runs.
+- [ ] **An app with its own DNS on the standard blocklist** (added 2026-12-23). Armed, install Pix-EzViewer or Pixiv-MultiPlatform from F-Droid. Expected: suspended, and the status screen says it is on QuitLock's own list. No account is needed, and it need not be opened.
 
 ## Content inside apps (added 2026-12-23)
 
@@ -109,7 +110,7 @@ For each app, the same five questions:
 - [ ] **Pages opened inside an app** (its built-in browser): whether the DNS filter blocks an adult site there, and whether SafeSearch holds. Some apps open Chrome's own tabs, where Chrome's settings should apply, and others show the page themselves, where they do not. Note which app does which.
 - [ ] **Search inside apps:** image results in the Google app, the home screen's search bar and Google Lens, which are not a configured browser.
 - [ ] **Search engines the default filter does not force SafeSearch on** (Brave Search and Ecosia, [platform facts](platform-facts.md), item 34): what their image results show in Chrome and Vivaldi.
-- [ ] **Apps that look names up themselves,** by their own secure DNS or fixed addresses. The phone's DNS filter never sees those lookups. Two Pixiv apps on F-Droid say they do: Pix-EzViewer (`com.perol.asdpl.play.pixivez.libre`) and Pixiv-MultiPlatform (`top.kagg886.pmf`), from their descriptions, not tried. Find out whether any common app does too; one that does could be a case for the standard blocklist ([Apps QuitLock allows and blocks](../guide/app-lists.md#tell-us-about-an-app)).
+- [ ] **Apps that look names up themselves,** by their own secure DNS or fixed addresses. The phone's DNS filter never sees those lookups. Two Pixiv apps on F-Droid do, by their source, and are on the standard blocklist since 2026-12-23. Find out whether any common app does too; one that does could be a case for the standard blocklist ([Apps QuitLock allows and blocks](../guide/app-lists.md#tell-us-about-an-app)).
 - [ ] **Apps that carry other sites' content,** such as translators, web archives, news readers and cloud storage.
 
 ## Secrets and screens

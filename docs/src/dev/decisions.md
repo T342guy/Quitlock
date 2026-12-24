@@ -50,6 +50,7 @@ Settled by the owner: QuitLock keeps its own list of apps to suspend, beside the
 - **The config's `allowlist` overrides it**, and adding a name there is loosening, so it waits out the delay and needs the partners. A list that nothing could override would make QuitLock's mistakes permanent on a phone; one the owner could override at once would block nothing.
 - **It covers apps installed before arming**, like the config's blocklist, since such an app gets around the filter however it arrived.
 - **Each entry is approved by the owner.** Candidates are researched first and shown to the owner before they are added. The first ones, approved the same day, are eight proxy and tunnel apps: Orbot, Psiphon, v2rayNG (both its builds), Shadowsocks, Clash Meta, sing-box, Hiddify and NekoBox. Their VPN modes are already locked, so they matter for the proxies they can run without one.
+- **Two apps with their own DNS** (approved 2026-12-23): Pix-EzViewer (both its package names) and Pixiv-MultiPlatform, two Pixiv apps on F-Droid, which is trusted by default. Their source shows they can look names up over DNS over HTTPS, out of the filter's sight; Pix-EzViewer does so by default. Neither DNS filter blocks Pixiv today ([Platform facts](platform-facts.md), item 38), so the entries matter for what the filter could no longer do if it did. Being an app for a site with adult content is not a reason by itself: other Pixiv apps are not listed.
 
 ## Moving phones to the new filters (2026-12-20)
 

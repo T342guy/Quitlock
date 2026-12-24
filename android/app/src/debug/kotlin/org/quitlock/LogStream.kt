@@ -55,7 +55,7 @@ object LogStream {
         send(url, secret)
         prefs(context).edit().putString(KEY_ENDPOINT, url).putString(KEY_TOKEN, secret).apply()
         LinkService.update(context)
-        trace.info("live log stream started", "endpoint" to url, "token" to (secret != null))
+        trace.info("live log stream started", "endpoint" to url, "has_token" to (secret != null))
         return "Sending the log to $url. A notification keeps the app running while it does."
     }
 

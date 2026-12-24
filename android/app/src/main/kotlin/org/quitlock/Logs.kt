@@ -1,21 +1,20 @@
 package org.quitlock
 
 import android.content.Context
-import android.os.Environment
-import dev.t342.tracemark.DumpTarget
 import dev.t342.tracemark.Preset
 import dev.t342.tracemark.Tracemark
 import dev.t342.tracemark.dump
+import dev.t342.tracemark.dumpText
+import dev.t342.tracemark.dumps
 import dev.t342.tracemark.install
 import dev.t342.tracemark.logger
-import java.io.ByteArrayOutputStream
-import java.io.File
+import java.util.Date
 
 /**
  * Logging, through Tracemark (docs/src/dev/debugging.md). Set up once when
- * the process starts. A dump (recent records, settings and metrics in one
- * text file) is written on a crash, on a contained failure, and when the
- * user saves one from Settings.
+ * the process starts. A dump (the phone, QuitLock's state, metrics and recent
+ * records in one text file) is written on a crash, on a contained failure,
+ * and when the user saves one from Settings.
  *
  * Log lines say what QuitLock did: codes, counts, durations, key IDs. They
  * never name a site the user visits or an app they use
@@ -31,8 +30,19 @@ object Logs {
     /** At most one dump for contained failures in this long, so a failing reconnect loop cannot fill storage. */
     private const val CONTAINED_GAP_MS = 60_000L
 
-    /** Dumps kept on the phone; older ones are deleted at start. */
+    /** Dumps kept on the phone: writing one deletes the oldest beyond this. */
     private const val KEEP_DUMPS = 5
+
+    /**
+     * Field names whose value is never written, in Logcat, a dump or the live
+     * stream. Nothing logs these; this is for the line that one day does by
+     * mistake. It checks names only, so a secret inside a message would still show.
+     */
+    private val REDACTED = arrayOf("token", "pin", "password", "secret", "phrase", "signature", "payload")
+
+    /** The dump's "state" section, kept ready as text ([noteState]). */
+    @Volatile
+    private var state = "not known yet"
 
     @Volatile
     private var lastContainedDumpMs = 0L
@@ -45,16 +55,30 @@ object Logs {
                 appName = "QuitLock"
                 rootPackage("org.quitlock")
                 ringBuffer(if (dev) 2000 else 500)
+                logDeviceInfo = true
+                redact(*REDACTED)
                 // Tracemark dumps, then passes the crash on to Crashes' handler.
                 dumpOnCrash = true
+                keepDumps = KEEP_DUMPS
+                // What every thread was doing: a stuck upkeep or connection shows as a stack.
+                dumpThreads = true
+                dumpSection("state") { state }
             }
         } catch (ignored: Throwable) {
             // Tracemark keeps its default (Logcat at Info).
         }
-        try {
-            dumps(context).drop(KEEP_DUMPS).forEach { it.delete() }
-        } catch (ignored: Throwable) {
-            // Storage not ready (before the first unlock): try again next start.
+    }
+
+    /**
+     * What a dump says of QuitLock's state, as it was when this was called.
+     * Kept as finished text because a dump may be written by a crashing
+     * thread: reading the state then could wait for a lock another thread
+     * holds, and the crash would hang the app instead of ending it.
+     */
+    fun noteState(vararg facts: Pair<String, Any?>) {
+        state = buildString {
+            appendLine("as of: ${Date()}")
+            facts.forEach { (name, value) -> appendLine("$name: ${value ?: "none"}") }
         }
     }
 
@@ -65,37 +89,21 @@ object Logs {
             val now = System.currentTimeMillis()
             if (now - lastContainedDumpMs < CONTAINED_GAP_MS) return
             lastContainedDumpMs = now
-            Tracemark.dump(reason = "contained failure on $thread: ${error.javaClass.name}")
+            Tracemark.dump(reason = "contained failure on $thread: ${error.javaClass.name}", cause = error)
         } catch (ignored: Throwable) {
         }
     }
 
     /**
      * What Settings saves: a dump made now, then the dumps already on the
-     * phone (crashes and contained failures), newest first. Null if not even
-     * the new dump could be made.
+     * phone (crashes and contained failures), newest first.
      */
-    fun report(context: Context): String? {
-        val now = ByteArrayOutputStream()
-        if (Tracemark.dump(DumpTarget.Stream(now), reason = "saved from Settings") == null) return null
-        return buildString {
-            append(now.toString(Charsets.UTF_8.name()))
-            for (file in runCatching { dumps(context) }.getOrDefault(emptyList())) {
-                appendLine()
-                appendLine("==== ${file.name} ====")
-                append(runCatching { file.readText() }.getOrDefault("(could not be read)\n"))
-            }
+    fun report(): String = buildString {
+        append(Tracemark.dumpText(reason = "saved from Settings"))
+        for (file in Tracemark.dumps()) {
+            appendLine()
+            appendLine("==== ${file.name} ====")
+            append(runCatching { file.readText() }.getOrDefault("(could not be read)\n"))
         }
-    }
-
-    /**
-     * The dumps on the phone, newest first. They are where Tracemark's
-     * `DumpTarget.Documents` puts them (its `resolveDirectory` on Android):
-     * the app's own external Documents folder, removed with the app.
-     */
-    private fun dumps(context: Context): List<File> {
-        val base = context.getExternalFilesDir(Environment.DIRECTORY_DOCUMENTS) ?: context.filesDir
-        val files = File(base, "tracemark").listFiles { f -> f.isFile && f.name.contains("-dump-") } ?: return emptyList()
-        return files.sortedByDescending { it.lastModified() }
     }
 }

@@ -209,6 +209,9 @@ class AppGuard(context: Context, private val browsersSuspended: Boolean? = null,
         }
     }
 
+    /** How many apps QuitLock has suspended, for the log dump: only read, none looked up again. */
+    val suspendedCount: Int get() = store.load().suspended.size
+
     /** Apps QuitLock suspended that are no longer suspended: released behind its back. */
     fun unsuspended(): List<String> = synchronized(APP_RULES_LOCK) {
         val state = store.load()

@@ -132,6 +132,7 @@ class Core internal constructor(
         step("self_check") { enforcer.selfCheck() }
         step("update") { updater.commitIfFree() }
         noteErrors(errors)
+        noteState(reason, errors)
         trace.info(
             "upkeep done", "reason" to reason, "applied" to applied?.kind?.wire, "errors" to errors.size,
             "took_ms" to SystemClock.elapsedRealtime() - started,
@@ -174,6 +175,32 @@ class Core internal constructor(
     }
 
     /**
+     * Keep QuitLock's state as text for a log dump ([Logs.noteState]). Reads
+     * only what is stored: the stored action rather than [DelayEngine.current],
+     * which saves a checkpoint of the countdown. Never throws.
+     */
+    private fun noteState(reason: String, errors: List<String>) {
+        try {
+            val store = enforcer.store
+            val problems = enforcer.lastProblems
+            Logs.noteState(
+                "after" to "upkeep, $reason",
+                "lifecycle" to enforcer.lifecycle.name.lowercase() + if (store.removing) ", removal not finished" else "",
+                "build" to BuildKind.current.wire + if (TesterMode.on(appContext)) ", tester mode" else "",
+                "debugging window" to if (DebugWindow.isOpen) "open" else "closed",
+                "waiting action" to store.loadPending()?.let { "${it.kind.wire}, ${it.countdown.remainingMs / 60_000} of ${it.totalMs / 60_000} min left" },
+                "DNS filter" to if (enforcer.onDnsFallback) "the fallback is in use" else "the fallback is not in use",
+                "suspended apps" to enforcer.apps.suspendedCount,
+                "self-check problems" to problems.joinToString("; ").ifEmpty { null },
+                "upkeep errors" to errors.joinToString("; ").ifEmpty { null },
+                "last update error" to store.lastUpdateError,
+            )
+        } catch (e: Exception) {
+            trace.warn("could not note the state for log dumps", "then" to "a dump shows the one before", cause = e)
+        }
+    }
+
+    /**
      * Run [upkeep] off the caller's thread. Requests that arrive while one is
      * waiting to run are folded into it, so a burst of broadcasts costs one run.
      */
@@ -198,6 +225,7 @@ class Core internal constructor(
             "process started", "version" to BuildConfig.VERSION_NAME, "build" to BuildKind.current.wire,
             "android" to android.os.Build.VERSION.SDK_INT, "lifecycle" to enforcer.lifecycle,
         )
+        Logs.noteState("after" to "process start, before any upkeep", "lifecycle" to enforcer.lifecycle.name.lowercase())
         if (!DebugWindow.isOpen) {
             DebugWindow.closeOrphan(context.applicationContext, enforcer.store)
             enforcer.apps.sessionsClosed(System.currentTimeMillis())

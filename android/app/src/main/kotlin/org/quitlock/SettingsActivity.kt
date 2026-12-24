@@ -79,7 +79,7 @@ class SettingsActivity : QuitLockActivity() {
             save("quitlock-status-${stamp()}.txt", "text/plain") { statusReport() }
         }
         button(history, R.string.settings_export_dump, Style.SECONDARY) {
-            save("quitlock-log-${stamp()}.txt", "text/plain") { Logs.report(this) ?: throw IOException("no log dump") }
+            save("quitlock-log-${stamp()}.txt", "text/plain") { Logs.report() }
         }
 
         // Dev builds only: filled in by show(), since what it offers depends on the state.

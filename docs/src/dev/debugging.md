@@ -28,7 +28,7 @@ Loggers are declared with `logger("core.BundleProcessor")` (or `logger<T>()`). N
 | `Events` | The history file failing to be read, written or trimmed, never an entry's contents |
 | `Screens` | Screens opened and closed and buttons tapped (Debug), messages shown to the user, work started from a screen that failed, and the main screen's own checks failing |
 | `Logs` | Contained failures, with their stack trace |
-| `LogStream` (dev builds) | Live logs started, stopped and restored at start, with the address but never the token |
+| `LogStream` (dev builds) | Live logs started, stopped and restored at start, with the address and whether a token is set, never the token |
 
 In a dev build all of it shows. A release build logs from Info up, so screens and buttons are left out.
 
@@ -53,13 +53,21 @@ adb logcat --pid=$(adb shell pidof org.quitlock.dev)    # org.quitlock for a rel
 
 ## Dumps
 
-A dump is one text file: the time, the reason, Tracemark's settings, its metrics and the most recent log records (2000 in a dev build, 500 in a release build). Every build writes one:
+A dump is one text file. It holds:
+
+- **the app and the phone:** version, time, reason, the phone's model, Android version, language, free storage and memory, and battery level. No serial number, Android ID, account or list of apps;
+- **the error**, with its stack trace, for a crash or a contained failure;
+- **state:** what QuitLock was doing as of the last upkeep: lifecycle, build, debugging window, the waiting action and its time left, whether the fallback DNS filter is in use, how many apps are suspended, and what the self-check and upkeep found. `Core` keeps it ready as text, so writing a dump during a crash never waits for a lock;
+- **the metrics** and **the most recent log records** (2000 from Debug up in a dev build, 500 from Info up in a release build);
+- **the threads**, with what each was doing.
+
+Every build writes one:
 
 - **On a crash.** Tracemark's handler runs first, then the crash record (`Crashes`), then Android's own. The crash record and the Recovery screen behave as before.
 - **On a contained failure**, when a connection or task thread fails and only it ends (`Crashes.contained`). At most one a minute.
 - **When asked.** Settings, **Save a copy**, **Save the app log** saves a dump made then, followed by the crash and failure dumps already on the phone. Android's save dialog asks where.
 
-Crash and failure dumps go to the app's own folder, `Android/data/<package>/files/Documents/tracemark/`. They are removed with the app, and the newest 5 are kept. From a computer:
+Crash and failure dumps go to the app's own folder, `Android/data/<package>/files/Documents/tracemark/`. They are removed with the app, and writing one deletes all but the newest 5. From a computer:
 
 ```sh
 adb pull /sdcard/Android/data/org.quitlock.dev/files/Documents/tracemark/   # org.quitlock for a release build

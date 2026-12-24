@@ -400,6 +400,7 @@ Asked from a computer, over plain DNS to Cloudflare for families (1.1.1.3) and C
 | Bluesky | `bsky.app`, `cdn.bsky.app`, `video.bsky.app`, `video.cdn.bsky.app` | Open |
 | Reddit | `reddit.com`, `i.redd.it`, `v.redd.it`, `preview.redd.it`, `external-preview.redd.it` | Open |
 | Redgifs, a clip host | `redgifs.com`, and its `www`, `media` and `api` hosts | Blocked: `0.0.0.0` from Cloudflare, no such name from CleanBrowsing |
+| Pixiv | `pixiv.net`, `www.pixiv.net`, `app-api.pixiv.net`, `oauth.secure.pixiv.net`, `i.pximg.net`, `s.pximg.net` | Open |
 | Others | `tumblr.com`, `64.media.tumblr.com`, `cdn.discordapp.com`, `media.discordapp.net`, `telegram.org`, `t.me`, `i.imgur.com`, `mastodon.social` | Open |
 
 - So the DNS filter does not explain why images X marks as explicit fail to load ([Content inside apps](../guide/content-in-apps.md)), unless X serves them from a host not in this list. The app's own lookups have not been watched.

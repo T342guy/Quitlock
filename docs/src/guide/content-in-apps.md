@@ -23,7 +23,7 @@ So what an app shows depends mostly on the app itself: whether it marks adult co
 | X (Twitter) | <span class="ql-tag todo">Filtered in part</span> | Images marked as explicit show a loading error. Anything not marked still loads |
 | Bluesky, app and web site | <span class="ql-tag no">Not filtered</span> | Images marked as explicit load, the same in both |
 | Pinterest | <span class="ql-tag todo">Untested</span> | Its rules do not allow adult content ([below](#what-the-rules-say)) |
-| Play Store, F-Droid | <span class="ql-tag todo">Untested</span> | The Play Store's rules do not allow adult apps; F-Droid labels them ([below](#what-the-rules-say)) |
+| Play Store, F-Droid | <span class="ql-tag todo">Untested</span> | The Play Store's rules do not allow adult apps; F-Droid has no label for them ([below](#what-the-rules-say)) |
 | Every other app | <span class="ql-tag todo">Untested</span> | [Still to be found out](../dev/manual-checks.md#content-inside-apps-added-2026-12-23) |
 
 ### X (Twitter)
@@ -46,7 +46,7 @@ These come from each service's own published rules, read 2026-12-23. Nobody has 
 
 - **Pinterest** says it is not a place for sexual content, and removes it or shows it to fewer people. It allows some nudity, for example in art ([Community guidelines](https://policy.pinterest.com/en/community-guidelines)).
 - **The Play Store** does not allow apps that contain or promote pornography. Apps where people post their own content, such as X, can still be there ([Google's policy](https://support.google.com/googleplay/android-developer/answer/9878810?hl=en)).
-- **F-Droid** does not ban such apps outright. It labels them NSFW, and its app has a setting to hide labelled apps ([Anti-Features](https://f-droid.org/docs/Anti-Features/)). QuitLock's recommended settings let apps from F-Droid run.
+- **F-Droid** says it considers whether an app suits everyone, children included, before taking it in ([Inclusion policy](https://f-droid.org/docs/Inclusion_Policy/)). It has no label for adult content. It does carry apps for browsing sites that host some, such as Pixiv, and QuitLock's recommended settings let apps from F-Droid run.
 
 ## What you can do now
 

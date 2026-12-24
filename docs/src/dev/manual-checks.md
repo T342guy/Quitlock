@@ -102,14 +102,14 @@ For each app, the same five questions:
 - [ ] **Messaging apps:** Telegram (public channels and bots), Discord (age-restricted channels), WhatsApp channels, and Google Messages.
 - [ ] **AI chat and image apps:** whether they produce adult content, and whether they have a switch for it.
 - [ ] **Streaming, reading and game apps:** films, web comics, e-books, audio, and games with adult content.
-- [ ] **App stores:** F-Droid first. It is trusted by default and carries apps it labels NSFW: note whether they are hidden on a new install, and whether they run on an armed phone. The Play Store's rules do not allow adult apps; note what its parental controls add.
+- [ ] **App stores:** F-Droid first, since it is trusted by default. It has no label for adult content (its index of 2026-12-23 has none), but carries apps for sites that host some, such as Pixiv, which neither DNS filter blocks ([platform facts](platform-facts.md), item 38). Note what those apps show on an armed phone. The Play Store's rules do not allow adult apps; note what its parental controls add.
 
 ### Ways round that any app could have
 
 - [ ] **Pages opened inside an app** (its built-in browser): whether the DNS filter blocks an adult site there, and whether SafeSearch holds. Some apps open Chrome's own tabs, where Chrome's settings should apply, and others show the page themselves, where they do not. Note which app does which.
 - [ ] **Search inside apps:** image results in the Google app, the home screen's search bar and Google Lens, which are not a configured browser.
 - [ ] **Search engines the default filter does not force SafeSearch on** (Brave Search and Ecosia, [platform facts](platform-facts.md), item 34): what their image results show in Chrome and Vivaldi.
-- [ ] **Apps that look names up themselves,** by their own secure DNS or fixed addresses. The phone's DNS filter never sees those lookups. Find out whether any common app does this; one that does could be a case for the standard blocklist ([Apps QuitLock allows and blocks](../guide/app-lists.md#tell-us-about-an-app)).
+- [ ] **Apps that look names up themselves,** by their own secure DNS or fixed addresses. The phone's DNS filter never sees those lookups. Two Pixiv apps on F-Droid say they do: Pix-EzViewer (`com.perol.asdpl.play.pixivez.libre`) and Pixiv-MultiPlatform (`top.kagg886.pmf`), from their descriptions, not tried. Find out whether any common app does too; one that does could be a case for the standard blocklist ([Apps QuitLock allows and blocks](../guide/app-lists.md#tell-us-about-an-app)).
 - [ ] **Apps that carry other sites' content,** such as translators, web archives, news readers and cloud storage.
 
 ## Secrets and screens

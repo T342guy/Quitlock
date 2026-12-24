@@ -21,6 +21,7 @@ import org.quitlock.core.Lifecycle
 import org.quitlock.core.Meters
 import org.quitlock.core.Role
 import org.quitlock.core.SessionBackend
+import org.quitlock.core.SessionEnd
 import org.quitlock.core.SessionServer
 import java.io.FileInputStream
 import java.io.FileOutputStream
@@ -264,22 +265,22 @@ class Links private constructor(context: Context, private val core: Core) {
 
     // --- Serving ---------------------------------------------------------
 
-    private inline fun serve(block: () -> Unit) {
-        val started = SystemClock.elapsedRealtime()
-        // Numbered, and a span, so the lines of two connections at once can be told apart.
-        val span = trace.startSpan("connection", "n" to connections.incrementAndGet())
-        trace.info("connection started", "live" to live.incrementAndGet(), "lifecycle" to enforcer.lifecycle)
-        LinkService.update(appContext)
-        try {
-            block()
-        } finally {
-            trace.info("connection ended", "took_ms" to SystemClock.elapsedRealtime() - started, "live" to live.get() - 1)
-            Meters.connectionTime.record(span.elapsedNanos / 1_000_000.0)
-            span.close()
-            live.decrementAndGet()
-            lastEnded = SystemClock.elapsedRealtime()
-            synchronized(lock) { if (server != null) scheduleIdleLocked() }
-            LinkService.update(appContext)
+    private inline fun serve(block: () -> SessionEnd) {
+        Meters.connectionTime.time {
+            // Numbered, and a span, so the lines of two connections at once can be
+            // told apart. Its close line says how long it took.
+            trace.span("connection", "n" to connections.incrementAndGet()) {
+                trace.info("started", "live" to live.incrementAndGet(), "lifecycle" to enforcer.lifecycle)
+                LinkService.update(appContext)
+                try {
+                    trace.info("ended", "how" to block())
+                } finally {
+                    live.decrementAndGet()
+                    lastEnded = SystemClock.elapsedRealtime()
+                    synchronized(lock) { if (server != null) scheduleIdleLocked() }
+                    LinkService.update(appContext)
+                }
+            }
         }
     }
 

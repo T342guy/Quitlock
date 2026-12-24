@@ -18,7 +18,9 @@ Loggers are declared with `logger("core.BundleProcessor")` (or `logger<T>()`). N
 | `core.SessionServer` | Requests (Debug), refusals, and why a connection ended, with the stack trace of a fault on the phone's side |
 | `core.DelayEngine` | Countdowns started, cancelled and finished, and time credited across a reboot |
 | `Core` | Process start (version, build, Android, state); each upkeep run with who asked, what it applied and how long it took; a failed step with its stack trace |
-| `Enforcer` (also `PrivateDns`, `BrowserPolicy`) | Arm (the inputs, each refusal and its reason, a rollback), config changes, the self-check (drift found and whether it was repaired, steps that threw), teardown step by step, adb on and off, Private DNS (the resolver test, the fallback, the result), the browsers' configuration applied (Debug, policy names only) |
+| `Enforcer` | Arm (the inputs, each refusal and its reason, a rollback), config changes, moves to and from the fallback DNS filter, the self-check (drift found and whether it was repaired, steps that threw), teardown step by step, adb on and off |
+| `Enforcer.PrivateDns` | Setting and releasing Private DNS: the resolver test, a direct write, the result |
+| `Enforcer.Browsers` | The browsers' configuration applied (Debug, policy names only) |
 | `Links`, `LinkReceiver`, `AccessoryActivity`, `LinkService` | adb wake-ups and listening, connections accepted, refused and ended, the USB accessory opening and closing, the foreground service |
 | `DebugWindow`, `TamperWatch`, `WindowAlarm` | Windows opened and closed with their reason, tampering found, a window left open by a process that died, the fallback alarm set, cancelled and fired |
 | `UpkeepJob`, `BootReceiver`, `ClockReceiver` | Periodic and boot runs, the job being stopped by the system, the wall clock being set (at most once a minute) |
@@ -32,12 +34,24 @@ Loggers are declared with `logger("core.BundleProcessor")` (or `logger<T>()`). N
 
 In a dev build all of it shows. A release build logs from Info up, so screens and buttons are left out.
 
-Work that has parts is logged inside a **span** (Tracemark 0.2.0), so every line it writes carries the span's name and fields, and the span's close line says how long it took:
+Work that has parts is logged inside a **span**, so every line it writes carries the span's name and fields, and the span's close line says how long it took:
 
 - `bundle`: one bundle being processed, with `type`, `via` and `bytes` (`apk_bytes` for an update).
 - `request`: one request in a connection, with `op` (Debug).
 - `connection`: one connection from a computer, numbered `n` since the app started.
-- `upkeep step` and `self-check step`, `release step`: each step of upkeep, the self-check and teardown is an **attempt**. A step that throws logs the exception at Warn, with `then` saying what happens next (the other steps still run), and the run goes on.
+- `upkeep`: one upkeep run, with who asked as `reason`.
+- `arm`, `teardown`, `self-check` (Debug) and `install update`.
+- `step …` (upkeep), `check …` (self-check) and `release …` (teardown), named after the step, such as `release dns_lock`: each is an **attempt**. A step that throws logs the exception at Warn, with `then` saying what happens next (the other steps still run), and the run goes on.
+
+When something has gone wrong and QuitLock is dealing with it, the lines that belong to it are marked as one **problem**, with a bar beside them, and a dump lists the problems first: `arm failed part-way` (undoing it), `removal not finished` (trying again) and `tampering with the window open` (closing the window).
+
+```
+┏ PROBLEM upkeep:step removal:removal not finished started
+┃ upkeep:step removal:removal not finished trying again what is left of it
+┃ upkeep:step removal:removal not finished:teardown started
+┃ upkeep:step removal:removal not finished:teardown complete: device owner given up
+┗ PROBLEM upkeep:step removal:removal not finished ended elapsed=112.9ms
+```
 
 Repeated warnings that could flood the log, such as Android refusing the foreground service, are written at most once a minute.
 
@@ -75,7 +89,7 @@ A dump is one text file. It holds:
 - **the app and the phone:** version, time, reason, the phone's model, Android version, language, free storage and memory, and battery level. No serial number, Android ID, account or list of apps;
 - **the error**, with its stack trace, for a crash or a contained failure;
 - **state:** what QuitLock was doing as of the last upkeep: lifecycle, build, debugging window, the waiting action and its time left, whether the fallback DNS filter is in use, how many apps are suspended, and what the self-check and upkeep found. `Core` keeps it ready as text, so writing a dump during a crash never waits for a lock;
-- **the metrics** and **the most recent log records** (2000 from Debug up in a dev build, 500 from Info up in a release build);
+- **the metrics** and **the most recent log records** (2000 from Debug up in a dev build, 1000 from Info up in a release build);
 - **the threads**, with what each was doing.
 
 Every build writes one:

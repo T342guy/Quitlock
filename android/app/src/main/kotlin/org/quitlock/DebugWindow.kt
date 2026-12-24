@@ -3,6 +3,7 @@ package org.quitlock
 import android.content.Context
 import android.os.SystemClock
 import dev.t342.tracemark.logger
+import dev.t342.tracemark.problem
 import org.quitlock.core.Json
 import org.quitlock.core.Meters
 import java.util.concurrent.Executors
@@ -138,11 +139,13 @@ class DebugWindow internal constructor(
     /** The tamper watch found a change against policy: log it and close the window at once. */
     private fun tampered(what: List<String>, pkg: String?) {
         if (deadline == null) return
-        trace.warn("tampering while the debugging window was open: closing it", "what" to what, "package" to pkg)
-        val data = linkedMapOf<String, Json>("what" to Json.Arr(what.map(Json::Str)))
-        pkg?.let { data["package"] = Json.Str(it) }
-        Events.get(appContext).record("tamper", data)
-        close("tamper")
+        // Everything closing the window does, upkeep included, is marked as part of this.
+        trace.problem("tampering with the window open", "what" to what, "package" to pkg) {
+            val data = linkedMapOf<String, Json>("what" to Json.Arr(what.map(Json::Str)))
+            pkg?.let { data["package"] = Json.Str(it) }
+            Events.get(appContext).record("tamper", data)
+            close("tamper")
+        }
     }
 
     /** The window's inner state, read-only, for the developer tools. */
@@ -158,7 +161,7 @@ class DebugWindow internal constructor(
             action()
         } catch (e: Exception) {
             // Nothing useful to do; the steps after this one matter more.
-            trace.warn("a step closing the debugging window failed; carrying on", cause = e)
+            trace.warn("a step closing the debugging window failed", "then" to "the other steps still run", cause = e)
         }
     }
 

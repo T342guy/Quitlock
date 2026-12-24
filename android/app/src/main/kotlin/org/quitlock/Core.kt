@@ -96,11 +96,12 @@ class Core internal constructor(
      * [reason] says who asked, for the developer log.
      */
     @Synchronized
-    fun upkeep(reason: String = "unspecified"): Pending? = Meters.upkeepTime.time { upkeepSteps(reason) }
+    fun upkeep(reason: String = "unspecified"): Pending? = Meters.upkeepTime.time {
+        trace.span("upkeep", "reason" to reason) { upkeepSteps(reason) }
+    }
 
     private fun upkeepSteps(reason: String): Pending? {
-        val started = SystemClock.elapsedRealtime()
-        trace.debug("upkeep started", "reason" to reason, "lifecycle" to enforcer.lifecycle, "removing" to enforcer.store.removing)
+        trace.debug("started", "reason" to reason, "lifecycle" to enforcer.lifecycle, "removing" to enforcer.store.removing)
         // Each step on its own: one that throws must not stop the others,
         // above all the self-check, which turns adb off after a debugging window and
         // re-suspends apps. A due action that fails stays pending and is
@@ -110,8 +111,7 @@ class Core internal constructor(
         // what a step logs carries its name. A step that throws is reported
         // as RECOVERED: the others still run. Only exceptions are caught, as
         // before; an Error still ends the process.
-        val log = trace.withFields("reason" to reason)
-        fun <T> step(name: String, block: () -> T): T? = log.attempt("upkeep step", "step" to name, level = Level.Debug) { span ->
+        fun <T> step(name: String, block: () -> T): T? = trace.attempt("step $name", level = Level.Debug) { span ->
             try {
                 block()
             } catch (e: Exception) {
@@ -137,10 +137,8 @@ class Core internal constructor(
         Meters.upkeepFailedSteps.inc(errors.size.toLong())
         noteErrors(errors)
         noteState(reason, errors)
-        trace.info(
-            "upkeep done", "reason" to reason, "applied" to applied?.kind?.wire, "errors" to errors.size,
-            "took_ms" to SystemClock.elapsedRealtime() - started,
-        )
+        // The reason again: Logcat shows a span's name without its fields.
+        trace.info("done", "reason" to reason, "applied" to applied?.kind?.wire, "errors" to errors.size)
         return applied
     }
 

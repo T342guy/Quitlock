@@ -11,6 +11,7 @@ import android.provider.Settings
 import dev.t342.tracemark.Level
 import dev.t342.tracemark.attempt
 import dev.t342.tracemark.logger
+import dev.t342.tracemark.problem
 import org.quitlock.core.Browsers
 import org.quitlock.core.Config
 import org.quitlock.core.DnsFailover
@@ -120,10 +121,9 @@ class Enforcer(context: Context, private val adbManaged: Boolean? = null, browse
     private val browserRequired: Boolean get() = TesterMode.releaseLike(appContext)
 
     /** UNARMED to ARMED. Nothing is recorded as armed unless every policy was applied. */
-    fun arm(): Result = synchronized(POLICY_LOCK) { armLocked() }
+    fun arm(): Result = synchronized(POLICY_LOCK) { trace.span("arm") { armLocked() } }
 
     private fun armLocked(): Result {
-        val started = System.currentTimeMillis()
         trace.info(
             "arm requested", "lifecycle" to lifecycle, "enrolment_complete" to store.load().complete,
             "tester_or_release" to TesterMode.releaseLike(appContext), "manage_adb" to manageAdb,
@@ -156,15 +156,17 @@ class Enforcer(context: Context, private val adbManaged: Boolean? = null, browse
         } catch (e: Exception) {
             // All or nothing: never left with policy applied and the phone
             // shown as not armed, nor armed with half the policy.
-            val undo = rollBackArm()
+            val undo = trace.problem("arm failed part-way") {
+                trace.error("a step threw", "then" to "everything applied so far is undone", cause = e)
+                rollBackArm()
+            }
             val why = e.message ?: e.javaClass.simpleName
-            trace.error("arm failed part-way and was rolled back", "not_undone" to undo, cause = e)
             return Result.Failed(Reason.UNEXPECTED, if (undo.isEmpty()) why else "$why; also could not undo: " + undo.joinToString())
         }
         // Arming again after a removal that did not finish: the owner chose to stay.
         store.removing = false
         log.record("arm", mapOf("dns_host" to Json.Str(config.dnsHost), "delay_tier" to Json.Str(config.delayTier.wire)))
-        trace.info("armed", "took_ms" to System.currentTimeMillis() - started, "adb_locked" to manageAdb)
+        trace.info("armed", "adb_locked" to manageAdb)
         return Result.Ok
     }
 
@@ -322,7 +324,7 @@ class Enforcer(context: Context, private val adbManaged: Boolean? = null, browse
             dpm.setOrganizationName(admin, null)
             dpm.setShortSupportMessage(admin, null)
         } catch (e: RuntimeException) {
-            trace.warn("teardown: could not clear QuitLock's name and message; carrying on", cause = e)
+            trace.warn("could not clear QuitLock's name and message", "then" to "teardown goes on", cause = e)
         }
     }
 
@@ -333,8 +335,10 @@ class Enforcer(context: Context, private val adbManaged: Boolean? = null, browse
      */
     fun finishRemoval(): Result? = synchronized(POLICY_LOCK) {
         if (!store.removing || store.armed) return@synchronized null
-        trace.info("finishing a removal that did not complete earlier")
-        teardownLocked()
+        trace.problem("removal not finished") {
+            trace.info("trying again what is left of it")
+            teardownLocked()
+        }
     }
 
     /**
@@ -346,21 +350,22 @@ class Enforcer(context: Context, private val adbManaged: Boolean? = null, browse
 
     private fun selfCheckLocked(): List<String> {
         if (lifecycle != Lifecycle.ARMED) return emptyList()
-        return Meters.selfCheckTime.time { selfCheckSteps() }
+        return Meters.selfCheckTime.time {
+            trace.span("self-check", level = Level.Debug) { selfCheckSteps() }
+        }
     }
 
     private fun selfCheckSteps(): List<String> {
-        val started = System.currentTimeMillis()
         val problems = mutableListOf<String>()
         fun repaired(what: String, ok: Boolean) {
             Meters.selfCheckDrift.inc()
-            if (ok) trace.warn("self-check: drift found and re-applied", "what" to what)
-            else trace.error("self-check: drift found and could not be re-applied", "what" to what)
+            if (ok) trace.warn("drift found and re-applied", "what" to what)
+            else trace.error("drift found and could not be re-applied", "what" to what)
             problems += if (ok) "$what (re-applied)" else "$what (could not re-apply)"
         }
         // Each check on its own: one that throws must not skip the rest,
         // above all turning adb off and rescheduling the periodic job.
-        fun step(what: String, block: () -> Unit) = trace.attempt("self-check step", "step" to what, level = Level.Debug) { span ->
+        fun step(what: String, block: () -> Unit) = trace.attempt("check $what", level = Level.Debug) { span ->
             try {
                 block()
             } catch (e: RuntimeException) {
@@ -453,8 +458,8 @@ class Enforcer(context: Context, private val adbManaged: Boolean? = null, browse
             }
         }
         logProblems(problems)
-        if (problems.isEmpty()) trace.debug("self-check: all clear", "took_ms" to System.currentTimeMillis() - started)
-        else trace.info("self-check done", "problems" to problems.size, "took_ms" to System.currentTimeMillis() - started, "list" to problems)
+        if (problems.isEmpty()) trace.debug("all clear")
+        else trace.info("the self-check found problems", "count" to problems.size, "list" to problems)
         return problems
     }
 
@@ -524,21 +529,25 @@ class Enforcer(context: Context, private val adbManaged: Boolean? = null, browse
             failed += "armed flag: " + (e.message ?: e.javaClass.simpleName)
         }
         val (released, _) = releasePolicies()
-        if (failed.isNotEmpty() || released.isNotEmpty()) trace.error("arm rollback left things in place", "failed" to failed + released)
-        return failed + released
+        val left = failed + released
+        if (left.isEmpty()) trace.info("rolled back: nothing left in place")
+        else trace.error("the rollback left things in place", "failed" to left)
+        return left
     }
 
-    private fun teardownLocked(): Result {
+    private fun teardownLocked(): Result = trace.span("teardown") { teardownSteps() }
+
+    private fun teardownSteps(): Result {
         if (!isDeviceOwner) {
-            trace.info("teardown: not device owner, nothing left to undo")
+            trace.info("not device owner, nothing left to undo")
             store.removing = false
             return Result.Ok // Nothing left to undo.
         }
         if (store.armed) {
-            trace.warn("teardown refused: still armed")
+            trace.warn("refused: still armed")
             return Result.Failed(Reason.ARMED)
         }
-        trace.info("teardown started")
+        trace.info("started")
         // Until device owner is given up, upkeep retries this.
         store.removing = true
 
@@ -549,11 +558,11 @@ class Enforcer(context: Context, private val adbManaged: Boolean? = null, browse
             // device owner, so giving it up now could leave it in place for
             // good. Upkeep tries again, and the screen says so.
             logTeardownFailure(failed)
-            trace.error("teardown: steps failed, keeping device owner; upkeep will retry", "failed" to failed)
+            trace.error("steps failed", "failed" to failed, "then" to "device owner is kept and upkeep tries again")
             return Result.Failed(Reason.UNEXPECTED, failed.joinToString("; "))
         }
 
-        trace.info("teardown: policies released, clearing enrolment and device owner", "private_dns_left" to dnsLeft)
+        trace.info("policies released, clearing enrolment and device owner", "private_dns_left" to dnsLeft)
         clearLabels()
         store.clearEnrolment()
         // Deprecated since API 26 as "for testing", but it is the only way to
@@ -563,7 +572,7 @@ class Enforcer(context: Context, private val adbManaged: Boolean? = null, browse
             dpm.clearDeviceOwnerApp(appContext.packageName)
         } catch (e: RuntimeException) {
             val why = "device_owner: " + (e.message ?: e.javaClass.simpleName)
-            trace.error("teardown: could not give up device owner", cause = e)
+            trace.error("could not give up device owner", "then" to "upkeep tries again", cause = e)
             logTeardownFailure(listOf(why))
             return Result.Failed(Reason.UNEXPECTED, why)
         }
@@ -573,7 +582,7 @@ class Enforcer(context: Context, private val adbManaged: Boolean? = null, browse
         store.removed = true
         store.removing = false
         log.record("teardown", dnsLeft?.let { mapOf("private_dns_left" to Json.Str(it)) } ?: emptyMap())
-        trace.info("teardown complete: device owner given up")
+        trace.info("complete: device owner given up")
         return Result.Ok
     }
 
@@ -605,7 +614,7 @@ class Enforcer(context: Context, private val adbManaged: Boolean? = null, browse
      */
     private fun releasePolicies(): Pair<List<String>, String?> {
         val failed = mutableListOf<String>()
-        fun step(what: String, block: () -> Unit) = trace.attempt("release step", "step" to what, level = Level.Debug) { span ->
+        fun step(what: String, block: () -> Unit) = trace.attempt("release $what", level = Level.Debug) { span ->
             try {
                 block()
             } catch (e: RuntimeException) {
@@ -625,7 +634,7 @@ class Enforcer(context: Context, private val adbManaged: Boolean? = null, browse
         try {
             if (privateDns.release() != Result.Ok) dnsLeft = privateDns.currentHost()
         } catch (e: RuntimeException) {
-            trace.warn("releasing Private DNS threw", cause = e)
+            trace.warn("releasing Private DNS threw", "then" to "the user can change it in Settings", cause = e)
             dnsLeft = privateDns.currentHost()
         }
         for (restriction in RESTRICTIONS + UserManager.DISALLOW_DEBUGGING_FEATURES) {

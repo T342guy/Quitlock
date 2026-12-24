@@ -11,8 +11,8 @@ import org.quitlock.Enforcer.Result
 import org.quitlock.core.Hostnames
 import org.quitlock.core.Meters
 
-/** Logged as part of enforcement (docs/src/dev/debugging.md, nickname `Enforcer`). */
-private val trace = logger("Enforcer")
+/** The developer log (docs/src/dev/debugging.md). Under `Enforcer`, so a rule for that covers it. */
+private val trace = logger("Enforcer.PrivateDns")
 
 /**
  * Private DNS, the filter itself (docs/src/design/enforcement.md, "DNS"):
@@ -39,10 +39,10 @@ internal class PrivateDns(
      */
     fun apply(host: String, uncheckedFallback: Boolean): Result {
         if (!Hostnames.isValid(host)) {
-            trace.error("Private DNS host is not a valid hostname", "host" to host)
+            trace.error("not a valid hostname", "host" to host)
             return Result.Failed(Reason.DNS_INVALID_HOST, host)
         }
-        trace.info("setting Private DNS", "host" to host, "unchecked_fallback" to uncheckedFallback)
+        trace.info("setting the filter", "host" to host, "unchecked_fallback" to uncheckedFallback)
 
         val checked: Result = try {
             when (val code = Meters.dnsTestTime.time { dpm.setGlobalPrivateDnsModeSpecifiedHost(admin, host) }) {
@@ -51,28 +51,28 @@ internal class PrivateDns(
                 else -> Result.Failed(Reason.DNS_SETTING_FAILED, "code $code")
             }
         } catch (e: IllegalArgumentException) {
-            trace.error("Private DNS: the platform rejected the host", "host" to host, cause = e)
+            trace.error("the platform rejected the host", "host" to host, cause = e)
             return Result.Failed(Reason.DNS_INVALID_HOST, e.message)
         } catch (e: SecurityException) {
             // Seen when unaffiliated users or profiles exist.
-            trace.warn("Private DNS: documented call refused (other users or profiles?)", cause = e)
+            trace.warn("documented call refused (other users or profiles?)", cause = e)
             Result.Failed(Reason.DNS_SETTING_FAILED, e.message)
         }
 
         if (checked != Result.Ok) {
-            trace.warn("Private DNS: resolver test failed", "result" to checked, "will_write_directly" to uncheckedFallback)
+            trace.warn("resolver test failed", "result" to checked, "will_write_directly" to uncheckedFallback)
             if (!uncheckedFallback) return checked
             if (!writeSettings(MODE_HOSTNAME, host)) {
-                trace.error("Private DNS: direct write refused too")
+                trace.error("direct write refused too")
                 return checked
             }
         }
         if (!inPlace(host)) {
-            trace.error("Private DNS: setting did not take effect", "mode" to mode())
+            trace.error("the setting did not take effect", "mode" to mode())
             return Result.Failed(Reason.DNS_SETTING_FAILED, "setting did not take effect")
         }
         dpm.addUserRestriction(admin, UserManager.DISALLOW_CONFIG_PRIVATE_DNS)
-        trace.info("Private DNS set and locked", "host" to host, "via_resolver_test" to (checked == Result.Ok))
+        trace.info("set and locked", "host" to host, "via_resolver_test" to (checked == Result.Ok))
         return Result.Ok
     }
 
@@ -101,7 +101,7 @@ internal class PrivateDns(
         }
         if (!documented) writeSettings(MODE_AUTOMATIC, "")
         val mode = mode()
-        trace.info("Private DNS released", "documented_call_ok" to documented, "mode_now" to mode)
+        trace.info("released", "documented_call_ok" to documented, "mode_now" to mode)
         return if (mode == MODE_AUTOMATIC) Result.Ok
         else Result.Failed(Reason.DNS_SETTING_FAILED, "setting did not take effect")
     }
@@ -118,7 +118,7 @@ internal class PrivateDns(
         dpm.setGlobalSetting(admin, PRIVATE_DNS_MODE, mode)
         true
     } catch (e: SecurityException) {
-        trace.warn("Private DNS: writing the settings directly was refused", "mode" to mode, cause = e)
+        trace.warn("writing the settings directly was refused", "mode" to mode, cause = e)
         false
     }
 

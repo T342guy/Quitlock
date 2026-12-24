@@ -98,7 +98,9 @@ class Updater(context: Context) {
      * session's ID is stored, so a process that dies meanwhile does not
      * lose the update: upkeep commits it on the next start.
      */
-    fun install(sha256: Bytes): Boolean {
+    fun install(sha256: Bytes): Boolean = trace.span("install update") { writeSession(sha256) }
+
+    private fun writeSession(sha256: Bytes): Boolean {
         if (!staged.exists()) {
             trace.error("install asked for, but no update is staged")
             return false

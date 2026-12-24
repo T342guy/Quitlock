@@ -7,8 +7,8 @@ import dev.t342.tracemark.logger
 import org.quitlock.core.Browsers
 import org.quitlock.core.Config
 
-/** Logged as part of enforcement (docs/src/dev/debugging.md, nickname `Enforcer`). */
-private val trace = logger("Enforcer")
+/** The developer log (docs/src/dev/debugging.md). Under `Enforcer`, so a rule for that covers it. */
+private val trace = logger("Enforcer.Browsers")
 
 /**
  * The managed configuration of the Chromium browsers QuitLock configures
@@ -55,7 +55,7 @@ internal class BrowserPolicy(
         val policy = policy()
         for (name in Browsers.configured.sorted()) dpm.setApplicationRestrictions(admin, name, policy)
         // The policy's names only: the lists are the user's.
-        trace.debug("browser configuration applied", "browsers" to Browsers.configured.size, "policies" to policy.keySet().sorted())
+        trace.debug("configuration applied", "browsers" to Browsers.configured.size, "policies" to policy.keySet().sorted())
     }
 
     /** Whether every configured browser has exactly the configuration [policy] gives. */

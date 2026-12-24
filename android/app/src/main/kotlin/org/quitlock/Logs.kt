@@ -55,7 +55,7 @@ object Logs {
             Tracemark.install(context, if (dev) Preset.Development else Preset.Release) {
                 appName = "QuitLock"
                 rootPackage("org.quitlock")
-                ringBuffer(if (dev) 2000 else 500)
+                ringBuffer(if (dev) 2000 else 1000)
                 logDeviceInfo = true
                 redact(*REDACTED)
                 // Tracemark dumps, then passes the crash on to Crashes' handler.

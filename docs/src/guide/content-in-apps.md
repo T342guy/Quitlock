@@ -21,20 +21,32 @@ So what an app shows depends mostly on the app itself: whether it marks adult co
 | App | Result | What was seen |
 |---|---|---|
 | X (Twitter) | <span class="ql-tag todo">Filtered in part</span> | Images marked as explicit show a loading error. Anything not marked still loads |
-| Bluesky | <span class="ql-tag no">Not filtered</span> | Adult content shows as the account's own settings allow |
+| Bluesky, app and web site | <span class="ql-tag no">Not filtered</span> | Images marked as explicit load, the same in both |
+| Pinterest | <span class="ql-tag todo">Untested</span> | Its rules do not allow adult content ([below](#what-the-rules-say)) |
+| Play Store, F-Droid | <span class="ql-tag todo">Untested</span> | The Play Store's rules do not allow adult apps; F-Droid labels them ([below](#what-the-rules-say)) |
 | Every other app | <span class="ql-tag todo">Untested</span> | [Still to be found out](../dev/manual-checks.md#content-inside-apps-added-2026-12-23) |
 
 ### X (Twitter)
 
 Seen by the project owner (reported 2026-12-23): images that X marks as explicit do not load, and show a loading error in their place. Images that are not marked load as usual, including suggestive ones and explicit ones nobody has marked.
 
-Why the marked images fail is not known. The DNS filters do not block the addresses X is known to serve its images from ([Platform facts](../dev/platform-facts.md), item 38), so it may be something X does itself, and it could change without notice. Do not count on it.
+Why the marked images fail is not known. The DNS filters do not block the addresses X is known to serve its images from ([Platform facts](../dev/platform-facts.md), item 38), so it may be something X does itself. X's [rules](https://help.x.com/en/rules-and-policies/adult-content) say that people under 18, or with no birth date on their profile, cannot open marked posts, which is one possible reason. It could change with the account or without notice, so do not count on it.
+
+Signed out, X is thought not to show explicit content at all. That has not been checked on an armed phone.
 
 ### Bluesky
 
-Seen by the project owner (reported 2026-12-23): the Bluesky app is not filtered. Bluesky has its own switch for adult content, in its moderation settings, but it can be turned back on at any time, and QuitLock has no way to lock it.
+Seen by the project owner (reported 2026-12-23): Bluesky is not filtered. Images marked as explicit still load, in the app and on its web site alike, so blocking the app alone does not help. Bluesky has its own switch for adult content, in its moderation settings, but it can be turned back on at any time, and QuitLock has no way to lock it.
 
 QuitLock has asked Bluesky for one: a setting that a device manager such as QuitLock could use to keep adult content off on that phone ([Bluesky issue 12854](https://github.com/bluesky-social/social-app/issues/12854), opened 2026-12-23). It is only a request so far. If Bluesky adds it, QuitLock would still need an update to use it.
+
+### What the rules say
+
+These come from each service's own published rules, read 2026-12-23. Nobody has checked them on an armed phone, and rules do not catch everything.
+
+- **Pinterest** says it is not a place for sexual content, and removes it or shows it to fewer people. It allows some nudity, for example in art ([Community guidelines](https://policy.pinterest.com/en/community-guidelines)).
+- **The Play Store** does not allow apps that contain or promote pornography. Apps where people post their own content, such as X, can still be there ([Google's policy](https://support.google.com/googleplay/android-developer/answer/9878810?hl=en)).
+- **F-Droid** does not ban such apps outright. It labels them NSFW, and its app has a setting to hide labelled apps ([Anti-Features](https://f-droid.org/docs/Anti-Features/)). QuitLock's recommended settings let apps from F-Droid run.
 
 ## What you can do now
 

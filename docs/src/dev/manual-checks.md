@@ -88,20 +88,21 @@ For each app, the same five questions:
 
 ### X (Twitter) and Bluesky
 
-- [ ] **Why X's marked images fail.** Compare the same post on a phone without QuitLock, with the same account; then with the fallback filter (CleanBrowsing) in place of Cloudflare's. This tells X's own doing from QuitLock's. If it is the filter, find the host that is refused: those in [platform facts](platform-facts.md), item 38, are not.
-- [ ] **Where X's result holds:** in the app, in the browser or in both; signed out; for videos and GIFs, profile pictures, link previews and direct messages; and after tapping through a content warning.
-- [ ] **Bluesky beyond the app:** `bsky.app` in Chrome and Vivaldi, videos, custom feeds, and other apps for the same network.
+- [ ] **Why X's marked images fail.** Compare the same post on a phone without QuitLock, with the same account; then with the fallback filter (CleanBrowsing) in place of Cloudflare's. This tells X's own doing from QuitLock's. Check the account too: X's [rules](https://help.x.com/en/rules-and-policies/adult-content) keep marked content from anyone under 18 or with no birth date on their profile. If it is the filter, find the host that is refused: those in [platform facts](platform-facts.md), item 38, are not.
+- [ ] **Where X's result holds:** in the app, in the browser or in both; signed out, where X is thought to show no explicit content (owner, 2026-12-23, not confirmed); for videos and GIFs, profile pictures, link previews and direct messages; and after tapping through a content warning.
+- [x] **Bluesky's web site.** *Not filtered: images marked as explicit load, as in the app (owner, 2026-12-23).*
+- [ ] **The rest of Bluesky:** videos, custom feeds, and other apps for the same network.
 - [ ] **Bluesky's managed configuration:** watch [issue 12854](https://github.com/bluesky-social/social-app/issues/12854). If it is added, QuitLock setting it is a new feature, for the owner to decide.
 
 ### Other apps
 
 - [ ] **Reddit:** communities and posts marked NSFW, and clips embedded from Redgifs, which both filters block.
-- [ ] **Photo and video apps:** Instagram, Threads, Facebook, TikTok, Snapchat, YouTube, Twitch, Pinterest and Tumblr.
+- [ ] **Photo and video apps:** Instagram, Threads, Facebook, TikTok, Snapchat, YouTube, Twitch and Tumblr. Pinterest too, though its rules do not allow adult content, so it can come last.
 - [ ] **Mastodon and other federated networks,** where each server has its own rules and address.
 - [ ] **Messaging apps:** Telegram (public channels and bots), Discord (age-restricted channels), WhatsApp channels, and Google Messages.
 - [ ] **AI chat and image apps:** whether they produce adult content, and whether they have a switch for it.
 - [ ] **Streaming, reading and game apps:** films, web comics, e-books, audio, and games with adult content.
-- [ ] **App stores:** whether the Play Store and F-Droid, both trusted by default, offer adult apps, and what limits the Play Store's own parental controls add.
+- [ ] **App stores:** F-Droid first. It is trusted by default and carries apps it labels NSFW: note whether they are hidden on a new install, and whether they run on an armed phone. The Play Store's rules do not allow adult apps; note what its parental controls add.
 
 ### Ways round that any app could have
 

@@ -185,7 +185,7 @@ Yes. All of the code is on [GitHub](https://github.com/T342guy/Quitlock). Each r
 
 ### How do I report a problem?
 
-Open an issue on [GitHub](https://github.com/T342guy/Quitlock/issues/new/choose) and pick the form that fits. For a problem on the phone, attach its app log: in QuitLock, Settings, then **Save a copy**. It names apps QuitLock checked, but holds nothing about what you browse ([The phone app](phone-app.md#settings)).
+Open an issue on [GitHub](https://github.com/T342guy/Quitlock/issues/new/choose) and pick the form that fits. For a problem on the phone, attach its app log: in QuitLock, Settings, then **Save a copy**. It says which phone you have and names apps QuitLock checked, but holds nothing about what you browse ([The phone app](phone-app.md#settings)).
 
 A way to disarm or remove an armed QuitLock early is a security problem: please report it privately, as the [security policy](https://github.com/T342guy/Quitlock/security/policy) says, never in a public issue.
 

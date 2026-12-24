@@ -5,6 +5,16 @@ description: "What each milestone of QuitLock added, newest first, with links to
 
 QuitLock was built in milestones. Each entry says what it added; the reasons for choices along the way are in [Decisions](decisions.md), and what is still unchecked in [Open items](open-items.md). The full record is in the git history.
 
+## 39. Logs that say more (2026-12-24)
+
+- **Tracemark 0.3.0.** A saved log named the wrong Tracemark version before.
+- **Fuller log dumps:** QuitLock's own state, the phone's model and Android version, the error's stack trace and what every thread was doing. Settings says what the file holds ([Debugging](debugging.md#dumps)).
+- **Metrics:** how often upkeep, self-checks, bundles, connections and DNS filter tests ran and how long they took, with counts of refusals and repairs. Numbers only, never a name ([Debugging](debugging.md#metrics)).
+- **Easier to read:** each piece of work, such as arming or an upkeep run, marks its lines and times itself, and lines about dealing with a fault stand out with a bar beside them.
+- **A guide to [adding logs](debugging.md#adding-logs),** which `CLAUDE.md` points to.
+- **Tools and libraries updated:** Gradle, the Android plugin, the desktop programs' crates and Starlight.
+- Seen on API 29 and 36 emulators, a crash dump on API 36 only. Not yet seen on a phone ([manual checks](manual-checks.md#logging-and-dumps-added-2026-12-14-see-debugging)).
+
 ## 38. Content inside apps (2026-12-23)
 
 - **Two more apps on the standard blocklist:** Pix-EzViewer and Pixiv-MultiPlatform, which look names up through their own secure DNS, out of the filter's sight. A phone that has one suspends it after updating; **Allowed apps** overrides it after the delay ([Apps QuitLock allows and blocks](../guide/app-lists.md#the-standard-blocklist), [Decisions](decisions.md#the-standard-blocklist-2026-12-20)).

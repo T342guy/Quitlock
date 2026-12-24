@@ -108,7 +108,7 @@ The desktop programs follow the same rules with `tracing`: fields rather than fo
 
 ## Metrics
 
-The app counts and times what it does since its process started. A dump shows every metric, and the live stream of a dev build sends them. They are declared in one file, `Meters.kt` in `android/core`, and a test holds the full list, so a new one is looked at before it ships. A name is fixed text, never made from an app, a site or a key.
+The app counts and times what it does since its process started. A dump shows them all from the first one used, and the live stream of a dev build sends them. They are declared in one file, `Meters.kt` in `android/core`, and a test holds the full list, so a new one is looked at before it ships. A name is fixed text, never made from an app, a site or a key.
 
 | Metric | What it says |
 |---|---|

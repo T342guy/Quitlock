@@ -23,7 +23,7 @@ Before you try anything that changes the phone, save what you would miss. Some o
 
 - the **history** of changes to QuitLock;
 - a **status report** in plain text, for someone helping you;
-- the **app log**, which says what QuitLock did and where it went wrong. It names the apps QuitLock checked or suspended, and holds nothing about what you browse or how you use your apps.
+- the **app log**, which says what QuitLock did and where it went wrong. It says which phone and Android version you have and names the apps QuitLock checked or suspended, and holds nothing about what you browse or how you use your apps.
 
 If the main screen will not open, the recovery screen lists what went wrong under **Recent problems**. Note them down for your report.
 

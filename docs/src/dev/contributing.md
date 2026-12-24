@@ -20,6 +20,8 @@ These rules hold for every change, whoever makes it. `CLAUDE.md` gives coding ag
 7. **What was not tested is not claimed.** Behaviour that could not be tried on a real phone, or on Windows, goes in [Manual checks](manual-checks.md) or [Open items](open-items.md), not in a statement that it works. Nobody guesses how Android behaves on real phones.
 8. **The book describes QuitLock as it is.** A change that alters behaviour updates the page that describes it, in the same series of commits. A decision the docs did not settle goes in [Decisions](decisions.md), with its date.
 
+New and changed code also logs what it does, so a fault can be found from a saved log: [Adding logs](debugging.md#adding-logs) says how.
+
 ## Writing
 
 The book, the README and the text in the apps speak in one voice ([Decisions](decisions.md#how-quitlock-describes-itself-2026-12-18)).

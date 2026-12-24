@@ -65,6 +65,24 @@ These are the rules in `docs/src/dev/contributing.md`, "Rules", with the same nu
 - **User-facing text is plain English,** saying what happened and what to do next, as the existing messages do.
 - **Dependencies:** add one only when it clearly earns its place, and say why in the commit. `desktop/deny.toml` is the policy; `cargo deny check` must pass.
 
+## Logging
+
+New and changed code logs as it is written, in enough detail to find a fault from a saved log alone. The phone app uses [Tracemark](https://github.com/T342guy/tracemark), the owner's library; the desktop programs use `tracing`. How to, with examples: `docs/src/dev/debugging.md`, "Adding logs".
+
+- **One logger per file:** `private val trace = logger("Name")`, listed in that page's table.
+- **The message says what happened, and the facts are fields:** `trace.warn("update refused: older version", "theirs" to a, "ours" to b)`. Log the decision and its reason, not only the outcome. For a failure, pass `cause = e` and say what happens next with `"then" to`.
+- **Use the Tracemark feature that fits:**
+  - `span` for work with parts: it marks every line inside and times itself, so no `took_ms`;
+  - `attempt` for a step that may fail while the rest goes on, with `span.recovered(e)`;
+  - `problem` around dealing with a fault, so its lines stand out;
+  - `withFields` for facts every line needs, `atMostEvery` or `once` for lines that repeat;
+  - `Meters` (`android/core`) for counts and durations.
+- **Logcat shows a span's name but not its fields,** so put an outcome on a line of its own too.
+- **Levels:** Error, QuitLock could not do something it must. Warn, something was wrong and was handled. Info, state changes and decisions. Debug, routine steps and screens. A release build logs from Info up.
+- **Never log** a site, an app QuitLock did not act on, a secret, a signature, key bytes or a bundle's payload; a whole config only at Debug ("No monitoring"). `redact` in `Logs.kt` is only a safety net: it checks field names, not messages.
+- **Logging never changes what the code does:** building a field takes no lock of its own, does no slow work, saves nothing and cannot throw.
+- **Test the lines that matter** with `captureLogs`, including that no secret is in them.
+
 ## Checks before you finish
 
 Run what covers your change, from the repository root:

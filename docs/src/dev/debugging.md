@@ -55,6 +55,57 @@ When something has gone wrong and QuitLock is dealing with it, the lines that be
 
 Repeated warnings that could flood the log, such as Android refusing the foreground service, are written at most once a minute.
 
+## Adding logs
+
+Code that is new or changed logs as it is written, in enough detail that a saved log is enough to find a fault. Declare one logger at the top of the file, and add its nickname to the table above:
+
+```kotlin
+/** The developer log (docs/src/dev/debugging.md). */
+private val trace = logger("Updater")
+```
+
+**Say what happened, and give the facts as fields.** Fields can be filtered and searched; values built into the message cannot. Log the decision and its reason. For a failure, pass the exception, and say what happens next with `then`:
+
+```kotlin
+trace.warn("update refused: older version", "theirs" to theirs, "ours" to ours)
+trace.error("could not listen for adb", "socket" to name, "then" to "the next wake-up tries again", cause = e)
+```
+
+**Pick the Tracemark feature that fits:**
+
+| For | Use |
+|---|---|
+| Work with parts | `trace.span("arm") { … }`. Every line inside carries its name, and its close line says how long it took |
+| A step that may fail while the rest goes on | `trace.attempt("release $what", level = Level.Debug) { span -> … }`, with `span.recovered(e, "then" to "…")` in the `catch` |
+| Dealing with a fault | `trace.problem("removal not finished") { … }`. Its lines get a bar, and a dump lists it first |
+| Facts that every line needs | `trace.withFields("session" to id)` |
+| A line that may repeat | `trace.atMostEvery(1.minutes, "fixed key")?.warn(…)`, or `trace.once("fixed key")?.…` |
+| How often, or how long | A metric in `Meters.kt`: `Meters.upkeepTime.time { … }`, `Meters.bundlesRefused.inc()` |
+
+**Logcat shows a span's name but not its fields.** The dump and the live stream show both. So the outcome of a piece of work also goes on a line of its own, and steps that differ have names that differ.
+
+**Levels:**
+
+| Level | For |
+|---|---|
+| Error | QuitLock could not do something it must |
+| Warn | Something was wrong, and was handled |
+| Info | Changes of state, decisions and their reasons. A release build logs from here up |
+| Debug | Routine steps, screens and buttons, and a whole config |
+
+**What must stay out** is under [What is logged](#what-is-logged). `redact` in `Logs.kt` writes `***` for fields named like a secret (`token`, `pin`, `password`, `secret`, `phrase`, `signature`, `payload`). It is a safety net for a mistake, not a way to log them: it checks field names only, never messages or exceptions.
+
+**Logging never changes what the code does.** Building a field takes no lock of its own, does no slow work, saves nothing and cannot throw. For example, `DelayEngine.current()` saves a checkpoint of the countdown, so a log line must not call it.
+
+**Test the lines that matter** with `captureLogs`, including that no secret or key is in them:
+
+```kotlin
+val records = captureLogs { processor.process(bytes) }
+records.assertLogged(Level.Info, "bundle processed", "code" to "ok")
+```
+
+The desktop programs follow the same rules with `tracing`: fields rather than formatted text, and nothing from the list under [Desktop programs](#desktop-programs).
+
 ## Metrics
 
 The app counts and times what it does since its process started. A dump shows every metric, and the live stream of a dev build sends them. They are declared in one file, `Meters.kt` in `android/core`, and a test holds the full list, so a new one is looked at before it ships. A name is fixed text, never made from an app, a site or a key.

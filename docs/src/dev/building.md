@@ -92,7 +92,14 @@ The phone app is kept on the newest stable Kotlin and Java, not only the long-te
 - **No phone runs Java class files.** D8, part of the Android plugin, turns them into the APK's dex. So the number has nothing to do with which Android versions QuitLock runs on, only with what D8 can read. Android's documentation does not say how new that may be, so a move is tried first: the build, then the device tests on API 29 and 36.
 - **A newer JDK offers methods that older phones lack,** and compiling `android/core` against it gives no warning. The device tests on API 29 are what would find one.
 
-To move to a new Java, change every `27` in `android/app/build.gradle.kts` and `android/core/build.gradle.kts`, `java-version` in the workflows, and this page. QuitLock Circle builds `android/core` from this source, so its `java` version moves at the same time.
+To move to a new Java, change every `27` in `android/app/build.gradle.kts` and `android/core/build.gradle.kts`, `java-version` in the workflows (but see CodeQL's below), and this page. QuitLock Circle builds `android/core` from this source, so its `java` version moves at the same time.
+
+#### CodeQL's Kotlin and Java
+
+GitHub's code scanning builds the app to read it, and refuses a Kotlin newer than it knows. CodeQL 2.27.7 reads Kotlin below 2.4.30 and Java up to 26 ([supported languages](https://codeql.github.com/docs/codeql-overview/supported-languages-and-frameworks/)). So `codeql.yml` changes the versions in its own copy of the build files, to Kotlin 2.4.21 and Java 25, before it scans. Nothing it builds is kept, and every other build uses the versions above.
+
+- **The source must compile with both.** A feature only the newest Kotlin has would fail the scan, not the build.
+- **When CodeQL catches up,** raise the two versions there, or remove the step once it reads the project's own.
 
 ## The desktop app
 

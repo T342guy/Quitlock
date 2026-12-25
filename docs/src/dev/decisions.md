@@ -46,7 +46,7 @@ Owner decision: the phone app stays on the newest stable Kotlin and Java, not on
 - **What it costs:** a version that is not long-term gets fixes only until the next one is out, so Java has to move every six months. Java 27 is due to be replaced about March 2027.
 - **What was checked:** the release APK refers to no Android or Java method missing on Android 10 that it did not refer to before, and the device tests pass on API 29 and 36.
 - **Tracemark** is built with Kotlin 2.4.21, which a newer Kotlin can use.
-- **CodeQL** may take a while to read a new Kotlin. When it cannot, its Kotlin scan fails until GitHub adds it, and the other scans go on.
+- **CodeQL** may take a while to read a new Kotlin. Its scan failed from the day of the move, so since 2026-12-25 it scans a build with the newest versions it reads ([Building](building.md#codeqls-kotlin-and-java)). Leaving it to fail until GitHub catches up, as first decided, left the app unscanned.
 
 ## Registering with Google for developer verification (2026-12-24)
 

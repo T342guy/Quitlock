@@ -36,13 +36,28 @@ jobs:
             build-mode: none
     steps:
       - uses: actions/checkout@v7
-      # CodeQL builds the Android app itself, which needs this Java
-      # (docs/src/dev/building.md, "Kotlin and Java").
+      # CodeQL builds the Android app itself, and stops at a Kotlin newer than
+      # it knows. So this job alone builds its copy with the newest pair CodeQL
+      # reads; nothing it builds is kept. Raise both as CodeQL catches up, and
+      # drop the second step once it reads the project's own
+      # (docs/src/dev/building.md, "CodeQL's Kotlin and Java").
       - if: matrix.language == 'java-kotlin'
         uses: actions/setup-java@v6
         with:
           distribution: temurin
-          java-version: 27
+          java-version: 25
+      - if: matrix.language == 'java-kotlin'
+        name: Use a Kotlin and a Java that CodeQL reads
+        working-directory: android
+        env:
+          KOTLIN: "2.4.21"
+          JAVA: "25"
+        run: |
+          sed -i -E "s/(kotlin\.jvm\"\) version )\"[^\"]+\"/\1\"$KOTLIN\"/" build.gradle.kts
+          sed -i -E "s/(VERSION_|JVM_|jvmToolchain\(|JavaLanguageVersion\.of\()[0-9]+/\1$JAVA/" app/build.gradle.kts core/build.gradle.kts
+          git diff
+          # Each of the three must have changed, or the lines above have gone stale.
+          test "$(git diff --name-only | wc -l)" -eq 3
       - uses: github/codeql-action/init@v4
         with:
           languages: ${{ matrix.language }}

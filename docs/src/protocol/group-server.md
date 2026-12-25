@@ -79,7 +79,7 @@ With the history and the waiting change, this is all the server is told, and the
 - **`signatures`:** the change waiting on the phone with partners' signatures it lacks, or absent.
 - **`unknown_phone`** means declined or removed. The phone ends the link.
 
-A field a version does not know is ignored. A changed meaning gets a new `v`.
+A field a version does not know is ignored, and so is an item of a `kind` it does not know: the phone leaves it out and does not answer it. A changed meaning gets a new `v`.
 
 ## Names and roles
 

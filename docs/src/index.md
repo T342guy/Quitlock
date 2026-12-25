@@ -8,8 +8,8 @@ head:
 hero:
   tagline: In the way of adult content. Out of the way of everything else.<span class="ql-hero-note">A free, open-source Android app that filters the whole phone, locks the filter in place, and makes itself slow to remove.</span>
   image:
-    file: ./images/logo.svg
-    alt: The QuitLock logo, a padlock with a tick
+    file: ./images/logo/padlock.svg
+    alt: The QuitLock logo, a padlock in the shape of a cube
   actions:
     - text: Get started
       link: /guide/getting-started

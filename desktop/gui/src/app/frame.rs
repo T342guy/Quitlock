@@ -66,12 +66,10 @@ impl App {
     }
 
     pub(super) fn rail(&mut self, ui: &mut egui::Ui) {
-        let p = theme::palette(ui.ctx());
         ui.add_space(20.0);
         ui.horizontal(|ui| {
             ui.add_space(10.0);
-            let (rect, _) = ui.allocate_exact_size(Vec2::splat(28.0), egui::Sense::hover());
-            icons::paint_logo(ui.painter(), rect, p.accent, p.amber, p.surface);
+            logo(ui, 32.0);
             ui.label(RichText::new("QuitLock").size(19.0).bold());
         });
         ui.add_space(20.0);
@@ -132,6 +130,16 @@ impl App {
             self.banner = None;
         }
     }
+}
+
+/// The logo, `size` points square. Beside the name, so it says nothing itself.
+fn logo(ui: &mut egui::Ui, size: f32) {
+    let png = include_bytes!("../../assets/logo-76.png");
+    ui.add(
+        egui::Image::from_bytes("bytes://logo.png", png)
+            .fit_to_exact_size(Vec2::splat(size))
+            .alt_text(""),
+    );
 }
 
 /// The state of the connection, as a rounded label with a dot.

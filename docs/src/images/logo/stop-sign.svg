@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 108 108" width="108" height="108" role="img" aria-label="QuitLock" fill-rule="evenodd">
+  <!-- The other app icon, chosen under Appearance on the phone. Drawn on the owner's design system's logo sheet (docs/src/dev/look.md).
+       scripts/make-logos.mjs makes every other copy from this file. -->
+  <defs>
+    <linearGradient id="g1" gradientUnits="userSpaceOnUse" x1="-40.00" y1="16.00" x2="-16.00" y2="53.00">
+      <stop offset="0.00" stop-color="#3A34D8"/>
+      <stop offset="1.00" stop-color="#2A1BA0"/>
+    </linearGradient>
+    <linearGradient id="g2" gradientUnits="userSpaceOnUse" x1="-16.00" y1="40.00" x2="16.00" y2="40.00">
+      <stop offset="0.00" stop-color="#3A1CA8"/>
+      <stop offset="1.00" stop-color="#6A1C9E"/>
+    </linearGradient>
+    <linearGradient id="g3" gradientUnits="userSpaceOnUse" x1="16.00" y1="53.00" x2="40.00" y2="16.00">
+      <stop offset="0.00" stop-color="#8A1E9A"/>
+      <stop offset="1.00" stop-color="#C2337E"/>
+    </linearGradient>
+    <linearGradient id="g4" gradientUnits="userSpaceOnUse" x1="-36.00" y1="-34.00" x2="38.00" y2="36.00">
+      <stop offset="0.00" stop-color="#B9A2FF"/>
+      <stop offset="0.33" stop-color="#6A4DFF"/>
+      <stop offset="0.67" stop-color="#A32FE0"/>
+      <stop offset="1.00" stop-color="#FF4FA0"/>
+    </linearGradient>
+    <radialGradient id="g5" gradientUnits="userSpaceOnUse" cx="-40.00" cy="26.00" r="46.00">
+      <stop offset="0.00" stop-color="#4FC3FF" stop-opacity="0.75"/>
+      <stop offset="1.00" stop-color="#4FC3FF" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="g6" gradientUnits="userSpaceOnUse" cx="42.00" cy="-22.00" r="44.00">
+      <stop offset="0.00" stop-color="#FF9A3C" stop-opacity="0.9"/>
+      <stop offset="0.50" stop-color="#FF6A6A" stop-opacity="0.35"/>
+      <stop offset="1.00" stop-color="#FF4FA0" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="g7" gradientUnits="userSpaceOnUse" x1="-36.00" y1="-36.00" x2="36.00" y2="36.00">
+      <stop offset="0.00" stop-color="#FFFFFF" stop-opacity="0.75"/>
+      <stop offset="1.00" stop-color="#FFFFFF" stop-opacity="0.35"/>
+    </linearGradient>
+    <linearGradient id="g8" gradientUnits="userSpaceOnUse" x1="0.00" y1="-22.00" x2="0.00" y2="24.00">
+      <stop offset="0.00" stop-color="#FFF3C4"/>
+      <stop offset="0.50" stop-color="#FFC04A"/>
+      <stop offset="1.00" stop-color="#FF7A2A"/>
+    </linearGradient>
+  </defs>
+  <g transform="translate(54.00 47.02) scale(1.074)">
+    <path d="M-40.05 29.01L-16.00 53.05L-16.00 39.93L-39.95 15.98L-39.95 -15.98L-16.00 -39.93L-16.00 -40.05L-40.05 -16.01Z" fill="url(#g1)"/>
+    <path d="M-16.04 53.04L16.02 53.05L16.05 39.88L15.98 39.95L-15.98 39.95L-16.05 39.88ZM16.04 -40.04L-16.00 -40.05L-16.05 -39.88L-15.98 -39.95L15.98 -39.95L16.05 -39.88Z" fill="url(#g2)"/>
+    <path d="M16.00 53.05L40.05 29.01L40.05 -16.00L16.00 -40.05L16.00 -39.93L39.95 -15.98L39.95 15.98L16.00 39.93Z" fill="url(#g3)"/>
+    <path d="M-16.00 -40.00L16.00 -40.00L40.00 -16.00L40.00 16.00L16.00 40.00L-16.00 40.00L-40.00 16.00L-40.00 -16.00Z" fill="url(#g4)"/>
+    <path d="M-16.00 -40.00L16.00 -40.00L40.00 -16.00L40.00 16.00L16.00 40.00L-16.00 40.00L-40.00 16.00L-40.00 -16.00Z" fill="url(#g5)"/>
+    <path d="M-16.00 -40.00L16.00 -40.00L40.00 -16.00L40.00 16.00L16.00 40.00L-16.00 40.00L-40.00 16.00L-40.00 -16.00Z" fill="url(#g6)"/>
+    <path d="M-36.00 -14.34L-36.00 14.34L-14.34 36.00L14.34 36.00L36.00 14.34L36.00 -14.34L14.34 -36.00L-14.34 -36.00ZM13.02 -32.80L32.80 -13.02L32.80 13.02L13.02 32.80L-13.02 32.80L-32.80 13.02L-32.80 -13.02L-13.02 -32.80Z" fill="url(#g7)"/>
+    <path d="M-8.00 -24.00L8.00 -24.00L16.00 -16.00L16.00 -4.00L8.00 4.00L16.00 24.00L-16.00 24.00L-8.00 4.00L-16.00 -4.00L-16.00 -16.00Z" fill="#22107A"/>
+    <path d="M8.00 -20.00L-8.00 -20.00L-16.00 -12.00L-16.00 -4.00L-8.00 4.00L-16.00 24.00L16.00 24.00L8.00 4.00L16.00 -4.00L16.00 -12.00Z" fill="url(#g8)"/>
+  </g>
+</svg>

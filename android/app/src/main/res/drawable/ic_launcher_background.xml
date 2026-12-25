@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- The dark plate behind either app icon, the same in both themes. -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
-    <solid android:color="@color/icon_bg" />
+    <gradient android:angle="315" android:startColor="#221D38" android:endColor="#0E0C16" />
 </shape>

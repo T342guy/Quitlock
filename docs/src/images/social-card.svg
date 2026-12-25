@@ -1,26 +1,36 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" width="1200" height="630" role="img" aria-label="QuitLock: in the way of adult content, out of the way of everything else">
   <!-- The preview shown when a link to quitlock.org is shared (og:image in
-       docs/astro.config.mjs). The lock is the logo (logo.svg). Served as
-       docs/public/social-card.png; after a change, render it again with
-       magick -background none docs/src/images/social-card.svg docs/public/social-card.png -->
+       docs/astro.config.mjs). scripts/make-logos.mjs draws the logo on it and
+       writes docs/public/social-card.png: run it again after a change here. -->
   <defs>
-    <radialGradient id="glow" cx="240" cy="315" r="330" gradientUnits="userSpaceOnUse">
-      <stop offset="0" stop-color="#3DD68C" stop-opacity="0.18"/>
-      <stop offset="1" stop-color="#3DD68C" stop-opacity="0"/>
+    <radialGradient id="orange" cx="980" cy="250" r="330" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#FF943A" stop-opacity="0.55"/>
+      <stop offset="1" stop-color="#FF943A" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="magenta" cx="900" cy="330" r="400" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#E93A96" stop-opacity="0.45"/>
+      <stop offset="1" stop-color="#E93A96" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="violet" cx="780" cy="330" r="470" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#6E54FF" stop-opacity="0.4"/>
+      <stop offset="1" stop-color="#6E54FF" stop-opacity="0"/>
     </radialGradient>
   </defs>
-  <rect width="1200" height="630" fill="#14171C"/>
-  <rect width="1200" height="630" fill="url(#glow)"/>
-  <g transform="translate(-84 -15) scale(6)">
-    <path d="M42,50 L42,42 A12,12 0 0 1 66,42 L66,50" fill="none" stroke="#3DD68C" stroke-width="5" stroke-linecap="round"/>
-    <path d="M36,50 L72,50 A4,4 0 0 1 76,54 L76,76 A4,4 0 0 1 72,80 L36,80 A4,4 0 0 1 32,76 L32,54 A4,4 0 0 1 36,50 Z" fill="#3DD68C"/>
-    <path d="M45,65 L51,71 L63,59" fill="none" stroke="#14171C" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect width="1200" height="630" fill="#0E0D12"/>
+  <rect x="24" y="24" width="1152" height="582" rx="24" fill="#1C1A23"/>
+  <g clip-path="inset(24px round 24px)">
+    <rect x="24" y="24" width="1152" height="582" rx="24" fill="url(#violet)"/>
+    <rect x="24" y="24" width="1152" height="582" rx="24" fill="url(#magenta)"/>
+    <rect x="24" y="24" width="1152" height="582" rx="24" fill="url(#orange)"/>
   </g>
-  <g font-family="Noto Sans, Liberation Sans, sans-serif">
-    <text x="450" y="236" font-size="104" font-weight="700" fill="#FFFFFF">QuitLock</text>
-    <text x="452" y="318" font-size="38" fill="#E6EAF0">In the way of adult content.</text>
-    <text x="452" y="368" font-size="38" fill="#E6EAF0">Out of the way of everything else.</text>
-    <text x="452" y="448" font-size="28" fill="#9AA4B2">A free, open-source Android app</text>
-    <text x="452" y="490" font-size="28" font-weight="700" fill="#3DD68C">quitlock.org</text>
+  <g font-family="JetBrains Mono" font-weight="800" font-size="56" letter-spacing="-2" fill="#F0EEF5">
+    <text x="80" y="188">In the way of</text>
+    <text x="80" y="256">adult content.</text>
+    <text x="80" y="324">Out of the way of</text>
+    <text x="80" y="392">everything else.</text>
+  </g>
+  <g font-family="Inter" font-size="28">
+    <text x="80" y="470" fill="#C6C2D0">QuitLock, a free, open-source Android app</text>
+    <text x="80" y="518" font-weight="700" fill="#B3A7FF">quitlock.org</text>
   </g>
 </svg>

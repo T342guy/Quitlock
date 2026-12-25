@@ -152,7 +152,7 @@ class LinkService : Service() {
                 else -> context.getString(R.string.link_notice_ready)
             }
             val builder = Notification.Builder(context, CHANNEL)
-                .setSmallIcon(R.drawable.ic_session)
+                .setSmallIcon(R.drawable.ic_notification)
                 .setContentTitle(title)
                 .setOngoing(true)
                 .setContentIntent(

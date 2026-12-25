@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/src/images/logo.svg" alt="QuitLock logo" width="104" height="104">
+  <img src="docs/src/images/logo/padlock.svg" alt="QuitLock logo" width="104" height="104">
 </p>
 
 <h1 align="center">QuitLock</h1>

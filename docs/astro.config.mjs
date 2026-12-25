@@ -22,7 +22,7 @@ export default defineConfig({
       title: "QuitLock",
       description:
         "QuitLock: a free, open-source Android app. In the way of adult content, out of the way of everything else.",
-      logo: { src: "./src/images/logo.svg" },
+      logo: { src: "./src/images/logo/padlock.svg" },
       favicon: "/favicon.svg",
       // The preview shown when a link to the book is shared: its source is
       // src/images/social-card.svg.

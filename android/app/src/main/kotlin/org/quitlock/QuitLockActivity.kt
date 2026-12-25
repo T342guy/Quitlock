@@ -346,7 +346,7 @@ abstract class QuitLockActivity : Activity() {
         if (back) header.addView(iconButton(R.drawable.ic_back, R.string.back, ::finish))
         // The main screen opens with the QuitLock mark.
         if (!back) header.addView(ImageView(this).apply {
-            setImageResource(R.drawable.ic_mark)
+            setImageResource(R.drawable.logo)
             importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
         }, LinearLayout.LayoutParams(dp(28), dp(28)).apply { marginStart = dp(4) })
         header.addView(

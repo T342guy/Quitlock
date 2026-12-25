@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 108 108" width="108" height="108" role="img" aria-label="QuitLock" fill-rule="evenodd">
+  <!-- The stop sign in one colour. Drawn on the owner's design system's logo sheet (docs/src/dev/look.md).
+       scripts/make-logos.mjs makes every other copy from this file. -->
+  <path d="M97.48 64.87L71.39 90.96L71.39 104.00L97.48 77.91Z" fill="#000" fill-opacity=".5"/>
+  <path d="M71.39 90.96L36.61 90.96L36.61 104.00L71.39 104.00Z" fill="#000" fill-opacity=".5"/>
+  <path d="M36.61 90.96L10.52 64.87L10.52 77.91L36.61 104.00Z" fill="#000" fill-opacity=".5"/>
+  <path d="M36.61 4.00L71.39 4.00L97.48 30.09L97.48 64.87L71.39 90.96L36.61 90.96L10.52 64.87L10.52 30.09ZM38.41 8.35L69.59 8.35L93.13 31.89L93.13 63.07L69.59 86.61L38.41 86.61L14.87 63.07L14.87 31.89Z" fill="#000"/>
+  <path d="M39.85 11.83L68.15 11.83L89.65 33.33L89.65 61.63L68.15 83.13L39.85 83.13L18.35 61.63L18.35 33.33ZM45.30 21.39L62.70 21.39L71.39 30.09L71.39 43.13L62.70 51.83L71.39 73.57L36.61 73.57L45.30 51.83L36.61 43.13L36.61 30.09Z" fill="#000"/>
+</svg>

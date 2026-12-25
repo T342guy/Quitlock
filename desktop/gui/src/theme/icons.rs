@@ -57,35 +57,6 @@ pub fn paint(painter: &Painter, rect: Rect, icon: Icon, color: Color32) {
     paint_path(painter, rect, 24.0, icon.path(), 1.75, color);
 }
 
-/// Paint the QuitLock mark: a padlock whose round body is the bowl of a
-/// Q, with an amber keyhole. `ground` is the colour behind it, which cuts
-/// the Q's tail free of the body. Drawn on a 32-unit grid.
-pub fn paint_logo(painter: &Painter, rect: Rect, petrol: Color32, amber: Color32, ground: Color32) {
-    let scale = rect.width().min(rect.height()) / 32.0;
-    let origin = rect.center() - Vec2::splat(16.0 * scale);
-    let at = |x: f32, y: f32| origin + vec2(x, y) * scale;
-    paint_path(
-        painter,
-        rect,
-        32.0,
-        "M10.5 13V9.5a5.5 5.5 0 0 1 11 0V13",
-        3.0,
-        petrol,
-    );
-    painter.circle_filled(at(16.0, 19.5), 9.0 * scale, petrol);
-    let tail = "M21 24.5l5.5 5.5";
-    paint_path(painter, rect, 32.0, tail, 6.0, ground);
-    paint_path(painter, rect, 32.0, tail, 3.0, petrol);
-    painter.circle_filled(at(16.0, 18.0), 2.3 * scale, amber);
-    let keyhole = vec![
-        at(14.8, 19.2),
-        at(17.2, 19.2),
-        at(17.9, 23.8),
-        at(14.1, 23.8),
-    ];
-    painter.add(Shape::convex_polygon(keyhole, amber, Stroke::NONE));
-}
-
 /// Paint SVG path data drawn on a `grid`-unit square into `rect`, with round ends.
 pub fn paint_path(
     painter: &Painter,

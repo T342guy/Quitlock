@@ -141,6 +141,7 @@ fn describe(
     let (text, tone) = lifecycle(entry)
         .or_else(|| connection(entry))
         .or_else(|| change(entry))
+        .or_else(|| group(entry))
         .or_else(|| people(entry, previous_config, had_partner, &mut details))
         .or_else(|| guard(entry, &mut details))
         .unwrap_or_else(|| {
@@ -269,10 +270,10 @@ fn change(entry: &Entry) -> Option<Words> {
     Some(match entry.kind.as_str() {
         "bundle" => {
             let what = bundle_type(s("type"));
-            let via = if s("via") == "session" {
-                ""
-            } else {
-                " (from a file)"
+            let via = match s("via") {
+                "session" => "",
+                "group" => " (from the group)",
+                _ => " (from a file)",
             };
             match (s("code"), s("effect")) {
                 ("ok", "delayed") => (
@@ -355,6 +356,37 @@ fn change(entry: &Entry) -> Option<Words> {
             }
         }
         _ => return None,
+    })
+}
+
+/// A group's own server: joining, leaving, and what the holder made of what it
+/// sent (docs/src/protocol/group-server.md).
+fn group(entry: &Entry) -> Option<Words> {
+    let data = &entry.data;
+    if entry.kind != "group" {
+        return None;
+    }
+    let what = match str_of(data, "item") {
+        "add_leader" => "a leader as a partner",
+        "suggestion" => "a suggested change",
+        "log_request" => "a request for the app log",
+        _ => "something",
+    };
+    Some(match str_of(data, "step") {
+        "asked" => ("Asked to join a group".to_string(), Tone::Plain),
+        "joined" => ("Joined a group".to_string(), Tone::Notice),
+        "left" => ("Left the group".to_string(), Tone::Notice),
+        "ended" => (
+            "The group declined or removed this phone".to_string(),
+            Tone::Notice,
+        ),
+        "lost" => (
+            "The phone's link with its group was damaged and is gone".to_string(),
+            Tone::Notice,
+        ),
+        "accepted" => (format!("Accepted from the group: {what}"), Tone::Notice),
+        "declined" => (format!("Declined from the group: {what}"), Tone::Plain),
+        step => (format!("Group: {step}"), Tone::Plain),
     })
 }
 

@@ -130,6 +130,23 @@ class EventWords(private val host: QuitLockActivity) {
                     )
                 }
             }
+            "group" -> {
+                val item = when (str("item")) {
+                    "add_leader" -> getString(R.string.ev_group_add_leader)
+                    "suggestion" -> getString(R.string.ev_group_suggestion)
+                    "log_request" -> getString(R.string.ev_group_log_request)
+                    else -> str("item")
+                }
+                when (str("step")) {
+                    "asked" -> getString(R.string.ev_group_asked)
+                    "joined" -> getString(R.string.ev_group_joined)
+                    "left" -> getString(R.string.ev_group_left)
+                    "lost" -> getString(R.string.ev_group_lost)
+                    "accepted" -> getString(R.string.ev_group_accepted, item)
+                    "declined" -> getString(R.string.ev_group_declined, item)
+                    else -> getString(R.string.ev_group_ended)
+                }
+            }
             "phone_secret" -> {
                 val role = getString(if (str("role") == "partner") R.string.role_partner else R.string.role_owner)
                 getString(

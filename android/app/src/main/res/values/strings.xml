@@ -221,6 +221,17 @@
     <string name="ev_update_failed">An update did not install</string>
     <string name="ev_update_outside">Replaced by version %1$s outside QuitLock\'s own update</string>
     <string name="history_more">“quitlock log pull” on your computer shows the full history.</string>
+    <string name="ev_group_asked">Asked to join a group</string>
+    <string name="ev_group_joined">Joined a group</string>
+    <string name="ev_group_left">Left the group</string>
+    <string name="ev_group_ended">The group declined or removed this phone</string>
+    <string name="ev_group_lost">The link with the group was damaged and is gone</string>
+    <string name="ev_group_accepted">Accepted from the group: %1$s</string>
+    <string name="ev_group_declined">Declined from the group: %1$s</string>
+    <string name="ev_group_add_leader">a leader as a partner</string>
+    <string name="ev_group_suggestion">a suggested change</string>
+    <string name="ev_group_log_request">a request for the app log</string>
+
     <!-- People and approvals (docs/src/design/authorisation.md) -->
     <string name="section_people">People</string>
     <string name="role_owner">the owner</string>

@@ -18,7 +18,8 @@
 #
 # The Windows CLI is not checked here.
 #
-# Needs: a JDK and the Android SDK (found as in scripts/build.sh), unzip.
+# Needs: the JDK that release was built with (docs/src/dev/releasing.md,
+# "Checking a release") and the Android SDK (found as in scripts/build.sh), unzip.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"

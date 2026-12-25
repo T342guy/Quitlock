@@ -42,7 +42,7 @@ jobs:
       - uses: actions/setup-java@v6
         with:
           distribution: temurin
-          java-version: 21
+          java-version: 27
       # The action keeps its cache only for the default branch (main) unless
       # told otherwise; work is pushed to dev, so dev keeps one too, and runs
       # stop downloading every plugin and library afresh.

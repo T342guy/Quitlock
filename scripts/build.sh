@@ -23,7 +23,7 @@
 #                        for example x86_64-pc-windows-gnu (the toolchain must
 #                        be installed)
 #
-# Needs: cargo for the CLI and the desktop app; a JDK and the Android SDK for the APK. The SDK is
+# Needs: cargo for the CLI and the desktop app; JDK 27 and the Android SDK for the APK. The SDK is
 # found through ANDROID_HOME, ANDROID_SDK_ROOT, android/local.properties or
 # ~/Android/Sdk, in that order.
 set -euo pipefail
@@ -108,7 +108,7 @@ find_sdk() {
 }
 
 build_apk() {
-    command -v java >/dev/null || [ -n "${JAVA_HOME:-}" ] || die "no JDK found; install JDK 17 or later"
+    command -v java >/dev/null || [ -n "${JAVA_HOME:-}" ] || die "no JDK found; install JDK 27"
     find_sdk
     export ANDROID_HOME
     local variant=Debug dir=debug file=app-debug.apk name=quitlock-dev.apk

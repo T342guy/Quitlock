@@ -51,9 +51,26 @@ android {
     // instant removal and the developer tools. src/release holds stubs that
     // say they are absent.
 
+    // The class files D8 turns into the APK's dex. No phone runs them, so
+    // this is not tied to an Android version, only to what D8 can read
+    // (docs/src/dev/building.md, "Kotlin and Java").
     compileOptions {
-        sourceCompatibility = JavaVersion.VERSION_17
-        targetCompatibility = JavaVersion.VERSION_17
+        sourceCompatibility = JavaVersion.VERSION_27
+        targetCompatibility = JavaVersion.VERSION_27
+    }
+
+    // Lint must run on a Java at least as new as the one built for.
+    lint {
+        toolchain {
+            languageVersion.set(JavaLanguageVersion.of(27))
+        }
+    }
+}
+
+// One JDK for every build, whichever one runs Gradle.
+java {
+    toolchain {
+        languageVersion.set(JavaLanguageVersion.of(27))
     }
 }
 

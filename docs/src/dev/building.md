@@ -14,7 +14,7 @@ scripts/build.sh apk --release    # release APK, unsigned (signed releases come 
 scripts/build.sh --help           # all options: --version-code, --version-name, --target
 ```
 
-It needs Rust 1.95 or newer for the CLI and the desktop app, and a JDK (17 or newer) and the Android SDK for the app. The SDK is found through `ANDROID_HOME`, `ANDROID_SDK_ROOT`, `android/local.properties` or `~/Android/Sdk`. The book needs Node.js (the version in `docs/.node-version`): run `npm ci` in `docs/` once, then `npm run dev` there shows it at <http://localhost:4321> while you edit. It is built with [Starlight](https://starlight.astro.build/).
+It needs Rust 1.95 or newer for the CLI and the desktop app, and JDK 27 ([Kotlin and Java](#kotlin-and-java)) and the Android SDK for the app. The SDK is found through `ANDROID_HOME`, `ANDROID_SDK_ROOT`, `android/local.properties` or `~/Android/Sdk`. The book needs Node.js (the version in `docs/.node-version`): run `npm ci` in `docs/` once, then `npm run dev` there shows it at <http://localhost:4321> while you edit. It is built with [Starlight](https://starlight.astro.build/).
 
 ## Dev and release builds
 
@@ -83,6 +83,16 @@ cd android
 ```
 
 Gradle adds entries only for the pinned libraries and keeps the trust rules. Look at the diff before committing it: an entry that changed for a version you did not change means a library was swapped.
+
+### Kotlin and Java
+
+The phone app is kept on the newest stable Kotlin and Java, not only the long-term versions of Java ([Decisions](decisions.md#newest-kotlin-and-java-2026-12-24)). Today that is Kotlin 2.5.0 and Java 27.
+
+- **One JDK for every build.** The build files ask Gradle for a Java 27 toolchain, for compiling, tests and lint alike. Any Java that Gradle supports can start it; it then finds a JDK 27 installed in the usual places. It does not download one: a build that makes releases fetches as little as it can.
+- **No phone runs Java class files.** D8, part of the Android plugin, turns them into the APK's dex. So the number has nothing to do with which Android versions QuitLock runs on, only with what D8 can read. Android's documentation does not say how new that may be, so a move is tried first: the build, then the device tests on API 29 and 36.
+- **A newer JDK offers methods that older phones lack,** and compiling `android/core` against it gives no warning. The device tests on API 29 are what would find one.
+
+To move to a new Java, change every `27` in `android/app/build.gradle.kts` and `android/core/build.gradle.kts`, `java-version` in the workflows, and this page. QuitLock Circle builds `android/core` from this source, so its `java` version moves at the same time.
 
 ## The desktop app
 

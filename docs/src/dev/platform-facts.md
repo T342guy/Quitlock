@@ -415,6 +415,12 @@ Asked from a computer, over plain DNS to Cloudflare for families (1.1.1.3) and C
 - "Open" means the name resolves. It says nothing about what the app then shows.
 - These are answers on one day, from one place, as in item 34.
 
+### 39. Java 27 class files on Android (built and run 2026-12-24)
+
+- Android's documentation names Java 17 as the newest language version and gives no newest class file. The D8 in Android plugin 9.5.3 (version 9.5.29) refuses class files newer than major version 71, which is Java 27.
+- With Kotlin 2.5.0 and Java 27, the release APK refers to no Android or Java method missing from API 29 that the APK built for Java 17 did not refer to too, by the SDK's `api-versions.xml`. The device tests pass on API 29 and 36 emulators.
+- Lint refuses to run on a Java older than the one built for, so it has the same toolchain ([Building](building.md#kotlin-and-java)).
+
 ## Other findings
 
 - **`DISALLOW_ADD_MANAGED_PROFILE` is always in force on a device with a device owner,** armed or not, and clearing it as device owner has no effect (API 36 and API 29 emulators). The app still applies it at arm, which is harmless, and it goes away when device owner is cleared.

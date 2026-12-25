@@ -39,6 +39,15 @@ Android turns its backup service off on a phone with a device owner, and QuitLoc
 
 The CLI looks for a phone by its MTP, PTP or adb interface. A PTP camera matches too, and is then sent AOA request 51, which it should stall. Harmless as far as is known; narrowing the match would miss phones in PTP mode.
 
+## Newest Kotlin and Java (2026-12-24)
+
+Owner decision: the phone app stays on the newest stable Kotlin and Java, not only Java's long-term versions. It moved from Kotlin 2.4.21 to 2.5.0, and from Java 17 class files, built with Java 21 in CI, to Java 27 for both ([Building](building.md#kotlin-and-java)).
+
+- **What it costs:** a version that is not long-term gets fixes only until the next one is out, so Java has to move every six months. Java 27 is due to be replaced about March 2027.
+- **What was checked:** the release APK refers to no Android or Java method missing on Android 10 that it did not refer to before, and the device tests pass on API 29 and 36.
+- **Tracemark** is built with Kotlin 2.4.21, which a newer Kotlin can use.
+- **CodeQL** may take a while to read a new Kotlin. When it cannot, its Kotlin scan fails until GitHub adds it, and the other scans go on.
+
 ## Registering with Google for developer verification (2026-12-24)
 
 Owner decision: register, rather than count on an exemption. From 2027 Android will refuse to install or update apps whose developer has not registered with Google, on certified phones, unless the phone is managed. QuitLock's phones have a device owner, but Google describes managed phones as enrolled through a management service, which these are not, and has not said whether one set over adb counts ([Platform facts](platform-facts.md), item 27). If it does not, an armed phone running an unregistered QuitLock could be updated only over adb, in a debugging window, or after an exit.

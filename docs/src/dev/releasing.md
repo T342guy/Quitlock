@@ -51,7 +51,7 @@ How reproducible the builds are has been checked locally only, not yet against a
 
 - Two builds of the CLI from copies of the source in different directories, with the workflow's path remapping, gave byte-identical binaries (x86_64 Linux, glibc target; no local paths left in the binary).
 - A release APK built in a fresh copy of the source at a different path had exactly the same files inside as one built in the working tree and then signed.
-- A different JDK or Android build tools version may change the APK. The workflow uses Temurin 21 and the newest build tools on the runner; use the same if a comparison fails.
+- A different JDK or Android build tools version may change the APK. The workflow uses Temurin 27 and the newest build tools on the runner; releases up to 1.0.0-rc4 were built with Temurin 21. Use the same if a comparison fails.
 
 ## Making the release key (once)
 

@@ -36,6 +36,13 @@ jobs:
             build-mode: none
     steps:
       - uses: actions/checkout@v7
+      # CodeQL builds the Android app itself, which needs this Java
+      # (docs/src/dev/building.md, "Kotlin and Java").
+      - if: matrix.language == 'java-kotlin'
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 27
       - uses: github/codeql-action/init@v4
         with:
           languages: ${{ matrix.language }}

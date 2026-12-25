@@ -5,6 +5,11 @@ description: "What each milestone of QuitLock added, newest first, with links to
 
 QuitLock was built in milestones. Each entry says what it added; the reasons for choices along the way are in [Decisions](decisions.md), and what is still unchecked in [Open items](open-items.md). The full record is in the git history.
 
+## 40. Kotlin 2.5.0 and Java 27 (2026-12-24)
+
+- **The phone app is built with Kotlin 2.5.0 and Java 27,** the newest stable versions, instead of Kotlin 2.4.21 and Java 17 ([Building](building.md#kotlin-and-java), [Decisions](decisions.md#newest-kotlin-and-java-2026-12-24)). Nothing changes on the phone. Building it now needs JDK 27.
+- Checked on API 29 and 36 emulators, not yet on a phone.
+
 ## 39. Version 1.0.0-rc4: logs that say more (2026-12-24)
 
 - **Version 1.0.0-rc4,** the fourth release candidate, with the changes below and those of the two entries before this one. Phones running 1.0.0-rc2 or later install it at once with the owner's approval; phones still on 1.0.0-rc1 make it wait out their delay.

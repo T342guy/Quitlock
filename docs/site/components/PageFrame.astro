@@ -2,12 +2,23 @@
 // Starlight's own page frame, with the glow behind the islands
 // (docs/src/dev/look.md, "The site"). A mouse draws the four lights after it.
 // For touch, and for people who ask for less motion, they stay where they are.
+//
+// The glow is there twice: behind the page, and again over it, cut down to the
+// ground around the header, where the page scrolls out of sight. The two always
+// show the same picture, so the glow has no edge there.
 import PageFrame from "@astrojs/starlight/components/PageFrame.astro";
 ---
 
-<div class="ql-glow" aria-hidden="true">
-  <i class="blue"></i><i class="violet"></i><i class="magenta"></i><i class="orange"></i>
-</div>
+{
+  ["ql-glow", "ql-glow ql-frame"].map((name) => (
+    <div class={name} aria-hidden="true">
+      <i class="blue" />
+      <i class="violet" />
+      <i class="magenta" />
+      <i class="orange" />
+    </div>
+  ))
+}
 <PageFrame>
   <slot name="header" slot="header" />
   <slot name="sidebar" slot="sidebar" />
@@ -23,8 +34,8 @@ import PageFrame from "@astrojs/starlight/components/PageFrame.astro";
     { name: "magenta", speed: 8.5, dx: -20, dy: 20 },
     { name: "orange", speed: 15, dx: 30, dy: -20 },
   ].flatMap((light) => {
-    const element = document.querySelector<HTMLElement>(`.ql-glow .${light.name}`);
-    return element ? [{ ...light, element, x: 0, y: 0 }] : [];
+    const copies = [...document.querySelectorAll<HTMLElement>(`.ql-glow .${light.name}`)];
+    return copies[0] ? [{ ...light, element: copies[0], copies, x: 0, y: 0 }] : [];
   });
   const still = matchMedia("(prefers-reduced-motion: reduce)");
   let target = { x: 0, y: 0 };
@@ -42,7 +53,8 @@ import PageFrame from "@astrojs/starlight/components/PageFrame.astro";
       const share = 1 - Math.exp(-light.speed * seconds);
       light.x += (goalX - light.x) * share;
       light.y += (goalY - light.y) * share;
-      light.element.style.transform = `translate3d(${light.x.toFixed(1)}px, ${light.y.toFixed(1)}px, 0)`;
+      const moved = `translate3d(${light.x.toFixed(1)}px, ${light.y.toFixed(1)}px, 0)`;
+      for (const copy of light.copies) copy.style.transform = moved;
       furthest = Math.max(furthest, Math.abs(goalX - light.x), Math.abs(goalY - light.y));
     }
     frame = furthest > 0.5 ? requestAnimationFrame(step) : 0;
@@ -66,7 +78,7 @@ import PageFrame from "@astrojs/starlight/components/PageFrame.astro";
     frame = 0;
     for (const light of LIGHTS) {
       light.x = light.y = 0;
-      light.element.style.transform = "";
+      for (const copy of light.copies) copy.style.transform = "";
     }
   });
 </script>

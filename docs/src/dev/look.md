@@ -137,7 +137,7 @@ The book is built with Starlight, whose own styles are in cascade layers, so the
 - **`content.css`:** what Markdown becomes: notices, tables, code.
 - **`home.css`:** the home page. `docs/src/index.md` stays plain Markdown in `<div>`s with a class.
 
-**The glow** is four soft lights on the ground behind the islands, seen in the gaps and through the home page's first island. A mouse draws them after it, orange first. For touch, and for people who ask for less motion, they stay where they are. It is `docs/site/components/PageFrame.astro`, the one part of Starlight that is replaced.
+**The glow** is four soft lights on the ground behind the islands, seen in the gaps and through the home page's first island. A mouse draws them after it, orange first. For touch, and for people who ask for less motion, they stay where they are. A second copy lies over the page, cut down to the ground around the header (`.ql-frame` in `frame.css`): the page scrolls out of sight under it with its corners still round, and the glow has no edge there. Both are in `docs/site/components/PageFrame.astro`, the one part of Starlight that is replaced.
 
 **The fonts** come from the `@fontsource` packages and are served by the site itself. A page loads nothing from another host.
 

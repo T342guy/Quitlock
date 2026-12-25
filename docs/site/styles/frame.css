@@ -14,12 +14,50 @@
     }
 }
 
-/* The header: an island on a strip of ground, so that the page scrolls away
-   under the strip and never shows in the gap above it. */
+/* The browser's scrollbars, in the site's colours. In a list, the bar keeps to
+   the straight part of its side, clear of the round corners; only Chromium and
+   Safari can be told that, and only by the older names. */
+
+:root {
+    scrollbar-color: var(--ql-edge) var(--ql-ground);
+}
+
+:is(.sidebar-pane, .right-sidebar-panel)::-webkit-scrollbar {
+    width: 6px;
+}
+
+:is(.sidebar-pane, .right-sidebar-panel)::-webkit-scrollbar-button {
+    display: none;
+}
+
+:is(.sidebar-pane, .right-sidebar-panel)::-webkit-scrollbar-track {
+    margin-block: 24px;
+}
+
+:is(.sidebar-pane, .right-sidebar-panel)::-webkit-scrollbar-thumb {
+    border-radius: 3px;
+    background: var(--ql-raised);
+}
+
+.sidebar-pane,
+.right-sidebar-panel {
+    scrollbar-color: auto;
+}
+
+@supports not selector(::-webkit-scrollbar) {
+    .sidebar-pane,
+    .right-sidebar-panel {
+        scrollbar-width: thin;
+        scrollbar-color: var(--ql-raised) transparent;
+    }
+}
+
+/* The header: an island on the ground. The page scrolls away under .ql-frame,
+   further down, and never shows in the gaps around it. */
 
 header.header {
     padding: var(--ql-gap);
-    background: var(--ql-ground);
+    background: none;
     border: 0;
 }
 
@@ -133,8 +171,19 @@ starlight-theme-select select {
         color: var(--ql-ink);
     }
 
+    /* The menu is an island too, with nothing of the page around it: the
+       ground covers the page while the menu is open. */
     .sidebar-pane {
-        background: var(--ql-ground);
+        inset: var(--sl-nav-height) var(--ql-gap) var(--ql-gap);
+        width: auto;
+        border-radius: 24px;
+        background: var(--ql-island);
+    }
+
+    :root:has(.sidebar-pane:popover-open) .ql-frame {
+        z-index: var(--sl-z-index-menu);
+        height: 100%;
+        mask: none;
     }
 }
 
@@ -188,8 +237,6 @@ starlight-theme-select select {
         border: 0;
         border-radius: 24px;
         scrollbar-gutter: auto;
-        scrollbar-width: thin;
-        scrollbar-color: var(--ql-raised) transparent;
     }
 }
 
@@ -224,8 +271,12 @@ starlight-theme-select select {
         border-radius: 24px;
         background: var(--ql-island);
         overflow-y: auto;
-        scrollbar-width: thin;
-        scrollbar-color: var(--ql-raised) transparent;
+    }
+
+    /* As wide as the island lets it be, not as wide as Starlight's own panel. */
+    .right-sidebar-panel .sl-container {
+        width: auto;
+        max-width: none;
     }
 
     /* The page takes all the room between the two lists. */
@@ -260,7 +311,7 @@ starlight-theme-select select {
 mobile-starlight-toc nav {
     top: var(--sl-nav-height);
     border: 0;
-    background: var(--ql-ground);
+    background: none;
 }
 
 mobile-starlight-toc summary {
@@ -277,9 +328,12 @@ mobile-starlight-toc .toggle {
     background: var(--ql-raised);
 }
 
+/* Open, the list lies on the page's island, so it is a step lighter. */
 mobile-starlight-toc .dropdown {
     margin: var(--ql-gap);
-    border-radius: 18px;
+    border: 0;
+    border-radius: 24px;
+    background: var(--ql-raised);
 }
 
 /* The end of a page: its neighbours. */
@@ -334,6 +388,40 @@ mobile-starlight-toc .dropdown {
 .ql-glow .magenta { --light: #e93a96; --strength: var(--ql-glow-magenta); --size: 760px; --x: 72%; --y: 0.46; }
 .ql-glow .violet { --light: #6e54ff; --strength: var(--ql-glow-violet); --size: 920px; --x: 64%; --y: 0.44; }
 .ql-glow .blue { --light: #3a96ff; --strength: var(--ql-glow-blue); --size: 960px; --x: 56%; --y: 0.58; }
+
+/* The ground over the page: the strip around the header, and the two round
+   corners the page has under it, however far it is scrolled. Above the page,
+   below the header and the lists. */
+
+.ql-frame {
+    --corner: 24px;
+    --strip: calc(var(--sl-nav-height) + var(--sl-mobile-toc-height));
+    --page-start: var(--ql-gap);
+    --page-end: var(--ql-gap);
+    bottom: auto;
+    z-index: 3;
+    height: calc(var(--strip) + var(--corner));
+    background: var(--ql-ground);
+    mask:
+        linear-gradient(#000 0 0) 0 0 / 100% var(--strip),
+        radial-gradient(circle at 100% 100%, transparent var(--corner), #000 calc(var(--corner) + 0.5px))
+            left var(--page-start) top var(--strip) / var(--corner) var(--corner),
+        radial-gradient(circle at 0 100%, transparent var(--corner), #000 calc(var(--corner) + 0.5px))
+            right var(--page-end) top var(--strip) / var(--corner) var(--corner);
+    mask-repeat: no-repeat;
+}
+
+@media (min-width: 50rem) {
+    :root[data-has-sidebar] .ql-frame {
+        --page-start: calc(var(--sl-sidebar-width) + var(--ql-gap));
+    }
+}
+
+@media (min-width: 72rem) {
+    :root[data-has-toc] .ql-frame {
+        --page-end: calc(var(--sl-sidebar-width) + var(--ql-gap));
+    }
+}
 
 @keyframes ql-rise {
     from {

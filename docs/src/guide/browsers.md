@@ -57,7 +57,7 @@ Unsupported browsers get none of the browser settings: only the DNS filter appli
 
 ### Notes
 
-- **Chrome:** `chrome://policy` shows QuitLock's settings, and blocked sites are refused (S20 FE, 2026-12-05). Its adult-site filter (`chrome.safe_sites`) refuses adult sites the DNS filter misses (S20 FE, 2026-12-14), but not every one: an AI chat site the DNS filter missed opened too (2026-12-25; whether the setting was on is [still to be checked](../dev/manual-checks.md#filtering)). The other settings are still to be checked item by item ([manual checks](../dev/manual-checks.md)).
+- **Chrome:** `chrome://policy` shows QuitLock's settings, and blocked sites are refused (S20 FE, 2026-12-05). Its adult-site filter (`chrome.safe_sites`) refuses adult sites the DNS filter misses (S20 FE, 2026-12-14), but not every one: an AI chat site the DNS filter missed opened with this filter on too (2026-12-25). The other settings are still to be checked item by item ([manual checks](../dev/manual-checks.md)).
 - **Vivaldi:** tested on the S20 FE (2026-12-05): `vivaldi://policy` shows every setting, and each is honoured. Its Proton VPN is desktop-only and an extension (a proxy inside the browser); if it comes to Android, Vivaldi must be checked again.
 - **Brave:** blocked sites are refused (S20 FE, 2026-12-05). Android Brave has no `brave://policy` page, so each setting has to be checked by trying it. Brave VPN is an Android VPN, which the VPN lock blocks.
 - **Edge:** Microsoft documents `URLBlocklist` and `DnsOverHttpsMode` for Android. Still to check: whether its built-in VPN (Secure Network) exists on Android, and whether it can be turned off.

@@ -41,7 +41,7 @@ QuitLock has asked Bluesky for one: a setting that a device manager such as Quit
 
 Seen by the project owner (reported 2026-12-25): a site for role-play chats with AI characters, some of them explicit, opened in Chrome and in Vivaldi.
 
-Unlike a social media app, such a site has an address of its own, so a DNS filter can block it. The default one, Cloudflare's filter for families, does not yet: it refused none of the 14 such sites tried that day. The fallback, CleanBrowsing's adult filter, refused 11 of them ([Platform facts](../dev/platform-facts.md), item 40). QuitLock keeps no list of sites of its own, so it is Cloudflare that has to add them. The project owner asked it to on 2026-12-25.
+Unlike a social media app, such a site has an address of its own, so a DNS filter can block it. The default one, Cloudflare's filter for families, does not yet: it refused none of the 14 such sites tried that day. The fallback, CleanBrowsing's adult filter, refused 11 of them ([Platform facts](../dev/platform-facts.md), item 40). QuitLock keeps no list of sites of its own, so it is Cloudflare that has to add them. The project owner asked it to on 2026-12-25. Chrome's own adult-site filter, which goes by Google's list, missed the reported site as well.
 
 Until then there are two ways to block them:
 

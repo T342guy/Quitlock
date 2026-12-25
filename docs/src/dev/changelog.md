@@ -5,6 +5,15 @@ description: "What each milestone of QuitLock added, newest first, with links to
 
 QuitLock was built in milestones. Each entry says what it added; the reasons for choices along the way are in [Decisions](decisions.md), and what is still unchecked in [Open items](open-items.md). The full record is in the git history.
 
+## 43. A new look, and choosing apps by name (2026-12-25)
+
+- **Both apps and this site follow the owner's second design system:** islands on a darker ground, violet for what holds, orange for what waits, rose for what lowers protection, Inter and JetBrains Mono, and a cube padlock as the logo ([Look and feel](look.md), [Decisions](decisions.md#made-for-the-islands-2026-12-25)).
+- **Choose apps** lists the apps on the phone by name, to block or allow, instead of typing package IDs. It is on the phone ([The phone app](../guide/phone-app.md#choosing-apps)) and in the desktop app, with the apps' icons ([The desktop app](../guide/desktop-app.md#choosing-apps)). The choices go through the same review, approval and delay as any change.
+- **A connected computer can read which apps are installed,** for that window ([The apps](../protocol/sessions.md#the-apps), [Decisions](decisions.md#what-monitoring-is-2026-12-25)). The requests are additions, and phones up to 1.0.0-rc4 are never sent them.
+- **What monitoring means is written down** ([No monitoring](../design/invariants.md#no-monitoring)).
+- **On the phone:** a review screen that says which changes tighten and which loosen, and that the stricter part can go first; arming on a screen of its own, whose padlock closes once the phone is armed; the time left in a ring; questions in sheets; and a choice of app icon, the padlock or a stop sign, never none.
+- Checked on emulators and with made-up phones in the desktop app; not yet on a phone or on Windows ([manual checks](manual-checks.md#the-main-screen)). On some home screens QuitLock's icon may move once with this update ([platform facts](platform-facts.md), item 41).
+
 ## 42. Joining a group's own server (2026-12-25)
 
 - **Join a group,** a beta feature. A group can run a server for itself, [QuitLock Circle](https://github.com/T342guy/Quitlock-circle), and the holder of a phone can join it. Leaders then see how the phone is doing, suggest changes, and approve from far away, also what was proposed on the phone itself. Everything waits for the holder's phone PIN or password, QuitLock's rules and delays are the same, and leaving works at once ([A group's own server](../guide/group.md), [Connecting](../design/connecting.md#a-groups-own-server), [Decisions](decisions.md#a-groups-own-server-2026-12-24)).

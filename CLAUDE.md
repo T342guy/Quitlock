@@ -19,7 +19,7 @@ An open-source commitment tool that gets in the way of adult content and stays o
 | `desktop/cli/`, `desktop/gui/` | `quitlock` (CLI) and `quitlock-gui` (egui desktop app) | Rust |
 | `protocol/vectors/` | Test vectors that the Rust and Kotlin code must both pass, byte for byte | JSON |
 | `docs/src/` | The book (Starlight). `SUMMARY.md` is the sidebar | Markdown |
-| `scripts/` | Build, checks, emulator tests, release verification | Bash |
+| `scripts/` | Build, checks, emulator tests, release verification; `make-logos.mjs` makes every copy of the logo | Bash |
 
 More detail: `docs/src/dev/repository.md`.
 
@@ -64,6 +64,7 @@ These are the rules in `docs/src/dev/contributing.md`, "Rules", with the same nu
 - **Do not break other features.** Before changing shared code (`desktop/core`, `android/core`, the protocol), find its callers and check each still works. Both desktop programs share `quitlock-core`, so a change there affects the CLI and the desktop app alike.
 - **Tests come with the change.** A fix gets a test that fails without it. Logic belongs in `android/core` or `desktop/core`, where it can be unit-tested, not in screens.
 - **User-facing text is plain English,** saying what happened and what to do next, as the existing messages do.
+- **The look is shared.** `docs/src/dev/look.md` is the source for the colours, type, shapes and movement of both apps and the site. Use its named colours and the shared parts (`Look.kt`, `desktop/gui/src/theme/`), and change that page and all three together.
 - **Dependencies:** add one only when it clearly earns its place, and say why in the commit. `desktop/deny.toml` is the policy; `cargo deny check` must pass.
 
 ## Logging

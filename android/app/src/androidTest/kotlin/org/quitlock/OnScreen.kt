@@ -1,10 +1,12 @@
 package org.quitlock
 
+import android.app.Activity
 import android.view.View
 import android.view.ViewGroup
 import android.view.inspector.WindowInspector
 import android.widget.Button
 import android.widget.EditText
+import android.widget.ScrollView
 import android.widget.TextView
 import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.Assert.assertTrue
@@ -21,6 +23,19 @@ object OnScreen {
 
     /** Words shown, without what was typed into a field. */
     private fun texts(): List<String> = views().filterIsInstance<TextView>().filter { it !is EditText }.map { it.text.toString() }
+
+    /** The words in [activity]'s window, seen yet or not. On the main thread only. */
+    fun wordsIn(activity: Activity): List<String> = viewsIn(activity.window.decorView).filterIsInstance<TextView>().map { it.text.toString() }
+
+    /** Scrolls the newest screen to its end, as someone does to reach its last button. */
+    fun scrollToEnd() = instrumentation.runOnMainSync { views().filterIsInstance<ScrollView>().last().run { scrollTo(0, getChildAt(0).height) } }
+
+    /** Whether the newest screen is scrolled to its top. */
+    fun atTop(): Boolean {
+        var top = false
+        instrumentation.runOnMainSync { top = views().filterIsInstance<ScrollView>().lastOrNull()?.scrollY == 0 }
+        return top
+    }
 
     fun string(id: Int): String = Device.context.getString(id)
 

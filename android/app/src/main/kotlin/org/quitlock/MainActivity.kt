@@ -79,8 +79,13 @@ class MainActivity : QuitLockActivity() {
             toRescue()
             return
         }
+        orRescue(::build)
+    }
+
+    /** Does [work]; if it fails, recovery takes over. */
+    private fun orRescue(work: () -> Unit) {
         try {
-            build()
+            work()
         } catch (t: Throwable) {
             Crashes.contained("main-screen", t)
             toRescue()
@@ -195,6 +200,10 @@ class MainActivity : QuitLockActivity() {
         super.onResume()
         if (rescued) return
         devPill?.text = getString(if (TesterMode.on(this)) R.string.dev_pill_tester else R.string.dev_pill)
+        // Armed or released from another screen: what was read before that is
+        // wrong, and must not show until the worker has read it again.
+        orRescue { if (enforcer.lifecycle != snap.lifecycle) snap = snapshot() }
+        if (rescued) return
         // The app was started again with the CLI's accessory still plugged in.
         onWorker { Links.get(this).accessory(null) }
         Circle.get(this).opened()
@@ -209,13 +218,7 @@ class MainActivity : QuitLockActivity() {
     }
 
     private fun render() {
-        if (rescued) return
-        try {
-            renderNow()
-        } catch (t: Throwable) {
-            Crashes.contained("main-screen", t)
-            toRescue()
-        }
+        if (!rescued) orRescue(::renderNow)
     }
 
     private fun renderNow() {

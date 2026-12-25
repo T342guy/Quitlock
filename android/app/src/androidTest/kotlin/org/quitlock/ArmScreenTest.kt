@@ -4,9 +4,14 @@ import android.content.Intent
 import androidx.lifecycle.Lifecycle
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import androidx.test.runner.lifecycle.ActivityLifecycleCallback
+import androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry
+import androidx.test.runner.lifecycle.Stage
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -58,12 +63,36 @@ class ArmScreenTest {
             OnScreen.type("arn")
             assertFalse("a typing mistake", OnScreen.usable(arm))
             OnScreen.type("arm")
+            OnScreen.scrollToEnd()
             OnScreen.tapButton(arm)
             OnScreen.waitFor(OnScreen.string(R.string.arm_done))
             assertEquals("the screen says so only once it is", true, armed)
+            OnScreen.until("back at the padlock, to see it close") { OnScreen.atTop() }
             // It leaves by itself, for the main screen.
             OnScreen.until("closed") { screen.state == Lifecycle.State.DESTROYED }
         }
+    }
+
+    /** Nobody who has just armed is told, even for a moment, that they have not. */
+    @Test
+    fun theMainScreenSaysSoAtOnce() {
+        enrol()
+        var first: List<String>? = null
+        val back = ActivityLifecycleCallback { activity, stage ->
+            if (activity is MainActivity && stage == Stage.RESUMED && first == null) first = OnScreen.wordsIn(activity)
+        }
+        val intent = Intent(Device.context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        ActivityScenario.launch<MainActivity>(intent).use { screen ->
+            OnScreen.waitFor(OnScreen.string(R.string.state_unarmed))
+            screen.moveToState(Lifecycle.State.CREATED)
+            assertEquals(Enforcer.Result.Ok, Device.arm(core.enforcer))
+            val monitor = ActivityLifecycleMonitorRegistry.getInstance()
+            InstrumentationRegistry.getInstrumentation().runOnMainSync { monitor.addLifecycleCallback(back) }
+            screen.moveToState(Lifecycle.State.RESUMED)
+            InstrumentationRegistry.getInstrumentation().runOnMainSync { monitor.removeLifecycleCallback(back) }
+        }
+        val words = first.orEmpty()
+        assertTrue("$words", OnScreen.string(R.string.state_armed) in words && OnScreen.string(R.string.state_unarmed) !in words)
     }
 
     @Test

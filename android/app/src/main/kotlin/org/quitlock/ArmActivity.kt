@@ -13,6 +13,7 @@ import android.widget.Button
 import android.widget.EditText
 import android.widget.ImageView
 import android.widget.LinearLayout
+import android.widget.ScrollView
 import org.quitlock.core.Config
 import org.quitlock.core.Lifecycle
 import org.quitlock.core.SecretKind
@@ -158,8 +159,14 @@ class ArmActivity : QuitLockActivity() {
         confirm.setText(R.string.state_armed)
         (state.getChildAt(0) as android.widget.TextView).setText(R.string.state_armed)
         (state.getChildAt(1) as android.widget.TextView).setText(R.string.arm_done)
-        // It may be scrolled away, and this is what it is for.
-        padlock.requestRectangleOnScreen(android.graphics.Rect(0, 0, padlock.width, padlock.height))
+        // The field is done with, and must not keep its place on the screen.
+        word?.isEnabled = false
+        // The button is below the padlock, which is often scrolled away by now.
+        Motion.toTop(padlock.parent.parent as ScrollView, ::closePadlock)
+    }
+
+    private fun closePadlock() {
+        if (isDestroyed) return
         if (Motion.on) {
             val closing = getDrawable(R.drawable.logo_closing) as AnimatedVectorDrawable
             padlock.setImageDrawable(closing)

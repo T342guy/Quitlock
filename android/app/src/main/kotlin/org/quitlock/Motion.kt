@@ -1,5 +1,7 @@
 package org.quitlock
 
+import android.animation.Animator
+import android.animation.AnimatorListenerAdapter
 import android.animation.AnimatorSet
 import android.animation.ObjectAnimator
 import android.animation.StateListAnimator
@@ -8,6 +10,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.view.ViewTreeObserver
 import android.view.animation.PathInterpolator
+import android.widget.ScrollView
 
 /**
  * The app's few movements (docs/src/dev/look.md, "Motion"). None of them
@@ -24,6 +27,7 @@ internal object Motion {
     private const val RISE_MS = 360L
     private const val RISE_APART_MS = 55L
     private const val RISE_DP = 14
+    private const val TO_TOP_MS = 280L
     private const val PRESS_MS = 120L
     private const val PRESSED = 0.97f
 
@@ -46,6 +50,26 @@ internal object Motion {
                 return true
             }
         })
+    }
+
+    /**
+     * Brings the top of [scroll] into view, then runs [then]. Not with the
+     * view's own smooth scroll: on the Arm screen that stopped soon after it
+     * began and went back down (seen on Android 16, 2026-12-25).
+     */
+    fun toTop(scroll: ScrollView, then: () -> Unit) {
+        if (!on || scroll.scrollY == 0) {
+            scroll.scrollTo(0, 0)
+            then()
+            return
+        }
+        ObjectAnimator.ofInt(scroll, "scrollY", 0).apply {
+            duration = TO_TOP_MS
+            interpolator = EASE
+            addListener(object : AnimatorListenerAdapter() {
+                override fun onAnimationEnd(animation: Animator) = then()
+            })
+        }.start()
     }
 
     /** What makes a button give a little under a finger. */

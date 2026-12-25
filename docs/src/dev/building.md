@@ -84,6 +84,8 @@ cd android
 
 Gradle adds entries only for the pinned libraries and keeps the trust rules. Look at the diff before committing it: an entry that changed for a version you did not change means a library was swapped.
 
+The book's packages are in `docs/package.json`, and `npm audit` in `docs/` lists the known advisories against them. Its `overrides` force versions that a package in between does not ask for yet. Today they are `css-select` 7.0.0 and `css-what` 8.1.0, which also brings a fixed `domutils`: nine advisories were fixed only in versions newer than `svgo` 4.1.0 accepts. The book does not run `svgo`, which Astro uses only when told to optimise SVG images. Remove the overrides once `svgo` asks for these versions itself.
+
 ### Kotlin and Java
 
 The phone app is kept on the newest stable Kotlin and Java, not only the long-term versions of Java ([Decisions](decisions.md#newest-kotlin-and-java-2026-12-24)). Today that is Kotlin 2.5.0 and Java 27.

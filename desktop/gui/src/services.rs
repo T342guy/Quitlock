@@ -10,7 +10,7 @@ use crate::theme::{self, Weight};
 
 /// The card, with a button for each service `draft` does not block yet.
 pub fn ui(ui: &mut egui::Ui, draft: &mut Config) {
-    theme::card(ui, |ui| {
+    theme::island(ui, |ui| {
         theme::title(ui, "Block a service");
         theme::muted(
             ui,
@@ -23,7 +23,7 @@ pub fn ui(ui: &mut egui::Ui, draft: &mut Config) {
                     let p = theme::palette(ui.ctx());
                     ui.label(
                         RichText::new(format!("✔ {}", service.name))
-                            .color(p.armed)
+                            .color(p.held.text)
                             .semibold(),
                     );
                 } else if theme::secondary(ui, &format!("Block {}", service.name), true) {

@@ -89,7 +89,7 @@ fn main() -> eframe::Result {
     let mut viewport = egui::ViewportBuilder::default()
         .with_title("QuitLock")
         .with_app_id("org.quitlock.desktop")
-        .with_inner_size([1080.0, 720.0])
+        .with_inner_size([1180.0, 780.0])
         .with_min_inner_size([900.0, 600.0]);
     if let Some(icon) = icon() {
         viewport = viewport.with_icon(icon);

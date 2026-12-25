@@ -151,19 +151,21 @@ impl Page {
         let mut intents = Vec::new();
         self.poll();
         theme::page(ui, |ui| {
-            theme::page_header(ui, "Set up a phone", None, |_| {});
-            self.stepper(ui);
-            ui.add_space(10.0);
             // Someone helping another person set up starts elsewhere.
-            if self.step == Step::Key && !self.maker.started() {
-                ui.horizontal(|ui| {
-                    ui.label("Helping someone else?");
+            let helping = self.step == Step::Key && !self.maker.started();
+            let actions = |ui: &mut egui::Ui| {
+                if helping {
                     if theme::secondary(ui, "Be someone's partner…", true) {
                         intents.push(Intent::Guide(Guide::BePartner));
                     }
-                });
-                ui.add_space(8.0);
-            }
+                    theme::muted(ui, "Helping someone else?");
+                }
+            };
+            theme::page_header_with(ui, "Set up a phone", actions, |ui| {
+                ui.add_space(10.0);
+                self.stepper(ui);
+                ui.add_space(4.0);
+            });
             match self.step {
                 Step::Key => self.key_step(ui, shared),
                 Step::Phone => self.phone_step(ui, &mut intents),
@@ -268,7 +270,7 @@ impl Page {
 
     fn key_step(&mut self, ui: &mut egui::Ui, shared: &Shared) {
         let has = !shared.keys.is_empty();
-        theme::card(ui, |ui| {
+        theme::island(ui, |ui| {
             if self.maker.started() {
                 // Making the key, or checking its recovery phrase.
                 let made = self.maker.ui(ui, "Next");
@@ -285,17 +287,22 @@ impl Page {
                 return;
             }
             theme::title(ui, "Your key");
-            ui.label("Your key signs every change to the phone. It stays on this computer, locked by a PIN or password; its recovery phrase rebuilds it anywhere.");
+            theme::prose(
+                ui,
+                "Your key signs every change to the phone. It stays on this computer, locked by a PIN or password; its recovery phrase rebuilds it anywhere.",
+            );
             ui.add_space(6.0);
             if has {
-                ui.radio_value(
+                theme::radio(
+                    ui,
                     &mut self.mode,
                     KeyMode::Existing,
                     "Use a key on this computer",
                 );
             }
-            ui.radio_value(&mut self.mode, KeyMode::New, "Make a new key");
-            ui.radio_value(
+            theme::radio(ui, &mut self.mode, KeyMode::New, "Make a new key");
+            theme::radio(
+                ui,
                 &mut self.mode,
                 KeyMode::Restore,
                 "Restore a key from its recovery phrase",
@@ -316,7 +323,7 @@ impl Page {
                         self.existing = 0;
                     }
                     for (i, entry) in shared.keys.iter().enumerate() {
-                        ui.radio_value(&mut self.existing, i, keys::label(entry));
+                        theme::radio(ui, &mut self.existing, i, &keys::label(entry));
                     }
                     ui.add_space(8.0);
                     if theme::primary(ui, "Next", true) {
@@ -354,11 +361,20 @@ impl Page {
 
     fn phone_step(&mut self, ui: &mut egui::Ui, intents: &mut Vec<Intent>) {
         let p = theme::palette(ui.ctx());
-        theme::card(ui, |ui| {
+        theme::island(ui, |ui| {
             theme::title(ui, "Get the phone ready");
-            ui.label("1.  On the phone, open Settings > About phone and tap Build number seven times to turn on developer options.");
-            ui.label("2.  In Settings > Developer options, turn on USB debugging.");
-            ui.label("3.  Plug the phone into this computer and unlock it. When it asks \"Allow USB debugging?\", tick Always allow and tap Allow.");
+            theme::prose(
+                ui,
+                "1.  On the phone, open Settings > About phone and tap Build number seven times to turn on developer options.",
+            );
+            theme::prose(
+                ui,
+                "2.  In Settings > Developer options, turn on USB debugging.",
+            );
+            theme::prose(
+                ui,
+                "3.  Plug the phone into this computer and unlock it. When it asks \"Allow USB debugging?\", tick Always allow and tap Allow.",
+            );
             ui.add_space(8.0);
             let busy = self.look.is_some() || self.fixing.is_some();
             ui.horizontal(|ui| {
@@ -379,7 +395,7 @@ impl Page {
                     self.look = Some(Task::spawn(ui.ctx(), look_at_phone));
                 }
                 if busy {
-                    ui.spinner();
+                    theme::spinner(ui);
                 }
             });
         });
@@ -388,10 +404,10 @@ impl Page {
         match &self.phone {
             None => {}
             Some(Err(why)) => {
-                theme::notice(ui, p.unarmed, p.unarmed_soft, |ui| {
+                theme::notice(ui, p.waiting, |ui| {
                     ui.label(
                         RichText::new("The phone is not ready yet")
-                            .color(p.unarmed)
+                            .color(p.waiting.text)
                             .semibold(),
                     );
                     ui.add(egui::Label::new(why.as_str()).wrap());
@@ -401,7 +417,7 @@ impl Page {
                 let blockers = phone.blockers();
                 ready = blockers == 0;
                 let mut fix = None;
-                theme::card(ui, |ui| {
+                theme::island(ui, |ui| {
                     theme::title(ui, "The phone");
                     theme::field(ui, "Android", &phone.android);
                     theme::field(
@@ -424,18 +440,18 @@ impl Page {
                     );
                     ui.add_space(6.0);
                     if phone.findings.is_empty() {
-                        ui.label(RichText::new("✔ Nothing stops setup.").color(p.armed));
+                        ui.label(RichText::new("✔ Nothing stops setup.").color(p.held.text));
                     }
                     for (what, advice, blocks, action) in &phone.findings {
                         if !what.is_empty() {
                             let (mark, color) = if what.contains("already the device owner")
                                 && phone.owner.is_some()
                             {
-                                ("✔", p.armed)
+                                ("✔", p.held.text)
                             } else if *blocks {
-                                ("✖", p.danger)
+                                ("✖", p.loosening.text)
                             } else {
-                                ("!", p.unarmed)
+                                ("!", p.waiting.text)
                             };
                             ui.label(RichText::new(format!("{mark}  {what}")).color(color));
                             if !advice.is_empty() {
@@ -481,11 +497,10 @@ impl Page {
                     self.confirm_remove = Some(fix);
                 }
                 if phone.browsers {
-                    ui.add_space(10.0);
-                    theme::notice(ui, p.unarmed, p.unarmed_soft, |ui| {
+                    theme::notice(ui, p.waiting, |ui| {
                         ui.label(
                             RichText::new("Save your browser data first")
-                                .color(p.unarmed)
+                                .color(p.waiting.text)
                                 .semibold(),
                         );
                         ui.add(
@@ -495,7 +510,8 @@ impl Page {
                             )
                             .wrap(),
                         );
-                        ui.checkbox(
+                        theme::tick(
+                            ui,
                             &mut self.browsers_saved,
                             "I have saved what I want to keep from these browsers",
                         );
@@ -506,8 +522,8 @@ impl Page {
         }
         if let Some(note) = &self.fix_note {
             let (text, color) = match note {
-                Ok(t) => (t.clone(), p.armed),
-                Err(e) => (e.clone(), p.danger),
+                Ok(t) => (t.clone(), p.held.text),
+                Err(e) => (e.clone(), p.loosening.text),
             };
             ui.label(RichText::new(text).color(color));
         }
@@ -529,7 +545,6 @@ impl Page {
                 None => {}
             }
         }
-        ui.add_space(10.0);
         self.nav(ui, ready);
         self.give_back(ui, intents);
     }
@@ -555,13 +570,14 @@ impl Page {
             .as_ref()
             .and_then(|p| p.as_ref().ok())
             .and_then(|p| p.owner.clone());
-        theme::card(ui, |ui| {
+        theme::island(ui, |ui| {
             theme::title(ui, "The QuitLock app");
             if let Some(owner) = &owner {
                 ui.label(format!("QuitLock ({owner}) is already the phone's device owner, so it is kept as it is. Next come your key and settings."));
                 return;
             }
-            ui.radio_value(
+            theme::radio(
+                ui,
                 &mut self.apk,
                 ApkFrom::GitHub,
                 "Download it from GitHub: the release of this app's version",
@@ -584,7 +600,7 @@ impl Page {
                         path.as_ref()
                             .map_or("No file chosen".to_string(), |p| p.display().to_string()),
                     );
-                    if ui.button("Choose…").clicked() {
+                    if theme::small(ui, "Choose…", true).clicked() {
                         intents.push(Intent::Open(Opening::Apk));
                     }
                 });
@@ -597,7 +613,7 @@ impl Page {
 
     fn go_step(&mut self, ui: &mut egui::Ui, intents: &mut Vec<Intent>) {
         let p = theme::palette(ui.ctx());
-        theme::card(ui, |ui| {
+        theme::island(ui, |ui| {
             theme::title(ui, "Ready to set up");
             if let Some(key) = &self.key {
                 theme::field(ui, "Key", keys::label(key));
@@ -625,15 +641,15 @@ impl Page {
                 Some(Ok(())) => theme::field(
                     ui,
                     "DNS filter",
-                    RichText::new(format!("{host}  ✔ answers")).color(p.armed),
+                    RichText::new(format!("{host}  ✔ answers")).color(p.held.text),
                 ),
                 Some(Err(why)) => {
                     theme::field(
                         ui,
                         "DNS filter",
-                        RichText::new(format!("{host}  ✖ {why}")).color(p.danger),
+                        RichText::new(format!("{host}  ✖ {why}")).color(p.loosening.text),
                     );
-                    ui.label(RichText::new("It did not answer from this computer. The phone would refuse to arm with it, and an armed phone would have no working internet. Go back and choose another, unless this computer blocks port 853.").color(p.unarmed));
+                    ui.label(RichText::new("It did not answer from this computer. The phone would refuse to arm with it, and an armed phone would have no working internet. Go back and choose another, unless this computer blocks port 853.").color(p.waiting.text));
                 }
                 None => theme::field(ui, "DNS filter", format!("{host}  (checking…)")),
             }
@@ -648,36 +664,53 @@ impl Page {
             );
             theme::field(ui, "Delay", self.editor.draft.delay_text());
             ui.add_space(6.0);
-            ui.label("QuitLock is installed and made the phone's device owner, then your key and settings are sent and read back. Nothing is enforced until you tap Arm on the phone.");
+            theme::prose(
+                ui,
+                "QuitLock is installed and made the phone's device owner, then your key and settings are sent and read back. Nothing is enforced until you tap Arm on the phone.",
+            );
         });
         ui.add_space(10.0);
         if !self.lines.is_empty() || self.run.is_some() {
-            theme::card(ui, |ui| {
+            theme::island(ui, |ui| {
                 for line in &self.lines {
                     match line {
                         Line::Doing(t) => theme::muted(ui, format!("…  {t}")),
                         Line::Done(t) => {
-                            ui.label(RichText::new(format!("✔  {t}")).color(p.armed));
+                            ui.label(RichText::new(format!("✔  {t}")).color(p.held.text));
                         }
                         Line::Warn(t) => {
-                            ui.label(RichText::new(format!("!  {t}")).color(p.unarmed));
+                            ui.label(RichText::new(format!("!  {t}")).color(p.waiting.text));
                         }
                     }
                 }
                 if self.run.is_some() {
-                    ui.spinner();
+                    theme::spinner(ui);
                 }
             });
             ui.add_space(10.0);
         }
         match &self.outcome {
             Some(Ok(text)) => {
-                theme::notice(ui, p.armed, p.armed_soft, |ui| {
-                    ui.label(RichText::new("Done").color(p.armed).semibold().size(17.0));
-                    ui.label(text);
-                    ui.label("Next: sign back in to your accounts on the phone (Settings > Accounts), then tap Arm in QuitLock when you are ready.");
-                    ui.label("On the phone, your key's PIN or password is your phone PIN or password too. It approves changes and requests exit on the phone itself, so leaving never depends on this computer, its key or the cable.");
-                    ui.label("If you like, add a partner: someone you trust who must approve with you before protection loosens. Now or later, from People.");
+                theme::notice(ui, p.held, |ui| {
+                    ui.label(
+                        RichText::new("Done")
+                            .color(p.held.text)
+                            .semibold()
+                            .size(17.0),
+                    );
+                    theme::prose(ui, text);
+                    theme::prose(
+                        ui,
+                        "Next: sign back in to your accounts on the phone (Settings > Accounts), then tap Arm in QuitLock when you are ready.",
+                    );
+                    theme::prose(
+                        ui,
+                        "On the phone, your key's PIN or password is your phone PIN or password too. It approves changes and requests exit on the phone itself, so leaving never depends on this computer, its key or the cable.",
+                    );
+                    theme::prose(
+                        ui,
+                        "If you like, add a partner: someone you trust who must approve with you before protection loosens. Now or later, from People.",
+                    );
                 });
                 ui.add_space(8.0);
                 let mut next = None;
@@ -698,8 +731,12 @@ impl Page {
                 return;
             }
             Some(Err(why)) => {
-                theme::notice(ui, p.danger, p.danger_soft, |ui| {
-                    ui.label(RichText::new("Setup stopped").color(p.danger).semibold());
+                theme::notice(ui, p.loosening, |ui| {
+                    ui.label(
+                        RichText::new("Setup stopped")
+                            .color(p.loosening.text)
+                            .semibold(),
+                    );
                     ui.add(egui::Label::new(why.as_str()).wrap());
                 });
                 ui.add_space(8.0);

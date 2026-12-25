@@ -4,7 +4,7 @@
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 
-use eframe::egui::{self, Color32, CornerRadius, Frame, Margin, RichText, Stroke, Vec2};
+use eframe::egui::{self, Color32, CornerRadius, Frame, Margin, RichText, Vec2};
 use quitlock_core::bundle::Role;
 use quitlock_core::config::Config;
 use quitlock_core::invite::Invite;
@@ -12,6 +12,7 @@ use quitlock_core::keys::{self, Signer};
 use quitlock_core::keystore::{Entry, KeyStore};
 use quitlock_core::link::{Reach, Transport, Via};
 use quitlock_core::phrase;
+use quitlock_core::status::PhoneStatus;
 use quitlock_core::watch::{Snapshot, Update, Watch};
 use zeroize::Zeroizing;
 
@@ -22,6 +23,7 @@ use crate::{approvals, history, people, phone, settings, setup, theme};
 
 mod closing;
 mod frame;
+pub use frame::{logo, protections};
 mod images;
 mod search;
 mod unlock;
@@ -749,32 +751,11 @@ impl eframe::App for App {
         let p = theme::palette(&ctx);
         let mut intents = Vec::new();
 
-        egui::Panel::left("rail")
-            .exact_size(frame::RAIL_WIDTH)
-            .resizable(false)
-            .frame(
-                Frame::new()
-                    .fill(p.surface)
-                    .stroke(Stroke::new(1.0, p.outline))
-                    .inner_margin(Margin::symmetric(12, 0)),
-            )
-            .show(ui, |ui| self.rail(ui));
-
-        egui::Panel::top("connection")
-            .frame(
-                Frame::new()
-                    .fill(p.bg)
-                    .stroke(Stroke::new(1.0, p.outline))
-                    .inner_margin(Margin::symmetric(32, 12)),
-            )
-            .show(ui, |ui| {
-                if let Some(intent) = self.top_bar(ui) {
-                    intents.push(intent);
-                }
-            });
-
+        if let Some(intent) = self.around(ui) {
+            intents.push(intent);
+        }
         egui::CentralPanel::default()
-            .frame(Frame::new().fill(p.bg))
+            .frame(Frame::new().fill(p.ground))
             .show(ui, |ui| {
                 self.banner(ui);
                 let shared = Shared {

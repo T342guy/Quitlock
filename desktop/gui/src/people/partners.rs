@@ -12,7 +12,7 @@ impl Page {
     ) {
         let p = theme::palette(ui.ctx());
         let mine = shared.owner_keys_here();
-        theme::card(ui, |ui| {
+        theme::island(ui, |ui| {
             theme::title(ui, "Partners");
             theme::muted(
                 ui,
@@ -21,14 +21,14 @@ impl Page {
             ui.add_space(6.0);
             let Some(snap) = shared.snap else {
                 self.be_partner_button(ui);
-                ui.label("To add a partner to your phone, connect to it first.");
+                theme::prose(ui, "To add a partner to your phone, connect to it first.");
                 self.invite_section(ui, shared, intents);
                 return;
             };
             let s = &snap.status;
             if !s.has_keys() {
                 self.be_partner_button(ui);
-                ui.label("The phone is not set up yet: it has no owner key.");
+                theme::prose(ui, "The phone is not set up yet: it has no owner key.");
                 self.invite_section(ui, shared, intents);
                 return;
             }
@@ -82,7 +82,7 @@ impl Page {
                 });
             }
             if !shared.partner_keys_here().is_empty() {
-                ui.label(RichText::new("You are a partner on this phone. Changes waiting for you show under Approvals.").color(p.armed));
+                ui.label(RichText::new("You are a partner on this phone. Changes waiting for you show under Approvals.").color(p.held.text));
             }
             if s.partnered() && s.partner_keys.is_empty() {
                 theme::field(ui, "Partner", "a phone PIN or password, no key");
@@ -93,19 +93,25 @@ impl Page {
                 if let Some(waiting) = &s.waiting {
                     self.join_waiting(ui, waiting);
                 } else {
-                    theme::notice(ui, p.accent, p.accent_soft, |ui| {
+                    theme::notice(ui, p.held, |ui| {
                         ui.label(
                             RichText::new("Join as the partner, in person")
-                                .color(p.accent)
+                                .color(p.held.text)
                                 .semibold(),
                         );
                         if ready {
-                            ui.label("The phone is waiting for a partner key, for 10 minutes after the owner tapped Add a partner.");
+                            theme::prose(
+                                ui,
+                                "The phone is waiting for a partner key, for 10 minutes after the owner tapped Add a partner.",
+                            );
                         } else {
-                            ui.label("The partner has a phone PIN or password and can add a key: approve it on the phone with that PIN or password after joining.");
+                            theme::prose(
+                                ui,
+                                "The partner has a phone PIN or password and can add a key: approve it on the phone with that PIN or password after joining.",
+                            );
                         }
                         if !mine.is_empty() {
-                            ui.label(RichText::new("This computer holds the owner's key. A partner's key belongs on the partner's own computer: plug the phone into theirs and join there. Join here only if this computer is the partner's too, or to try partner mode out.").color(p.unarmed));
+                            ui.label(RichText::new("This computer holds the owner's key. A partner's key belongs on the partner's own computer: plug the phone into theirs and join there. Join here only if this computer is the partner's too, or to try partner mode out.").color(p.waiting.text));
                         }
                         let offered: Vec<Entry> = shared
                             .keys
@@ -116,7 +122,8 @@ impl Page {
                         // A phone PIN or password is for a single partner only.
                         let first = s.partner_keys.is_empty() && s.partner_lock.is_none();
                         if first && !self.join.maker.started() {
-                            ui.checkbox(
+                            theme::tick(
+                                ui,
                                 &mut self.join_pin,
                                 "Also approve on the phone itself, with my key's PIN or password",
                             );
@@ -174,26 +181,35 @@ impl Page {
     /// rather than offer a join the phone would refuse.
     fn join_waiting(&self, ui: &mut egui::Ui, waiting: &quitlock_core::status::Waiting) {
         let p = theme::palette(ui.ctx());
-        theme::notice(ui, p.accent, p.accent_soft, |ui| {
+        theme::notice(ui, p.held, |ui| {
             let Some(key) = self.joined.filter(|_| waiting.kind == "key_add") else {
                 ui.label(
                     RichText::new("A change is waiting on the phone")
-                        .color(p.accent)
+                        .color(p.held.text)
                         .semibold(),
                 );
-                ui.label("A partner key can join once it is approved or cancelled there. If it is a key just sent from another computer, the owner checks its fingerprint and confirms it on the phone.");
+                theme::prose(
+                    ui,
+                    "A partner key can join once it is approved or cancelled there. If it is a key just sent from another computer, the owner checks its fingerprint and confirms it on the phone.",
+                );
                 return;
             };
             ui.label(
                 RichText::new("Your key is waiting on the phone")
-                    .color(p.accent)
+                    .color(p.held.text)
                     .semibold(),
             );
             ui.label(format!("Sent your key, fingerprint {}.", fingerprint(&key)));
             if waiting.needs.iter().any(|r| r == "partner") {
-                ui.label("On the phone, check it shows the same fingerprint, then tap Approve as the partner and type your phone PIN or password.");
+                theme::prose(
+                    ui,
+                    "On the phone, check it shows the same fingerprint, then tap Approve as the partner and type your phone PIN or password.",
+                );
             } else {
-                ui.label("Waiting for the owner: together, check the phone shows the same fingerprint, then the owner confirms it there. If they differ, the owner cancels it.");
+                theme::prose(
+                    ui,
+                    "Waiting for the owner: together, check the phone shows the same fingerprint, then the owner confirms it there. If they differ, the owner cancels it.",
+                );
             }
             if self.held.is_some() {
                 theme::muted(
@@ -227,9 +243,9 @@ impl Page {
         let delay = snap
             .config
             .as_ref()
-            .map(|c| c.delay_text())
+            .map(|c| c.tier_duration().to_string())
             .unwrap_or_else(|| "out the delay".into());
-        theme::card(ui, |ui| {
+        theme::island(ui, |ui| {
             theme::title(ui, "What your partners decide");
             for line in current.describe(Some(partners), &delay) {
                 ui.label(line);
@@ -252,13 +268,19 @@ impl Page {
                 .num_columns(2)
                 .spacing([12.0, 6.0])
                 .show(ui, |ui| {
-                    ui.label("Partners who, with you, can loosen protection (then the delay)");
+                    theme::prose(
+                        ui,
+                        "Partners who, with you, can loosen protection (then the delay)",
+                    );
                     ui.add(egui::DragValue::new(&mut edit.delayed).range(1..=partners));
                     ui.end_row();
-                    ui.label("Partners who, with you, make it apply at once (0: never)");
+                    theme::prose(
+                        ui,
+                        "Partners who, with you, make it apply at once (0: never)",
+                    );
                     ui.add(egui::DragValue::new(&mut edit.at_once).range(0..=partners));
                     ui.end_row();
-                    ui.label("Partners who can add protection without you (0: none)");
+                    theme::prose(ui, "Partners who can add protection without you (0: none)");
                     ui.add(egui::DragValue::new(&mut edit.tighten).range(0..=partners));
                     ui.end_row();
                 });
@@ -269,7 +291,7 @@ impl Page {
             let proposed = *edit;
             ui.add_space(4.0);
             for line in proposed.describe(Some(partners), &delay) {
-                ui.label(RichText::new(line).color(p.accent));
+                ui.label(RichText::new(line).color(p.held.text));
             }
             let same = proposed == current;
             let stricter = current.is_tightening_to(&proposed);
@@ -324,10 +346,10 @@ impl Page {
             return;
         };
         let invite = opened.invite.clone();
-        theme::notice(ui, p.accent, p.accent_soft, |ui| {
+        theme::notice(ui, p.held, |ui| {
             ui.label(
                 RichText::new("Join from an invite")
-                    .color(p.accent)
+                    .color(p.held.text)
                     .semibold(),
             );
             theme::muted(ui, &opened.path);
@@ -345,9 +367,12 @@ impl Page {
                 .iter()
                 .any(|e| invite.owner_keys.contains(&e.public_key))
             {
-                ui.label(RichText::new("This computer holds the owner's key for this invite. A partner's key belongs on the partner's own computer: reply here only if this computer is the partner's too, or to try partner mode out.").color(p.unarmed));
+                ui.label(RichText::new("This computer holds the owner's key for this invite. A partner's key belongs on the partner's own computer: reply here only if this computer is the partner's too, or to try partner mode out.").color(p.waiting.text));
             }
-            ui.label("Being the partner means a change that loosens the owner's protection needs your approval too. Removing you later needs both of you and waits out the phone's delay.");
+            theme::prose(
+                ui,
+                "Being the partner means a change that loosens the owner's protection needs your approval too. Removing you later needs both of you and waits out the phone's delay.",
+            );
             ui.add_space(4.0);
             let offered: Vec<Entry> = shared
                 .keys
@@ -399,17 +424,18 @@ impl Page {
         };
         let mut close = false;
         ui.add_space(6.0);
-        theme::notice(ui, p.accent, p.accent_soft, |ui| {
+        theme::notice(ui, p.held, |ui| {
             ui.label(
                 RichText::new("Your partner's reply")
-                    .color(p.accent)
+                    .color(p.held.text)
                     .semibold(),
             );
             theme::muted(ui, &reply.path);
             let this_phone = hex_id(&reply.payload.device_id) == snap.hello.device_id;
             if !this_phone {
                 ui.label(
-                    RichText::new("This reply was made for a different phone.").color(p.danger),
+                    RichText::new("This reply was made for a different phone.")
+                        .color(p.loosening.text),
                 );
             }
             ui.label("Their key's fingerprint:");
@@ -419,8 +445,12 @@ impl Page {
                     .size(20.0)
                     .semibold(),
             );
-            ui.label("From then on, every change that loosens protection, owner key change and exit needs your partner's approval as well as yours.");
-            ui.checkbox(
+            theme::prose(
+                ui,
+                "From then on, every change that loosens protection, owner key change and exit needs your partner's approval as well as yours.",
+            );
+            theme::tick(
+                ui,
                 &mut reply.compared,
                 "My partner read this exact fingerprint out to me",
             );

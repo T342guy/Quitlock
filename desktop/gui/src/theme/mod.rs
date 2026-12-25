@@ -1,15 +1,19 @@
 //! The look: the design system's colours, type and shapes, the same as the
 //! phone app's (docs/src/dev/look.md), light or dark as the system is.
 
+mod controls;
 mod fonts;
 pub mod icons;
 mod palette;
 mod parts;
+mod ring;
 mod widgets;
 
-pub use fonts::{Weight, semibold};
-pub use palette::{DARK, LIGHT, Palette};
+pub use controls::*;
+pub use fonts::{Weight, display, display_job, semibold};
+pub use palette::{DARK, LIGHT, Palette, Tone};
 pub use parts::*;
+pub use ring::ring;
 pub use widgets::*;
 
 use eframe::egui::{
@@ -25,11 +29,11 @@ pub fn palette(ctx: &egui::Context) -> Palette {
     }
 }
 
-/// Corners: small for tags and text fields, medium for buttons and
-/// notices, large for cards and dialogs.
-pub const RADIUS_SM: u8 = 6;
-pub const RADIUS: u8 = 10;
-pub const RADIUS_LG: u8 = 16;
+/// Corners: buttons, then fields and what is sunk into an island, then
+/// islands and dialogs.
+pub const RADIUS: u8 = 12;
+pub const RADIUS_SM: u8 = 14;
+pub const RADIUS_LG: u8 = 18;
 
 fn visuals(p: Palette, dark: bool) -> Visuals {
     let mut v = if dark {
@@ -37,35 +41,29 @@ fn visuals(p: Palette, dark: bool) -> Visuals {
     } else {
         Visuals::light()
     };
-    v.panel_fill = p.bg;
-    v.window_fill = p.surface;
-    v.extreme_bg_color = p.sunken;
-    v.text_edit_bg_color = Some(p.bg);
-    v.faint_bg_color = p.bg;
-    v.window_stroke = Stroke::new(1.0, p.outline);
+    v.panel_fill = p.ground;
+    v.window_fill = p.island;
+    v.extreme_bg_color = p.well;
+    v.text_edit_bg_color = Some(p.well);
+    v.faint_bg_color = p.well;
+    v.window_stroke = Stroke::NONE;
     v.window_corner_radius = CornerRadius::same(RADIUS_LG);
-    // Shadows only under what floats: dialogs and menus.
-    let shadow = Color32::from_black_alpha(if dark { 96 } else { 40 });
-    v.window_shadow = Shadow {
-        offset: [0, 8],
-        blur: 24,
-        spread: 0,
-        color: shadow,
-    };
+    v.window_shadow = Shadow::NONE;
+    // Menus lie over an island of their own colour, so they alone need one.
     v.popup_shadow = Shadow {
         offset: [0, 4],
-        blur: 12,
+        blur: 16,
         spread: 0,
-        color: shadow,
+        color: Color32::from_black_alpha(if dark { 140 } else { 50 }),
     };
-    v.menu_corner_radius = CornerRadius::same(RADIUS);
-    v.override_text_color = Some(p.text);
-    v.weak_text_color = Some(p.muted);
-    v.hyperlink_color = p.accent;
-    v.warn_fg_color = p.unarmed;
-    v.error_fg_color = p.danger;
-    v.selection.bg_fill = p.accent_soft;
-    v.selection.stroke = Stroke::new(2.0, p.accent);
+    v.menu_corner_radius = CornerRadius::same(RADIUS_SM);
+    v.override_text_color = Some(p.ink);
+    v.weak_text_color = Some(p.ink_muted);
+    v.hyperlink_color = p.held.text;
+    v.warn_fg_color = p.waiting.text;
+    v.error_fg_color = p.loosening.text;
+    v.selection.bg_fill = p.held.soft;
+    v.selection.stroke = Stroke::new(2.0, p.focus);
     // Disabled controls fade less than egui's default, so their words stay readable.
     v.disabled_alpha = 0.6;
 
@@ -76,23 +74,24 @@ fn visuals(p: Palette, dark: bool) -> Visuals {
         &mut v.widgets.active,
         &mut v.widgets.open,
     ] {
-        w.corner_radius = CornerRadius::same(RADIUS_SM);
-        w.fg_stroke = Stroke::new(1.5, p.text);
+        w.corner_radius = CornerRadius::same(RADIUS);
+        w.fg_stroke = Stroke::new(1.5, p.ink);
         w.expansion = 0.0;
     }
-    v.widgets.noninteractive.bg_fill = p.surface;
-    v.widgets.noninteractive.weak_bg_fill = p.surface;
-    v.widgets.noninteractive.bg_stroke = Stroke::new(1.0, p.outline);
-    // Buttons, check boxes and fields: raised, with an edge that shows on any ground.
-    v.widgets.inactive.weak_bg_fill = p.surface;
-    v.widgets.inactive.bg_fill = p.surface;
-    v.widgets.inactive.bg_stroke = Stroke::new(1.0, p.control);
-    v.widgets.hovered.weak_bg_fill = p.sunken;
-    v.widgets.hovered.bg_fill = p.surface;
-    v.widgets.hovered.bg_stroke = Stroke::new(1.0, p.text);
+    v.widgets.noninteractive.bg_fill = p.island;
+    v.widgets.noninteractive.weak_bg_fill = p.island;
+    v.widgets.noninteractive.bg_stroke = Stroke::new(1.0, p.hairline);
+    // Fields and menus have an edge that shows on any ground; the buttons
+    // of controls.rs take it off.
+    v.widgets.inactive.weak_bg_fill = p.raised;
+    v.widgets.inactive.bg_fill = p.raised;
+    v.widgets.inactive.bg_stroke = Stroke::new(1.0, p.edge);
+    v.widgets.hovered.weak_bg_fill = p.raised_hover;
+    v.widgets.hovered.bg_fill = p.raised_hover;
+    v.widgets.hovered.bg_stroke = Stroke::new(1.0, p.ink);
     // Pressed, or where the keyboard is: the focus ring.
-    v.widgets.active.weak_bg_fill = p.accent_soft;
-    v.widgets.active.bg_fill = p.surface;
+    v.widgets.active.weak_bg_fill = p.held.soft;
+    v.widgets.active.bg_fill = p.held.soft;
     v.widgets.active.bg_stroke = Stroke::new(2.0, p.focus);
     v.widgets.open = v.widgets.hovered;
     v
@@ -106,8 +105,8 @@ pub fn install(ctx: &egui::Context) {
     for theme in [Theme::Light, Theme::Dark] {
         ctx.style_mut_of(theme, |style| {
             style.text_styles = [
-                (TextStyle::Heading, FontId::new(30.0, fonts::display())),
-                (TextStyle::Body, FontId::new(16.0, FontFamily::Proportional)),
+                (TextStyle::Heading, FontId::new(28.0, fonts::display())),
+                (TextStyle::Body, FontId::new(15.0, FontFamily::Proportional)),
                 (TextStyle::Button, FontId::new(15.0, fonts::semibold())),
                 (
                     TextStyle::Small,
@@ -119,11 +118,15 @@ pub fn install(ctx: &egui::Context) {
                 ),
             ]
             .into();
-            style.spacing.item_spacing = Vec2::new(8.0, 8.0);
-            style.spacing.button_padding = Vec2::new(16.0, 8.0);
-            style.spacing.interact_size.y = 32.0;
+            style.spacing.item_spacing = Vec2::splat(GAP);
+            style.spacing.button_padding = Vec2::new(18.0, 8.0);
+            // Rows as tall as a button, so that words beside one sit at its middle.
+            style.spacing.interact_size.y = CONTROL_HEIGHT;
             style.spacing.icon_width = 18.0;
             style.spacing.icon_width_inner = 10.0;
+            // Thin enough for the gap at the window's edge.
+            style.spacing.scroll.bar_width = 6.0;
+            style.spacing.scroll.bar_outer_margin = 1.0;
         });
     }
 }

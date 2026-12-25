@@ -46,6 +46,20 @@ impl SuspendedApp {
         suspension_text(&self.reason)
     }
 
+    /// Its name, for the browsers and services QuitLock knows; otherwise
+    /// the package ID.
+    pub fn name(&self) -> &str {
+        crate::browsers::of(&self.package)
+            .map(|b| b.name)
+            .or_else(|| {
+                crate::services::KNOWN
+                    .iter()
+                    .find(|s| s.packages.contains(&self.package.as_str()))
+                    .map(|s| s.name)
+            })
+            .unwrap_or(&self.package)
+    }
+
     /// [config] with this app allowed: a browser on `browser_allowlist`,
     /// another app, or one on QuitLock's standard blocklist, on `allowlist`. None for a blocklisted app, which is
     /// taken off the blocklist instead, or one already on the list. A
@@ -373,6 +387,20 @@ mod tests {
         assert_eq!(status.stage(), Stage::AlmostSetUp);
         assert!(!status.has_settings());
         assert!(status.pending.is_none() && status.waiting.is_none());
+    }
+
+    #[test]
+    fn a_suspended_app_is_named_where_quitlock_knows_it() {
+        let name = |package: &str| {
+            let app = SuspendedApp {
+                package: package.into(),
+                reason: "blocklist".into(),
+            };
+            app.name().to_string()
+        };
+        assert_eq!(name("org.mozilla.firefox"), "Firefox");
+        assert_eq!(name("com.reddit.frontpage"), "Reddit");
+        assert_eq!(name("org.example.notes"), "org.example.notes");
     }
 
     /// The fallback shows only while it is in use, and only from an app that reports it.

@@ -106,14 +106,14 @@ impl KeyMaker {
             ui.horizontal(|ui| {
                 let label = ui.label("Name");
                 ui.add(
-                    TextEdit::singleline(&mut self.name)
+                    theme::line_edit(&mut self.name)
                         .desired_width(200.0)
                         .id_salt("key-name"),
                 )
                 .labelled_by(label.id);
             });
             if let Some(problem) = self.name_problem() {
-                ui.label(RichText::new(problem).color(p.danger));
+                ui.label(RichText::new(problem).color(p.loosening.text));
             }
             if self.restore {
                 let label = ui.label("Recovery phrase (24 words)");
@@ -134,7 +134,7 @@ impl KeyMaker {
                 "A password of at least 10 characters is best; a PIN needs at least 8 digits. Each key has its own.",
             );
             let field = ui.add(
-                TextEdit::singleline(&mut *self.secret)
+                theme::line_edit(&mut self.secret)
                     .password(true)
                     .hint_text("PIN or password")
                     .desired_width(280.0)
@@ -142,7 +142,7 @@ impl KeyMaker {
             );
             theme::forget_undo(ui, field.id);
             let field = ui.add(
-                TextEdit::singleline(&mut *self.again)
+                theme::line_edit(&mut self.again)
                     .password(true)
                     .hint_text("Again")
                     .desired_width(280.0)
@@ -152,21 +152,21 @@ impl KeyMaker {
             match phrase::check_new(&self.secret) {
                 _ if self.secret.is_empty() => {}
                 Err(why) => {
-                    ui.label(RichText::new(why).color(p.danger));
+                    ui.label(RichText::new(why).color(p.loosening.text));
                 }
                 Ok(phrase::Unlock::Pin) => {
                     ui.label(
-                        RichText::new(phrase::PIN_WARNING.replace("\n  ", " ")).color(p.unarmed),
+                        RichText::new(phrase::PIN_WARNING.replace("\n  ", " ")).color(p.waiting.text),
                     );
                 }
                 Ok(phrase::Unlock::Password) => {}
             }
             if !self.again.is_empty() && *self.again != *self.secret {
-                ui.label(RichText::new("The two differ.").color(p.danger));
+                ui.label(RichText::new("The two differ.").color(p.loosening.text));
             }
         });
         if let Some(error) = &self.error {
-            ui.label(RichText::new(error).color(p.danger));
+            ui.label(RichText::new(error).color(p.loosening.text));
         }
         let ready = !busy
             && self.name_problem().is_none()
@@ -179,7 +179,7 @@ impl KeyMaker {
                 self.start(ui.ctx());
             }
             if busy {
-                ui.spinner();
+                theme::spinner(ui);
                 theme::muted(ui, "Locking the key under your PIN or password…");
             }
         });
@@ -238,7 +238,10 @@ impl KeyMaker {
                 .size(17.0)
                 .semibold(),
         );
-        ui.label("These words are the key itself. With them, the key can be rebuilt on any computer, even if this one or its PIN or password is lost. Anyone who has them can sign as you: write them on paper or keep them in a password manager, never in a photo or a chat.");
+        theme::prose(
+            ui,
+            "These words are the key itself. With them, the key can be rebuilt on any computer, even if this one or its PIN or password is lost. Anyone who has them can sign as you: write them on paper or keep them in a password manager, never in a photo or a chat.",
+        );
         ui.add_space(8.0);
         phrase_grid(ui, &list);
         ui.add_space(10.0);
@@ -254,7 +257,7 @@ impl KeyMaker {
                 );
                 let field = ui
                     .add(
-                        TextEdit::singleline(&mut *self.answers[n])
+                        theme::line_edit(&mut self.answers[n])
                             .desired_width(160.0)
                             .id_salt(("check-word", n)),
                     )
@@ -266,7 +269,7 @@ impl KeyMaker {
         if self.wrong {
             ui.label(
                 RichText::new("That does not match. Check your copy against the words above.")
-                    .color(p.danger),
+                    .color(p.loosening.text),
             );
         }
         ui.add_space(8.0);

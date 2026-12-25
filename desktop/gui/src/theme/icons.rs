@@ -12,6 +12,7 @@ pub enum Icon {
     Unlock,
     Hourglass,
     Check,
+    Close,
     Phone,
     Settings,
     Approvals,
@@ -34,6 +35,7 @@ impl Icon {
                 "M6 3h12M6 21h12M8 3v2.5a4 4 0 0 0 1.4 3L12 11l2.6-2.5A4 4 0 0 0 16 5.5V3M8 21v-2.5a4 4 0 0 1 1.4-3L12 13l2.6 2.5a4 4 0 0 1 1.4 3V21"
             }
             Icon::Check => "M5 12.5l4.5 4.5L19 7",
+            Icon::Close => "M6 6l12 12M18 6L6 18",
             Icon::Phone => {
                 "M8 2.5h8a2 2 0 0 1 2 2v15a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2v-15a2 2 0 0 1 2-2zM11 18h2"
             }
@@ -329,11 +331,12 @@ impl<'a> Tokens<'a> {
 mod tests {
     use super::*;
 
-    const ALL: [Icon; 10] = [
+    const ALL: [Icon; 11] = [
         Icon::Lock,
         Icon::Unlock,
         Icon::Hourglass,
         Icon::Check,
+        Icon::Close,
         Icon::Phone,
         Icon::Settings,
         Icon::Approvals,

@@ -3,6 +3,7 @@
 
 use eframe::egui::{self, RichText, ScrollArea};
 use quitlock_core::eventlog::{Chain, Tone};
+use quitlock_core::watch::Snapshot;
 use quitlock_core::{files, inspect};
 
 use crate::app::{Intent, Shared};
@@ -15,7 +16,7 @@ pub struct Page {
 
 impl Page {
     pub fn ui(&mut self, ui: &mut egui::Ui, shared: &Shared) -> Vec<Intent> {
-        theme::column(ui, theme::WIDE_PAGE_WIDTH, |ui| self.page(ui, shared))
+        theme::column(ui, |ui| self.page(ui, shared))
     }
 
     /// The page: its header, the entries, and the chosen one's details beside them.
@@ -23,13 +24,13 @@ impl Page {
         let mut intents = Vec::new();
         let p = theme::palette(ui.ctx());
         let Some(snap) = shared.snap else {
-            theme::page_header(ui, "History", None, |_| {});
-            theme::card(ui, |ui| {
-                ui.label("Connect to the phone to read its history.");
+            theme::page_header(ui, "History", |_| {});
+            theme::island(ui, |ui| {
+                theme::prose(ui, "Connect to the phone to read its history.");
             });
             return intents;
         };
-        theme::page_header(ui, "History", None, |ui| {
+        theme::page_header(ui, "History", |ui| {
             if theme::secondary(ui, "Save a copy…", !snap.lines.is_empty()) {
                 let name = format!(
                     "quitlock-log-{}.txt",
@@ -48,44 +49,16 @@ impl Page {
                 });
             }
         });
-        match &snap.chain {
-            Chain::Empty => theme::muted(ui, "The history is empty."),
-            Chain::Intact { from_start } => {
-                ui.label(
-                    RichText::new(format!(
-                        "✔ {} entries; the hash chain is intact{}.",
-                        snap.lines.len(),
-                        if *from_start {
-                            ""
-                        } else {
-                            " (older entries are gone)"
-                        }
-                    ))
-                    .color(p.armed),
-                );
-            }
-            Chain::Broken { position, why } => {
-                ui.label(
-                    RichText::new(format!(
-                        "⚠ The hash chain is broken at entry {}: {why}. Entries were changed, removed or reordered.",
-                        position + 1
-                    ))
-                    .color(p.danger)
-                    .semibold(),
-                );
-            }
-        }
-        ui.add_space(6.0);
         egui::Panel::right("history-detail")
             .exact_size(360.0)
             .resizable(false)
             .show_separator_line(false)
             .frame(egui::Frame::new().inner_margin(egui::Margin {
-                left: 14,
+                left: theme::GAP as i8,
                 ..Default::default()
             }))
             .show(ui, |ui| {
-                theme::card(ui, |ui| {
+                theme::island(ui, |ui| {
                     match self.selected.and_then(|i| snap.history.get(i)) {
                         None => theme::muted(ui, "Choose an entry to see its details."),
                         Some(d) => {
@@ -117,16 +90,19 @@ impl Page {
         egui::CentralPanel::default()
             .frame(egui::Frame::new())
             .show(ui, |ui| {
-                theme::card(ui, |ui| {
+                theme::island(ui, |ui| {
+                    chain(ui, snap);
                     ScrollArea::vertical()
                         .auto_shrink([false, false])
                         .show(ui, |ui| {
+                            ui.spacing_mut().interact_size.y = 32.0;
+                            ui.spacing_mut().button_padding.x = 10.0;
                             for (i, d) in snap.history.iter().enumerate().rev() {
                                 let color = match d.tone {
-                                    Tone::Plain => p.text,
-                                    Tone::Good => p.armed,
-                                    Tone::Notice => p.unarmed,
-                                    Tone::Alert => p.danger,
+                                    Tone::Plain => p.ink,
+                                    Tone::Good => p.held.text,
+                                    Tone::Notice => p.waiting.text,
+                                    Tone::Alert => p.loosening.text,
                                 };
                                 let row = ui.selectable_label(
                                     self.selected == Some(i),
@@ -145,6 +121,38 @@ impl Page {
                 });
             });
         intents
+    }
+}
+
+/// Whether the log's hash chain holds.
+fn chain(ui: &mut egui::Ui, snap: &Snapshot) {
+    let p = theme::palette(ui.ctx());
+    match &snap.chain {
+        Chain::Empty => theme::muted(ui, "The history is empty."),
+        Chain::Intact { from_start } => {
+            ui.label(
+                RichText::new(format!(
+                    "✔ {} entries; the hash chain is intact{}.",
+                    snap.lines.len(),
+                    if *from_start {
+                        ""
+                    } else {
+                        " (older entries are gone)"
+                    }
+                ))
+                .color(p.held.text),
+            );
+        }
+        Chain::Broken { position, why } => {
+            ui.label(
+                RichText::new(format!(
+                    "⚠ The hash chain is broken at entry {}: {why}. Entries were changed, removed or reordered.",
+                    position + 1
+                ))
+                .color(p.loosening.text)
+                .semibold(),
+            );
+        }
     }
 }
 

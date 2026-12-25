@@ -114,9 +114,8 @@ impl Page {
     pub fn ui(&mut self, ui: &mut egui::Ui, shared: &Shared) -> Vec<Intent> {
         let mut intents = Vec::new();
         theme::page(ui, |ui| {
-            theme::page_header(ui, "Approvals", None, |_| {});
+            theme::page_header(ui, "Approvals", |_| {});
             self.on_phone(ui, shared, &mut intents);
-            ui.add_space(14.0);
             self.file_card(ui, shared, &mut intents);
         });
         intents
@@ -128,25 +127,25 @@ impl Page {
             .snap
             .and_then(|s| Some((s, s.status.waiting.as_ref()?)));
         let Some((snap, waiting)) = waiting else {
-            theme::card(ui, |ui| {
+            theme::island(ui, |ui| {
                 theme::title(ui, "Waiting on the phone");
                 if shared.snap.is_none() {
-                    ui.label("Connect to the phone to see what waits for approval.");
+                    theme::prose(ui, "Connect to the phone to see what waits for approval.");
                 } else {
                     theme::muted(ui, "Nothing is waiting for approval.");
                 }
             });
             return;
         };
-        let band = "Waiting on the phone";
-        theme::banded_card(ui, Icon::Approvals, band, p.pending, p.pending_soft, |ui| {
+        theme::island(ui, |ui| {
+            theme::icon_line(ui, Icon::Hourglass, "Waiting on the phone", p.waiting.text);
             ui.horizontal_wrapped(|ui| {
                 theme::title(ui, &capital(waiting_kind_text(&waiting.kind)));
                 if let Some(expires) = waiting.expires {
                     theme::muted(ui, format!("Expires {}", inspect::format_time(expires)));
                 }
             });
-            theme::approval_bar(ui, &tally(waiting, &snap.status.partner_keys));
+            theme::approvals(ui, &tally(waiting, &snap.status.partner_keys));
             if !self.asked && shared.connected() && !shared.busy {
                 self.asked = true;
                 intents.push(Intent::ReadWaiting);
@@ -154,12 +153,14 @@ impl Page {
             match &self.waiting {
                 None => {
                     ui.horizontal(|ui| {
-                        ui.spinner();
+                        theme::spinner(ui);
                         theme::muted(ui, "Reading the change…");
                     });
                 }
                 Some(Err(why)) => {
-                    ui.label(RichText::new(format!("Could not read it: {why}")).color(p.danger));
+                    ui.label(
+                        RichText::new(format!("Could not read it: {why}")).color(p.loosening.text),
+                    );
                     if theme::secondary(ui, "Try again", shared.connected() && !shared.busy) {
                         self.waiting = None;
                         self.asked = false;
@@ -187,13 +188,22 @@ impl Page {
                     let needs_owner = view.needs.iter().any(|r| r == "owner");
                     if needs_partner {
                         if mine.is_empty() {
-                            ui.label("The partners approve it in one of these ways:");
+                            theme::prose(ui, "The partners approve it in one of these ways:");
                             if snap.status.partner_lock.is_some() {
-                                ui.label("•  On the phone: tap Approve as the partner and type their phone PIN or password.");
+                                theme::prose(
+                                    ui,
+                                    "•  On the phone: tap Approve as the partner and type their phone PIN or password.",
+                                );
                             }
                             if !partner_keys.is_empty() {
-                                ui.label("•  In person: plug the phone into their computer and approve it there.");
-                                ui.label("•  Remotely: send them the change as a file (offered when you send it). They approve it in Approvals on their computer and send it back; you send it from here.");
+                                theme::prose(
+                                    ui,
+                                    "•  In person: plug the phone into their computer and approve it there.",
+                                );
+                                theme::prose(
+                                    ui,
+                                    "•  Remotely: send them the change as a file (offered when you send it). They approve it in Approvals on their computer and send it back; you send it from here.",
+                                );
                             }
                         }
                         for entry in mine {
@@ -212,7 +222,10 @@ impl Page {
                         }
                     }
                     if needs_owner {
-                        ui.label("You: on the phone, tap Approve as the owner and type your phone PIN or password.");
+                        theme::prose(
+                            ui,
+                            "You: on the phone, tap Approve as the owner and type your phone PIN or password.",
+                        );
                     }
                 }
             }
@@ -228,7 +241,7 @@ impl Page {
     /// with a key that has not yet, send it to the phone, or both.
     fn file_card(&mut self, ui: &mut egui::Ui, shared: &Shared, intents: &mut Vec<Intent>) {
         let p = theme::palette(ui.ctx());
-        theme::card(ui, |ui| {
+        theme::island(ui, |ui| {
             theme::title(ui, "A change in a file");
             theme::muted(
                 ui,
@@ -248,13 +261,13 @@ impl Page {
                     RichText::new(
                         "This has expired, and the phone would refuse it. Make it again.",
                     )
-                    .color(p.danger),
+                    .color(p.loosening.text),
                 );
             }
             if file.wrong_apk {
                 ui.label(
                     RichText::new("The APK in this file is not the one that was signed: do not approve it or send it.")
-                        .color(p.danger),
+                        .color(p.loosening.text),
                 );
             }
             ui.add_space(4.0);
@@ -353,7 +366,7 @@ fn send_section(
         None
     };
     if let Some(why) = &why_not {
-        ui.label(RichText::new(why).color(p.danger));
+        ui.label(RichText::new(why).color(p.loosening.text));
     }
     let mut close = false;
     ui.horizontal(|ui| {
@@ -388,13 +401,7 @@ fn capital(text: &str) -> String {
 /// are swapped for ones that are.
 fn summary(ui: &mut egui::Ui, text: &str) {
     let text = text.replace('✓', "✔").replace('✗', "×");
-    let p = theme::palette(ui.ctx());
-    egui::Frame::new()
-        .fill(p.bg)
-        .corner_radius(8)
-        .inner_margin(12)
-        .show(ui, |ui| {
-            ui.set_width(ui.available_width());
-            ui.label(RichText::new(text.trim_end()).monospace());
-        });
+    theme::well(ui, |ui| {
+        ui.label(RichText::new(text.trim_end()).monospace());
+    });
 }

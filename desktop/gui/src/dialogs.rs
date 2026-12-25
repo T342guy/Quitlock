@@ -2,7 +2,7 @@
 
 use std::path::{Path, PathBuf};
 
-use eframe::egui::{self, Id, Key, Modal, RichText, ScrollArea, TextEdit};
+use eframe::egui::{self, Key, RichText, ScrollArea};
 use quitlock_core::keys::{self, Signer};
 use quitlock_core::keystore::{Entry, KeyStore};
 use quitlock_core::phone_secret::Hashed;
@@ -95,11 +95,11 @@ impl KeyDialog {
         }
         let mut answer = None;
         let busy = self.working.is_some();
-        let modal = Modal::new(Id::unique("key-dialog")).show(ctx, |ui| {
+        let modal = theme::dialog(ctx, "key-dialog").show(ctx, |ui| {
             ui.set_width(440.0);
             theme::title(ui, &self.title);
             ui.add_space(4.0);
-            ui.label(&self.explain);
+            theme::prose(ui, &self.explain);
             ui.add_space(8.0);
             if self.keys.len() > 1 {
                 egui::ComboBox::from_id_salt("key-choice")
@@ -118,7 +118,7 @@ impl KeyDialog {
             let field = ui
                 .add_enabled(
                     !busy,
-                    TextEdit::singleline(&mut *self.secret)
+                    theme::line_edit(&mut self.secret)
                         .password(true)
                         .desired_width(f32::INFINITY),
                 )
@@ -130,7 +130,7 @@ impl KeyDialog {
             let enter = field.lost_focus() && ui.input(|i| i.key_pressed(Key::Enter));
             if let Some(error) = &self.error {
                 let p = theme::palette(ui.ctx());
-                ui.label(RichText::new(error).color(p.danger));
+                ui.label(RichText::new(error).color(p.loosening.text));
             }
             ui.add_space(8.0);
             ui.horizontal(|ui| {
@@ -144,7 +144,7 @@ impl KeyDialog {
                     answer = Some(KeyAnswer::Cancelled);
                 }
                 if busy {
-                    ui.spinner();
+                    theme::spinner(ui);
                 }
             });
         });
@@ -259,20 +259,20 @@ impl FilePicker {
 
     pub fn show(&mut self, ctx: &egui::Context) -> Option<FileAnswer> {
         let mut answer = None;
-        let modal = Modal::new(Id::unique("file-picker")).show(ctx, |ui| {
+        let modal = theme::dialog(ctx, "file-picker").show(ctx, |ui| {
             ui.set_width(560.0);
             theme::title(ui, &self.purpose);
             ui.horizontal(|ui| {
-                if ui.button("⬆ Up").clicked()
+                if theme::small(ui, "⬆ Up", true).clicked()
                     && let Some(parent) = self.dir.parent()
                 {
                     self.go(parent.to_path_buf());
                 }
-                if ui.button("🏠 Home").clicked() {
+                if theme::small(ui, "🏠 Home", true).clicked() {
                     self.go(home());
                 }
                 if let Ok(here) = std::env::current_dir()
-                    && ui.button("Working folder").clicked()
+                    && theme::small(ui, "Working folder", true).clicked()
                 {
                     self.go(here);
                 }
@@ -285,7 +285,7 @@ impl FilePicker {
             let folder = ui.label("Folder");
             let typed = ui
                 .add(
-                    TextEdit::singleline(&mut self.typed)
+                    theme::line_edit(&mut self.typed)
                         .desired_width(f32::INFINITY)
                         .id_salt("picker-folder"),
                 )
@@ -300,49 +300,44 @@ impl FilePicker {
             }
             let mut open = None;
             let mut pick = None;
-            egui::Frame::new()
-                .stroke(egui::Stroke::new(1.0, theme::palette(ui.ctx()).outline))
-                .corner_radius(8)
-                .inner_margin(6)
-                .show(ui, |ui| {
-                    ScrollArea::vertical()
-                        .max_height(300.0)
-                        .auto_shrink([false, false])
-                        .show(ui, |ui| {
-                            for (name, is_dir) in &self.entries {
-                                let label = if *is_dir {
-                                    format!("📁 {name}")
+            theme::well(ui, |ui| {
+                ScrollArea::vertical()
+                    .max_height(300.0)
+                    .auto_shrink([false, false])
+                    .show(ui, |ui| {
+                        for (name, is_dir) in &self.entries {
+                            let label = if *is_dir {
+                                format!("📁 {name}")
+                            } else {
+                                format!("📄 {name}")
+                            };
+                            let row = ui.selectable_label(!*is_dir && self.name == *name, label);
+                            if row.clicked() {
+                                if *is_dir {
+                                    open = Some(self.dir.join(name));
                                 } else {
-                                    format!("📄 {name}")
-                                };
-                                let row =
-                                    ui.selectable_label(!*is_dir && self.name == *name, label);
-                                if row.clicked() {
-                                    if *is_dir {
-                                        open = Some(self.dir.join(name));
-                                    } else {
-                                        self.name = name.clone();
-                                    }
-                                }
-                                if row.double_clicked() && !*is_dir {
-                                    pick = Some(self.dir.join(name));
+                                    self.name = name.clone();
                                 }
                             }
-                            if self.entries.is_empty() {
-                                theme::muted(ui, "Nothing here.");
+                            if row.double_clicked() && !*is_dir {
+                                pick = Some(self.dir.join(name));
                             }
-                        });
-                });
+                        }
+                        if self.entries.is_empty() {
+                            theme::muted(ui, "Nothing here.");
+                        }
+                    });
+            });
             if let Some(dir) = open {
                 self.go(dir);
             }
             ui.horizontal(|ui| {
                 let label = ui.label("File name");
-                ui.add(TextEdit::singleline(&mut self.name).desired_width(f32::INFINITY))
+                ui.add(theme::line_edit(&mut self.name).desired_width(f32::INFINITY))
                     .labelled_by(label.id);
             });
             if let Some(error) = &self.error {
-                ui.label(RichText::new(error).color(theme::palette(ui.ctx()).danger));
+                ui.label(RichText::new(error).color(theme::palette(ui.ctx()).loosening.text));
             }
             ui.horizontal(|ui| {
                 let ready = !self.name.trim().is_empty();
@@ -424,10 +419,10 @@ pub fn confirm_or(
     other: Option<&str>,
 ) -> Option<Choice> {
     let mut answer = None;
-    let modal = Modal::new(Id::unique(id)).show(ctx, |ui| {
+    let modal = theme::dialog(ctx, id).show(ctx, |ui| {
         ui.set_width(460.0);
         theme::title(ui, title);
-        ui.label(text);
+        theme::prose(ui, text);
         ui.add_space(8.0);
         ui.horizontal_wrapped(|ui| {
             if theme::primary(ui, yes, true) {
@@ -455,10 +450,10 @@ pub const SAVE_FOR_PARTNERS: &str = "Save it for my partners to sign";
 /// A key's recovery phrase, shown again. Returns true once closed.
 pub fn show_phrase(ctx: &egui::Context, name: &str, words: &str) -> bool {
     let mut close = false;
-    let modal = Modal::new(Id::unique("show-phrase")).show(ctx, |ui| {
+    let modal = theme::dialog(ctx, "show-phrase").show(ctx, |ui| {
         ui.set_width(620.0);
         theme::title(ui, &format!("Recovery phrase of '{name}'"));
-        ui.label("Anyone who has these words can sign as you. Write them on paper or keep them in a password manager; close this when you are done.");
+        theme::prose(ui, "Anyone who has these words can sign as you. Write them on paper or keep them in a password manager; close this when you are done.");
         ui.add_space(8.0);
         let list: Vec<&str> = words.split(' ').collect();
         crate::keymaker::phrase_grid(ui, &list);

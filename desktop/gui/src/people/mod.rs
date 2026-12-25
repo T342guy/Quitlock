@@ -68,13 +68,14 @@ impl KeyPick {
             self.choice = 0;
         }
         for (i, entry) in offered.iter().enumerate() {
-            ui.radio_value(
+            theme::radio(
+                ui,
                 &mut self.choice,
                 i,
-                format!("Use my key {}", keys::label(entry)),
+                &format!("Use my key {}", keys::label(entry)),
             );
         }
-        ui.radio_value(&mut self.choice, offered.len(), "Make a new key");
+        theme::radio(ui, &mut self.choice, offered.len(), "Make a new key");
         ui.add_space(6.0);
         if self.choice == offered.len() {
             let made = ui
@@ -248,21 +249,17 @@ impl Page {
     pub fn ui(&mut self, ui: &mut egui::Ui, shared: &Shared) -> Vec<Intent> {
         let mut intents = Vec::new();
         theme::page(ui, |ui| {
-            theme::page_header(ui, "People", None, |_| {});
+            theme::page_header(ui, "People", |_| {});
             self.keys_card(ui, shared, &mut intents);
-            ui.add_space(14.0);
             self.partner_card(ui, shared, &mut intents);
             if shared.snap.is_some_and(|s| s.status.partnered()) {
-                ui.add_space(14.0);
                 self.rule_card(ui, shared);
             }
             let connected_owner = shared.connected() && !shared.owner_keys_here().is_empty();
             if connected_owner {
-                ui.add_space(14.0);
                 self.owner_keys_card(ui, shared);
             }
             if shared.connected() && (connected_owner || !shared.partner_keys_here().is_empty()) {
-                ui.add_space(14.0);
                 self.secret_card(ui, shared, &mut intents);
             }
         });
@@ -275,7 +272,7 @@ impl Page {
 
     fn keys_card(&mut self, ui: &mut egui::Ui, shared: &Shared, intents: &mut Vec<Intent>) {
         let p = theme::palette(ui.ctx());
-        theme::card(ui, |ui| {
+        theme::island(ui, |ui| {
             theme::title(ui, "Keys on this computer");
             theme::muted(
                 ui,
@@ -304,7 +301,7 @@ impl Page {
                 return;
             }
             if let Some(made) = &self.made {
-                ui.label(RichText::new(format!("✔ {made}")).color(p.armed));
+                ui.label(RichText::new(format!("✔ {made}")).color(p.held.text));
             }
             if shared.keys.is_empty() {
                 theme::muted(ui, "No keys yet.");
@@ -315,9 +312,9 @@ impl Page {
                     ui.label(RichText::new(fingerprint(&entry.public_key)).monospace());
                     if let Some((role, good)) = role_of(shared, entry) {
                         if good {
-                            theme::pill(ui, role, p.armed, p.armed_soft);
+                            theme::tag(ui, role, p.held);
                         } else {
-                            theme::pill(ui, role, p.idle, p.sunken);
+                            theme::tag(ui, role, p.idle);
                         }
                     }
                     ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
@@ -328,7 +325,7 @@ impl Page {
                         {
                             intents.push(Intent::ExportKey(entry.clone()));
                         }
-                        if ui.button("Recovery phrase…").clicked() {
+                        if theme::small(ui, "Recovery phrase…", true).clicked() {
                             intents.push(Intent::Unlock {
                                 keys: vec![entry.clone()],
                                 title: "Show the recovery phrase".into(),
@@ -362,7 +359,7 @@ impl Page {
     fn owner_keys_card(&mut self, ui: &mut egui::Ui, shared: &Shared) {
         let Some(snap) = shared.snap else { return };
         let s = &snap.status;
-        theme::card(ui, |ui| {
+        theme::island(ui, |ui| {
             theme::title(ui, "Owner keys");
             theme::muted(
                 ui,
@@ -371,7 +368,7 @@ impl Page {
             for key in &s.owner_keys {
                 ui.horizontal(|ui| {
                     ui.label(whose(shared, key));
-                    if s.owner_keys.len() > 1 && ui.button("Remove…").clicked() {
+                    if s.owner_keys.len() > 1 && theme::small(ui, "Remove…", true).clicked() {
                         self.confirm = Some(Confirm::RemoveOwner(*key));
                     }
                 });
@@ -416,9 +413,12 @@ impl Page {
     fn secret_card(&mut self, ui: &mut egui::Ui, shared: &Shared, intents: &mut Vec<Intent>) {
         let status = shared.snap.map(|s| &s.status);
         let one_partner = status.is_some_and(|s| s.partner_keys.len() == 1);
-        theme::card(ui, |ui| {
+        theme::island(ui, |ui| {
             theme::title(ui, "Phone PIN or password");
-            ui.label("On the phone, each person approves with the same PIN or password that unlocks their key here. Setting up the phone sends the owner's, and joining in person can send the partner's. Send it again after rebuilding a key under a new PIN or password.");
+            theme::prose(
+                ui,
+                "On the phone, each person approves with the same PIN or password that unlocks their key here. Setting up the phone sends the owner's, and joining in person can send the partner's. Send it again after rebuilding a key under a new PIN or password.",
+            );
             if let Some(s) = status {
                 theme::field(ui, "Owner's", lock_text(s.owner_lock.as_deref()));
                 if s.partnered() {

@@ -5,11 +5,11 @@
 
 use std::sync::Arc;
 
-use eframe::egui::{FontData, FontDefinitions, FontFamily, RichText};
+use eframe::egui::text::{LayoutJob, TextFormat};
+use eframe::egui::{Color32, FontData, FontDefinitions, FontFamily, FontId, RichText};
 
 const REGULAR: &[u8] = include_bytes!("../../assets/fonts/Inter-Regular.ttf");
 const SEMIBOLD: &[u8] = include_bytes!("../../assets/fonts/Inter-SemiBold.ttf");
-const BOLD: &[u8] = include_bytes!("../../assets/fonts/Inter-Bold.ttf");
 const MONO: &[u8] = include_bytes!("../../assets/fonts/JetBrainsMono-Medium.ttf");
 const DISPLAY: &[u8] = include_bytes!("../../assets/fonts/JetBrainsMono-ExtraBold.ttf");
 
@@ -20,11 +20,6 @@ const DISPLAY_TRACKING: f32 = -0.035;
 /// The family of semibold text: labels, buttons, values.
 pub fn semibold() -> FontFamily {
     FontFamily::Name("semibold".into())
-}
-
-/// The family of bold text: the titles of cards.
-pub fn bold() -> FontFamily {
-    FontFamily::Name("bold".into())
 }
 
 /// The family of large type: page titles, the phone's state and timers.
@@ -40,7 +35,6 @@ pub fn definitions() -> FontDefinitions {
     for (name, bytes) in [
         ("inter-regular", REGULAR),
         ("inter-semibold", SEMIBOLD),
-        ("inter-bold", BOLD),
         ("jetbrains-mono", MONO),
         ("jetbrains-mono-display", DISPLAY),
     ] {
@@ -59,7 +53,6 @@ pub fn definitions() -> FontDefinitions {
             first("inter-regular", &after_sans),
         ),
         (semibold(), first("inter-semibold", &after_sans)),
-        (bold(), first("inter-bold", &after_sans)),
         (FontFamily::Monospace, first("jetbrains-mono", &after_mono)),
         (display(), first("jetbrains-mono-display", &after_mono)),
     ];
@@ -67,10 +60,20 @@ pub fn definitions() -> FontDefinitions {
     fonts
 }
 
+/// `text` as [`Weight::display`] sets it, for a painter.
+pub fn display_job(text: String, size: f32, color: Color32) -> LayoutJob {
+    let format = TextFormat {
+        font_id: FontId::new(size, display()),
+        extra_letter_spacing: DISPLAY_TRACKING * size,
+        color,
+        ..TextFormat::default()
+    };
+    LayoutJob::single_section(text, format)
+}
+
 /// Heavier text. egui's own `strong()` only changes the colour.
 pub trait Weight {
     fn semibold(self) -> Self;
-    fn bold(self) -> Self;
     /// Large type of `size`, with its letters set closer.
     fn display(self, size: f32) -> Self;
 }
@@ -78,10 +81,6 @@ pub trait Weight {
 impl Weight for RichText {
     fn semibold(self) -> Self {
         self.family(semibold())
-    }
-
-    fn bold(self) -> Self {
-        self.family(bold())
     }
 
     fn display(self, size: f32) -> Self {
@@ -106,7 +105,6 @@ mod tests {
         let pairs = [
             ("inter_regular.ttf", REGULAR),
             ("inter_semibold.ttf", SEMIBOLD),
-            ("inter_bold.ttf", BOLD),
             ("jetbrains_mono_medium.ttf", MONO),
             ("jetbrains_mono_extrabold.ttf", DISPLAY),
         ];

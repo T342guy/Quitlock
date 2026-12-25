@@ -8,7 +8,8 @@ use std::time::Instant;
 
 use quitlock_core::cjson::Value;
 use quitlock_core::config::Config;
-use quitlock_core::eventlog::Chain;
+use quitlock_core::eventlog::{self, Chain, Entry};
+use quitlock_core::files;
 use quitlock_core::rule::Rule;
 use quitlock_core::session::Hello;
 use quitlock_core::status::{Pending, PhoneStatus, SuspendedApp, Waiting};
@@ -52,27 +53,72 @@ pub fn phone_state(edit: impl FnOnce(&mut Hello, &mut PhoneStatus)) -> Box<Snaps
     })
 }
 
+const HOUR_MS: u64 = 3_600_000;
+const DAY_MS: u64 = 24 * HOUR_MS;
+
+/// Give the phone a past: set up and armed a while ago, and a change that
+/// started `started_ago` milliseconds ago, if one did.
+fn give_history(snap: &mut Snapshot, started_ago: Option<u64>) {
+    let now = files::now_ms().unwrap_or(0);
+    let number = |n: u64| Value::Int(n);
+    let mut entries = vec![
+        (
+            now - 9 * DAY_MS,
+            "arm",
+            vec![
+                ("dns_host", Value::string(Config::default_config().dns_host)),
+                ("delay_tier", Value::string("long")),
+            ],
+        ),
+        (now - 6 * DAY_MS, "session_open", vec![]),
+        (now - 6 * DAY_MS + 60_000, "session_close", vec![]),
+    ];
+    if let Some(ago) = started_ago {
+        let kind = snap.status.pending.as_ref().map_or("", |p| &p.kind);
+        let data = vec![("kind", Value::string(kind)), ("delay_ms", number(DAY_MS))];
+        entries.push((now - ago, "pending_start", data));
+    }
+    let entries: Vec<Entry> = entries
+        .into_iter()
+        .zip(0..)
+        .map(|((time_ms, kind, data), index)| Entry {
+            index,
+            time_ms,
+            kind: kind.into(),
+            data: Value::object(data),
+        })
+        .collect();
+    snap.lines = entries.iter().map(|e| e.kind.clone()).collect();
+    snap.history = eventlog::describe_all(&entries);
+    snap.chain = Chain::Intact { from_start: true };
+}
+
 /// One of [`STATES`], or None for a name it does not know.
 pub fn phone(state: &str) -> Option<Box<Snapshot>> {
-    const HOUR_MS: u64 = 3_600_000;
     let armed = |s: &mut PhoneStatus| {
         s.state = "armed".into();
         s.owner_keys = vec![[1; 32]];
-        s.delay_tier = Some("very_long".into());
+        s.delay_tier = Some("long".into());
         s.owner_lock = Some("pin".into());
-        s.suspended = vec![SuspendedApp {
-            package: "org.mozilla.firefox".into(),
-            reason: "browser".into(),
-        }];
+        s.suspended = [
+            ("org.mozilla.firefox", "browser"),
+            ("com.reddit.frontpage", "blocklist"),
+            ("org.example.notes", "untrusted_source"),
+        ]
+        .map(|(package, reason)| SuspendedApp {
+            package: package.into(),
+            reason: reason.into(),
+        })
+        .into();
     };
-    let snap = match state {
+    let mut snap = match state {
         "unarmed" => phone_state(|_, s| s.owner_keys = vec![[1; 32]]),
         "armed" => phone_state(|_, s| armed(s)),
         "counting" => phone_state(|_, s| {
             armed(s);
             s.pending = Some(Pending {
                 kind: "exit".into(),
-                remaining_ms: Some(17 * HOUR_MS + 42 * 60_000),
+                remaining_ms: Some(14 * HOUR_MS + 40 * 60_000),
                 deadline: None,
             });
         }),
@@ -96,6 +142,10 @@ pub fn phone(state: &str) -> Option<Box<Snapshot>> {
         }),
         _ => return None,
     };
+    if snap.status.armed() {
+        let left = snap.status.pending.as_ref().and_then(|p| p.remaining_ms);
+        give_history(&mut snap, left.map(|left| DAY_MS - left));
+    }
     tracing::info!(state, "showing a made-up phone");
     Some(snap)
 }

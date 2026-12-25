@@ -4,7 +4,7 @@
 use std::collections::BTreeSet;
 use std::path::Path;
 
-use eframe::egui::{self, RichText, ScrollArea, TextEdit};
+use eframe::egui::{self, RichText, ScrollArea};
 use quitlock_core::change::{self, ConfigPlan};
 use quitlock_core::config::{self, Config, POLICIES, TIERS};
 use quitlock_core::status::{PhoneStatus, SuspendedApp};
@@ -119,20 +119,20 @@ impl DnsCheck {
 fn check_ui(ui: &mut egui::Ui, check: &mut DnsCheck, host: &str, failed: &str) {
     let p = theme::palette(ui.ctx());
     if check.running() {
-        ui.spinner();
+        theme::spinner(ui);
         theme::muted(ui, "checking…");
         return;
     }
     match check.answer(host) {
         Some(Ok(())) => {
-            ui.label(RichText::new("✔ answers").color(p.armed));
+            ui.label(RichText::new("✔ answers").color(p.held.text));
         }
         Some(Err(why)) => {
-            ui.label(RichText::new(format!("✖ {why}")).color(p.danger))
+            ui.label(RichText::new(format!("✖ {why}")).color(p.loosening.text))
                 .on_hover_text(failed);
         }
         None => {
-            if ui.button("Check").clicked() {
+            if theme::small(ui, "Check", true).clicked() {
                 check.start(ui.ctx(), host);
             }
         }
@@ -166,7 +166,7 @@ impl Editor {
         self.fallback_dns.poll();
         let p = theme::palette(ui.ctx());
         let before = self.draft.clone();
-        theme::card(ui, |ui| {
+        theme::island(ui, |ui| {
             theme::title(ui, "Main settings");
             ui.add_space(4.0);
             ui.label(RichText::new("Delay").semibold());
@@ -174,11 +174,11 @@ impl Editor {
                 ui,
                 "How long anything that loosens protection waits once it is approved.",
             );
-            ui.horizontal_wrapped(|ui| {
-                for (i, (_, length)) in TIERS.iter().enumerate() {
-                    ui.selectable_value(&mut self.draft.delay_tier, i, *length);
-                }
-            });
+            theme::segments(
+                ui,
+                &mut self.draft.delay_tier,
+                &TIERS.map(|(_, length)| length),
+            );
             ui.add_space(8.0);
             let dns_label = ui.label(RichText::new("DNS filter").semibold());
             theme::muted(
@@ -188,13 +188,13 @@ impl Editor {
             ui.horizontal(|ui| {
                 let valid = config::host_is_valid(&self.draft.dns_host);
                 ui.add(
-                    TextEdit::singleline(&mut self.draft.dns_host)
+                    theme::line_edit(&mut self.draft.dns_host)
                         .hint_text("family.example.com")
                         .desired_width(280.0),
                 )
                 .labelled_by(dns_label.id);
                 if !valid {
-                    ui.label(RichText::new("not a host name").color(p.danger));
+                    ui.label(RichText::new("not a host name").color(p.loosening.text));
                 } else {
                     check_ui(ui, &mut self.dns, &self.draft.dns_host.clone(), "The phone would refuse to arm with it, and an armed phone would have no working internet. (If this computer blocks port 853, the phone may still reach it.)");
                 }
@@ -207,7 +207,7 @@ impl Editor {
             );
             ui.horizontal(|ui| {
                 ui.add(
-                    TextEdit::singleline(&mut self.fallback)
+                    theme::line_edit(&mut self.fallback)
                         .hint_text("none")
                         .desired_width(280.0),
                 )
@@ -215,7 +215,7 @@ impl Editor {
                 let typed = self.fallback.trim();
                 self.draft.dns_fallback = (!typed.is_empty()).then(|| typed.to_string());
                 if let Some(problem) = self.draft.fallback_problem() {
-                    ui.label(RichText::new(problem).color(p.danger));
+                    ui.label(RichText::new(problem).color(p.loosening.text));
                 } else if let Some(host) = self.draft.dns_fallback.clone() {
                     check_ui(ui, &mut self.fallback_dns, &host, "The phone would switch to it when the DNS filter does not answer, find that it does not answer either, and go back. (If this computer blocks port 853, the phone may still reach it.)");
                 }
@@ -223,26 +223,26 @@ impl Editor {
             ui.add_space(8.0);
             ui.label(RichText::new("Installing apps").semibold());
             for (i, words) in POLICY_WORDS.iter().enumerate() {
-                ui.radio_value(&mut self.draft.install_policy, i, *words)
+                theme::radio(ui, &mut self.draft.install_policy, i, words)
                     .on_hover_text(POLICIES[i]);
             }
             ui.add_space(8.0);
             ui.label(RichText::new("Chrome").semibold());
-            ui.checkbox(&mut self.draft.force_safesearch, "SafeSearch always on");
-            ui.checkbox(&mut self.draft.disable_incognito, "No incognito tabs");
-            ui.checkbox(
+            theme::tick(ui, &mut self.draft.force_safesearch, "SafeSearch always on");
+            theme::tick(ui, &mut self.draft.disable_incognito, "No incognito tabs");
+            theme::tick(
+                ui,
                 &mut self.draft.safe_sites,
                 "Block adult sites (Chrome's own filter)",
             )
             .on_hover_text("Google's classification of adult sites. Other browsers may ignore it.");
         });
-        ui.add_space(12.0);
         crate::services::ui(ui, &mut self.draft);
         for (i, list) in LISTS.iter().enumerate() {
             ui.add_space(12.0);
             let input = &mut self.inputs[i];
             let draft = &mut self.draft;
-            theme::card(ui, |ui| {
+            theme::island(ui, |ui| {
                 let entries = (list.field)(draft);
                 let title = ui
                     .horizontal(|ui| {
@@ -256,14 +256,13 @@ impl Editor {
                 ui.horizontal_wrapped(|ui| {
                     for entry in entries.iter() {
                         egui::Frame::new()
-                            .fill(p.bg)
-                            .stroke(egui::Stroke::new(1.0, p.outline))
-                            .corner_radius(255)
+                            .fill(p.raised)
+                            .corner_radius(10)
                             .inner_margin(egui::Margin::symmetric(10, 3))
                             .show(ui, |ui| {
                                 ui.horizontal(|ui| {
-                                    ui.label(entry);
-                                    if ui.small_button("×").on_hover_text("Remove").clicked() {
+                                    ui.label(RichText::new(entry).monospace().size(13.0));
+                                    if theme::close(ui, &format!("Remove {entry}"), p.ink_soft) {
                                         remove = Some(entry.clone());
                                     }
                                 });
@@ -276,7 +275,7 @@ impl Editor {
                 ui.horizontal(|ui| {
                     let field = ui
                         .add(
-                            TextEdit::singleline(input)
+                            theme::line_edit(input)
                                 .hint_text(list.hint)
                                 .desired_width(280.0),
                         )
@@ -288,9 +287,7 @@ impl Editor {
                         config::url_ok(&text)
                     };
                     let enter = field.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
-                    let add = ui
-                        .add_enabled(!text.is_empty() && valid, egui::Button::new("Add"))
-                        .clicked();
+                    let add = theme::secondary(ui, "Add", !text.is_empty() && valid);
                     if (add || (enter && valid)) && !text.is_empty() {
                         entries.insert(text);
                         input.clear();
@@ -302,7 +299,7 @@ impl Editor {
                             } else {
                                 "no spaces"
                             })
-                            .color(p.danger),
+                            .color(p.loosening.text),
                         );
                     }
                 });
@@ -387,7 +384,7 @@ impl Page {
                     good: true,
                     text: format!(
                         "Added {} to {list}. Review the change, then send it: allowing an app is a loosening change, so on an armed phone it waits out the delay.",
-                        app.package
+                        app.name()
                     ),
                 }
             }
@@ -395,7 +392,7 @@ impl Page {
                 good: false,
                 text: format!(
                     "{} is already in {list} in the settings being edited: send them to allow it.",
-                    app.package
+                    app.name()
                 ),
             },
         }
@@ -422,13 +419,13 @@ impl Page {
     }
 
     pub fn ui(&mut self, ui: &mut egui::Ui, shared: &Shared) -> Vec<Intent> {
-        theme::column(ui, theme::WIDE_PAGE_WIDTH, |ui| self.page(ui, shared))
+        theme::column(ui, |ui| self.page(ui, shared))
     }
 
     /// The page: its header, then the editor and the review beside it.
     fn page(&mut self, ui: &mut egui::Ui, shared: &Shared) -> Vec<Intent> {
         let mut intents = Vec::new();
-        theme::page_header(ui, "Settings", None, |ui| {
+        theme::page_header(ui, "Settings", |ui| {
             if let Some(editor) = &self.editor
                 && theme::secondary(ui, "Save as file…", true)
             {
@@ -447,14 +444,18 @@ impl Page {
         });
         if self.editor.is_none() {
             let mut start_fresh = false;
-            theme::card(ui, |ui| {
+            theme::island(ui, |ui| {
                 theme::title(ui, "Nothing to edit yet");
                 if shared.snap.is_some() {
-                    ui.label(
+                    theme::prose(
+                        ui,
                         "The phone has no settings yet. Set it up first, from the Set up page.",
                     );
                 } else {
-                    ui.label("Connect to the phone to see and change its settings, or work on a settings file to send later.");
+                    theme::prose(
+                        ui,
+                        "Connect to the phone to see and change its settings, or work on a settings file to send later.",
+                    );
                     ui.horizontal(|ui| {
                         if theme::primary(ui, "Connect to phone", !shared.connected()) {
                             intents.push(Intent::Connect);
@@ -477,10 +478,7 @@ impl Page {
             .exact_size(330.0)
             .resizable(false)
             .show_separator_line(false)
-            .frame(egui::Frame::new().inner_margin(egui::Margin {
-                left: 16,
-                ..Default::default()
-            }))
+            .frame(egui::Frame::new())
             .show(ui, |ui| {
                 ScrollArea::vertical()
                     .id_salt("review-scroll")
@@ -494,12 +492,10 @@ impl Page {
                 ScrollArea::vertical()
                     .id_salt("editor-scroll")
                     .show(ui, |ui| {
-                        if let Some(editor) = &mut self.editor
-                            && editor.ui(ui)
-                        {
-                            self.dirty = true;
-                        }
-                        ui.add_space(12.0);
+                        let changed = theme::column(ui, |ui| {
+                            self.editor.as_mut().is_some_and(|editor| editor.ui(ui))
+                        });
+                        self.dirty |= changed;
                     });
             });
         intents
@@ -516,10 +512,13 @@ impl Page {
         let Some(editor) = &mut self.editor else {
             return;
         };
-        theme::card(ui, |ui| {
+        theme::island(ui, |ui| {
             theme::title(ui, "Review");
             let Some(base) = &self.base else {
-                ui.label("Connect to the phone to compare these with its settings and send them.");
+                theme::prose(
+                    ui,
+                    "Connect to the phone to compare these with its settings and send them.",
+                );
                 return;
             };
             // As the phone will take it: sending leaves out what it does not know.
@@ -537,40 +536,38 @@ impl Page {
                 return;
             }
             for c in &plan.changes {
-                ui.horizontal_wrapped(|ui| {
-                    theme::change_tag(ui, c.tightening);
-                    ui.add(egui::Label::new(&c.text).wrap());
-                });
+                theme::change_line(ui, &c.text, c.tightening);
             }
             ui.add_space(6.0);
-            ui.label(RichText::new(plan.outcome_text()).semibold());
+            theme::prose(ui, plan.outcome_text());
             let warnings = config::needed_warning(&editor.draft)
                 .into_iter()
                 .chain(config::fallback_note(app_version, &editor.draft))
                 .chain(config::browser_warnings(&editor.draft));
             for warning in warnings {
-                theme::notice(ui, p.unarmed, p.unarmed_soft, |ui| {
-                    ui.label(RichText::new(warning).color(p.unarmed));
+                theme::notice(ui, p.waiting, |ui| {
+                    ui.label(RichText::new(warning).color(p.waiting.text));
                 });
             }
             let refusal = change::refusal(status, &plan);
             if let Some(why) = refusal {
-                theme::notice(ui, p.danger, p.danger_soft, |ui| {
-                    ui.label(RichText::new(why).color(p.danger));
+                theme::notice(ui, p.loosening, |ui| {
+                    ui.label(RichText::new(why).color(p.loosening.text));
                 });
             }
             if !base.unknown_keys.is_empty() {
-                theme::notice(ui, p.danger, p.danger_soft, |ui| {
+                theme::notice(ui, p.loosening, |ui| {
                     ui.label(RichText::new(format!(
                         "The phone has settings this app does not know ({}); sending from here would drop them. Update the app.",
                         base.unknown_keys.join(", ")
-                    )).color(p.danger));
+                    )).color(p.loosening.text));
                 });
             }
             let valid = config::host_is_valid(&editor.draft.dns_host);
             let dns_failed = matches!(editor.dns.answer(&editor.draft.dns_host), Some(Err(_)));
             if plan.check_dns && dns_failed {
-                ui.checkbox(
+                theme::tick(
+                    ui,
                     &mut self.send_anyway,
                     "The DNS filter did not answer here; send it anyway",
                 );
@@ -598,14 +595,14 @@ impl Page {
             }
             ui.add_space(8.0);
             let mut go = None;
-            if theme::primary(ui, "Sign and send", ready && !(dns_failed && dns_blocks)) {
+            if theme::primary_wide(ui, "Sign and send", ready && !(dns_failed && dns_blocks)) {
                 go = Some(Send {
                     draft: false,
                     save: false,
                 });
             }
             if status.owner_lock.is_some()
-                && theme::secondary(
+                && theme::secondary_wide(
                     ui,
                     "Send to approve on the phone",
                     ready && !(dns_failed && dns_blocks),
@@ -618,7 +615,7 @@ impl Page {
             }
             // Enough partners could make it apply at once, if they sign before it is sent.
             if plan.at_once_possible()
-                && theme::secondary(
+                && theme::secondary_wide(
                     ui,
                     &format!("{}…", crate::dialogs::SAVE_FOR_PARTNERS),
                     ready && !(dns_failed && dns_blocks),
@@ -645,17 +642,17 @@ impl Page {
             }
             if editor.dns.running() && self.send_after_check.is_some() {
                 ui.horizontal(|ui| {
-                    ui.spinner();
+                    theme::spinner(ui);
                     theme::muted(ui, "Checking the DNS filter first…");
                 });
             }
             if shared.busy {
                 ui.horizontal(|ui| {
-                    ui.spinner();
+                    theme::spinner(ui);
                     theme::muted(ui, "Sending…");
                 });
             }
-            if theme::secondary(ui, "Start again", true) {
+            if theme::secondary_wide(ui, "Start again", true) {
                 *editor = Editor::new(base.clone());
                 self.dirty = false;
             }

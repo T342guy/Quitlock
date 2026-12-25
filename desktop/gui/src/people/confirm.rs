@@ -21,7 +21,7 @@ impl Page {
         let delay = snap
             .config
             .as_ref()
-            .map(|c| c.delay_text())
+            .map(|c| c.tier_duration().to_string())
             .unwrap_or_else(|| "its delay".into());
         let waits = if s.armed() {
             format!(

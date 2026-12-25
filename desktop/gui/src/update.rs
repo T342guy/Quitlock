@@ -68,6 +68,7 @@ impl Card {
         ui: &mut egui::Ui,
         shared: &Shared,
         snap: &Snapshot,
+        bottom: f32,
         intents: &mut Vec<Intent>,
     ) {
         self.poll(ui.ctx(), snap);
@@ -75,13 +76,9 @@ impl Card {
         let s = &snap.status;
         let mine = shared.owner_keys_here();
         let can_sign = !mine.is_empty() || s.owner_lock.is_some();
-        theme::card(ui, |ui| {
+        theme::island_to(ui, bottom, |ui| {
             theme::title(ui, "QuitLock app");
-            theme::field(
-                ui,
-                "On the phone",
-                format!("{} ({} build)", snap.hello.app_version, snap.hello.build),
-            );
+            crate::phone::about(ui, snap);
             if snap.hello.build != "release" {
                 theme::muted(
                     ui,
@@ -105,10 +102,10 @@ impl Card {
                 None
             };
             if let Some(why) = refusal {
-                ui.label(RichText::new(why).color(p.unarmed));
+                ui.label(RichText::new(why).color(p.waiting.text));
             }
             let ready = shared.connected() && !shared.busy && !self.busy() && refusal.is_none();
-            ui.horizontal(|ui| {
+            ui.horizontal_wrapped(|ui| {
                 if theme::secondary(ui, "Update from GitHub…", ready) {
                     self.fetch(ui.ctx());
                 }
@@ -119,12 +116,12 @@ impl Card {
             });
             if self.busy() {
                 ui.horizontal(|ui| {
-                    ui.spinner();
+                    theme::spinner(ui);
                     theme::muted(ui, &self.doing);
                 });
             }
             if let Some(why) = &self.refused {
-                ui.add(egui::Label::new(RichText::new(why).color(p.danger)).wrap());
+                ui.add(egui::Label::new(RichText::new(why).color(p.loosening.text)).wrap());
             }
         });
         self.confirm(ui.ctx(), shared, snap, intents);
@@ -196,7 +193,7 @@ impl Card {
         let delay = snap
             .config
             .as_ref()
-            .map(|c| c.delay_text())
+            .map(|c| c.tier_duration().to_string())
             .unwrap_or_else(|| "its delay".into());
         let mut text = format!("Version {}, from {}.", plan.versions(), ready.label);
         match plan.compared {

@@ -1,51 +1,57 @@
-//! The colours, the same tokens as the phone app's
-//! (android/app/src/main/res/values*/colors.xml). Each field names the
-//! design system's token it holds; every text colour reaches 4.5:1 and
+//! The colours, the same as the phone app's
+//! (android/app/src/main/res/values*/colors.xml), named by what they mean:
+//! docs/src/dev/look.md, "Colours". Every text colour reaches 4.5:1 and
 //! every control edge 3:1 on the grounds it is used on.
 
 use eframe::egui::Color32;
 
+/// One meaning's colours.
+#[derive(Clone, Copy)]
+pub struct Tone {
+    /// A filled ground, and what is written on it.
+    pub fill: Color32,
+    pub on_fill: Color32,
+    /// A quiet ground, and what is written on it.
+    pub soft: Color32,
+    pub on_soft: Color32,
+    /// Text on an island, a well or the ground.
+    pub text: Color32,
+}
+
 /// One theme's colours.
 #[derive(Clone, Copy)]
 pub struct Palette {
-    /// `surface`: behind everything.
-    pub bg: Color32,
-    /// `surface-raised`: cards and dialogs.
-    pub surface: Color32,
-    /// `surface-sunken`: wells, tracks and disabled buttons.
-    pub sunken: Color32,
-    /// `line`: card outlines and dividers, never the only edge of a control.
-    pub outline: Color32,
-    /// `line-strong`: the edge of a control.
-    pub control: Color32,
-    /// `ink`: text.
-    pub text: Color32,
-    /// `ink-muted`: secondary text.
-    pub muted: Color32,
-    /// `petrol`: the brand, main buttons and links.
-    pub accent: Color32,
-    /// `on-petrol`: text on `accent`.
-    pub on_accent: Color32,
-    /// `petrol-soft`: a tinted ground for the selected and the safe.
-    pub accent_soft: Color32,
-    /// `petrol`, as the colour of "armed".
-    pub armed: Color32,
-    pub armed_soft: Color32,
-    /// `amber-ink`: waiting and caution, as text. "Not armed" itself is `idle`.
-    pub unarmed: Color32,
-    /// `amber-soft`.
-    pub unarmed_soft: Color32,
-    /// `amber`: a filling progress bar. Never text.
-    pub amber: Color32,
-    /// `ink-muted`: not set up, not armed, not connected.
-    pub idle: Color32,
-    /// `amber-ink`: a countdown, as text.
-    pub pending: Color32,
-    pub pending_soft: Color32,
-    /// `brick`: lowering protection, or what cannot be undone.
-    pub danger: Color32,
-    pub danger_soft: Color32,
-    /// `focus`: the ring around what the keyboard is on.
+    /// Armed, selected, and a screen's main button.
+    pub held: Tone,
+    /// A countdown, a change waiting, and caution.
+    pub waiting: Tone,
+    /// Lowering protection, what cannot be undone, and what went wrong.
+    pub loosening: Tone,
+    /// Neither: not armed, not connected.
+    pub idle: Tone,
+    /// Behind everything.
+    pub ground: Color32,
+    /// The rounded panels a page is made of, and dialogs.
+    pub island: Color32,
+    /// Sunk into an island: fields and lists.
+    pub well: Color32,
+    /// Any button but the main one.
+    pub raised: Color32,
+    /// The pointer is over a raised button.
+    pub raised_hover: Color32,
+    /// The edge of a field or a tick box.
+    pub edge: Color32,
+    /// Between a table's rows. Islands have no outlines.
+    pub hairline: Color32,
+    /// Text, quieter text, and labels.
+    pub ink: Color32,
+    pub ink_soft: Color32,
+    pub ink_muted: Color32,
+    /// The part of the countdown's ring still to go.
+    pub track: Color32,
+    /// Over the window while a dialog is open.
+    pub scrim: Color32,
+    /// The ring around what the keyboard is on.
     pub focus: Color32,
 }
 
@@ -53,52 +59,56 @@ const fn hex(rgb: u32) -> Color32 {
     Color32::from_rgb((rgb >> 16) as u8, (rgb >> 8) as u8, rgb as u8)
 }
 
+const fn tone(fill: u32, on_fill: u32, soft: u32, on_soft: u32, text: u32) -> Tone {
+    Tone {
+        fill: hex(fill),
+        on_fill: hex(on_fill),
+        soft: hex(soft),
+        on_soft: hex(on_soft),
+        text: hex(text),
+    }
+}
+
 pub const LIGHT: Palette = Palette {
-    bg: hex(0xF5F3EE),
-    surface: hex(0xFFFFFF),
-    sunken: hex(0xEBE8E1),
-    outline: hex(0xDDD9D0),
-    control: hex(0x7E8789),
-    text: hex(0x121A1D),
-    muted: hex(0x4E5A5E),
-    accent: hex(0x1A4F63),
-    on_accent: hex(0xFFFFFF),
-    accent_soft: hex(0xDCEAEE),
-    armed: hex(0x1A4F63),
-    armed_soft: hex(0xDCEAEE),
-    unarmed: hex(0x875000),
-    unarmed_soft: hex(0xFAEAD0),
-    amber: hex(0xE8A23A),
-    idle: hex(0x4E5A5E),
-    pending: hex(0x875000),
-    pending_soft: hex(0xFAEAD0),
-    danger: hex(0xA6311E),
-    danger_soft: hex(0xF7DDD7),
-    focus: hex(0x1A4F63),
+    held: tone(0x5A45F2, 0xFFFFFF, 0xE6E1FF, 0x35219F, 0x4A35DB),
+    waiting: tone(0xF08A24, 0x1F1000, 0xFFEBD2, 0x5E2F00, 0x8F4600),
+    loosening: tone(0xC4204A, 0xFFFFFF, 0xFFE2E8, 0x7E0E2C, 0xB31A42),
+    idle: tone(0xE9E6F4, 0x17151F, 0xE9E6F4, 0x17151F, 0x5D586D),
+    ground: hex(0xE6E3F0),
+    island: hex(0xFFFFFF),
+    well: hex(0xF3F1F9),
+    raised: hex(0xE9E6F4),
+    raised_hover: hex(0xDDD9EA),
+    edge: hex(0x7C7790),
+    hairline: hex(0xDDD9EA),
+    ink: hex(0x17151F),
+    ink_soft: hex(0x443F54),
+    ink_muted: hex(0x5D586D),
+    track: hex(0xF3DFC6),
+    // Premultiplied: rgba(40, 34, 66, .45).
+    scrim: Color32::from_rgba_premultiplied(18, 15, 30, 115),
+    focus: hex(0x5A45F2),
 };
 
 pub const DARK: Palette = Palette {
-    bg: hex(0x0E1416),
-    surface: hex(0x162024),
-    sunken: hex(0x090D0F),
-    outline: hex(0x24323A),
-    control: hex(0x5F6E74),
-    text: hex(0xECEFEC),
-    muted: hex(0xA0ABAE),
-    accent: hex(0x79BFCF),
-    on_accent: hex(0x06161B),
-    accent_soft: hex(0x13323B),
-    armed: hex(0x79BFCF),
-    armed_soft: hex(0x13323B),
-    unarmed: hex(0xF0B14D),
-    unarmed_soft: hex(0x3A2A12),
-    amber: hex(0xF0B14D),
-    idle: hex(0xA0ABAE),
-    pending: hex(0xF0B14D),
-    pending_soft: hex(0x3A2A12),
-    danger: hex(0xF08A74),
-    danger_soft: hex(0x3D1B15),
-    focus: hex(0xF0B14D),
+    held: tone(0x6A56FF, 0xFFFFFF, 0x2A2549, 0xD5CEFF, 0xB3A7FF),
+    waiting: tone(0xFFB05C, 0x2A1600, 0x3A2817, 0xFFD9AE, 0xFFB05C),
+    loosening: tone(0xFF6B86, 0x2E0410, 0x471B2B, 0xFFC2CD, 0xFF8DA2),
+    idle: tone(0x322F3D, 0xF0EEF5, 0x322F3D, 0xF0EEF5, 0xA9A5B4),
+    ground: hex(0x0E0D12),
+    island: hex(0x1C1A23),
+    well: hex(0x121117),
+    raised: hex(0x322F3D),
+    raised_hover: hex(0x3D394A),
+    edge: hex(0x77738A),
+    hairline: hex(0x302D3A),
+    ink: hex(0xF0EEF5),
+    ink_soft: hex(0xC6C2D0),
+    ink_muted: hex(0xA9A5B4),
+    track: hex(0x3B2C22),
+    // Premultiplied: rgba(6, 5, 10, .72).
+    scrim: Color32::from_rgba_premultiplied(4, 4, 7, 184),
+    focus: hex(0xFFB05C),
 };
 
 #[cfg(test)]
@@ -130,35 +140,47 @@ mod tests {
     #[test]
     fn text_and_controls_have_enough_contrast() {
         for (name, p) in [("light", LIGHT), ("dark", DARK)] {
-            let text = [
-                ("text", p.text),
-                ("muted", p.muted),
-                ("accent", p.accent),
-                ("unarmed", p.unarmed),
-                ("danger", p.danger),
-            ];
-            for (fg_name, fg) in text {
-                for (bg_name, bg) in [("bg", p.bg), ("surface", p.surface), ("sunken", p.sunken)] {
+            let grounds = [("ground", p.ground), ("island", p.island), ("well", p.well)];
+            for (fg_name, fg) in [
+                ("ink", p.ink),
+                ("ink_soft", p.ink_soft),
+                ("ink_muted", p.ink_muted),
+                ("held", p.held.text),
+                ("waiting", p.waiting.text),
+                ("loosening", p.loosening.text),
+                ("idle", p.idle.text),
+            ] {
+                for (bg_name, bg) in grounds {
                     let c = contrast(fg, bg);
                     assert!(c >= 4.5, "{name}: {fg_name} on {bg_name} is {c:.2}:1");
                 }
             }
-            for (fg, bg, what) in [
-                (p.on_accent, p.accent, "on_accent on accent"),
-                (p.accent, p.accent_soft, "accent on accent_soft"),
-                (p.unarmed, p.unarmed_soft, "unarmed on unarmed_soft"),
-                (p.danger, p.danger_soft, "danger on danger_soft"),
-                (p.text, p.accent_soft, "text on accent_soft"),
-                (p.text, p.unarmed_soft, "text on unarmed_soft"),
-                (p.muted, p.accent_soft, "muted on accent_soft"),
+            for (tone_name, t) in [
+                ("held", p.held),
+                ("waiting", p.waiting),
+                ("loosening", p.loosening),
+                ("idle", p.idle),
             ] {
-                let c = contrast(fg, bg);
-                assert!(c >= 4.5, "{name}: {what} is {c:.2}:1");
+                for (what, fg, bg) in [
+                    ("on its fill", t.on_fill, t.fill),
+                    ("on its soft ground", t.on_soft, t.soft),
+                    ("its text on its soft ground", t.text, t.soft),
+                    ("ink on its soft ground", p.ink, t.soft),
+                    ("soft ink on its soft ground", p.ink_soft, t.soft),
+                    ("muted ink on its soft ground", p.ink_muted, t.soft),
+                ] {
+                    let c = contrast(fg, bg);
+                    assert!(c >= 4.5, "{name}: {tone_name}, {what}, is {c:.2}:1");
+                }
             }
-            for bg in [p.bg, p.surface] {
-                for (what, edge) in [("a control's edge", p.control), ("the focus ring", p.focus)] {
+            for (what, bg) in [("raised", p.raised), ("raised_hover", p.raised_hover)] {
+                let c = contrast(p.ink, bg);
+                assert!(c >= 4.5, "{name}: ink on {what} is {c:.2}:1");
+            }
+            for (bg_name, bg) in grounds {
+                for (what, edge) in [("a control's edge", p.edge), ("the focus ring", p.focus)] {
                     let c = contrast(edge, bg);
-                    assert!(c >= 3.0, "{name}: {what} is {c:.2}:1");
+                    assert!(c >= 3.0, "{name}: {what} on {bg_name} is {c:.2}:1");
                 }
             }
         }

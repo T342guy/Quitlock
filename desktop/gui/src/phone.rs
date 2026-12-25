@@ -8,8 +8,9 @@ use quitlock_core::eventlog;
 use quitlock_core::inspect::{self, fingerprint};
 use quitlock_core::status::{self, Stage, lock_text, waiting_kind_text};
 use quitlock_core::tally::tally;
+use quitlock_core::watch::Snapshot;
 
-use crate::app::{Conn, Intent, Page as Nav, Shared, Then};
+use crate::app::{Conn, Intent, Page as Nav, Shared, Then, logo, protections};
 use crate::dialogs::Choice;
 use crate::jobs::Deliver;
 use crate::theme::icons::Icon;
@@ -33,41 +34,81 @@ impl Page {
     }
 
     /// An update's APK is being fetched or read.
-    pub fn busy(
-        &mut self,
-        ctx: &egui::Context,
-        snap: Option<&quitlock_core::watch::Snapshot>,
-    ) -> bool {
+    pub fn busy(&mut self, ctx: &egui::Context, snap: Option<&Snapshot>) -> bool {
         self.update.running(ctx, snap)
     }
 
     pub fn ui(&mut self, ui: &mut egui::Ui, shared: &Shared) -> Vec<Intent> {
         let mut intents = Vec::new();
+        let height = ui.available_height();
         theme::page(ui, |ui| {
-            theme::page_header(ui, "Phone", None, |_| {});
-            match shared.snap {
-                None => {
-                    connect_card(ui, shared, &mut intents);
-                    self.usb_card(ui, shared);
-                }
-                Some(snap) => {
-                    if !shared.connected() {
-                        connect_card(ui, shared, &mut intents);
-                        self.usb_card(ui, shared);
-                        ui.add_space(12.0);
-                        theme::muted(ui, "Last read from the phone:");
-                    }
-                    overview(ui, shared, snap, &mut intents);
-                    if snap.status.has_keys() {
-                        ui.add_space(12.0);
-                        self.update.ui(ui, shared, snap, &mut intents);
-                        ui.add_space(12.0);
-                        self.leave_card(ui, shared, snap, &mut intents);
-                    }
-                }
+            // Where the last islands end when the page is shorter than the window.
+            let bottom = ui.max_rect().top() + height;
+            let Some(snap) = shared.snap else {
+                connect_card(ui, shared, &mut intents);
+                self.usb_card(ui, shared);
+                return;
+            };
+            if !shared.connected() {
+                connect_card(ui, shared, &mut intents);
+                self.usb_card(ui, shared);
+                theme::muted(ui, "Last read from the phone:");
             }
+            let right = (ui.available_width() * 0.36).clamp(332.0, 420.0);
+            theme::beside(ui, right, |left, right| {
+                self.state_column(left, shared, snap, bottom, &mut intents);
+                self.side_column(right, shared, snap, bottom, &mut intents);
+            });
         });
         intents
+    }
+
+    /// The phone's state, the apps it holds back, and the way out.
+    fn state_column(
+        &mut self,
+        ui: &mut egui::Ui,
+        shared: &Shared,
+        snap: &Snapshot,
+        bottom: f32,
+        intents: &mut Vec<Intent>,
+    ) {
+        let s = &snap.status;
+        let keyed = s.has_keys();
+        let until = if keyed { f32::NEG_INFINITY } else { bottom };
+        theme::island_to(ui, until, |ui| state(ui, snap, intents));
+        if s.armed() && !s.suspended.is_empty() {
+            suspended_card(ui, shared, s, intents);
+        }
+        if keyed {
+            self.leave_card(ui, shared, snap, bottom, intents);
+        }
+    }
+
+    /// What counts down or waits, who holds the phone's keys, and its app.
+    fn side_column(
+        &mut self,
+        ui: &mut egui::Ui,
+        shared: &Shared,
+        snap: &Snapshot,
+        bottom: f32,
+        intents: &mut Vec<Intent>,
+    ) {
+        let s = &snap.status;
+        if let Some(pending) = &s.pending {
+            theme::island(ui, |ui| countdown(ui, snap, pending));
+        }
+        if let Some(waiting) = &s.waiting {
+            theme::island(ui, |ui| waiting_card(ui, s, waiting, intents));
+        }
+        if s.has_keys() {
+            theme::island(ui, |ui| people(ui, shared, snap, intents));
+            self.update.ui(ui, shared, snap, bottom, intents);
+        } else {
+            theme::island_to(ui, bottom, |ui| {
+                theme::title(ui, "QuitLock app");
+                about(ui, snap);
+            });
+        }
     }
 
     /// On Linux, the udev rule, while the connection fails for want of it.
@@ -98,7 +139,8 @@ impl Page {
         &mut self,
         ui: &mut egui::Ui,
         shared: &Shared,
-        snap: &quitlock_core::watch::Snapshot,
+        snap: &Snapshot,
+        bottom: f32,
         intents: &mut Vec<Intent>,
     ) {
         let p = theme::palette(ui.ctx());
@@ -107,9 +149,9 @@ impl Page {
         let delay = snap
             .config
             .as_ref()
-            .map(|c| c.delay_text())
+            .map(|c| c.tier_duration().to_string())
             .unwrap_or_else(|| "its delay".into());
-        theme::card(ui, |ui| {
+        theme::island_to(ui, bottom, |ui| {
             theme::title(ui, "Leave QuitLock");
             let what = if s.armed() {
                 format!(
@@ -118,7 +160,7 @@ impl Page {
             } else {
                 "QuitLock undoes all of its settings and stops being the device owner. The phone is not armed, so this happens at once (Remove now, on the phone, does the same).".to_string()
             };
-            ui.label(what);
+            theme::prose(ui, what);
             if s.partnered() {
                 theme::muted(ui, "In partner mode your partner must approve it too.");
             }
@@ -134,15 +176,15 @@ impl Page {
                 None
             };
             if let Some(why) = refusal {
-                ui.label(RichText::new(why).color(p.unarmed));
+                ui.label(RichText::new(why).color(p.waiting.text));
             }
             let ready = shared.connected() && !shared.busy && refusal.is_none();
             ui.horizontal(|ui| {
-                if !mine.is_empty() && theme::secondary(ui, "Request exit…", ready) {
+                if !mine.is_empty() && theme::loosening(ui, "Request exit…", ready) {
                     self.confirm_exit = Some(false);
                 }
                 if s.owner_lock.is_some()
-                    && theme::secondary(ui, "Request exit, to approve on the phone…", ready)
+                    && theme::loosening(ui, "Request exit, to approve on the phone…", ready)
                 {
                     self.confirm_exit = Some(true);
                 }
@@ -210,88 +252,99 @@ impl Page {
     }
 }
 
+/// How to connect, the logo beside it, and how connecting goes.
 fn connect_card(ui: &mut egui::Ui, shared: &Shared, intents: &mut Vec<Intent>) {
+    theme::island(ui, |ui| {
+        const LOGO: f32 = 168.0;
+        theme::beside(ui, LOGO, |steps, right| {
+            connecting(steps, shared, intents);
+            logo(right, LOGO);
+        });
+    });
+}
+
+fn connecting(ui: &mut egui::Ui, shared: &Shared, intents: &mut Vec<Intent>) {
     let p = theme::palette(ui.ctx());
-    theme::card(ui, |ui| {
-        ui.add_space(4.0);
-        ui.label(RichText::new("Connect to your phone").size(24.0).semibold());
-        ui.add_space(4.0);
-        ui.label("1.  Plug the phone into this computer with a USB cable.");
-        ui.label("2.  Unlock it.");
-        theme::muted(
-            ui,
-            "On an armed phone, a computer without the USB accessory (Windows) needs Allow USB debugging (5 min), tapped in QuitLock on the phone.",
-        );
-        ui.add_space(10.0);
-        match shared.conn {
-            Conn::Idle => {
-                if let Some(why) = shared.stopped {
-                    theme::notice(ui, p.unarmed, p.unarmed_soft, |ui| {
-                        ui.label(
-                            RichText::new("Stopped looking for the phone after 2 minutes")
-                                .color(p.unarmed)
-                                .semibold(),
-                        );
-                        ui.add(egui::Label::new(capitalised(why)).wrap());
-                        theme::muted(
-                            ui,
-                            "Check the cable and that the phone is unlocked, then connect again.",
-                        );
-                    });
-                }
-                if theme::primary(ui, "  Connect to phone  ", true) {
-                    intents.push(Intent::Connect);
-                }
-            }
-            Conn::Connecting(waiting) => {
-                ui.horizontal(|ui| {
-                    ui.spinner();
+    ui.label(RichText::new("Connect to your phone").display(28.0));
+    ui.add_space(4.0);
+    theme::prose(
+        ui,
+        "1.  Plug the phone into this computer with a USB cable.",
+    );
+    theme::prose(ui, "2.  Unlock it.");
+    theme::muted(
+        ui,
+        "On an armed phone, a computer without the USB accessory (Windows) needs Allow USB debugging (5 min), tapped in QuitLock on the phone.",
+    );
+    ui.add_space(10.0);
+    match shared.conn {
+        Conn::Idle => {
+            if let Some(why) = shared.stopped {
+                theme::notice(ui, p.waiting, |ui| {
                     ui.label(
-                        RichText::new(waiting.as_deref().unwrap_or("Looking for the phone…"))
-                            .color(p.unarmed)
+                        RichText::new("Stopped looking for the phone after 2 minutes")
+                            .color(p.waiting.text)
                             .semibold(),
                     );
+                    ui.add(egui::Label::new(capitalised(why)).wrap());
+                    theme::muted(
+                        ui,
+                        "Check the cable and that the phone is unlocked, then connect again.",
+                    );
                 });
+            }
+            if theme::primary(ui, "  Connect to phone  ", true) {
+                intents.push(Intent::Connect);
+            }
+        }
+        Conn::Connecting(waiting) => {
+            ui.horizontal(|ui| {
+                theme::spinner(ui);
+                ui.label(
+                    RichText::new(waiting.as_deref().unwrap_or("Looking for the phone…"))
+                        .color(p.waiting.text)
+                        .semibold(),
+                );
+            });
+            if theme::secondary(ui, "Stop", true) {
+                intents.push(Intent::Disconnect);
+            }
+        }
+        Conn::Lost(why) => {
+            // The card below shows the rule and can write it.
+            let why = if cfg!(target_os = "linux") && no_usb_access(shared.conn) {
+                format!(
+                    "{}: allow it below, then plug the phone in again.",
+                    quitlock_core::udev::NO_ACCESS
+                )
+            } else {
+                why.clone()
+            };
+            theme::notice(ui, p.waiting, |ui| {
+                ui.label(
+                    RichText::new("Not connected yet")
+                        .color(p.waiting.text)
+                        .semibold(),
+                );
+                ui.add(egui::Label::new(capitalised(&why)).wrap());
+                ui.horizontal(|ui| {
+                    theme::spinner(ui);
+                    theme::muted(ui, "Trying again by itself every few seconds.");
+                });
+            });
+            ui.horizontal(|ui| {
+                if theme::primary(ui, "Try again now", true) {
+                    intents.push(Intent::Connect);
+                }
                 if theme::secondary(ui, "Stop", true) {
                     intents.push(Intent::Disconnect);
                 }
-            }
-            Conn::Lost(why) => {
-                // The card below shows the rule and can write it.
-                let why = if cfg!(target_os = "linux") && no_usb_access(shared.conn) {
-                    format!(
-                        "{}: allow it below, then plug the phone in again.",
-                        quitlock_core::udev::NO_ACCESS
-                    )
-                } else {
-                    why.clone()
-                };
-                theme::notice(ui, p.unarmed, p.unarmed_soft, |ui| {
-                    ui.label(
-                        RichText::new("Not connected yet")
-                            .color(p.unarmed)
-                            .semibold(),
-                    );
-                    ui.add(egui::Label::new(capitalised(&why)).wrap());
-                    ui.horizontal(|ui| {
-                        ui.spinner();
-                        theme::muted(ui, "Trying again by itself every few seconds.");
-                    });
-                });
-                ui.horizontal(|ui| {
-                    if theme::primary(ui, "Try again now", true) {
-                        intents.push(Intent::Connect);
-                    }
-                    if theme::secondary(ui, "Stop", true) {
-                        intents.push(Intent::Disconnect);
-                    }
-                });
-            }
-            Conn::Connected(via) => {
-                ui.label(RichText::new(format!("Connected over {via}.")).color(p.armed));
-            }
+            });
         }
-    });
+        Conn::Connected(via) => {
+            ui.label(RichText::new(format!("Connected over {via}.")).color(p.held.text));
+        }
+    }
 }
 
 /// "dev" → "Dev".
@@ -317,20 +370,16 @@ fn capitalised(text: &str) -> String {
     out
 }
 
-fn overview(
-    ui: &mut egui::Ui,
-    shared: &Shared,
-    snap: &quitlock_core::watch::Snapshot,
-    intents: &mut Vec<Intent>,
-) {
+/// The phone's state in large type, what it is set to, and its self-check.
+fn state(ui: &mut egui::Ui, snap: &Snapshot, intents: &mut Vec<Intent>) {
     let p = theme::palette(ui.ctx());
     let s = &snap.status;
     let stage = s.stage();
     // Only armed is in colour; every other stage is grey, with its word
     // and icon to tell them apart.
-    let (icon, fg, bg, on_fg) = match stage {
-        Stage::Armed => (Icon::Lock, p.armed, p.armed_soft, p.on_accent),
-        _ => (Icon::Unlock, p.idle, p.sunken, p.bg),
+    let (icon, tone) = match stage {
+        Stage::Armed => (Icon::Lock, p.held),
+        _ => (Icon::Unlock, p.idle),
     };
     let mut facts = Vec::new();
     if s.has_settings() {
@@ -342,17 +391,12 @@ fn overview(
         let delay = snap
             .config
             .as_ref()
-            .map(|c| c.delay_text())
+            .map(|c| c.tier_duration().to_string())
             .or_else(|| s.delay_tier.clone())
             .unwrap_or_default();
         facts.push(("Mode", mode));
         facts.push(("Delay", delay));
         facts.push(("DNS filter", s.dns_text().unwrap_or_default()));
-    }
-    // With keys, the QuitLock app card below shows the version.
-    if !s.has_keys() {
-        let app = format!("{} ({} build)", snap.hello.app_version, snap.hello.build);
-        facts.push(("App", app));
     }
     let tag = (snap.hello.build != "release").then(|| {
         format!(
@@ -360,171 +404,173 @@ fn overview(
             capitalised_word(&snap.hello.build)
         )
     });
-    let header = theme::StateHeader {
-        icon,
-        title: stage.title(),
-        sentence: stage.sentence(),
-        fg,
-        bg,
-        on_fg,
-        tag,
-        facts,
-    };
-    theme::state_header(ui, header, |ui| {
-        if !s.has_settings() && stage != Stage::NotSetUp {
-            ui.add_space(12.0);
-            ui.label(
-                RichText::new("No settings on the phone yet: finish setting it up.")
-                    .color(p.unarmed),
+    theme::state_header(
+        ui,
+        theme::StateHeader {
+            icon,
+            title: stage.title(),
+            sentence: stage.sentence(),
+            tone,
+            tag,
+            facts,
+        },
+    );
+    if s.armed() {
+        self_check(ui, s);
+    }
+    if !s.has_settings() && stage != Stage::NotSetUp {
+        ui.label(
+            RichText::new("No settings on the phone yet: finish setting it up.")
+                .color(p.waiting.text),
+        );
+    }
+    if snap.hello.pairing {
+        theme::notice(ui, p.held, |ui| {
+            theme::prose(
+                ui,
+                "The phone is waiting to pair a new key: run Set up with your new key (the phone keeps its settings).",
             );
-        }
-        if snap.hello.pairing {
-            ui.add_space(12.0);
-            ui.label(
-                RichText::new(
-                    "The phone is waiting to pair a new key: run Set up with your new key (the phone keeps its settings).",
-                )
-                .color(p.accent),
-            );
-        }
-        if snap.partner_ready() {
-            ui.add_space(12.0);
-            ui.label(
-                RichText::new("The phone is waiting for a partner key. Your partner plugs it into their computer and joins there, in QuitLock's People page (or with `quitlock partner join`).")
-                    .color(p.accent),
+        });
+    }
+    if snap.partner_ready() {
+        theme::notice(ui, p.held, |ui| {
+            theme::prose(
+                ui,
+                "The phone is waiting for a partner key. Your partner plugs it into their computer and joins there, in QuitLock's People page (or with `quitlock partner join`).",
             );
             if theme::secondary(ui, "Join as the partner, on this computer…", true) {
                 intents.push(Intent::Go(Nav::People));
             }
+        });
+    }
+    if matches!(stage, Stage::NotSetUp | Stage::AlmostSetUp) {
+        ui.add_space(4.0);
+        if theme::primary(ui, "Set the phone up", true) {
+            intents.push(Intent::Go(Nav::Setup));
         }
-        if matches!(stage, Stage::NotSetUp | Stage::AlmostSetUp) {
-            ui.add_space(12.0);
-            if theme::primary(ui, "Set the phone up", true) {
-                intents.push(Intent::Go(Nav::Setup));
-            }
+    }
+}
+
+/// What the phone's own check of its protections last found.
+fn self_check(ui: &mut egui::Ui, s: &status::PhoneStatus) {
+    let p = theme::palette(ui.ctx());
+    let Some((text, good)) = protections(s) else {
+        theme::muted(ui, "The phone did not report its self-check.");
+        return;
+    };
+    ui.add_space(4.0);
+    if good {
+        theme::icon_line(ui, Icon::Check, &text, p.held.text);
+        return;
+    }
+    theme::notice(ui, p.loosening, |ui| {
+        ui.label(RichText::new(text).color(p.loosening.text).semibold());
+        for problem in s.self_check.iter().flatten() {
+            ui.label(format!("•  {problem}"));
         }
+        theme::muted(
+            ui,
+            "Open Checks and apps on the phone for what each means and how to fix it.",
+        );
     });
+}
 
-    if let Some(pending) = &s.pending {
-        ui.add_space(16.0);
-        theme::banded_card(
-            ui,
-            Icon::Hourglass,
-            "Counting down",
-            p.pending,
-            p.pending_soft,
-            |ui| {
-                let remaining = snap.remaining_ms().unwrap_or(0);
-                let total =
-                    status::countdown_total(&snap.history, pending.remaining_ms.unwrap_or(0));
-                let done = 1.0 - remaining as f32 / total.max(1) as f32;
-                let what = |ui: &mut egui::Ui| {
-                    theme::title(ui, &capitalised_word(eventlog::pending_kind(&pending.kind)));
-                    if let Some(deadline) = pending.deadline {
-                        theme::muted(ui, format!("At about {}.", inspect::format_time(deadline)));
-                    }
-                    theme::muted(
-                        ui,
-                        "To stop it, tap Cancel this change on the phone: it needs nothing else.",
-                    );
-                };
-                theme::countdown(
-                    ui,
-                    what,
-                    "Takes effect in",
-                    &eventlog::duration(remaining),
-                    done,
-                );
-            },
-        );
+/// The ring, and how to stop what it counts to.
+fn countdown(ui: &mut egui::Ui, snap: &Snapshot, pending: &status::Pending) {
+    let p = theme::palette(ui.ctx());
+    let remaining = snap.remaining_ms().unwrap_or(0);
+    let total = status::countdown_total(&snap.history, pending.remaining_ms.unwrap_or(0));
+    let done = 1.0 - remaining as f32 / total.max(1) as f32;
+    let what = capitalised_word(eventlog::pending_kind(&pending.kind));
+    let left = eventlog::duration(remaining);
+    ui.vertical_centered(|ui| {
+        ui.add_space(6.0);
+        let said = format!("Counting down. {what}: takes effect in {left}.");
+        theme::ring(ui, done, remaining, &what, &said);
+        ui.add_space(10.0);
+    });
+    if let Some(deadline) = pending.deadline {
+        theme::field(ui, "Takes effect", inspect::format_time(deadline));
     }
+    ui.horizontal_wrapped(|ui| {
+        ui.spacing_mut().item_spacing.x = 0.0;
+        let quiet = |text: &str| RichText::new(text).color(p.ink_soft);
+        ui.label(quiet("To stop it, tap "));
+        ui.label(RichText::new("Cancel this change").semibold());
+        ui.label(quiet(" on the phone: it needs nothing else."));
+    });
+}
 
-    if let Some(waiting) = &s.waiting {
-        ui.add_space(16.0);
-        theme::banded_card(
-            ui,
-            Icon::Approvals,
-            "Waiting for approval",
-            p.pending,
-            p.pending_soft,
-            |ui| {
-                ui.horizontal_wrapped(|ui| {
-                    theme::title(ui, &capitalised_word(waiting_kind_text(&waiting.kind)));
-                    if let Some(expires) = waiting.expires {
-                        theme::muted(ui, format!("Expires {}", inspect::format_time(expires)));
-                    }
-                });
-                theme::approval_bar(ui, &tally(waiting, &s.partner_keys));
-                if theme::secondary(ui, "Review it", true) {
-                    intents.push(Intent::Go(Nav::Approvals));
-                }
-            },
-        );
+/// A change waiting for approval, and who has given theirs.
+fn waiting_card(
+    ui: &mut egui::Ui,
+    s: &status::PhoneStatus,
+    waiting: &status::Waiting,
+    intents: &mut Vec<Intent>,
+) {
+    let p = theme::palette(ui.ctx());
+    theme::icon_line(ui, Icon::Hourglass, "Waiting for approval", p.waiting.text);
+    theme::title(ui, &capitalised_word(waiting_kind_text(&waiting.kind)));
+    if let Some(expires) = waiting.expires {
+        theme::muted(ui, format!("Expires {}", inspect::format_time(expires)));
     }
+    theme::approvals(ui, &tally(waiting, &s.partner_keys));
+    ui.add_space(4.0);
+    if theme::secondary(ui, "Review it", true) {
+        intents.push(Intent::Go(Nav::Approvals));
+    }
+}
 
-    if s.armed() {
-        ui.add_space(12.0);
-        theme::card(ui, |ui| {
-            theme::title(ui, "Self-check");
-            match &s.self_check {
-                Some(problems) if problems.is_empty() => {
-                    ui.label(RichText::new("✔ All policies in place.").color(p.armed));
-                }
-                Some(problems) => {
-                    ui.label(RichText::new("⚠ Problems found").color(p.danger).semibold());
-                    for problem in problems {
-                        ui.label(format!("•  {problem}"));
-                    }
-                    theme::muted(
-                        ui,
-                        "Open Checks and apps on the phone for what each means and how to fix it.",
-                    );
-                }
-                None => theme::muted(ui, "Not reported."),
-            }
-        });
-        if !s.suspended.is_empty() {
-            ui.add_space(12.0);
-            suspended_card(ui, shared, s, intents);
+/// Whose keys the phone has, and whether each can approve on the phone.
+fn people(ui: &mut egui::Ui, shared: &Shared, snap: &Snapshot, intents: &mut Vec<Intent>) {
+    let p = theme::palette(ui.ctx());
+    let s = &snap.status;
+    theme::title(ui, "People");
+    for (role, heading, keys, lock) in [
+        ("Owner", "Owner", &s.owner_keys, &s.owner_lock),
+        ("Partner", "Partners", &s.partner_keys, &s.partner_lock),
+    ] {
+        if role == "Partner" && !s.partnered() {
+            continue;
         }
+        let heading = if keys.len() > 1 { heading } else { role };
+        ui.label(RichText::new(heading).semibold());
+        for key in keys {
+            let code = RichText::new(fingerprint(key)).monospace().size(13.0);
+            ui.label(code.color(p.ink_soft));
+            if let Some(entry) = shared.keys.iter().find(|e| &e.public_key == key) {
+                theme::muted(ui, format!("On this computer as '{}'", entry.name));
+            }
+        }
+        let how = match lock_text(lock.as_deref()) {
+            Some(lock) => format!("Can approve on the phone, with a {lock}"),
+            None => "Approves from a computer only".into(),
+        };
+        theme::muted(ui, how);
+        ui.add_space(4.0);
     }
+    if !s.partnered()
+        && !shared.owner_keys_here().is_empty()
+        && !snap.partner_ready()
+        && theme::secondary(ui, "Add a partner…", true)
+    {
+        intents.push(Intent::Guide(crate::people::Guide::AddPartner));
+    }
+}
 
-    if s.has_keys() {
-        ui.add_space(12.0);
-        theme::card(ui, |ui| {
-            theme::title(ui, "People");
-            let whose = |key: &[u8; 32]| -> RichText {
-                match shared.keys.iter().find(|e| &e.public_key == key) {
-                    Some(e) => RichText::new(format!(
-                        "{}   on this computer as '{}'",
-                        fingerprint(key),
-                        e.name
-                    ))
-                    .color(p.armed),
-                    None => RichText::new(fingerprint(key)),
-                }
-            };
-            for (i, key) in s.owner_keys.iter().enumerate() {
-                theme::field(ui, if i == 0 { "Owner keys" } else { "" }, whose(key));
-            }
-            for (i, key) in s.partner_keys.iter().enumerate() {
-                theme::field(ui, if i == 0 { "Partner keys" } else { "" }, whose(key));
-            }
-            let lock = |kind: &Option<String>| lock_text(kind.as_deref()).unwrap_or("none".into());
-            theme::field(ui, "Owner's phone lock", lock(&s.owner_lock));
-            if s.partnered() {
-                theme::field(ui, "Partner's phone lock", lock(&s.partner_lock));
-            } else if !shared.owner_keys_here().is_empty() && !snap.partner_ready() {
-                ui.add_space(6.0);
-                if theme::secondary(ui, "Add a partner…", true) {
-                    intents.push(Intent::Guide(crate::people::Guide::AddPartner));
-                }
-            }
-        });
-    }
-    ui.add_space(8.0);
+/// The app's version on the phone, and which phone this is.
+pub fn about(ui: &mut egui::Ui, snap: &Snapshot) {
+    let build = &snap.hello.build;
+    theme::field(
+        ui,
+        "On the phone",
+        format!("{} ({build} build)", snap.hello.app_version),
+    );
     if !snap.hello.device_id.is_empty() {
-        theme::muted(ui, format!("Device ID {}", snap.hello.device_id));
+        let p = theme::palette(ui.ctx());
+        let id = RichText::new(&snap.hello.device_id).monospace().size(12.0);
+        ui.label(RichText::new("Device ID").size(15.0).color(p.ink_muted));
+        ui.add(egui::Label::new(id.color(p.ink_soft)).wrap());
     }
 }
 
@@ -537,21 +583,29 @@ fn suspended_card(
     s: &status::PhoneStatus,
     intents: &mut Vec<Intent>,
 ) {
-    theme::card(ui, |ui| {
+    theme::island(ui, |ui| {
         theme::title(ui, "Suspended apps");
         theme::muted(
             ui,
             "Installed, but kept from running. Allowing one is a loosening change: it waits out the delay.",
         );
         for app in &s.suspended {
+            ui.add_space(4.0);
             ui.horizontal(|ui| {
-                ui.label(RichText::new(&app.package).semibold());
-                theme::muted(ui, app.why());
-                if app.reason != "blocklist"
-                    && theme::secondary(ui, "Allow…", shared.snap.is_some())
-                {
-                    intents.push(Intent::Allow(app.clone()));
-                }
+                ui.spacing_mut().item_spacing.x = 14.0;
+                theme::app_tile(ui, app.name(), &app.package, 40.0);
+                ui.vertical(|ui| {
+                    ui.spacing_mut().item_spacing.y = 1.0;
+                    ui.label(RichText::new(app.name()).semibold());
+                    theme::muted(ui, capitalised(app.why()));
+                });
+                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                    if app.reason != "blocklist"
+                        && theme::loosening(ui, "Allow…", shared.snap.is_some())
+                    {
+                        intents.push(Intent::Allow(app.clone()));
+                    }
+                });
             });
         }
     });

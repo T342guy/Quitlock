@@ -48,17 +48,18 @@ impl Card {
     pub fn ui(&mut self, ui: &mut egui::Ui) {
         self.poll(ui.ctx());
         let p = theme::palette(ui.ctx());
-        theme::card(ui, |ui| {
+        theme::island(ui, |ui| {
             theme::title(ui, "Allow USB access");
             match &self.found {
                 None => {
                     ui.horizontal(|ui| {
-                        ui.spinner();
+                        theme::spinner(ui);
                         theme::muted(ui, "Checking what this computer may open over USB…");
                     });
                 }
                 Some(Found::Fine) => {
-                    ui.label(
+                    theme::prose(
+                        ui,
                         "This computer can open the phone over USB now. Unplug the phone and plug it in again.",
                     );
                 }
@@ -71,16 +72,16 @@ impl Card {
                     ui.add_space(6.0);
                     match &self.outcome {
                         Some(Ok(text)) => {
-                            ui.label(RichText::new(text).color(p.armed));
+                            ui.label(RichText::new(text).color(p.held.text));
                         }
                         Some(Err(text)) => {
-                            ui.label(RichText::new(text).color(p.danger));
+                            ui.label(RichText::new(text).color(p.loosening.text));
                         }
                         None => {}
                     }
                     if self.writing.is_some() {
                         ui.horizontal(|ui| {
-                            ui.spinner();
+                            theme::spinner(ui);
                             theme::muted(ui, "Waiting for the password window…");
                         });
                     } else if *pkexec {

@@ -27,13 +27,13 @@
 
     <string name="check_ok">All protections in place</string>
     <string name="apps_suspended_title">Suspended apps</string>
-    <string name="apps_suspended">To allow one, tap Allow and approve the change, or push a config from your computer.</string>
-    <string name="why_app_blocklist">on the blocklist</string>
-    <string name="why_app_standard">on QuitLock\'s standard blocklist, of apps that get around the DNS filter; add it to allowlist to allow it</string>
-    <string name="why_app_browser">a browser QuitLock cannot configure; add it to browser_allowlist to allow it</string>
-    <string name="why_app_browser_known">%1$s %2$s. Allowing it means browsing there is unfiltered except by DNS; to allow it anyway, add it to browser_allowlist</string>
-    <string name="why_app_source">not installed from a trusted app store; add it to allowlist to allow it</string>
-    <string name="why_app_approval">new apps need approval; add it to allowlist to allow it</string>
+    <string name="apps_suspended">Allowing one is a change to review and approve. It waits out the delay.</string>
+    <string name="why_app_blocklist">you blocked it</string>
+    <string name="why_app_standard">on QuitLock\'s own list of apps that get around the DNS filter</string>
+    <string name="why_app_browser">a browser QuitLock cannot set up</string>
+    <string name="why_app_browser_known">%1$s %2$s. If you allow it, only the DNS filter covers it.</string>
+    <string name="why_app_source">not from a trusted app store</string>
+    <string name="why_app_approval">new apps need your approval</string>
 
     <string name="button_arm">Arm</string>
     <string name="button_remove">Remove now</string>
@@ -391,7 +391,7 @@
     <string name="state_damaged">Part of QuitLock\'s stored settings could not be read. It keeps enforcing, and treats the phone as having a partner, so changes that loosen protection cannot complete. To start clean, open Leave or recover and tap Pair a new key; while armed, that waits at least 72 hours.</string>
     <string name="upkeep_failed">QuitLock\'s background check could not finish: %1$s. It tries again on its own.</string>
     <string name="due_failed">A change whose delay has passed could not be applied yet: %1$s. QuitLock tries again.</string>
-    <string name="allow_app">Allow %1$s…</string>
+    <string name="allow_app">Allow %1$s</string>
     <string name="error_not_owner">QuitLock is not the device owner.</string>
     <string name="error_already_armed">it is already armed.</string>
     <string name="error_not_enrolled">it needs your key and settings from your computer first (“quitlock setup”).</string>
@@ -449,6 +449,37 @@
 
     <!-- Proposing a config change on the phone -->
     <string name="propose_intro">Change a copy of the settings in force, then review it. Tightening applies at once. Loosening waits out the delay, and in partner mode needs your partner too.</string>
+    <!-- Choose apps, and the review of a change. -->
+    <string name="apps_choose_title">Choose apps</string>
+    <string name="apps_choose">Choose apps…</string>
+    <string name="apps_choose_intro">Block or allow the apps on this phone, by name.</string>
+    <string name="apps_block">Block</string>
+    <string name="apps_allow">Allow</string>
+    <string name="apps_search">Search apps</string>
+    <string name="apps_looking">Looking up your apps…</string>
+    <string name="apps_none_found">No app here has that name.</string>
+    <string name="apps_none_to_allow">Nothing to allow: no app is kept from running.</string>
+    <string name="apps_none_to_block">No apps to block.</string>
+    <string name="source_phone">Came with the phone</string>
+    <string name="source_play">Play Store</string>
+    <string name="source_file">Installed from a file</string>
+    <string name="source_computer">Installed from a computer</string>
+    <string name="source_unknown">Unknown source</string>
+    <string name="review_changes_title">What changes</string>
+    <string name="review_block">Block %1$s</string>
+    <string name="review_unblock">Unblock %1$s</string>
+    <string name="review_allow">Allow %1$s</string>
+    <string name="review_disallow">Stop allowing %1$s</string>
+    <string name="review_loosens">loosens</string>
+    <string name="review_tightens">tightens</string>
+    <string name="review_now">At once</string>
+    <string name="review_at_once">Applies at once: it only tightens.</string>
+    <string name="review_unarmed">Applies at once: QuitLock is not armed yet.</string>
+    <string name="review_waits">Waits %1$s: some of it loosens.</string>
+    <string name="review_block_now">Want %1$s blocked now?</string>
+    <string name="review_part_now">Want the stricter part now?</string>
+    <string name="review_part_now_detail">Send it on its own. A change that only tightens applies at once.</string>
+    <string name="review_asks">Asks for your phone PIN or password.</string>
     <string name="config_main">Main settings</string>
     <string name="config_review">Review</string>
     <string name="block_service">Block a service</string>
@@ -478,7 +509,7 @@
     <string name="propose_done_partners_computer">Sent. It now waits for your partners, as the phone\'s rule says: plug this phone into each one\'s computer, and they approve it in the QuitLock desktop app, under Approvals (or run: quitlock partner review). Then it waits out the delay, unless the phone\'s rule lets their approval apply it at once.</string>
     <string name="propose_waits_partner">This loosens protection. Your partner must approve it too; then it waits %1$s and can be cancelled until then.</string>
     <string name="propose_send">Approve and send</string>
-    <string name="propose_reset">Start again</string>
+    <string name="propose_reset">Undo all my changes</string>
     <string name="propose_needs_secret">A change made on the phone is approved with your phone PIN or password, so that nobody else holding the phone can make one. It is the one on your key: send it from your computer first (People, Send the owner\'s; or quitlock phone-secret send).</string>
     <plurals name="approvals_count">
         <item quantity="one">%1$d of %2$d approval</item>
@@ -495,6 +526,10 @@
     <plurals name="check_problems">
         <item quantity="one">%1$d problem found · tap for details</item>
         <item quantity="other">%1$d problems found · tap for details</item>
+    </plurals>
+    <plurals name="review_changes">
+        <item quantity="one">Review %1$d change</item>
+        <item quantity="other">Review %1$d changes</item>
     </plurals>
     <plurals name="apps_suspended_count">
         <item quantity="one">%1$d suspended</item>

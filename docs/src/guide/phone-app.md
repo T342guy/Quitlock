@@ -23,7 +23,7 @@ From the top:
   - **People:** the change waiting for approval, as on the main screen, so a new partner's key can be confirmed right there; the owner and every partner (up to ten), their key fingerprints, whether each one's phone PIN or password is on the phone, and the partners' rule in words; **Add a partner** first among its buttons (filled while there is none), then **Add another partner**.
   - **Add a partner**, once the phone is set up and until it has one: opens People with the two ways to add one, in person or far away ([Partners](partner.md#adding-a-partner)).
   - **Your group** (beta): the group you joined, with how many things it sent that you have not answered; or **Join a group**, until you arm (later it is in Settings). It shows what the group sent, with **Accept** and **Decline**, when it last synced, the leaders and which of them are your partners, a sign-in code for the website, and **Leave the group** ([A group's own server](group.md)).
-  - **Checks and apps:** what the self-check found, a fix for battery optimization, and the apps QuitLock has suspended, each with why and, where a config change can allow it, Allow.
+  - **Checks and apps:** what the self-check found, a fix for battery optimization, and the apps QuitLock has suspended, each with why and **Allow**, which opens the review of that change. **Choose apps…** lists the others too.
   - **History:** recent changes from the event log. The desktop app's History page shows all of it.
   - **Leave or recover:** how to leave, Request exit, Pair a new key, and Remove now (when not armed, and in dev builds).
 - **Computer:** whether a computer is connected. On an armed phone, **Allow USB debugging (5 min)** for a computer that cannot use the USB accessory ([Everyday use](everyday.md#reaching-the-phone)); while it is on, the time left and **Turn off USB debugging**. **Import bundle from file** is here too.
@@ -45,7 +45,28 @@ None of these can loosen protection.
 
 ## Changing a setting on the phone
 
-**Propose a change** edits a copy of the config in force: the delay, the DNS filter and its fallback (from another provider, or none), which apps may run, SafeSearch, incognito, Chrome's filter of adult sites, and every list. **Block a service** adds a social media service's app and web sites to the blocked lists in one step ([Everyday use](everyday.md#blocking-a-service)). The review at the bottom lists each change and what will happen: a change that only tightens applies at once; anything else waits out the delay, and in partner mode needs your partner first. **Approve and send** asks for your phone PIN or password, the same as your key's; without one on the phone, the screen says so before you edit anything, and the button stays off. It works like a change the desktop app sends with **Send to approve on the phone**. When the change then waits for your partners, it says how they approve it, on the phone or on their computers, and **OK** opens the main screen, where it is shown.
+**Propose a change** edits a copy of the config in force: the delay, the DNS filter and its fallback (from another provider, or none), which apps may run, SafeSearch, incognito, Chrome's filter of adult sites, and every list. Nothing changes while you edit. **Choose apps…** blocks or allows the apps on this phone by name ([below](#choosing-apps)), and **Block a service** adds a social media service's app and web sites to the blocked lists in one step ([Everyday use](everyday.md#blocking-a-service)).
+
+Once something is changed, a bar at the bottom says when it would take effect, with **Review** beside it. The review shows:
+
+- **What changes:** each change on a line of its own, marked **tightens** or **loosens**. An app is shown with its name and its package ID, the name Android knows it by.
+- **When:** a change that only tightens applies at once. Anything else waits out the delay, and in partner mode needs your partner first.
+- **If you mix the two:** everything waits together. To have the stricter part now, send it on its own first.
+
+**Approve and send** asks for your phone PIN or password, the same as your key's; without one on the phone, the screen says so before you edit anything, and the button stays off. It works like a change the desktop app sends with **Send to approve on the phone**. When the change then waits for your partners, it says how they approve it, on the phone or on their computers, and **OK** opens the main screen, where it is shown.
+
+### Choosing apps
+
+**Choose apps…**, in **Propose a change** and in **Checks and apps**, lists the apps on the phone by name, with a search field:
+
+- **Block** has the apps that run now. Blocking one only tightens, so on its own it applies at once.
+- **Allow** has the apps QuitLock keeps from running, each with why. Allowing one loosens, so it waits out the delay.
+
+Tick the apps you want, then **Review**. Tick one again to leave it as it was.
+
+Under each name is where the app came from, such as the Play Store. An app picks its own name, so two can have the same one: then the package ID is shown as well. Apps the phone needs, such as its settings and its keyboard, are not offered for blocking, and neither is an app you cannot open, unless QuitLock has suspended it. For an app that is not on the phone yet, add its package ID to **Blocked apps** or **Allowed apps** in **Propose a change**.
+
+The list is read when you open the screen. QuitLock does not keep it or log it.
 
 ## Dev builds
 

@@ -1,15 +1,22 @@
 package org.quitlock
 
 import android.os.Bundle
+import android.view.Gravity
+import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
 import android.widget.LinearLayout
+import org.quitlock.core.AppChoices
 import org.quitlock.core.AppRules
 import org.quitlock.core.Browsers
+import org.quitlock.core.Config
+import org.quitlock.core.InstalledApp
+import org.quitlock.core.Json
 import org.quitlock.core.Lifecycle
 
 /** What the self-check found, and the apps QuitLock has suspended, each with a way to allow it. */
 class ChecksActivity : QuitLockActivity() {
     private lateinit var checks: LinearLayout
     private lateinit var apps: LinearLayout
+    private val tiles by lazy { AppTiles(this, size = 40, corner = 11) }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -24,17 +31,22 @@ class ChecksActivity : QuitLockActivity() {
             val enforcer = core.enforcer
             // Check and repair now, while someone is looking.
             val problems = if (enforcer.lifecycle == Lifecycle.ARMED) enforcer.selfCheck() else emptyList()
-            problems to enforcer.apps.suspendedApps()
-        }, markBusy = true) { (problems, suspended) -> show(problems, suspended) }
+            val config = enforcer.store.load().config
+            val parsed = config?.let(Config::parse) ?: Config.DEFAULT
+            val suspended = enforcer.apps.describe(enforcer.apps.suspendedApps().keys, parsed).sortedBy { it.name.lowercase() }
+            Found(problems, suspended, config)
+        }, markBusy = true, after = ::show)
     }
 
-    private fun show(problems: List<String>, suspended: Map<String, AppRules.Reason>) {
+    private class Found(val problems: List<String>, val suspended: List<InstalledApp>, val config: Json.Obj?)
+
+    private fun show(found: Found) {
         checks.removeAllViews()
         checks.addView(sectionTitle(R.string.checks_title))
-        if (problems.isEmpty()) {
+        if (found.problems.isEmpty()) {
             checks.addView(iconLine(R.drawable.ic_check, getString(R.string.check_ok), R.color.held_text))
         } else {
-            for (problem in problems) {
+            for (problem in found.problems) {
                 checks.addView(iconLine(R.drawable.ic_alert, problem, R.color.loosening_text))
             }
         }
@@ -47,36 +59,39 @@ class ChecksActivity : QuitLockActivity() {
 
         apps.removeAllViews()
         apps.addView(sectionTitle(R.string.apps_suspended_title))
-        if (suspended.isEmpty()) {
+        if (found.suspended.isEmpty()) {
             apps.addView(text(getString(R.string.apps_none_suspended), 15f, R.color.ink_soft).apply { setPadding(0, dp(6), 0, 0) })
-            return
         }
-        for ((name, why) in suspended.entries.sortedBy { it.key }) {
-            apps.addView(text(name, 14f, R.color.ink, bold = true).apply { setPadding(0, dp(10), 0, 0); setTextIsSelectable(true) })
-            // A well-known unsupported browser says why it cannot be configured.
-            val known = Browsers.of(name)?.takeIf { why == AppRules.Reason.BROWSER && it.why != null }
-            apps.addView(
-                text(
-                    if (known != null) getString(R.string.why_app_browser_known, known.name, known.why) else getString(
-                        when (why) {
-                            AppRules.Reason.BLOCKLIST -> R.string.why_app_blocklist
-                            AppRules.Reason.STANDARD_BLOCKLIST -> R.string.why_app_standard
-                            AppRules.Reason.BROWSER -> R.string.why_app_browser
-                            AppRules.Reason.UNTRUSTED_SOURCE -> R.string.why_app_source
-                            AppRules.Reason.NEEDS_APPROVAL -> R.string.why_app_approval
-                        }
-                    ),
-                    13f,
-                    R.color.ink_muted,
-                )
-            )
-            // A blocked app is allowed by taking it off the blocklist, in the config editor.
-            if (why != AppRules.Reason.BLOCKLIST) {
-                button(apps, getString(R.string.allow_app, name), Style.RAISED) {
-                    startActivity(ConfigActivity.allowApp(this, name, browser = why == AppRules.Reason.BROWSER))
-                }
-            }
+        for (app in found.suspended) apps.addView(row(app, found.config))
+        if (found.config == null) return
+        if (found.suspended.isNotEmpty()) {
+            apps.addView(text(getString(R.string.apps_suspended), 13f, R.color.ink_muted).apply { setPadding(0, dp(12), 0, 0) })
         }
-        apps.addView(text(getString(R.string.apps_suspended), 13f, R.color.ink_muted).apply { setPadding(0, dp(10), 0, 0) })
+        button(apps, R.string.apps_choose, Style.RAISED) { startActivity(AppsActivity.of(this, allowing = found.suspended.isNotEmpty())) }
+    }
+
+    /** A suspended app: what it is, why it does not run, and the way to allow it. */
+    private fun row(app: InstalledApp, config: Json.Obj?) = LinearLayout(this).apply {
+        orientation = LinearLayout.HORIZONTAL
+        gravity = Gravity.CENTER_VERTICAL
+        setPadding(0, dp(12), 0, 0)
+        addView(tiles.tile().apply { show(app.packageName, app.name) }.view)
+        // A well-known unsupported browser says why it cannot be configured.
+        val known = Browsers.of(app.packageName)?.takeIf { app.why == AppRules.Reason.BROWSER && it.why != null }
+        val why = if (known != null) getString(R.string.why_app_browser_known, known.name, known.why) else app.why?.let(::why).orEmpty()
+        addView(LinearLayout(this@ChecksActivity).apply {
+            orientation = LinearLayout.VERTICAL
+            addView(text(app.name, 16f, R.color.ink).apply { typeface = Fonts.semibold(this@ChecksActivity) })
+            addView(text(why, 13f, R.color.ink_muted))
+        }, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f).apply { marginStart = dp(12); marginEnd = dp(12) })
+        if (config == null) return@apply
+        button(this, R.string.apps_allow, Style.RAISED) {
+            startActivity(ReviewActivity.of(this@ChecksActivity, AppChoices.allow(config, app.packageName, app.needs)))
+        }.apply {
+            contentDescription = getString(R.string.allow_app, app.name)
+            minHeight = dp(48)
+            setPadding(dp(16), 0, dp(16), 0)
+            layoutParams = LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT)
+        }
     }
 }

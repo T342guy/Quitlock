@@ -15,11 +15,13 @@ import android.telecom.TelecomManager
 import android.view.inputmethod.InputMethodManager
 import dev.t342.tracemark.atMostEvery
 import dev.t342.tracemark.logger
+import org.quitlock.core.AppChoices
 import org.quitlock.core.AppRules
 import org.quitlock.core.AppRules.PackageFacts
 import org.quitlock.core.Browsers
 import org.quitlock.core.Config
 import org.quitlock.core.Essentials
+import org.quitlock.core.InstalledApp
 import org.quitlock.core.Json
 import org.quitlock.core.Meters
 import org.quitlock.core.Stores
@@ -212,6 +214,74 @@ class AppGuard(context: Context, private val browsersSuspended: Boolean? = null,
         }
     }
 
+    /**
+     * The apps to choose from under [config], for "Choose apps"
+     * (docs/src/guide/phone-app.md): those that can be opened, and those the
+     * config names or QuitLock has suspended. Looked up when someone asks
+     * and kept nowhere; the log gets only how many.
+     */
+    fun choosable(config: Config): List<InstalledApp> {
+        val names = launchable() + config.appBlocklist + config.appAllowlist + config.browserAllowlist + store.load().suspended
+        return describe(names, config).also { trace.debug("apps to choose from looked up", "apps" to it.size) }
+    }
+
+    /** Those of [names] that are installed, without QuitLock itself, as they stand under [config]. */
+    fun describe(names: Set<String>, config: Config): List<InstalledApp> {
+        val state = store.load()
+        val packages = installed().associateBy { it.packageName }
+        val wanted = (names intersect packages.keys) - appContext.packageName
+        val stores = verifiedStores()
+        val essentials = essentials(state.facts)
+        val browsers = state.baselineBrowsers + browsers()
+        // Before arming nothing is judged yet: every app there will be in the baseline.
+        val baseline = if (state.ready) state.baseline else packages.keys
+        val needed = AppRules.kept(wanted, needs(packages, baseline)).keys
+        return wanted.map { name ->
+            val facts = state.facts[name]
+            fun reason(under: Config) = AppRules.reason(
+                name, facts, under, appContext.packageName, managed, name in browsers, stores, suspendBrowsers, essentials,
+            )
+            InstalledApp(
+                packageName = name,
+                title = packages.getValue(name).applicationInfo?.let(::titleOf),
+                source = sourceOf(name, packages.getValue(name)),
+                browser = facts?.browser ?: (name in browsers || Browsers.isKnown(name)),
+                why = reason(config),
+                needs = AppChoices.needs(name, config, ::reason),
+                blockable = name !in needed,
+            )
+        }
+    }
+
+    /** The app's name for itself; null if it has none, which Android answers with the package's. */
+    private fun titleOf(app: ApplicationInfo): String? =
+        app.loadLabel(pm).toString().takeIf { it != app.packageName }?.let(AppChoices::cleanTitle)
+
+    /** Where an app came from, in words: the store's own name, if a store installed it. */
+    private fun sourceOf(name: String, info: PackageInfo): String {
+        val app = info.applicationInfo
+        if (app != null && app.flags and ApplicationInfo.FLAG_SYSTEM != 0) return appContext.getString(R.string.source_phone)
+        return when (val installer = installerOf(name)) {
+            null -> appContext.getString(R.string.source_unknown)
+            PLAY_STORE -> appContext.getString(R.string.source_play)
+            AppRules.SHELL -> appContext.getString(R.string.source_computer)
+            else -> if (installer in FILE_INSTALLERS) appContext.getString(R.string.source_file)
+            else packageInfo(installer)?.applicationInfo?.let(::titleOf) ?: installer
+        }
+    }
+
+    /** Every app with an icon to open it by. */
+    private fun launchable(): Set<String> {
+        val intent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
+        val found = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            pm.queryIntentActivities(intent, PackageManager.ResolveInfoFlags.of(0))
+        } else {
+            @Suppress("DEPRECATION")
+            pm.queryIntentActivities(intent, 0)
+        }
+        return found.mapNotNull { it.activityInfo?.packageName }.toSet()
+    }
+
     /** How many apps QuitLock has suspended, for the log dump: only read, none looked up again. */
     val suspendedCount: Int get() = store.load().suspended.size
 
@@ -396,6 +466,10 @@ class AppGuard(context: Context, private val browsersSuspended: Boolean? = null,
     private companion object {
         /** Never resolves: `.invalid` is reserved (RFC 2606). */
         const val PROBE_HOST = "quitlock-browser-check.invalid"
+        const val PLAY_STORE = "com.android.vending"
+
+        /** Android's own installer, which asks before installing a file. */
+        val FILE_INSTALLERS = setOf("com.android.packageinstaller", "com.google.android.packageinstaller")
         const val KEEP_SESSIONS_MS = 30L * 24 * 60 * 60 * 1000
     }
 }

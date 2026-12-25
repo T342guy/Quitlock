@@ -37,22 +37,8 @@ object Services {
      * The result only ever tightens.
      */
     fun block(config: Json.Obj, service: Service): Json.Obj {
-        val apps = config["apps"] as? Json.Obj ?: Json.Obj(emptyMap())
-        val chrome = config["chrome"] as? Json.Obj ?: Json.Obj(emptyMap())
-        val allowed = strings(chrome["url_allowlist"]) - service.sites
-        return Json.Obj(
-            config.fields +
-                ("apps" to Json.Obj(apps.fields + ("blocklist" to list(strings(apps["blocklist"]) + service.packages)))) +
-                ("chrome" to Json.Obj(
-                    chrome.fields +
-                        ("url_blocklist" to list(strings(chrome["url_blocklist"]) + service.sites)) +
-                        ("url_allowlist" to list(allowed))
-                ))
-        )
+        val apps = ConfigEdit.editList(config, "apps", "blocklist") { it + service.packages }
+        val sites = ConfigEdit.editList(apps, "chrome", "url_blocklist") { it + service.sites }
+        return ConfigEdit.editList(sites, "chrome", "url_allowlist") { it - service.sites }
     }
-
-    private fun strings(value: Json?): Set<String> =
-        (value as? Json.Arr)?.items.orEmpty().mapNotNull { (it as? Json.Str)?.value }.toSet()
-
-    private fun list(items: Set<String>) = Json.Arr(items.sorted().map(Json::Str))
 }

@@ -25,12 +25,13 @@ Loggers are declared with `logger("core.BundleProcessor")` (or `logger<T>()`). N
 | `DebugWindow`, `TamperWatch`, `WindowAlarm` | Windows opened and closed with their reason, tampering found, a window left open by a process that died, the fallback alarm set, cancelled and fired |
 | `UpkeepJob`, `BootReceiver`, `ClockReceiver` | Periodic and boot runs, the job being stopped by the system, the wall clock being set (at most once a minute) |
 | `AppGuard` | New apps judged (with the facts the rules used), apps suspended, released, refused by the system or kept because the phone needs them; a system query that failed (browsers, app roles, a store's certificate) |
+| `AppIcons` | An app's icon that could not be drawn, by the kind of error, never which app |
 | `Updater` | Why an update APK was refused, staging, the installer session and its result |
 | `circle.PhoneLink` | The phone's side of a [group's own server](../design/connecting.md#a-groups-own-server): asking to join, each sync's reply with counts, items accepted and declined, partners' signatures added or ignored and why, leaving. Never a name, an address, a code or anything the server sent |
 | `Circle`, `CircleStore` | Why each sync ran and how it ended, the link being forgotten at removal, a stored link that was damaged |
 | `StateStore` | Damaged state, restores from the backup copy, failed writes |
 | `Events` | The history file failing to be read, written or trimmed, never an entry's contents |
-| `Screens` | Screens opened and closed and buttons tapped (Debug), messages shown to the user, work started from a screen that failed, the main screen's own checks failing, and a service added to a proposed change (how many apps and sites, not which) |
+| `Screens` | Screens opened and closed and buttons tapped (Debug), messages shown to the user, work started from a screen that failed, the main screen's own checks failing, and a service added to a proposed change (how many apps and sites, not which) and an app chosen or not (never which) |
 | `Logs` | Contained failures, with their stack trace |
 | `LogStream` (dev builds) | Live logs started, stopped and restored at start, with the address and whether a token is set, never the token |
 

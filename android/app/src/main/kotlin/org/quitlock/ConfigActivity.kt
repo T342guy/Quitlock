@@ -1,7 +1,5 @@
 package org.quitlock
 
-import android.content.Context
-import android.content.Intent
 import android.os.Bundle
 import android.text.InputType
 import android.view.Gravity
@@ -9,18 +7,16 @@ import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
 import android.widget.EditText
 import android.widget.LinearLayout
+import android.widget.ScrollView
 import dev.t342.tracemark.logger
-import org.quitlock.core.Approval
 import org.quitlock.core.Config
 import org.quitlock.core.ConfigDiff
+import org.quitlock.core.ConfigEdit
 import org.quitlock.core.DelayTier
 import org.quitlock.core.Hostnames
 import org.quitlock.core.InstallPolicy
 import org.quitlock.core.Json
 import org.quitlock.core.Lifecycle
-import org.quitlock.core.ResultCode
-import org.quitlock.core.Role
-import org.quitlock.core.SecretKind
 import org.quitlock.core.Services
 import org.quitlock.core.Setting
 
@@ -30,14 +26,11 @@ private val trace = logger("Screens")
 /**
  * Propose a config change on the phone (docs/src/guide/phone-app.md,
  * "Changing a setting on the phone"). The owner edits a copy of the config
- * in force, reviews every change, and approves it with their phone PIN
- * or password. From there it is handled exactly like a change
- * from the computer: tightening applies at once; loosening waits out the
- * delay, and in partner mode needs the partner too.
+ * in force here and in [AppsActivity], then reviews and approves it in
+ * [ReviewActivity]. Nothing changes before that.
  */
 class ConfigActivity : QuitLockActivity() {
     private val words by lazy { ConfigWords(this) }
-    private val approvals by lazy { Approvals(this) }
 
     /** The config in force, as stored (unknown keys and all), and parsed. */
     private lateinit var currentJson: Json.Obj
@@ -46,39 +39,46 @@ class ConfigActivity : QuitLockActivity() {
     /** The edited copy. Only known keys are ever replaced in it. */
     private lateinit var draft: Json.Obj
 
-    private var ownerSecret: SecretKind? = null
-    private var partnerSecret = false
-    private var partnerKeys = 0
-    private var partnered = false
+    private var hasSecret = false
     private var armed = false
     private var counting = false
     private var waiting = false
 
+    /** The names of the apps on the lists, by package. */
+    private var names = emptyMap<String, String>()
+
     private lateinit var body: LinearLayout
+    private lateinit var bar: ReviewBar
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val column = screen(getString(R.string.propose_change), back = true)
         body = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        column.addView(body)
-        // Edits survive Android rebuilding the screen.
-        savedInstanceState?.getString(STATE_DRAFT)?.let { saved ->
-            (org.quitlock.core.CanonicalJson.parse(saved.toByteArray(Charsets.UTF_8)) as? Json.Obj)?.let { draft = it }
-        }
+        val scroll = ScrollView(this).apply { addView(body) }
+        bar = ReviewBar(this, framed(getString(R.string.propose_change), scroll)) { startActivity(ReviewActivity.of(this, draft)) }
+        ConfigDraft.saved(savedInstanceState)?.let { draft = it }
+    }
+
+    override fun onResume() {
+        super.onResume()
         load()
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
-        if (::draft.isInitialized) {
-            outState.putString(STATE_DRAFT, String(org.quitlock.core.CanonicalJson.encode(draft), Charsets.UTF_8))
-        }
+        if (::draft.isInitialized) ConfigDraft.save(outState, draft)
     }
 
-    private class Loaded(val lifecycle: Lifecycle, val enrolment: org.quitlock.core.Enrolment, val counting: Boolean)
+    private class Loaded(val lifecycle: Lifecycle, val enrolment: org.quitlock.core.Enrolment, val counting: Boolean, val names: Map<String, String>)
 
     private fun load() {
-        background({ Loaded(core.enforcer.lifecycle, core.enforcer.store.load(), core.engine.current() != null) }) { loaded ->
+        val edited = if (::draft.isInitialized) Config.parse(draft) else null
+        background({
+            val enrolment = core.enforcer.store.load()
+            val config = enrolment.config?.let(Config::parse)
+            val listed = listOfNotNull(config, edited).flatMap { APP_LISTS.flatMap { list -> list(it) } }.toSet()
+            val names = config?.let { core.enforcer.apps.describe(listed, it).associate { app -> app.packageName to app.name } }.orEmpty()
+            Loaded(core.enforcer.lifecycle, enrolment, core.engine.current() != null, names)
+        }) { loaded ->
             val json = loaded.enrolment.config
             val parsed = json?.let(Config::parse)
             if (loaded.lifecycle == Lifecycle.NOT_OWNER || json == null || parsed == null || loaded.enrolment.deviceId == null) {
@@ -88,40 +88,20 @@ class ConfigActivity : QuitLockActivity() {
             }
             currentJson = json
             current = parsed
-            ownerSecret = loaded.enrolment.ownerSecret?.kind
-            partnerSecret = loaded.enrolment.partnerSecret != null
-            partnerKeys = loaded.enrolment.partnerKeys.size
-            partnered = loaded.enrolment.hasPartner
+            hasSecret = loaded.enrolment.ownerSecret != null
             armed = loaded.lifecycle == Lifecycle.ARMED
             counting = loaded.counting
             waiting = loaded.enrolment.waiting != null
-            if (!::draft.isInitialized) {
-                draft = json
-                intent.getStringExtra(EXTRA_ALLOW_APP)?.let { app ->
-                    val browser = intent.getBooleanExtra(EXTRA_BROWSER, false)
-                    draft = edit(draft, "apps", if (browser) "browser_allowlist" else "allowlist") { list -> Json.Arr(addTo(list, app)) }
-                }
-            }
+            names = names + loaded.names
+            if (!::draft.isInitialized) draft = json
             build()
         }
     }
 
     // --- Editing the draft ------------------------------------------------
 
-    private fun section(config: Json.Obj, name: String) = config[name] as? Json.Obj ?: Json.Obj(emptyMap())
-
-    /** [config] with [key] in [section] replaced by what [change] makes of the old value. */
-    private fun edit(config: Json.Obj, section: String, key: String, change: (Json?) -> Json): Json.Obj {
-        val inner = section(config, section)
-        return Json.Obj(config.fields + (section to Json.Obj(inner.fields + (key to change(inner[key])))))
-    }
-
-    private fun strings(value: Json?): List<String> = (value as? Json.Arr)?.items.orEmpty().mapNotNull { (it as? Json.Str)?.value }
-
-    private fun addTo(list: Json?, entry: String): List<Json> = (strings(list) + entry).distinct().sorted().map(Json::Str)
-
     private fun set(section: String, key: String, value: Json) {
-        draft = edit(draft, section, key) { value }
+        draft = ConfigEdit.set(draft, section, key, value)
         build()
     }
 
@@ -146,7 +126,7 @@ class ConfigActivity : QuitLockActivity() {
         if (waiting || counting) {
             notice(body, Tone.WAITING, R.drawable.ic_hourglass, getString(if (waiting) R.string.propose_blocked_waiting else R.string.propose_blocked_counting))
         }
-        if (ownerSecret == null) {
+        if (!hasSecret) {
             notice(body, Tone.WAITING, R.drawable.ic_alert, getString(R.string.propose_needs_secret))
         }
 
@@ -174,21 +154,22 @@ class ConfigActivity : QuitLockActivity() {
             set("chrome", "safe_sites", Json.Bool(!proposed.safeSites))
         }
 
+        appsCard()
         serviceCard(proposed)
         for (field in lists) {
             val box = card(body)
             box.addView(sectionTitle(words.settingName(field.setting)))
-            val entries = strings(section(draft, field.section)[field.key])
+            val entries = ConfigEdit.list(draft, field.section, field.key).sorted()
             if (entries.isEmpty()) box.addView(text(getString(R.string.list_empty), 15f, R.color.ink_soft).apply { setPadding(0, dp(6), 0, 0) })
             for (entry in entries) {
                 val row = LinearLayout(this).apply {
                     orientation = LinearLayout.HORIZONTAL
                     gravity = Gravity.CENTER_VERTICAL
                 }
-                row.addView(text(entry, 15f, R.color.ink), LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
+                row.addView(entry(entry, if (field.apps) names[entry] else null), LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
                 row.addView(
                     iconButton(R.drawable.ic_close, R.string.remove_entry) {
-                        draft = edit(draft, field.section, field.key) { list -> Json.Arr(strings(list).filter { it != entry }.map(Json::Str)) }
+                        draft = ConfigEdit.editList(draft, field.section, field.key) { it - entry }
                         build()
                     }.apply {
                         contentDescription = getString(R.string.remove_entry_named, entry)
@@ -200,20 +181,40 @@ class ConfigActivity : QuitLockActivity() {
         }
 
         val changes = ConfigDiff.of(current, proposed)
-        val review = card(body)
-        review.addView(sectionTitle(R.string.config_review))
-        review.addView(
-            text(if (changes.isEmpty()) getString(R.string.waiting_no_changes) else words.lines(changes), 15f, R.color.ink)
-                .apply { setPadding(0, dp(6), 0, 0) }
-        )
-        if (changes.isNotEmpty()) {
-            review.addView(text(outcome(changes.all { it.tightening }), 13f, R.color.ink_muted).apply { setPadding(0, dp(8), 0, 0) })
-        }
-        button(review, R.string.propose_send, Style.HELD, ::propose)
-            .usable(changes.isNotEmpty() && !busy && ownerSecret != null && !refused(changes.all { it.tightening }))
-        if (changes.isNotEmpty()) button(review, R.string.propose_reset, Style.RAISED) {
+        if (changes.isNotEmpty()) button(body, R.string.propose_reset, Style.RAISED) {
             draft = currentJson
             build()
+        }
+        bar.show(
+            changes.size,
+            when {
+                !armed -> getString(R.string.review_unarmed)
+                changes.all { it.tightening } -> getString(R.string.review_at_once)
+                else -> getString(R.string.review_waits, hours(current.delayTier))
+            },
+        )
+    }
+
+    /** One entry of a list; an app that is installed shows its name, with its package under it. */
+    private fun entry(value: String, name: String?) = LinearLayout(this).apply {
+        orientation = LinearLayout.VERTICAL
+        if (name != null && name != value) {
+            addView(text(name, 15f, R.color.ink).apply { typeface = Fonts.semibold(this@ConfigActivity) })
+            addView(text(value, 13f, R.color.ink_muted))
+        } else {
+            addView(text(value, 15f, R.color.ink))
+        }
+    }
+
+    /** The way to block and allow apps by name; the lists below take packages, for an app that is not on this phone. */
+    private fun appsCard() {
+        val box = card(body)
+        box.addView(sectionTitle(R.string.apps_choose_title))
+        box.addView(text(getString(R.string.apps_choose_intro), 15f, R.color.ink_soft).apply { setPadding(0, dp(6), 0, 0) })
+        button(box, R.string.apps_choose, Style.RAISED) {
+            startForResult(AppsActivity.of(this, draft)) { _, data ->
+                ConfigDraft.of(data)?.let { draft = it }
+            }
         }
     }
 
@@ -245,18 +246,6 @@ class ConfigActivity : QuitLockActivity() {
         trace.info("a service added to the blocked lists, to review", "apps" to service.packages.size, "sites" to service.sites.size)
         draft = next
         build()
-    }
-
-    /** What the phone would refuse anyway: anything while a change waits, loosening while one counts down. */
-    private fun refused(tightening: Boolean) = waiting || (counting && armed && !tightening)
-
-    private fun outcome(tightening: Boolean): String = when {
-        waiting -> getString(R.string.propose_blocked_waiting)
-        counting && armed && !tightening -> getString(R.string.propose_refused_counting)
-        !armed -> getString(R.string.waiting_unarmed)
-        tightening -> getString(R.string.propose_applies_now)
-        partnered -> getString(R.string.propose_waits_partner, hours(current.delayTier))
-        else -> getString(R.string.propose_waits, hours(current.delayTier))
     }
 
     private fun valueRow(parent: LinearLayout, setting: Setting, value: String, onClick: () -> Unit) {
@@ -315,8 +304,7 @@ class ConfigActivity : QuitLockActivity() {
     private fun editFallback(proposed: Config) {
         ask(words.settingName(Setting.DNS_FALLBACK), proposed.dnsFallback.orEmpty(), R.string.hint_fallback) { host ->
             if (host.isEmpty()) {
-                val dns = section(draft, "dns")
-                draft = Json.Obj(draft.fields + ("dns" to Json.Obj(dns.fields - "fallback_host")))
+                draft = ConfigEdit.set(draft, "dns", "fallback_host", null)
                 build()
                 return@ask null
             }
@@ -330,7 +318,7 @@ class ConfigActivity : QuitLockActivity() {
     private fun addEntry(field: ListField) {
         ask(words.settingName(field.setting), "", field.hint) { entry ->
             if (entry.isEmpty()) return@ask getString(R.string.config_bad_entry)
-            val next = edit(draft, field.section, field.key) { list -> Json.Arr(addTo(list, entry)) }
+            val next = ConfigEdit.editList(draft, field.section, field.key) { it + entry }
             // The same check the phone makes on any config.
             if (Config.parse(next) == null) return@ask getString(if (field.apps) R.string.config_bad_package else R.string.config_bad_entry)
             draft = next
@@ -339,55 +327,8 @@ class ConfigActivity : QuitLockActivity() {
         }
     }
 
-    // --- Sending ------------------------------------------------------------
-
-    private fun propose() {
-        val kind = ownerSecret
-        if (kind == null) {
-            message(getString(R.string.propose_needs_secret))
-            return
-        }
-        val proposed = draft
-        approvals.prove(Role.OWNER, kind, getString(R.string.propose_change)) { proof ->
-            background({ core.processor.proposeConfigOnPhone(proposed, proof) }, markBusy = true) { result ->
-                when {
-                    result is Approval.Done && result.result.code == ResultCode.OK -> {
-                        core.upkeepSoon()
-                        // Done: what is in force, waiting or counting down shows on the main screen.
-                        Sheet(this).words(done(result.result)).closed {
-                            startActivity(Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP))
-                            finish()
-                        }.run {
-                            button(android.R.string.ok, Style.HELD)
-                            show()
-                        }
-                    }
-                    result == Approval.NotNeeded -> message(getString(R.string.waiting_no_changes))
-                    else -> approvals.report(result)
-                }
-            }
-        }
-    }
-
-    /** What became of a proposal; for one waiting for the partners, how they approve it. */
-    private fun done(result: org.quitlock.core.BundleResult): String = when {
-        !result.waiting || Role.PARTNER !in result.needs -> describe(result)
-        partnerSecret -> getString(R.string.propose_done_partner_here)
-        partnerKeys > 1 -> getString(R.string.propose_done_partners_computer)
-        else -> getString(R.string.propose_done_partner_computer)
-    }
-
-    override fun busyChanged() {
-        if (::draft.isInitialized) build()
-    }
-
     companion object {
-        private const val STATE_DRAFT = "quitlock.config_draft"
-        private const val EXTRA_ALLOW_APP = "allow_app"
-        private const val EXTRA_BROWSER = "browser"
-
-        /** The editor, with [app] already added to the allowlist (or the browser allowlist). */
-        fun allowApp(context: Context, app: String, browser: Boolean): Intent =
-            Intent(context, ConfigActivity::class.java).putExtra(EXTRA_ALLOW_APP, app).putExtra(EXTRA_BROWSER, browser)
+        /** What the lists this editor shows as apps hold, to look their names up. */
+        private val APP_LISTS = listOf(Config::appBlocklist, Config::appAllowlist, Config::browserAllowlist, Config::trustedInstallers)
     }
 }

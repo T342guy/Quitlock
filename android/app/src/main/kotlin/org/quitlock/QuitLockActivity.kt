@@ -398,10 +398,40 @@ abstract class QuitLockActivity : Activity() {
      * of the system bars. Returns the column to fill.
      */
     internal fun screen(title: String, back: Boolean): LinearLayout {
-        val column = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(dp(12), dp(12), dp(12), dp(12))
+        val column = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        column.addView(headerRow(title, back))
+        val scroll = ScrollView(this).apply {
+            isFillViewport = true
+            addView(column)
         }
+        setContentView(scroll)
+        keepClear(scroll, column)
+        // Not again when Android rebuilds a screen someone was already reading.
+        if (!rebuilt) Motion.rise(column)
+        return column
+    }
+
+    /**
+     * Lay out a screen whose [middle] fills the room between the title and a
+     * bar at the bottom, which stays in place while the middle scrolls.
+     * Returns the bar, an island, hidden until there is something in it.
+     */
+    internal fun framed(title: String, middle: View): LinearLayout {
+        val column = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        column.addView(headerRow(title, back = true))
+        column.addView(middle, LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f))
+        val bar = card(column).apply {
+            setPadding(dp(20), dp(12), dp(12), dp(12))
+            (layoutParams as LinearLayout.LayoutParams).setMargins(0, dp(8), 0, 0)
+            shown(false)
+        }
+        setContentView(column)
+        keepClear(column, column)
+        return bar
+    }
+
+    /** The row at the top of a screen: a back arrow or the logo, and the title. */
+    private fun headerRow(title: String, back: Boolean): LinearLayout {
         header = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
@@ -421,38 +451,38 @@ abstract class QuitLockActivity : Activity() {
             },
             LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f),
         )
-        column.addView(header)
-        setContentView(ScrollView(this).apply {
-            setBackgroundColor(getColor(R.color.ground))
-            isFillViewport = true
-            addView(column)
-            // Keep clear of the status and navigation bars, also where Android
-            // draws the app under them (API 35 and later), and keep the margins.
-            setOnApplyWindowInsetsListener { view, insets ->
-                @Suppress("DEPRECATION")
-                val bars = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                    insets.getInsets(android.view.WindowInsets.Type.systemBars() or android.view.WindowInsets.Type.displayCutout())
-                } else {
-                    android.graphics.Insets.of(insets.systemWindowInsetLeft, insets.systemWindowInsetTop, insets.systemWindowInsetRight, insets.systemWindowInsetBottom)
-                }
-                column.setPadding(dp(12) + bars.left, dp(12) + bars.top, dp(12) + bars.right, dp(12) + bars.bottom)
-                // The scrolling part ends where the keyboard starts. A ScrollView
-                // does not count padding when it brings the field in use into
-                // view, so room below the column would leave it hidden.
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                    val keyboard = insets.getInsets(android.view.WindowInsets.Type.ime()).bottom
-                    val params = view.layoutParams as ViewGroup.MarginLayoutParams
-                    if (params.bottomMargin != keyboard) {
-                        params.bottomMargin = keyboard
-                        view.layoutParams = params
-                    }
-                }
-                insets
+        return header
+    }
+
+    /**
+     * Put [root] on the ground, and keep what is in its [column] clear of the
+     * status and navigation bars, also where Android draws the app under them
+     * (API 35 and later), with the screen's own margins.
+     */
+    private fun keepClear(root: View, column: LinearLayout) {
+        root.setBackgroundColor(getColor(R.color.ground))
+        column.setPadding(dp(12), dp(12), dp(12), dp(12))
+        root.setOnApplyWindowInsetsListener { view, insets ->
+            @Suppress("DEPRECATION")
+            val bars = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                insets.getInsets(android.view.WindowInsets.Type.systemBars() or android.view.WindowInsets.Type.displayCutout())
+            } else {
+                android.graphics.Insets.of(insets.systemWindowInsetLeft, insets.systemWindowInsetTop, insets.systemWindowInsetRight, insets.systemWindowInsetBottom)
             }
-        })
-        // Not again when Android rebuilds a screen someone was already reading.
-        if (!rebuilt) Motion.rise(column)
-        return column
+            column.setPadding(dp(12) + bars.left, dp(12) + bars.top, dp(12) + bars.right, dp(12) + bars.bottom)
+            // The screen ends where the keyboard starts. A ScrollView
+            // does not count padding when it brings the field in use into
+            // view, so room below the column would leave it hidden.
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                val keyboard = insets.getInsets(android.view.WindowInsets.Type.ime()).bottom
+                val params = view.layoutParams as ViewGroup.MarginLayoutParams
+                if (params.bottomMargin != keyboard) {
+                    params.bottomMargin = keyboard
+                    view.layoutParams = params
+                }
+            }
+            insets
+        }
     }
 
     // --- Work off the main thread -------------------------------------------

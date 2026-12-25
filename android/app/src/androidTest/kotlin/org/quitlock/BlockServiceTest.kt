@@ -5,7 +5,6 @@ import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.After
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -53,7 +52,8 @@ class BlockServiceTest {
             OnScreen.waitFor(*Services.KNOWN.map { it.name }.toTypedArray())
             OnScreen.tapRow(service.name)
             OnScreen.waitFor(*entries.toTypedArray())
-            assertFalse("the review lists the change", OnScreen.has(OnScreen.string(R.string.waiting_no_changes)))
+            val changes = Device.context.resources.getQuantityString(R.plurals.review_changes, entries.size, entries.size)
+            OnScreen.waitFor(changes)
         }
         val inForce = Core.get(Device.context).enforcer.store.load().config
         assertEquals("nothing changes until it is approved", Config.DEFAULT, Config.parse(inForce!!))

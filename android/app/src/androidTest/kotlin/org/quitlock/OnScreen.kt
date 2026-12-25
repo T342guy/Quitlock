@@ -4,6 +4,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.view.inspector.WindowInspector
 import android.widget.Button
+import android.widget.EditText
 import android.widget.TextView
 import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.Assert.assertTrue
@@ -18,7 +19,8 @@ object OnScreen {
     /** Every view of every window, the newest window last. On the main thread only. */
     private fun views(): List<View> = WindowInspector.getGlobalWindowViews().flatMap(::viewsIn).filter { it.isShown }
 
-    private fun texts(): List<String> = views().filterIsInstance<TextView>().map { it.text.toString() }
+    /** Words shown, without what was typed into a field. */
+    private fun texts(): List<String> = views().filterIsInstance<TextView>().filter { it !is EditText }.map { it.text.toString() }
 
     fun string(id: Int): String = Device.context.getString(id)
 
@@ -27,6 +29,20 @@ object OnScreen {
         var found = false
         instrumentation.runOnMainSync { found = texts().containsAll(words.toList()) }
         return found
+    }
+
+    /** Whether something on screen starts with [words]. */
+    fun hasStart(words: String): Boolean {
+        var found = false
+        instrumentation.runOnMainSync { found = texts().any { it.startsWith(words) } }
+        return found
+    }
+
+    /** Whether the button [label] can be tapped. */
+    fun usable(label: String): Boolean {
+        var enabled = false
+        instrumentation.runOnMainSync { enabled = views().filterIsInstance<Button>().lastOrNull { it.text.toString() == label }?.isEnabled == true }
+        return enabled
     }
 
     /** Waits until the screen, often filled in from the background, shows [words]. */
@@ -48,10 +64,18 @@ object OnScreen {
     fun tapButton(label: String) = tap(label) { it as? Button }
 
     /** Taps the row that holds the words [label]. */
-    fun tapRow(label: String) = tap(label) { it.parent as? View }
+    fun tapRow(label: String) = tap(label) { words -> generateSequence(words.parent as? View) { it.parent as? View }.firstOrNull(View::isClickable) }
+
+    /** Types into the newest field on screen. */
+    fun type(words: String) = instrumentation.runOnMainSync {
+        views().filterIsInstance<EditText>().last().run {
+            text.clear()
+            text.append(words)
+        }
+    }
 
     private fun tap(label: String, target: (TextView) -> View?) = instrumentation.runOnMainSync {
-        val view = views().filterIsInstance<TextView>().filter { it.text.toString() == label }.mapNotNull(target).last()
+        val view = views().filterIsInstance<TextView>().filter { it !is EditText && it.text.toString() == label }.mapNotNull(target).last()
         assertTrue("can be tapped: $label", view.isEnabled && view.performClick())
     }
 }

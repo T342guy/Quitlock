@@ -106,7 +106,7 @@ jobs:
       # No cache here, so this step downloads everything: tried again if that
       # fails for want of the network, and only then.
       - name: Unit tests (shared vectors)
-        run: ../scripts/retry-on-network-error.sh ./gradlew :core:test
+        run: ../scripts/retry-on-network-error.sh ./gradlew :core:test :circle:test
       - name: Build the release APK, unsigned
         run: ./gradlew :app:assembleRelease -Pquitlock.versionCode="$VERSION_CODE" -Pquitlock.versionName="$VERSION"
       - name: Invariant checks (source and merged manifests)

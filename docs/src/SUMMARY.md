@@ -56,6 +56,7 @@
 - [Connection protocol](protocol/sessions.md)
 - [Event log](protocol/event-log.md)
 - [Files](protocol/files.md)
+- [Group server](protocol/group-server.md)
 - [Test vectors](protocol/vectors.md)
 - [Versions and compatibility](protocol/compatibility.md)
 

@@ -108,7 +108,7 @@ jobs:
       # The first Gradle step downloads what the cache lacks: tried again if
       # that fails for want of the network, and only then.
       - name: Unit tests (shared vectors)
-        run: ../scripts/retry-on-network-error.sh ./gradlew :core:test
+        run: ../scripts/retry-on-network-error.sh ./gradlew :core:test :circle:test
       - name: Build dev and unsigned release APKs
         run: ./gradlew :app:assembleDebug :app:assembleRelease
       - name: Invariant checks (source and merged manifests)

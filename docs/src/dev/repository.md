@@ -6,6 +6,7 @@ description: "What is where in the QuitLock repository: the phone app, the deskt
 | Path | Contents |
 |---|---|
 | `android/core/` | Plain Kotlin, no Android dependency: bundle verification, the tightening classifier, the delay engine, the event log, the connection protocol, the USB accessory link. Tested without an SDK. |
+| `android/circle/` | Plain Kotlin too: what a phone and a [group's own server](../protocol/group-server.md) say to each other, and the phone's side of it (`PhoneLink`). It opens no connection. QuitLock Circle, the server's own project, builds this module and `android/core` from here |
 | `android/app/src/main/` | The app: enforcement (`Enforcer`, with `PrivateDns` and `BrowserPolicy`; `AppGuard`, `TamperWatch`), connecting (`Links`, `LinkService`, `DebugWindow`), storage (`StateStore`, `Events`, `Prefs`), logging and crash records (`Logs`, `Crashes`) and the screens (`MainActivity` and its sub-screens, `SettingsActivity`, `ConfigActivity`, built on `QuitLockActivity`; `RescueActivity`, the Recovery screen, apart from them; `AccessoryActivity`, which takes the USB accessory) |
 | `android/app/src/debug/` | Dev builds only: instant removal and the developer tools |
 | `android/app/src/release/` | Null stubs for the debug-only hooks |

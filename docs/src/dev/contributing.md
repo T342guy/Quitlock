@@ -63,7 +63,7 @@ docs(guide): a plain-language Getting started page
 | `chore`, `style` | Upkeep: dependency bumps, formatting | Upkeep |
 | `revert` | Undoing an earlier commit | Reverted |
 
-- **Areas:** `app` (the Android app), `core` (`android/core`), `cli`, `gui`, `desktop` (the Rust library, `quitlock-core`), `protocol`, `browsers` (the browser table), `docs`, `guide` (the user guide pages), `scripts`, `ci`, `deps`, `release`. Several are separated by a comma: `fix(core, app): …`. The area may be left out when none fits.
+- **Areas:** `app` (the Android app), `core` (`android/core` and `android/circle`), `cli`, `gui`, `desktop` (the Rust library, `quitlock-core`), `protocol`, `browsers` (the browser table), `docs`, `guide` (the user guide pages), `scripts`, `ci`, `deps`, `release`. Several are separated by a comma: `fix(core, app): …`. The area may be left out when none fits.
 - **Breaking changes** get a `!` after the area, `feat(protocol)!: …`, and a `BREAKING CHANGE:` line in the body saying what breaks. Anything that changes the bundle format, the connection protocol or the key files is breaking.
 - The subject is at most 72 characters, in the imperative or a plain description, with no full stop.
 - **One concern per commit,** small where possible. A change that fixes a bug and adds a feature is two commits.
@@ -89,7 +89,7 @@ From the repository's root:
 
 ```
 (cd desktop && cargo fmt --all --check && cargo clippy --workspace --all-targets --locked -- -D warnings && cargo test --workspace --locked && cargo deny check)
-(cd android && ./gradlew :core:test :app:assembleDebug :app:assembleRelease)
+(cd android && ./gradlew :core:test :circle:test :app:assembleDebug :app:assembleRelease)
 scripts/check-invariants.sh
 (cd docs && npm ci) && scripts/check-docs.sh
 ```

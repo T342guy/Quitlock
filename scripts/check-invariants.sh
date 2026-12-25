@@ -25,15 +25,20 @@ while IFS= read -r manifest; do
     done
 done < <(find android -name AndroidManifest.xml -not -path '*/androidTest/*' -not -path '*/intermediates/*androidTest*' -not -path '*AndroidTest*')
 
-# (b) No networking code in the app or its core library. android.net.LocalSocket
+# (b) No networking code in the app or its libraries (android/core, and
+#     android/circle: the messages for a group's own server, which it writes
+#     and reads but never sends). ServerAddress.kt there may use java.net.URI,
+#     which only takes an address apart. android.net.LocalSocket
 #     (the session socket, reachable only through adb) and the settings and Uri
 #     classes are the only android.net names allowed, besides the three that
 #     read network state, imported in NetworkState.kt alone.
 network_state='android/app/src/main/kotlin/org/quitlock/NetworkState.kt'
+server_address='android/circle/src/main/kotlin/org/quitlock/circle/protocol/ServerAddress.kt'
 if hits=$(grep -rnE 'java\.net\.|javax\.net\.|java\.nio\.channels\.(Socket|Datagram|ServerSocket)|okhttp|HttpURLConnection|URLConnection|android\.webkit|android\.net\.(http|ConnectivityManager|Network|wifi|VpnService|DnsResolver|TrafficStats)|WebView|DownloadManager' \
         android/app/src/main android/app/src/debug android/app/src/release \
-        android/core/src/main 2>/dev/null \
-        | grep -vE "^$network_state:[0-9]+:import android\.net\.(ConnectivityManager|Network|NetworkCapabilities)\$"); then
+        android/core/src/main android/circle/src/main 2>/dev/null \
+        | grep -vE "^$network_state:[0-9]+:import android\.net\.(ConnectivityManager|Network|NetworkCapabilities)\$" \
+        | grep -vE "^$server_address:[0-9]+:import java\.net\.(URI|URISyntaxException)\$"); then
     echo "FAIL: networking code found in the app:"
     echo "$hits" | sed 's/^/  /'
     fail=1
@@ -43,7 +48,7 @@ fi
 #     ConnectivityManager object.
 if hits=$(grep -rnE '\b(openConnection|socketFactory|getSocketFactory|bindSocket|getAllByName|getByName|bindProcessToNetwork|setProcessDefaultNetwork|requestNetwork|reportNetworkConnectivity|reportBadNetwork|requestRouteToHost|startUsingNetworkFeature|requestBandwidthUpdate)\b' \
         android/app/src/main android/app/src/debug android/app/src/release \
-        android/core/src/main 2>/dev/null); then
+        android/core/src/main android/circle/src/main 2>/dev/null); then
     echo "FAIL: a call that uses the network, in the app (only reading network state is allowed):"
     echo "$hits" | sed 's/^/  /'
     fail=1
@@ -60,8 +65,8 @@ while IFS= read -r line; do
         *) echo "FAIL: tracemark-otlp must be debugImplementation only: $line"; fail=1 ;;
     esac
 done < <(grep -rn --include='*.gradle.kts' 'tracemark-otlp' android | grep -v '^[^:]*:[0-9]*: *//' || true)
-if grep -q 'tracemark-otlp' android/core/build.gradle.kts; then
-    echo "FAIL: tracemark-otlp must not be a dependency of android/core"
+if grep -q 'tracemark-otlp' android/core/build.gradle.kts android/circle/build.gradle.kts; then
+    echo "FAIL: tracemark-otlp must not be a dependency of android/core or android/circle"
     fail=1
 fi
 
@@ -76,8 +81,8 @@ while read -r coords; do
         fail=1
     fi
 done < <(grep -hoE '^\s*(implementation|api|runtimeOnly|debugImplementation|releaseImplementation)\("[^":]+:[^":]+:[^"]+"\)' \
-    android/app/build.gradle.kts android/core/build.gradle.kts | sed -E 's/.*\("([^"]+)"\)/\1/' | sort -u)
-if hits=$(grep -rnE 'tracemark\.otlp|LogStream\b' android/app/src/main android/app/src/release android/core/src/main 2>/dev/null); then
+    android/app/build.gradle.kts android/core/build.gradle.kts android/circle/build.gradle.kts | sed -E 's/.*\("([^"]+)"\)/\1/' | sort -u)
+if hits=$(grep -rnE 'tracemark\.otlp|LogStream\b' android/app/src/main android/app/src/release android/core/src/main android/circle/src/main 2>/dev/null); then
     echo "FAIL: the log stream must stay in the debug source set:"
     echo "$hits" | sed 's/^/  /'
     fail=1

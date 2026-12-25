@@ -20,6 +20,7 @@ CI runs all of these, except the two network tests, on every push to `main` and 
 ## What is tested where
 
 - **Kotlin unit tests** (`android/core`): bundle verification against the shared vectors, the tightening classifier, the delay engine with a fake clock, replay and expiry, waiting changes and phone secrets, the event log chain, the connection protocol (including the phone's `BYE`), the USB accessory link over in-memory pipes.
+- **The group link's unit tests** (`android/circle`): what a phone does with a dishonest, slow or absent server, leaving in the middle of a sync, the stored state, names, addresses and the messages. QuitLock Circle tests the same code against its real server.
 - **Rust unit tests** (`desktop`): key files, recovery phrases, bundle creation against the shared vectors, config validation and diff, preflight parsers against captured command output, prompts, the USB accessory sync.
 - **Transport parity:** the same vectors give the same result over a connection and by file import.
 - **Device tests** (`android/app/src/androidTest`, on an emulator): arming and the self-check, policy drift and re-apply, teardown leaving nothing behind, app rules, updates, connecting and the debugging window (adb off after every kind of close, the time limit, a non-shell peer refused), the tamper watch, the PIN screen, and several partners (a loosening change signed by the owner waits for any one of two partners, and partners alone never loosen without the owner).

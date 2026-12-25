@@ -137,6 +137,34 @@ if grep -q 'DevToolsActivity' android/app/src/main/AndroidManifest.xml; then
     fail=1
 fi
 
+# docs/src/design/invariants.md, "No stealth": the app icon is one of two
+# launcher entries, exactly one of them on when installed, and only AppIcon.kt
+# turns entries on and off, which never leaves none.
+if ! python3 -I - android/app/src/main/AndroidManifest.xml <<'PY'
+import sys
+import xml.etree.ElementTree as ET
+
+android = "{http://schemas.android.com/apk/res/android}"
+app = ET.parse(sys.argv[1]).getroot().find("application")
+entries = {
+    part.get(android + "name"): part.get(android + "enabled", "true")
+    for part in [*app.iter("activity"), *app.iter("activity-alias")]
+    if any(c.get(android + "name") == "android.intent.category.LAUNCHER" for c in part.iter("category"))
+}
+expected = {"org.quitlock.PadlockIcon": "true", "org.quitlock.StopSignIcon": "false"}
+if entries != expected:
+    sys.exit(f"FAIL: the launcher entries should be {expected}, and are {entries}")
+PY
+then
+    fail=1
+fi
+if hits=$(grep -rnE 'setComponentEnabledSetting|setApplicationEnabledSetting' android/app/src/main android/app/src/debug android/app/src/release \
+        | grep -v '^android/app/src/main/kotlin/org/quitlock/AppIcon\.kt:'); then
+    echo "FAIL: only AppIcon.kt may turn the app's parts on or off:"
+    echo "$hits" | sed 's/^/  /'
+    fail=1
+fi
+
 # If a release APK has been built, its code must not contain the debug
 # implementations (an anonymous class inside each hook object), instant
 # removal, the tools screen, or the live log stream and its library.

@@ -25,6 +25,7 @@ Loggers are declared with `logger("core.BundleProcessor")` (or `logger<T>()`). N
 | `DebugWindow`, `TamperWatch`, `WindowAlarm` | Windows opened and closed with their reason, tampering found, a window left open by a process that died, the fallback alarm set, cancelled and fired |
 | `UpkeepJob`, `BootReceiver`, `ClockReceiver` | Periodic and boot runs, the job being stopped by the system, the wall clock being set (at most once a minute) |
 | `AppGuard` | New apps judged (with the facts the rules used), apps suspended, released, refused by the system or kept because the phone needs them; a system query that failed (browsers, app roles, a store's certificate) |
+| `AppIcon` | The app icon changed, and not exactly one being on, which is repaired |
 | `AppIcons` | An app's icon that could not be drawn, by the kind of error, never which app |
 | `Updater` | Why an update APK was refused, staging, the installer session and its result |
 | `circle.PhoneLink` | The phone's side of a [group's own server](../design/connecting.md#a-groups-own-server): asking to join, each sync's reply with counts, items accepted and declined, partners' signatures added or ignored and why, leaving. Never a name, an address, a code or anything the server sent |

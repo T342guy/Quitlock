@@ -82,21 +82,52 @@
         android:roundIcon="@mipmap/ic_launcher"
         android:theme="@style/Theme.QuitLock">
 
-        <!-- Always visible in the launcher (docs/src/design/invariants.md, "No stealth"). -->
+        <!--
+          Its launcher entries are the two aliases below. It stays exported
+          without a filter of its own, since setup starts it by name.
+        -->
         <activity
             android:name=".MainActivity"
             android:exported="true"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|keyboard|navigation|uiMode|locale|layoutDirection"
-            android:launchMode="singleTop">
+            android:launchMode="singleTop" />
+
+        <!--
+          The app icon, one of two to choose from (AppIcon.kt). Always visible
+          in the launcher (docs/src/design/invariants.md, "No stealth"): one is
+          on here, and the app keeps exactly one on. Long-press the icon:
+          Recovery, which works without the main screen.
+        -->
+        <activity-alias
+            android:name="org.quitlock.PadlockIcon"
+            android:enabled="true"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher"
+            android:roundIcon="@mipmap/ic_launcher"
+            android:targetActivity=".MainActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-            <!-- Long-press the icon: Recovery, which works without this screen. -->
             <meta-data
                 android:name="android.app.shortcuts"
                 android:resource="@xml/shortcuts" />
-        </activity>
+        </activity-alias>
+        <activity-alias
+            android:name="org.quitlock.StopSignIcon"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_stop_sign"
+            android:roundIcon="@mipmap/ic_launcher_stop_sign"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/shortcuts" />
+        </activity-alias>
 
         <!--
           Recovery: the ways out, apart from the main screen, for when it
@@ -172,6 +203,10 @@
             android:exported="false" />
         <activity
             android:name=".ConfigActivity"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|keyboard|navigation|uiMode|locale|layoutDirection"
+            android:exported="false" />
+        <activity
+            android:name=".AppearanceActivity"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|keyboard|navigation|uiMode|locale|layoutDirection"
             android:exported="false" />
         <activity

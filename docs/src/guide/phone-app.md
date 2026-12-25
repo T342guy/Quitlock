@@ -34,7 +34,7 @@ If the main screen will not open, or has crashed twice in 10 minutes, QuitLock o
 
 ## Settings
 
-- **Appearance:** the theme (follow the system, light or dark), how many entries History shows, and a 24-hour clock for them.
+- **Appearance:** the app icon and the theme ([below](#appearance)), how many entries History shows, and a 24-hour clock for them.
 - **Computer:** keep the screen on while a computer is connected or USB debugging is allowed (while QuitLock is showing), and the system settings for the notification shown meanwhile.
 - **Your group** (beta): join a group's own server, or open the one you are in.
 - **Protection in force:** every setting of the config, in plain words, and **Propose a change**.
@@ -42,6 +42,14 @@ If the main screen will not open, or has crashed twice in 10 minutes, QuitLock o
 - **Save a copy:** save the history as a file (`quitlock log verify <file>` checks it on a computer), a plain-text status report for someone helping you, or the app log. The app log says what QuitLock did and where it went wrong; attach it when you report a bug. It says which phone and Android version you have and names the apps QuitLock checked or suspended, but holds nothing about what you browse or how you use your apps. Android's own save dialog asks where; QuitLock needs no storage permission.
 
 None of these can loosen protection.
+
+### Appearance
+
+**App icon and theme**, in Settings:
+
+- **App icon:** the padlock, or a stop sign with a keyhole. It changes on your home screen and at the top of QuitLock; Android's own settings keep showing the padlock. Some home screens move a changed icon to a new place. Whichever you choose, it is there and it says QuitLock: there is no way to hide it.
+- **Theme:** the system's, light or dark.
+- **Animations** follow your phone's own setting (on most phones, **Accessibility**, **Remove animations**).
 
 ## Changing a setting on the phone
 

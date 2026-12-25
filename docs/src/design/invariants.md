@@ -149,7 +149,7 @@ There is one exception: the [partners' rule](../protocol/verification.md#the-par
 **The app is always visible in the launcher, always shows whether it is armed, and always shows a countdown or waiting change.**
 
 - **Why:** QuitLock is a commitment the user makes to themselves, not something done to them. A hidden QuitLock would also suit watching someone else's phone, which it is not for.
-- **Enforced by:** the manifest's launcher activity, and the main screen, which has no way to hide the status or the countdown.
+- **Enforced by:** the launcher entries and the main screen, which has no way to hide the status or the countdown. The app icon is one of two to choose from, each an entry of its own: exactly one is on, which QuitLock checks and repairs at every start (`AppIcon.kt`), and `scripts/check-invariants.sh` checks the manifest.
 - **See:** [Lifecycle](lifecycle.md).
 
 ### No monitoring

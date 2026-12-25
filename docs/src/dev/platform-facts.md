@@ -442,6 +442,16 @@ The owner found explicit images loading on X, and an AI role-play chat site open
 - **How Chrome matches a blocked site** ([URL blocklist filter format](https://support.google.com/chrome/a/answer/9942583)): an entry that is only a host covers its subdomains too, and a dot in front turns that off. The most specific entry decides, and between a blocked and an allowed one that are equally specific, the allowed one wins. So **Block a service** takes the service's own sites off the allowed sites. The same page says that apps showing pages with Android's WebView do not follow the browser's lists.
 - **Package names,** each found on the Play Store that day: `com.twitter.android` (X), `xyz.blueskyweb.app` (Bluesky), `com.reddit.frontpage` (Reddit), `com.tumblr` (Tumblr) and `jp.pxv.android` (Pixiv).
 
+### 41. Two app icons to choose from (tested 2026-12-25)
+
+An app shows another icon by having two launcher entries, each an `activity-alias` of the main screen with an icon of its own, and turning one on and the other off with `setComponentEnabledSetting` ([Appearance](../guide/phone-app.md#appearance)). On the API 29 and API 36 emulators, where not said otherwise:
+
+- **An app may turn its own entries on and off** with no permission, armed or not, and with `DONT_KILL_APP` it keeps running.
+- **`getLaunchIntentForPackage` names the entry that is on,** and the main screen can still be started by its own name, as setup does, with no launcher filter of its own.
+- **The Recovery shortcut moves along.** Each alias names `shortcuts.xml` itself, and Android moves the shortcut to the one that is on.
+- **A home-screen icon keeps its place** on Android's own home screen (Launcher3, API 36): through the update that replaced the main screen's entry with the aliases, and when the icon is changed. Other home screens are a [manual check](manual-checks.md#the-main-screen).
+- **Android's settings show the application's icon,** which does not change.
+
 ## Other findings
 
 - **`DISALLOW_ADD_MANAGED_PROFILE` is always in force on a device with a device owner,** armed or not, and clearing it as device owner has no effect (API 36 and API 29 emulators). The app still applies it at arm, which is harmless, and it goes away when device owner is cleared.

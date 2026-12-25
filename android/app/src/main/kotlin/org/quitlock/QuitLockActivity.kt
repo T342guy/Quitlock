@@ -54,6 +54,9 @@ abstract class QuitLockActivity : Activity() {
     internal val main = Handler(Looper.getMainLooper())
     private var themeShown: Prefs.Theme? = null
 
+    /** The app icon chosen, whose logo the screen shows. */
+    private val iconShown by lazy { AppIcon.current(this) }
+
     /** This screen was shown before, and Android or a new theme built it again. */
     private var rebuilt = false
 
@@ -142,8 +145,8 @@ abstract class QuitLockActivity : Activity() {
     override fun onResume() {
         super.onResume()
         trace.debug("screen shown", "screen" to javaClass.simpleName)
-        // The theme was changed in Settings while this screen was behind it.
-        if (themeShown != prefs.theme) rebuildWanted = true
+        // The theme or the icon was changed in Settings while this screen was behind it.
+        if (themeShown != prefs.theme || iconShown != AppIcon.current(this)) rebuildWanted = true
         if (rebuildWanted && canRebuild()) recreate()
     }
 
@@ -441,7 +444,7 @@ abstract class QuitLockActivity : Activity() {
         if (back) header.addView(iconButton(R.drawable.ic_back, R.string.back, R.color.island, ::finish))
         // The main screen opens with the logo.
         if (!back) header.addView(ImageView(this).apply {
-            setImageResource(R.drawable.logo)
+            setImageResource(iconShown.logo)
             importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
         }, LinearLayout.LayoutParams(dp(34), dp(34)).apply { marginStart = dp(6) })
         header.addView(

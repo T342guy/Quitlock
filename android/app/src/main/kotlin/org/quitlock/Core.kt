@@ -141,6 +141,7 @@ class Core internal constructor(
             }
         }
         step("labels") { enforcer.applyLabels() }
+        step("app_icon") { AppIcon.repair(appContext) }
         step("dns_fallback") { enforcer.dnsFailover() }
         step("self_check") { enforcer.selfCheck() }
         step("update") { updater.commitIfFree() }

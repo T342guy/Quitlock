@@ -130,6 +130,9 @@ drawable("padlock", "logo", "QuitLock's logo.");
 drawable("padlock-open", "logo_open", "The logo while QuitLock is not armed.");
 drawable("padlock", "ic_launcher_foreground", "The app icon.", icon);
 drawable("padlock-mono", "ic_launcher_monochrome", "The app icon in one colour, for themed icons.", { ...icon, white: true });
+drawable("stop-sign", "logo_stop_sign", "The other logo to choose from.");
+drawable("stop-sign", "ic_launcher_stop_sign_foreground", "The other app icon to choose from.", icon);
+drawable("stop-sign-mono", "ic_launcher_stop_sign_monochrome", "The other app icon in one colour, for themed icons.", { ...icon, white: true });
 drawable("padlock-small-mono", "ic_notification", "The small logo in one colour, for the status bar.", { size: 24, white: true });
 
 // --- The desktop app and the site ---------------------------------------------

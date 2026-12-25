@@ -36,14 +36,7 @@ class SettingsActivity : QuitLockActivity() {
 
         val look = card(column)
         look.addView(sectionTitle(R.string.settings_look))
-        choiceRow(
-            look, R.string.settings_theme,
-            listOf(R.string.theme_system, R.string.theme_light, R.string.theme_dark).map(::getString),
-            Prefs.Theme.entries.indexOf(prefs.theme),
-        ) { which ->
-            prefs.theme = Prefs.Theme.entries[which]
-            recreate()
-        }
+        linkRow(look, R.string.look_open, R.string.look_open_detail) { startActivity(Intent(this, AppearanceActivity::class.java)) }
         val rows = Prefs.HISTORY_CHOICES
         choiceRow(look, R.string.settings_history_rows, rows.map { it.toString() }, rows.indexOf(prefs.historyRows)) { which ->
             prefs.historyRows = rows[which]

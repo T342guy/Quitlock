@@ -39,6 +39,12 @@ Android turns its backup service off on a phone with a device owner, and QuitLoc
 
 The CLI looks for a phone by its MTP, PTP or adb interface. A PTP camera matches too, and is then sent AOA request 51, which it should stall. Harmless as far as is known; narrowing the match would miss phones in PTP mode.
 
+## What monitoring is (2026-12-25)
+
+Owner decision. [No monitoring](../design/invariants.md#no-monitoring) said that QuitLock never records, stores or sends "what the user browses or which apps they use", and left open what else counts, such as the list of installed apps. It now defines the word: **recording, keeping or sending what someone does with their phone**. The definition allows nothing new by itself.
+
+**Which apps are installed is not monitoring,** and not private from a computer the phone is connected to (owner, the same day). Having an app is not using it. The desktop app needs the list to offer apps by name rather than by package ID. The other choices were to keep the list on the phone, or to ask on the phone each time.
+
 ## A group's own server (2026-12-24)
 
 Owner decision: a group may host a server for itself, and the holder of a phone may join it. It becomes a named exception in [No third-party services](../design/invariants.md#no-third-party-services).

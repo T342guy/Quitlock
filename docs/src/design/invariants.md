@@ -154,7 +154,15 @@ There is one exception: the [partners' rule](../protocol/verification.md#the-par
 
 ### No monitoring
 
-**QuitLock never records, stores or sends what the user browses or which apps they use: not to a computer, not to a partner, not to any other device.** An app appears in the event log, and in the status a computer reads, only when QuitLock acts on it, for example by suspending it. Logs and dumps of what QuitLock itself did are not monitoring ([Debugging](../dev/debugging.md)), but they never name the user's sites or apps either.
+**QuitLock never monitors the person who uses the phone: not for a computer, not for a partner, not for any other device.**
+
+**Monitoring** is recording, keeping or sending what someone does with their phone: the sites they visit or look up, what they search for or see, which apps they open, when and for how long, their messages and their location.
+
+These are not monitoring:
+
+- **What QuitLock itself did:** its history, and its logs and dumps ([Debugging](../dev/debugging.md)). An app appears in the event log, and in the status a computer reads, only when QuitLock acts on it, for example by suspending it. Logs and dumps never name the user's sites or apps either.
+- **How QuitLock is set,** with the sites and apps its holder put on its lists.
+- **The phone itself:** its model, its Android version and its condition, such as the battery and free storage. Only [a group's own server](connecting.md#a-groups-own-server) is told those, and only once the holder has joined it.
 
 - **Why:** a tool for something private must not become a record of it.
 - **Enforced by:** the app holds no permission for usage statistics or accessibility (the exact permission list in `scripts/check-invariants.sh`); the event log's entry kinds ([Event log](../protocol/event-log.md)).

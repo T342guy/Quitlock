@@ -16,6 +16,7 @@ The words you will meet in this guide, in plain language. Technical readers will
 - **Group, leader** (beta): A group can run a server of its own, QuitLock Circle, which you may join from your phone. Its leaders then see how QuitLock is doing there, suggest changes and, if they are your partners, approve yours from far away. See [A group's own server](group.md).
 - **Solo mode and partner mode**: Solo mode means only you approve changes. Partner mode means a partner must approve them too.
 - **Self-check**: QuitLock regularly checks that every protection is still in place, puts back anything that was changed, and shows the result on the phone.
+- **Monitoring**: Recording, keeping or sending what someone does with their phone: the sites they visit or look up, what they search for or see, which apps they open, when and for how long, their messages and their location. QuitLock does none of it ([No monitoring](../design/invariants.md#no-monitoring)).
 - **History**: The phone's list of changes made to QuitLock itself (armed, settings changed, an exit requested). It never records what you browse or which apps you use.
 
 ## Keys and passwords

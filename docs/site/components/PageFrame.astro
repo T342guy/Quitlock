@@ -1,0 +1,72 @@
+---
+// Starlight's own page frame, with the glow behind the islands
+// (docs/src/dev/look.md, "The site"). A mouse draws the four lights after it.
+// For touch, and for people who ask for less motion, they stay where they are.
+import PageFrame from "@astrojs/starlight/components/PageFrame.astro";
+---
+
+<div class="ql-glow" aria-hidden="true">
+  <i class="blue"></i><i class="violet"></i><i class="magenta"></i><i class="orange"></i>
+</div>
+<PageFrame>
+  <slot name="header" slot="header" />
+  <slot name="sidebar" slot="sidebar" />
+  <slot />
+</PageFrame>
+
+<script>
+  // Each light heads for a point near the mouse: orange first, the others
+  // trailing behind it. `speed` is how much of the way it covers in a second.
+  const LIGHTS = [
+    { name: "blue", speed: 3.6, dx: -170, dy: 60 },
+    { name: "violet", speed: 5.5, dx: -90, dy: -30 },
+    { name: "magenta", speed: 8.5, dx: -20, dy: 20 },
+    { name: "orange", speed: 15, dx: 30, dy: -20 },
+  ].flatMap((light) => {
+    const element = document.querySelector<HTMLElement>(`.ql-glow .${light.name}`);
+    return element ? [{ ...light, element, x: 0, y: 0 }] : [];
+  });
+  const still = matchMedia("(prefers-reduced-motion: reduce)");
+  let target = { x: 0, y: 0 };
+  let frame = 0;
+  let last = 0;
+
+  function step(now: number) {
+    const seconds = Math.min(0.05, (now - last) / 1000);
+    last = now;
+    let furthest = 0;
+    for (const light of LIGHTS) {
+      // Where the light rests is its place on the page, before the transform.
+      const goalX = target.x + light.dx - (light.element.offsetLeft + light.element.offsetWidth / 2);
+      const goalY = target.y + light.dy - (light.element.offsetTop + light.element.offsetHeight / 2);
+      const share = 1 - Math.exp(-light.speed * seconds);
+      light.x += (goalX - light.x) * share;
+      light.y += (goalY - light.y) * share;
+      light.element.style.transform = `translate3d(${light.x.toFixed(1)}px, ${light.y.toFixed(1)}px, 0)`;
+      furthest = Math.max(furthest, Math.abs(goalX - light.x), Math.abs(goalY - light.y));
+    }
+    frame = furthest > 0.5 ? requestAnimationFrame(step) : 0;
+  }
+
+  addEventListener(
+    "pointermove",
+    (event) => {
+      if (event.pointerType === "touch" || still.matches) return;
+      target = { x: event.clientX, y: event.clientY };
+      if (frame) return;
+      last = performance.now();
+      frame = requestAnimationFrame(step);
+    },
+    { passive: true },
+  );
+
+  still.addEventListener("change", () => {
+    if (!still.matches) return;
+    cancelAnimationFrame(frame);
+    frame = 0;
+    for (const light of LIGHTS) {
+      light.x = light.y = 0;
+      light.element.style.transform = "";
+    }
+  });
+</script>

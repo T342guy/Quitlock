@@ -1,0 +1,281 @@
+/* The home page (docs/src/index.md). Its parts are plain Markdown inside
+   <div>s with a class, so the page still reads well on GitHub; the rules
+   below turn them into islands, steps and rows. */
+
+:root[data-has-hero] .content-panel {
+    padding: 0 var(--ql-gap) var(--ql-gap);
+}
+
+:root[data-has-hero] .content-panel > .sl-container {
+    max-width: 100rem;
+}
+
+:root[data-has-hero] :is(.content-panel > .sl-container, .sl-markdown-content) > * + * {
+    margin-top: var(--ql-gap);
+}
+
+/* The hero is a thin island: the glow behind the page shows through it, and
+   least where the words are. */
+
+.hero {
+    padding: clamp(1.75rem, 5vw, 4.5rem);
+    border-radius: 24px;
+    background: color-mix(in srgb, var(--ql-island) 78%, transparent);
+    animation: ql-rise var(--ql-rise);
+}
+
+.hero h1 {
+    font-size: clamp(2.125rem, 5vw, 4.25rem);
+    font-weight: 800;
+    line-height: 1.06;
+    letter-spacing: -0.045em;
+    text-wrap: balance;
+}
+
+.hero .copy {
+    gap: 1.375rem;
+}
+
+.hero .copy > * {
+    max-width: none;
+}
+
+.hero .copy .tagline {
+    max-width: 35rem;
+    font-size: clamp(1rem, 0.9rem + 0.4vw, 1.1875rem);
+    line-height: 1.6;
+    color: var(--ql-ink-soft);
+}
+
+.hero > img {
+    width: min(55%, 13rem);
+}
+
+.hero .actions {
+    gap: 0.625rem;
+}
+
+.hero .actions .sl-link-button {
+    min-height: 3.375rem;
+    padding: 0.5rem 1.5rem;
+    border: 0;
+    border-radius: 16px;
+    font-size: 1rem;
+    font-weight: 700;
+}
+
+.hero .actions .sl-link-button.primary {
+    background: var(--ql-held);
+    color: var(--ql-on-held);
+}
+
+.hero .actions .sl-link-button.secondary {
+    background: var(--ql-raised);
+    color: var(--ql-ink);
+}
+
+.hero .actions .sl-link-button.secondary:hover {
+    background: var(--ql-raised-hover);
+}
+
+.hero .actions .sl-link-button.minimal {
+    padding-inline: 0.75rem;
+    color: var(--ql-ink);
+}
+
+@media (min-width: 50rem) {
+    .hero {
+        grid-template-columns: minmax(0, 1fr) minmax(0, 23.75rem);
+        gap: 2.5rem;
+        background: linear-gradient(
+            90deg,
+            color-mix(in srgb, var(--ql-island) 78%, transparent) 50%,
+            color-mix(in srgb, var(--ql-island) 25%, transparent) 78%
+        );
+    }
+
+    .hero > img {
+        width: 100%;
+    }
+}
+
+/* Islands, and two of them side by side. */
+
+.ql-island {
+    padding: clamp(1.375rem, 3vw, 2.25rem);
+    border-radius: 24px;
+    background: var(--ql-island);
+    animation: ql-rise var(--ql-rise);
+}
+
+.ql-pair {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(26rem, 100%), 1fr));
+    gap: var(--ql-gap);
+}
+
+.sl-markdown-content .ql-pair > * {
+    margin: 0;
+}
+
+.ql-island > p {
+    max-width: 48rem;
+    color: var(--ql-ink-soft);
+}
+
+.sl-markdown-content .ql-island :is(h2, h3) {
+    font-size: var(--sl-text-h2);
+}
+
+:root[data-has-hero] .starlight-aside {
+    border-radius: 18px;
+}
+
+/* A row of short facts, each with a check mark. */
+
+.ql-facts > ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 2rem;
+    padding: 1.125rem 1.5rem;
+    border-radius: 18px;
+    background: var(--ql-island);
+    list-style: none;
+}
+
+.sl-markdown-content .ql-facts li {
+    margin: 0;
+    font-size: 0.9375rem;
+    font-weight: 600;
+}
+
+.ql-facts li::before {
+    content: "✓";
+    margin-inline-end: 0.5em;
+    font-weight: 700;
+    color: var(--ql-held-text);
+}
+
+/* Features: a list where each item starts with an icon from
+   docs/public/icons, named by its <span class="ql-i NAME">. */
+
+.ql-features > ul {
+    margin-top: 1.5rem;
+    padding: 0;
+    list-style: none;
+}
+
+.sl-markdown-content .ql-features > ul > li {
+    position: relative;
+    margin: 0;
+    padding-inline-start: 2.5rem;
+    color: var(--ql-ink-soft);
+}
+
+.sl-markdown-content .ql-features > ul > li + li {
+    margin-top: 1.375rem;
+}
+
+.ql-features > ul > li > strong:first-of-type {
+    font-weight: 600;
+    color: var(--ql-ink);
+}
+
+.ql-features .ql-i {
+    position: absolute;
+    top: 0.125rem;
+    left: 0;
+    width: 1.5rem;
+    height: 1.5rem;
+    background: var(--ql-held-text);
+    -webkit-mask: var(--icon) center / contain no-repeat;
+    mask: var(--icon) center / contain no-repeat;
+}
+
+.ql-i.shield { --icon: url("/icons/shield.svg"); }
+.ql-i.lock { --icon: url("/icons/lock.svg"); }
+.ql-i.browser { --icon: url("/icons/browser.svg"); }
+.ql-i.clock { --icon: url("/icons/clock.svg"); }
+.ql-i.phone { --icon: url("/icons/phone.svg"); }
+.ql-i.eye-off { --icon: url("/icons/eye-off.svg"); }
+.ql-i.people { --icon: url("/icons/people.svg"); }
+.ql-i.exit { --icon: url("/icons/exit.svg"); }
+
+/* The four steps, side by side on a wide screen. The last one, arming, is in
+   the colour of what waits. */
+
+.ql-steps > ol {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(14rem, 100%), 1fr));
+    gap: 1.5rem;
+    margin-top: 1.75rem;
+    padding: 0;
+    list-style: none;
+}
+
+.sl-markdown-content .ql-steps > ol > li {
+    margin: 0;
+    padding-top: 1rem;
+    border-top: 3px solid var(--ql-held);
+    color: var(--ql-ink-soft);
+}
+
+.sl-markdown-content .ql-steps > ol > li:last-child {
+    border-color: var(--ql-waiting);
+}
+
+.ql-steps > ol > li > strong:first-of-type {
+    font-family: var(--__sl-font-mono);
+    font-size: 1.375rem;
+    font-weight: 800;
+    letter-spacing: -0.035em;
+    color: var(--ql-ink);
+}
+
+/* Links to other pages. */
+
+.ql-cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(17rem, 100%), 1fr));
+    gap: var(--ql-gap);
+}
+
+.sl-markdown-content a.ql-card {
+    display: block;
+    margin: 0;
+    padding: 1.125rem 1.25rem;
+    border-radius: 16px;
+    background: var(--ql-well);
+    color: var(--ql-ink);
+    text-decoration: none;
+}
+
+.sl-markdown-content a.ql-card:hover {
+    background: var(--ql-raised);
+}
+
+.ql-card strong {
+    display: block;
+    margin-bottom: 0.25rem;
+    font-weight: 700;
+}
+
+.ql-card span {
+    display: block;
+    font-size: 0.9375rem;
+    line-height: 1.55;
+    color: var(--ql-ink-soft);
+}
+
+/* What Starlight puts at the end of a page. */
+
+:root[data-has-hero] footer.sl-flex .meta {
+    margin: 0;
+    padding: 0.75rem 1rem;
+}
+
+@media print {
+    .ql-cards {
+        display: none;
+    }
+}

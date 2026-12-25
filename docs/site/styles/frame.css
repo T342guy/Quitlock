@@ -1,0 +1,355 @@
+/* What is around every page: the header, the lists at both sides and the page
+   itself, each an island on the ground (docs/src/dev/look.md). The glow
+   behind them is site/components/PageFrame.astro. */
+
+:root {
+    --sl-nav-height: 4.5rem;
+    --sl-nav-pad-x: 1rem;
+    --sl-content-width: 50rem;
+}
+
+@media (min-width: 50em) {
+    :root {
+        --sl-nav-height: 5rem;
+    }
+}
+
+/* The header: an island on a strip of ground, so that the page scrolls away
+   under the strip and never shows in the gap above it. */
+
+header.header {
+    padding: var(--ql-gap);
+    background: var(--ql-ground);
+    border: 0;
+}
+
+:root[data-has-sidebar] header.header {
+    padding-inline-end: var(--ql-gap);
+}
+
+header.header > .header {
+    padding-inline: 1.125rem 0.875rem;
+    border-radius: 18px;
+    background: var(--ql-island);
+}
+
+.site-title {
+    gap: 0.75rem;
+    font-size: 1.25rem;
+    color: var(--ql-ink);
+}
+
+.site-title img {
+    height: 2.25rem;
+}
+
+/* The search button looks like the field it opens. */
+
+@media (min-width: 50rem) {
+    header.header > .header {
+        grid-template-columns: auto minmax(0, 1fr) auto;
+        gap: 1.5rem;
+    }
+
+    site-search button[data-open-modal] {
+        height: 2.75rem;
+        max-width: 23.75rem;
+        padding-inline: 0.875rem;
+        border-color: var(--ql-edge);
+        border-radius: 14px;
+        background: var(--ql-well);
+        color: var(--ql-ink-muted);
+        font-size: 0.9375rem;
+    }
+
+    site-search button[data-open-modal]:hover {
+        border-color: var(--ql-ink-soft);
+    }
+
+    /* On a page with a list at its side, the search field starts where the page does. */
+    :root[data-has-sidebar] header.header .title-wrapper {
+        width: calc(var(--sl-sidebar-width) - 2.625rem);
+    }
+}
+
+site-search button > kbd {
+    background: none;
+    font-size: 0.8125rem;
+}
+
+site-search button > kbd kbd {
+    font-family: var(--__sl-font-mono);
+}
+
+site-search dialog {
+    border: 0;
+    border-radius: 24px;
+    background: var(--ql-island);
+}
+
+.social-icons::after {
+    display: none;
+}
+
+.social-icons a {
+    color: var(--ql-ink);
+}
+
+starlight-theme-select label {
+    border-radius: 12px;
+    background: var(--ql-raised);
+    color: var(--ql-ink);
+    font-weight: 600;
+    padding-inline: 0.75rem 0.5rem;
+}
+
+starlight-theme-select .label-icon {
+    inset-inline-start: 0.75rem;
+}
+
+starlight-theme-select .caret {
+    inset-inline-end: 0.5rem;
+}
+
+starlight-theme-select select {
+    height: 2.75rem;
+}
+
+/* On a phone the menu's button is in the header, at its end. */
+
+@media (max-width: 49.99rem) {
+    header.header > .header {
+        border-radius: 16px;
+    }
+
+    :root[data-has-sidebar] header.header > .header {
+        padding-inline-end: 3.5rem;
+    }
+
+    nav.sidebar > .sl-menu-button {
+        inset-inline-end: 1.125rem;
+        border-radius: 10px;
+        background: var(--ql-raised);
+        color: var(--ql-ink);
+    }
+
+    .sidebar-pane {
+        background: var(--ql-ground);
+    }
+}
+
+/* The list of pages. */
+
+.sidebar-content {
+    padding: 1.5rem 0.75rem;
+}
+
+.sidebar-content .large {
+    font-size: 0.9375rem;
+}
+
+.sidebar-content .top-level > li + li {
+    margin-top: 1rem;
+}
+
+.sidebar-content summary {
+    padding: 0.375rem 0.75rem;
+    border-radius: 10px;
+}
+
+.sidebar-content ul ul li {
+    margin: 0;
+    padding: 0;
+    border: 0;
+}
+
+.sidebar-content a {
+    padding: 0.4375rem 0.75rem;
+    border-radius: 10px;
+    font-size: 0.9375rem;
+    font-weight: 500;
+}
+
+.sidebar-content a:not([aria-current="page"]):hover {
+    background: var(--ql-raised);
+}
+
+.sidebar-content [aria-current="page"],
+.sidebar-content [aria-current="page"]:is(:hover, :focus) {
+    background: var(--ql-held);
+    color: var(--ql-on-held);
+}
+
+@media (min-width: 50rem) {
+    .sidebar-pane {
+        inset-block: var(--sl-nav-height) var(--ql-gap);
+        inset-inline-start: var(--ql-gap);
+        width: calc(var(--sl-sidebar-width) - var(--ql-gap));
+        border: 0;
+        border-radius: 24px;
+        scrollbar-gutter: auto;
+        scrollbar-width: thin;
+        scrollbar-color: var(--ql-raised) transparent;
+    }
+}
+
+/* The page. Its title and its text are two of Starlight's panels, on one island. */
+
+:root:not([data-has-hero]) main {
+    min-height: calc(100vh - var(--sl-nav-height) - var(--sl-mobile-toc-height) - var(--ql-gap));
+    margin: 0 var(--ql-gap) var(--ql-gap);
+    padding: clamp(0rem, 1.5vw, 1.5rem) clamp(0.25rem, 2.5vw, 2rem);
+    border-radius: 24px;
+    background: var(--ql-island);
+    animation: ql-rise var(--ql-rise);
+}
+
+.content-panel + .content-panel {
+    padding-top: 0;
+}
+
+/* What is on this page: a list at the side of a wide screen, a bar above the
+   page on a narrow one. */
+
+@media (min-width: 72rem) {
+    .right-sidebar {
+        width: var(--sl-sidebar-width);
+        border: 0;
+    }
+
+    .right-sidebar-panel {
+        max-height: calc(100vh - var(--sl-nav-height) - var(--ql-gap));
+        margin-inline-end: var(--ql-gap);
+        padding: 1.5rem 1.25rem;
+        border-radius: 24px;
+        background: var(--ql-island);
+        overflow-y: auto;
+        scrollbar-width: thin;
+        scrollbar-color: var(--ql-raised) transparent;
+    }
+
+    /* The page takes all the room between the two lists. */
+    .right-sidebar-container {
+        width: var(--sl-sidebar-width);
+    }
+
+    :root[data-has-sidebar][data-has-toc] .main-pane {
+        width: calc(100% - var(--sl-sidebar-width));
+        --sl-content-margin-inline: auto;
+    }
+}
+
+.right-sidebar-panel h2 {
+    font-family: var(--__sl-font);
+    font-size: 0.9375rem;
+    font-weight: 700;
+    letter-spacing: 0;
+}
+
+.right-sidebar-panel a {
+    --pad-inline: 0rem;
+    font-size: 0.875rem;
+    color: var(--ql-ink-soft);
+}
+
+.right-sidebar-panel a[aria-current="true"] {
+    color: var(--ql-held-text);
+    font-weight: 600;
+}
+
+mobile-starlight-toc nav {
+    top: var(--sl-nav-height);
+    border: 0;
+    background: var(--ql-ground);
+}
+
+mobile-starlight-toc summary {
+    height: calc(var(--sl-mobile-toc-height) - var(--ql-gap));
+    margin-inline: var(--ql-gap);
+    border: 0;
+    border-radius: 14px;
+    background: var(--ql-island);
+}
+
+mobile-starlight-toc .toggle {
+    border: 0;
+    border-radius: 10px;
+    background: var(--ql-raised);
+}
+
+mobile-starlight-toc .dropdown {
+    margin: var(--ql-gap);
+    border-radius: 18px;
+}
+
+/* The end of a page: its neighbours. */
+
+.pagination-links {
+    gap: var(--ql-gap);
+}
+
+.pagination-links a {
+    border: 0;
+    border-radius: 16px;
+    background: var(--ql-raised);
+}
+
+.pagination-links a:hover {
+    background: var(--ql-raised-hover);
+}
+
+.pagination-links .link-title {
+    font-size: 1.125rem;
+    font-weight: 600;
+}
+
+/* The glow behind the islands. The lights rest where the design draws them,
+   and PageFrame.astro moves them towards a mouse. */
+
+.ql-glow {
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    overflow: hidden;
+    pointer-events: none;
+}
+
+.ql-glow i {
+    position: absolute;
+    left: var(--x);
+    top: calc(var(--y) * min(100vh, 760px));
+    width: var(--size);
+    height: var(--size);
+    margin: calc(var(--size) / -2) 0 0 calc(var(--size) / -2);
+    background: radial-gradient(
+        closest-side,
+        rgb(from var(--light) r g b / var(--strength)),
+        rgb(from var(--light) r g b / calc(var(--strength) * 0.45)) 45%,
+        rgb(from var(--light) r g b / 0)
+    );
+    will-change: transform;
+}
+
+.ql-glow .orange { --light: #ff943a; --strength: var(--ql-glow-orange); --size: 600px; --x: 76%; --y: 0.4; }
+.ql-glow .magenta { --light: #e93a96; --strength: var(--ql-glow-magenta); --size: 760px; --x: 72%; --y: 0.46; }
+.ql-glow .violet { --light: #6e54ff; --strength: var(--ql-glow-violet); --size: 920px; --x: 64%; --y: 0.44; }
+.ql-glow .blue { --light: #3a96ff; --strength: var(--ql-glow-blue); --size: 960px; --x: 56%; --y: 0.58; }
+
+@keyframes ql-rise {
+    from {
+        opacity: 0;
+        transform: translateY(14px);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    :root {
+        --ql-rise: 0s;
+    }
+}
+
+@media print {
+    .ql-glow {
+        display: none;
+    }
+}

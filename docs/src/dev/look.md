@@ -1,15 +1,15 @@
 ---
 title: "Look and feel"
-description: "The colours, type, shapes, movement, icons and logo the phone app and the desktop app share, and where each is set in the code."
+description: "The colours, type, shapes, movement, icons and logo the phone app, the desktop app and this site share, and where each is set in the code."
 ---
 
-Both apps follow the owner's design system of 2026-12-25. This page is the source for what the code must keep in step between them. [Decisions](decisions.md#made-for-the-islands-2026-12-25) says why.
+Both apps and this site follow the owner's design system of 2026-12-25. This page is the source for what the code must keep in step between them. [Decisions](decisions.md#made-for-the-islands-2026-12-25) says why.
 
 The idea in one paragraph: a screen is a few **islands** on a darker ground. Nothing has an outline or a shadow; what belongs together shares an island. Colour is kept for what matters: violet for what holds, orange for what waits, rose for what lowers protection.
 
 ## Colours
 
-The desktop app's are in `desktop/gui/src/theme/palette.rs`, the phone app's in `android/app/src/main/res/values/colors.xml` (light) and `values-night/colors.xml` (dark), under the same names. The system's setting chooses the theme, and the phone's Settings can also fix one.
+The desktop app's are in `desktop/gui/src/theme/palette.rs`, the phone app's in `android/app/src/main/res/values/colors.xml` (light) and `values-night/colors.xml` (dark), and the site's in `docs/site/styles/tokens.css`, under the same names. The system's setting chooses the theme, and the phone's Settings can also fix one.
 
 Three colours carry a meaning. Each has a fill, a soft ground and a colour for words:
 
@@ -90,7 +90,7 @@ On the desktop, a dialog is an island in the middle of the window, over a darken
 
 ## Motion
 
-Only the phone app moves, and nothing it says depends on it. `Motion.kt` holds all of it, and none of it runs while the phone's animations are off.
+Only the phone app and the site move, and nothing they say depends on it. On the phone, `Motion.kt` holds all of it, and none of it runs while the phone's animations are off. On the site, a page rises into place as islands do, and [the glow](#the-site) follows a mouse; neither runs for people who ask for less motion.
 
 | What | How long |
 |---|---|
@@ -127,6 +127,21 @@ The phone app builds its screens in code on the platform's views. The small part
 - **A banded island,** with a band of a few words in orange across its top, as for "Waiting for approval".
 - **A notice,** a few words on a soft ground with an icon, for what to know before going on.
 - **The approval bar,** in the island of a change waiting for approval: how many approvals it has of how many it needs, and a disc with a check for each person who approved. The counting is `ApprovalTally` in `android/core`, with the same cases as the desktop's `desktop/core/src/tally.rs`. TalkBack reads the bar as one sentence.
+
+## The site
+
+The book is built with Starlight, whose own styles are in cascade layers, so the site's plain CSS wins over them without tricks. It is in `docs/site/styles/`:
+
+- **`tokens.css`:** the colours and the type, and which of Starlight's names each stands for.
+- **`frame.css`:** what is around a page: the header, the two lists, the page's island and the glow.
+- **`content.css`:** what Markdown becomes: notices, tables, code.
+- **`home.css`:** the home page. `docs/src/index.md` stays plain Markdown in `<div>`s with a class.
+
+**The glow** is four soft lights on the ground behind the islands, seen in the gaps and through the home page's first island. A mouse draws them after it, orange first. For touch, and for people who ask for less motion, they stay where they are. It is `docs/site/components/PageFrame.astro`, the one part of Starlight that is replaced.
+
+**The fonts** come from the `@fontsource` packages and are served by the site itself. A page loads nothing from another host.
+
+A notice that starts with bold words, such as "In short:", has its title already, so the site does not add "Tip" above it (`docs/site/markdown.mjs`). Warnings also have a sign, so that the colour does not say it alone.
 
 ## The desktop's parts
 

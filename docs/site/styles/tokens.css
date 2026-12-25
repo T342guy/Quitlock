@@ -1,0 +1,130 @@
+/* The colours and type of the site: docs/src/dev/look.md, the same as the
+   apps'. Starlight reads them through its own names, further down. Its own
+   styles are all in cascade layers, so what is written here wins. */
+
+/* Dark, Starlight's default. */
+:root {
+    --ql-held: #6a56ff;
+    --ql-on-held: #ffffff;
+    --ql-held-soft: #2a2549;
+    --ql-on-held-soft: #d5ceff;
+    --ql-held-text: #b3a7ff;
+    --ql-waiting: #ffb05c;
+    --ql-waiting-soft: #3a2817;
+    --ql-on-waiting-soft: #ffd9ae;
+    --ql-loosening-soft: #471b2b;
+    --ql-on-loosening-soft: #ffc2cd;
+    --ql-ground: #0e0d12;
+    --ql-island: #1c1a23;
+    --ql-well: #121117;
+    --ql-raised: #322f3d;
+    --ql-raised-hover: #3d394a;
+    --ql-edge: #77738a;
+    --ql-hairline: #302d3a;
+    --ql-ink: #f0eef5;
+    --ql-ink-soft: #c6c2d0;
+    --ql-ink-muted: #a9a5b4;
+    --ql-focus: #ffb05c;
+    --ql-scrim: rgba(6, 5, 10, 0.72);
+    /* How strong each light of the glow is. */
+    --ql-glow-orange: 62%;
+    --ql-glow-magenta: 60%;
+    --ql-glow-violet: 50%;
+    --ql-glow-blue: 50%;
+}
+
+:root[data-theme="light"] {
+    --ql-held: #5a45f2;
+    --ql-held-soft: #e6e1ff;
+    --ql-on-held-soft: #35219f;
+    --ql-held-text: #4a35db;
+    --ql-waiting: #f08a24;
+    --ql-waiting-soft: #ffebd2;
+    --ql-on-waiting-soft: #5e2f00;
+    --ql-loosening-soft: #ffe2e8;
+    --ql-on-loosening-soft: #7e0e2c;
+    --ql-ground: #e6e3f0;
+    --ql-island: #ffffff;
+    --ql-well: #f3f1f9;
+    --ql-raised: #e9e6f4;
+    --ql-raised-hover: #ddd9ea;
+    --ql-edge: #7c7790;
+    --ql-hairline: #ddd9ea;
+    --ql-ink: #17151f;
+    --ql-ink-soft: #443f54;
+    --ql-ink-muted: #5d586d;
+    --ql-focus: #5a45f2;
+    --ql-scrim: rgba(40, 34, 66, 0.45);
+    --ql-glow-orange: 42%;
+    --ql-glow-magenta: 36%;
+    --ql-glow-violet: 34%;
+    --ql-glow-blue: 44%;
+}
+
+/* The colour tokens above, under the names Starlight's parts use. Both themes
+   are named, because Starlight sets its own for light with this selector. */
+:root,
+:root[data-theme="light"],
+::backdrop {
+    --sl-color-white: var(--ql-ink);
+    --sl-color-gray-1: var(--ql-ink);
+    --sl-color-gray-2: var(--ql-ink-soft);
+    --sl-color-gray-3: var(--ql-ink-muted);
+    --sl-color-gray-4: var(--ql-edge);
+    --sl-color-gray-5: var(--ql-hairline);
+    --sl-color-gray-6: var(--ql-island);
+    --sl-color-gray-7: var(--ql-island);
+    --sl-color-black: var(--ql-island);
+    --sl-color-accent-low: var(--ql-held-soft);
+    --sl-color-accent: var(--ql-held);
+    --sl-color-accent-high: var(--ql-held-text);
+    --sl-color-text: var(--ql-ink);
+    --sl-color-text-accent: var(--ql-held-text);
+    --sl-color-text-invert: var(--ql-on-held);
+    --sl-color-bg: var(--ql-ground);
+    --sl-color-bg-nav: var(--ql-island);
+    --sl-color-bg-sidebar: var(--ql-island);
+    --sl-color-bg-inline-code: var(--ql-well);
+    --sl-color-bg-accent: var(--ql-held);
+    --sl-color-hairline-light: var(--ql-hairline);
+    --sl-color-hairline: transparent;
+    --sl-color-hairline-shade: transparent;
+    --sl-color-backdrop-overlay: var(--ql-scrim);
+    --sl-shadow-sm: none;
+    --sl-shadow-md: none;
+    --sl-shadow-lg: none;
+}
+
+:root {
+    --sl-font: "Inter";
+    --sl-font-mono: "JetBrains Mono";
+    --ql-gap: 0.5rem;
+    --ql-rise: 360ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+    --sl-text-h1: clamp(2.125rem, 1.6rem + 2.2vw, 3.25rem);
+    --sl-text-h2: clamp(1.5rem, 1.35rem + 0.6vw, 1.75rem);
+    --sl-text-h3: 1.25rem;
+    --sl-text-h4: 1.0625rem;
+    --sl-text-h5: 1rem;
+    --sl-line-height: 1.65;
+}
+
+/* Titles are set in the wide face, a little tight. */
+h1,
+h2,
+h3,
+.site-title,
+.sidebar-content .large {
+    font-family: var(--__sl-font-mono);
+    font-weight: 800;
+    letter-spacing: -0.035em;
+}
+
+.sl-markdown-content :is(h1, h2, h3) {
+    font-weight: 800;
+    text-wrap: balance;
+}
+
+:focus-visible {
+    outline: 2px solid var(--ql-focus);
+    outline-offset: 2px;
+}

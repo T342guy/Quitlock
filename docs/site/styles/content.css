@@ -1,0 +1,200 @@
+/* The text of a page: what Markdown becomes (docs/src/dev/look.md). Codes,
+   tables and notices sit in wells and soft grounds on the page's island. */
+
+.sl-markdown-content {
+    line-height: var(--sl-line-height);
+}
+
+.sl-markdown-content a {
+    text-underline-offset: 0.18em;
+    text-decoration-thickness: 1px;
+}
+
+.sl-markdown-content :is(h1, h2, h3, h4, h5, h6):not(:first-child) {
+    margin-top: 1.9em;
+}
+
+/* Right after another heading, the space above is the heading's own. */
+.sl-markdown-content .sl-heading-wrapper + .sl-heading-wrapper {
+    margin-top: 1rem;
+}
+
+.sl-markdown-content hr {
+    border-color: var(--ql-hairline);
+}
+
+.sl-markdown-content img {
+    border-radius: 16px;
+}
+
+/* Notices: a soft ground in the colour of what they say. */
+
+.starlight-aside {
+    padding: 1.125rem 1.375rem;
+    border: 0;
+    border-radius: 16px;
+    background: var(--ground);
+    color: var(--words);
+    --sl-color-asides-text-accent: var(--words);
+}
+
+.starlight-aside:is(.starlight-aside--note, .starlight-aside--tip) {
+    --ground: var(--ql-held-soft);
+    --words: var(--ql-on-held-soft);
+}
+
+.starlight-aside--caution {
+    --ground: var(--ql-waiting-soft);
+    --words: var(--ql-on-waiting-soft);
+}
+
+.starlight-aside--danger {
+    --ground: var(--ql-loosening-soft);
+    --words: var(--ql-on-loosening-soft);
+}
+
+/* What to be careful with also has a sign, so that the colour does not say it alone. */
+.starlight-aside:is(.starlight-aside--caution, .starlight-aside--danger) {
+    position: relative;
+    padding-inline-start: 3.5rem;
+}
+
+.starlight-aside:is(.starlight-aside--caution, .starlight-aside--danger)::before {
+    content: "";
+    position: absolute;
+    top: 1.1875rem;
+    left: 1.25rem;
+    width: 1.375rem;
+    height: 1.375rem;
+    background: var(--words);
+    -webkit-mask: url("/icons/warning.svg") center / contain no-repeat;
+    mask: url("/icons/warning.svg") center / contain no-repeat;
+}
+
+.starlight-aside__title {
+    font-size: 0.9375rem;
+    font-weight: 700;
+}
+
+.starlight-aside__title + .starlight-aside__content {
+    margin-top: 0.25rem;
+}
+
+.sl-markdown-content .starlight-aside :is(a, a:hover) {
+    color: inherit;
+}
+
+.sl-markdown-content .starlight-aside code {
+    background: color-mix(in srgb, var(--words) 14%, transparent);
+}
+
+/* Code. The blocks' own parts are set in astro.config.mjs. */
+
+.sl-markdown-content code {
+    border-radius: 6px;
+    font-weight: 500;
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
+}
+
+/* JetBrains Mono draws "--" as one long dash, which is wrong in a command. */
+.sl-markdown-content :is(code, pre) {
+    font-variant-ligatures: none;
+}
+
+/* Tables: a well. Starlight makes each table a block that scrolls sideways
+   when it is wider than the page; overflow must stay "auto" for that, so it
+   is not "hidden" here, though the corners are rounded. */
+
+.sl-markdown-content table {
+    border-collapse: separate;
+    border-spacing: 0;
+    border-radius: 16px;
+    background: var(--ql-well);
+    overflow-x: auto;
+    font-size: 0.9375rem;
+    line-height: 1.55;
+}
+
+.sl-markdown-content :is(th, td),
+.sl-markdown-content :is(th, td):is(:first-child, :last-child) {
+    padding: 0.75rem 1rem;
+    border: 0;
+    border-bottom: 1px solid var(--ql-hairline);
+    vertical-align: top;
+    /* No column is squeezed to a word's width, which makes rows very tall. */
+    min-width: 7rem;
+}
+
+/* A column of commands breaks them less often. */
+@media (min-width: 50rem) {
+    .sl-markdown-content td:first-child:has(> code) {
+        min-width: 14rem;
+    }
+}
+
+.sl-markdown-content th {
+    vertical-align: bottom;
+    font-size: 0.875rem;
+    color: var(--ql-ink-muted);
+}
+
+.sl-markdown-content tr:last-child td {
+    border-bottom: 0;
+}
+
+/* Code in a table is on a well already. */
+.sl-markdown-content :is(th, td) code {
+    background: var(--ql-island);
+}
+
+/* Task lists, as in Manual checks and Getting started: the checkbox stands
+   in for the bullet, and lines after the first start under the text. */
+
+.sl-markdown-content ul.contains-task-list {
+    padding-inline-start: 0.25rem;
+    list-style: none;
+}
+
+.sl-markdown-content li.task-list-item {
+    padding-inline-start: 1.6em;
+    text-indent: -1.6em;
+}
+
+.sl-markdown-content li.task-list-item > * {
+    text-indent: 0;
+}
+
+.sl-markdown-content input[type="checkbox"] {
+    width: 1.1em;
+    height: 1.1em;
+    margin: 0 0.5em 0 0;
+    vertical-align: -0.15em;
+    accent-color: var(--ql-held);
+}
+
+/* Small tags, as in Tested devices. */
+
+.ql-tag {
+    display: inline-block;
+    padding: 0.1em 0.6em;
+    border-radius: 8px;
+    font-size: 0.875em;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.ql-tag.ok {
+    background: var(--ql-held-soft);
+    color: var(--ql-on-held-soft);
+}
+
+.ql-tag.todo {
+    background: var(--ql-waiting-soft);
+    color: var(--ql-on-waiting-soft);
+}
+
+.ql-tag.no {
+    background: var(--ql-loosening-soft);
+    color: var(--ql-on-loosening-soft);
+}

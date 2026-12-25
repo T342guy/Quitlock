@@ -44,7 +44,11 @@ function element(hName, hProperties, children) {
   return { type: "paragraph", data: { hName, hProperties }, children };
 }
 
-/** `> [!NOTE]` quotes (GitHub alerts) become Starlight asides. */
+/**
+ * `> [!NOTE]` quotes (GitHub alerts) become Starlight asides. One that starts
+ * with bold words, such as "In short:", has its title already; the name of
+ * its kind is then only read out.
+ */
 export const githubAlerts = {
   name: "quitlock-github-alerts",
   blockquote(node, ctx) {
@@ -57,11 +61,14 @@ export const githubAlerts = {
     const firstChildren = remaining
       ? [{ ...lead, value: remaining }, ...first.children.slice(1)]
       : first.children.slice(1);
+    const titled = !remaining.trim() && first.children[1]?.type === "strong";
     const content = firstChildren.length ? [{ ...first, children: firstChildren }, ...rest] : rest;
     ctx.replaceNode(
       node,
       element("aside", { "aria-label": title, class: `starlight-aside starlight-aside--${variant}` }, [
-        element("p", { class: "starlight-aside__title", "aria-hidden": "true" }, [{ type: "text", value: title }]),
+        ...(titled
+          ? []
+          : [element("p", { class: "starlight-aside__title", "aria-hidden": "true" }, [{ type: "text", value: title }])]),
         element("div", { class: "starlight-aside__content" }, content),
       ]),
     );

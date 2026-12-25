@@ -13,7 +13,7 @@ This page takes you from nothing to an armed phone, one step at a time, with the
 
 ## Is QuitLock right for you?
 
-QuitLock is a **commitment tool**: something you set up now to hold you to a choice later. It makes your own Android phone a much harder place to find adult content, and keeps itself from being switched off on impulse. It does not make leaving impossible. It makes leaving **slow**: any change that weakens protection, removing QuitLock included, waits several hours (you choose between 3 and 72), and one tap cancels it if you change your mind.
+QuitLock is a **commitment tool**: something you set up now to hold you to a choice later. It makes your own Android phone a much harder place to find adult content, and keeps itself from being switched off on impulse. It does not make leaving impossible. It makes leaving **slow**: any change that weakens protection, removing QuitLock included, waits several hours (you choose between 3 and 72), and can be cancelled on the phone at any moment if you change your mind.
 
 It suits you if:
 

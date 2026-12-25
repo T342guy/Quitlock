@@ -26,6 +26,8 @@ In the desktop app, the **Phone** page shows the state, any countdown and the se
 
 In the desktop app, open **Settings**, make your changes, and read the **Review** panel: it says which changes tighten protection and which loosen it. Then press **Sign and send** and type your key's PIN or password ([The desktop app](desktop-app.md#settings)).
 
+To block or allow apps, press **Choose apps…** there: it lists the apps on the phone by name ([Choosing apps](desktop-app.md#choosing-apps)). The phone has the same list, in **Propose a change** and in **Checks and apps**.
+
 On the phone: Settings, then **Propose a change**. Edit, review, then **Approve and send** with your phone PIN or password, the same as your key's.
 
 Either way, the same rules apply:
@@ -51,7 +53,7 @@ Blocked sites work in Chrome and Vivaldi. Another app can still show a page from
 
 With the default settings, an app installed from anywhere but the Play Store or F-Droid is suspended, and so is any browser QuitLock cannot configure, even one that came with the phone ([Browsers](browsers.md)). The phone lists the suspended apps and why, under **Checks and apps**, and so does the desktop app's Phone page.
 
-To allow one, tap **Allow** next to it on the phone and approve the change, or press **Allow…** in the desktop app and send the change. Either way it is a loosening change, so it waits out the delay.
+To allow one, tap **Allow** next to it on the phone and approve the change, or press **Allow…** in the desktop app and send the change. To allow several at once, use **Choose apps…** in either. Either way it is a loosening change, so it waits out the delay.
 
 ## Updating the app
 

@@ -10,11 +10,11 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/T342guy/Quitlock/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/T342guy/Quitlock?label=release&color=2f5bea"></a>
+  <a href="https://github.com/T342guy/Quitlock/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/T342guy/Quitlock?label=release&color=5a45f2"></a>
   <a href="https://quitlock.org/advisories/release-preview"><img alt="Status: release preview" src="https://img.shields.io/badge/status-release%20preview-a86200"></a>
   <a href="https://github.com/T342guy/Quitlock/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/T342guy/Quitlock/actions/workflows/ci.yml/badge.svg?branch=main"></a>
-  <a href="https://quitlock.org/"><img alt="Documentation: quitlock.org" src="https://img.shields.io/badge/docs-quitlock.org-2f5bea"></a>
-  <a href="LICENSE"><img alt="Licence: GPLv3" src="https://img.shields.io/badge/licence-GPLv3-2f5bea"></a>
+  <a href="https://quitlock.org/"><img alt="Documentation: quitlock.org" src="https://img.shields.io/badge/docs-quitlock.org-5a45f2"></a>
+  <a href="LICENSE"><img alt="Licence: GPLv3" src="https://img.shields.io/badge/licence-GPLv3-5a45f2"></a>
   <a href="https://bsky.app/profile/quitlock.org"><img alt="Bluesky: @quitlock.org" src="https://img.shields.io/badge/Bluesky-%40quitlock.org-0285FF?logo=bluesky&logoColor=white"></a>
 </p>
 
@@ -37,7 +37,7 @@ You set it up once from a Windows or Linux computer, over a USB cable. After tha
 > **[Release preview](docs/src/advisories/release-preview.md).** QuitLock is ready for use on phones. It is a preview because it is new: it has run on few phones so far, so its stability is not yet known, and it may still have bugs. One thing is guaranteed: QuitLock lets you out after your delay. Back up the phone before you set it up, and keep QuitLock up to date. [Tested devices](docs/src/guide/tested-devices.md) lists the phones it has run on.
 
 <p align="center">
-  <img src="docs/src/images/desktop-phone.png" alt="The QuitLock desktop app showing an armed phone: protection on, a 24-hour delay, and every policy in place" width="720">
+  <img src="docs/src/images/desktop-phone.png" alt="The QuitLock desktop app showing an armed phone: all protections in place, the suspended apps, and a request to remove QuitLock counting down with 14 hours to go" width="720">
 </p>
 
 ## What it does
@@ -56,7 +56,7 @@ You set it up once from a Windows or Linux computer, over a USB cable. After tha
 - **Nothing kept about you.** No account, no server it needs, no monitoring. The phone keeps a history of changes to QuitLock itself, and nothing about what you browse or which apps you use.
 - **Nothing hidden.** QuitLock is always visible on the phone and always shows whether it is on.
 - **A partner, recommended.** Someone you trust approves every loosening change with you, and two or more are better still. They see the change, never how you use the phone ([Partners](docs/src/guide/partner.md)).
-- **Help from far away, if you want it (beta).** A group can run a server for itself, and its leaders can then approve changes from anywhere. You choose to join, and leave with one tap ([A group's own server](docs/src/guide/group.md)).
+- **Help from far away, if you want it (beta).** A group can run a server for itself, and its leaders can then approve changes from anywhere. You choose to join, and can leave at any time, at once ([A group's own server](docs/src/guide/group.md)).
 - **Always a way out.** You can always leave after the delay, even if you lose your key ([Leaving](docs/src/guide/leaving.md)).
 
 ## Is it for you?

@@ -49,6 +49,8 @@ The **Review** panel compares your edits with the phone's settings as you go: ea
 
 ### Choosing apps
 
+![Choose apps in the desktop app, with one app to allow and one to block](../images/desktop-apps.png)
+
 **Choose apps…**, on the Phone page and in Settings while a phone is connected, lists the apps on the phone by name, with their icons and a search field. It works like **Choose apps…** [on the phone](phone-app.md#choosing-apps):
 
 - **Block** has the apps that run now, and **Allow** has those QuitLock keeps from running, each with why.

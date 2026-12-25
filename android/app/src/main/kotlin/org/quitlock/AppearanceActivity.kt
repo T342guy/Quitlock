@@ -76,12 +76,18 @@ class AppearanceActivity : QuitLockActivity() {
             background = rounded(R.color.raised, 22)
             clipToOutline = true
         }, LinearLayout.LayoutParams(dp(84), dp(84)))
-        addView(LinearLayout(context).apply {
-            orientation = LinearLayout.HORIZONTAL
+        addView(text(getString(name), 16f, R.color.ink).apply {
+            typeface = Fonts.semibold(this@AppearanceActivity)
             gravity = Gravity.CENTER
-            addView(text(getString(name), 16f, R.color.ink).apply { typeface = Fonts.semibold(this@AppearanceActivity) })
-            if (on) addView(icon(R.drawable.ic_check, R.color.held_text, 16).apply { (layoutParams as LinearLayout.LayoutParams).marginStart = dp(6) })
-        }, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = dp(12) })
+            // Part of the text, so that a long name in large type wraps beside it.
+            if (on) {
+                val tick = getDrawable(R.drawable.ic_check)!!.mutate()
+                tick.setTint(getColor(R.color.held_text))
+                tick.setBounds(0, 0, dp(16), dp(16))
+                compoundDrawablePadding = dp(6)
+                setCompoundDrawablesRelative(null, null, tick, null)
+            }
+        }, LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { topMargin = dp(12) })
         addView(text(getString(detail), 14f, R.color.ink_soft).apply { gravity = Gravity.CENTER })
         contentDescription = getString(name) + ", " + getString(detail)
         accessibilityDelegate = object : View.AccessibilityDelegate() {

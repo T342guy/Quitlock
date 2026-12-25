@@ -23,6 +23,7 @@ Each limit, in plain words:
 - **Supported browsers never use a proxy.** QuitLock tells them to connect directly, so a proxy cannot carry them around the filter. On a network that only works through a proxy (some workplaces and schools), web pages in those browsers will not load there.
 - **Arming needs a supported browser,** for now Chrome or Vivaldi, since every other browser is suspended.
 - **A remote partner cannot see the phone,** so they cannot be sure the key enrolled as "partner" is theirs until they check the phone in person once.
+- **If you join a group's own server,** its leaders and whoever runs it can read QuitLock's settings, its history and the phone's model and condition. They never see what you browse or which apps you use ([What the group can see](group.md#what-the-group-can-see)).
 - **A phone PIN or password is only as private as the moment it is typed:** someone watching the screen learns it. The approval screen keeps keyboards, screenshots and accessibility services out, and hides its keys from screen readers too.
 - **Anyone with a recovery phrase can sign as that person.** It belongs on paper or in a password manager, never in a photo or a chat.
 

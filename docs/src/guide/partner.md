@@ -44,11 +44,14 @@ Adding a partner takes effect at once, since it only makes things stricter. From
 
 You make the change as usual, in the desktop app or on the phone. The phone keeps it as a **waiting change**, shown with what it does, who has approved it and who still needs to, and a Cancel button.
 
-## Approving, three ways
+## Approving
+
+There are four ways:
 
 1. **On the phone:** they tap **Approve as the partner** and type their phone PIN or password. Without one on the phone, the waiting change says how they approve instead.
 2. **In person, with their computer:** plug the phone into it, unlock it, and they approve it in the desktop app under Approvals. It shows the change in plain words, asks them to confirm, and sends their signature.
-3. **Far away:** when a change you send from the desktop app needs a partner who is far away, the app offers to save a copy for them; send them the file, which holds no secrets. They open it under Approvals, **Open a change file…**, approve it and save it. They send it back, and you open it the same way and send it to the phone. A change proposed on the phone itself cannot go as a file yet: your partner approves it on the phone or in person.
+3. **Far away:** when a change you send from the desktop app needs a partner who is far away, the app offers to save a copy for them; send them the file, which holds no secrets. They open it under Approvals, **Open a change file…**, approve it and save it. They send it back, and you open it the same way and send it to the phone. A change proposed on the phone itself cannot go as a file yet: your partner approves it on the phone, in person or on your group's website.
+4. **On your group's website:** if you joined [your group's own server](group.md) and your partner is a leader there, they approve it in their browser, from anywhere. That works for every change, one proposed on the phone too.
 
 The phone holds one waiting change at a time, and it expires after 7 days. Approval does not shorten the delay, unless the phone's rule lets enough partners make it apply at once (off unless you turn it on): once everyone needed has approved, a loosening change still waits it out and can still be cancelled. A config change names the config it replaces, so what your partner is shown is exactly what the phone will change; if the phone's config has moved on since, the change is dropped.
 

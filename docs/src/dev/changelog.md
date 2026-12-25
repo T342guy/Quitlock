@@ -5,6 +5,14 @@ description: "What each milestone of QuitLock added, newest first, with links to
 
 QuitLock was built in milestones. Each entry says what it added; the reasons for choices along the way are in [Decisions](decisions.md), and what is still unchecked in [Open items](open-items.md). The full record is in the git history.
 
+## 41. Joining a group's own server (2026-12-24)
+
+- **Join a group.** A group can run a server for itself, [QuitLock Circle](https://github.com/T342guy/Quitlock-circle), and the holder of a phone can join it. Leaders then see how the phone is doing, suggest changes, and approve from far away, also what was proposed on the phone itself. Everything waits for the holder's phone PIN or password, QuitLock's rules and delays are the same, and leaving works at once ([A group's own server](../guide/group.md), [Connecting](../design/connecting.md#a-groups-own-server), [Decisions](decisions.md#a-groups-own-server-2026-12-24)).
+- **The app's first networking code in a release build,** in one file, for that server only. A phone in no group still opens no connection. There is no new permission ([No third-party services](../design/invariants.md#no-third-party-services)).
+- **The messages are shared code,** in `android/circle`, which the server's project builds from here ([Group server](../protocol/group-server.md)).
+- **The history** says when the phone asked, joined, left, accepted or declined, and never which group ([Event log](../protocol/event-log.md)).
+- Checked on emulators, with a real server; not yet on a phone or over the internet ([manual checks](manual-checks.md#a-groups-own-server-added-2026-12-24)).
+
 ## 40. Kotlin 2.5.0 and Java 27 (2026-12-24)
 
 - **The phone app is built with Kotlin 2.5.0 and Java 27,** the newest stable versions, instead of Kotlin 2.4.21 and Java 17 ([Building](building.md#kotlin-and-java), [Decisions](decisions.md#newest-kotlin-and-java-2026-12-24)). Nothing changes on the phone. Building it now needs JDK 27.

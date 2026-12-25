@@ -10,7 +10,7 @@ The words you will meet in this guide, in plain language. Technical readers will
 - **Commitment tool**: Something you set up now to hold you to a choice later. QuitLock does it by making every way out of it slow, so that a decision made on impulse has time to pass.
 - **Armed**: QuitLock is switched on and enforcing its settings. Before you tap **Arm** on the phone, it is installed but changes nothing.
 - **Delay** (or delay tier): How long a loosening change waits before it happens: 3, 12, 24 or 72 hours. You choose it in the settings. Making the delay shorter is itself a loosening change, so it waits out the old delay.
-- **Countdown**: What the phone shows while a change waits out the delay. Anyone holding the phone can cancel it with one tap, with no password.
+- **Countdown**: What the phone shows while a change waits out the delay. Anyone holding the phone can cancel it at once, with no password.
 - **Loosening and tightening**: A change that makes protection weaker (allowing an app, removing a blocked site, a shorter delay, leaving) is *loosening*: it waits out the delay. A change that only makes it stronger is *tightening*: it happens at once.
 - **Partner**: Someone you trust, such as a friend or family member, whose approval loosening changes also need. Optional, but recommended, and more than one is better still. See [Partners](partner.md).
 - **Group, leader** (beta): A group can run a server of its own, QuitLock Circle, which you may join from your phone. Its leaders then see how QuitLock is doing there, suggest changes and, if they are your partners, approve yours from far away. See [A group's own server](group.md).

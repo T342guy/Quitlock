@@ -47,7 +47,7 @@ You set it up once from a Windows or Linux computer, over a USB cable. After tha
 - **A filter for the whole phone.** Every app looks up web addresses through a filtering DNS service that refuses adult sites, and the setting cannot be changed on the phone.
 - **No easy way around it.** VPNs, proxies, and new users and profiles, the usual ways around a filter, are blocked.
 - **Browsers kept in line.** Chrome and Vivaldi keep SafeSearch on and private browsing off, and follow your own lists of blocked and allowed sites. Browsers QuitLock cannot configure are suspended, and by default so are apps from outside the Play Store and F-Droid ([Browsers](docs/src/guide/browsers.md)).
-- **Slow to loosen.** Any change that weakens protection, removing QuitLock included, waits out a delay you choose: 3, 12, 24 or 72 hours. The phone shows a countdown, and one tap cancels the change.
+- **Slow to loosen.** Any change that weakens protection, removing QuitLock included, waits out a delay you choose: 3, 12, 24 or 72 hours. The phone shows a countdown, and anyone holding the phone can cancel the change at once.
 
 ### Out of the way of everything else
 

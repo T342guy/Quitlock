@@ -129,7 +129,7 @@ From the desktop app: **Phone**, then **Update from GitHub…**. It installs at 
 
 ### What happens while a change waits?
 
-The phone shows a countdown with what the change is. It keeps counting through restarts, and changing the phone's clock does not shorten it. **Cancel this change** stops it with one tap, with no password, if you change your mind. Only one change can count down at a time.
+The phone shows a countdown with what the change is. It keeps counting through restarts, and changing the phone's clock does not shorten it. **Cancel this change** asks once and stops it, with no password, if you change your mind. Only one change can count down at a time.
 
 ### Can the delay be skipped in an emergency?
 

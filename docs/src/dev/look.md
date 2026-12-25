@@ -109,7 +109,7 @@ The phone app has the icons it uses as vector drawables, `android/app/src/main/r
 
 ## The logo
 
-A cube with an orange shackle and a keyhole, both a padlock and a box. The drawings are in `docs/src/images/logo/`, and every file made from them, for both apps and the site, comes from one script:
+A cube with an orange shackle and a keyhole, both a padlock and a box. The shackle's legs go down into two sockets in the top, so it can lift and close. The drawings are in `docs/src/images/logo/`, and every file made from them, for both apps and the site, comes from one script:
 
 ```sh
 (cd docs && npm ci) && node scripts/make-logos.mjs

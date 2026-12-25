@@ -15,7 +15,7 @@ A transport carries connections between a desktop program and the app. Each tran
 - **be treated as untrusted.** No transport makes a bundle more trusted, and none replaces a signature;
 - **be served only while the phone is unlocked**, so a phone left on a desk tells nothing to whatever it is plugged into;
 - **keep a shell to a debugging window.** A transport that also gives a shell on the phone, as adb does, is open on an armed phone only during a debugging window opened on the phone ([adb is off while armed](invariants.md#adb-is-off-while-armed));
-- **identify the device at the other end before it answers anything, if more than the device in hand can reach it.** Over USB the cable decides who can read the status, the config and the event log. On a network, any device there could ask. A transport like that is allowed only between the devices of the owner and partners, with no server or relay between them ([No third-party services](invariants.md#no-third-party-services)).
+- **identify the device at the other end before it answers anything, if more than the device in hand can reach it.** Over USB the cable decides who can read the status, the config and the event log. On a network, any device there could ask. A transport like that is allowed only between the devices of the owner and partners, with no server or relay between them, except a group's own server that the holder of the phone joined ([No third-party services](invariants.md#no-third-party-services)). There the phone calls the server, over HTTPS and at the address the holder typed, and never answers a call. What the server sends waits until the holder accepts it on the phone.
 
 There are two transports today:
 

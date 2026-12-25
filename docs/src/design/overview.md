@@ -19,7 +19,7 @@ The user should never have to think about bundles: they plug the phone in, choos
 
 ## No third-party services
 
-QuitLock has no server, no account and no cloud service, and relies on no one else's ([No third-party services](invariants.md#no-third-party-services)). Its parts talk to each other directly: today over a USB cable, or by a file. A direct connection between the devices of the owner and partners, such as one over a local network, would be allowed, but none exists yet.
+QuitLock has no server, no account and no cloud service, and relies on no one else's ([No third-party services](invariants.md#no-third-party-services)). Its parts talk to each other directly: today over a USB cable, or by a file. A direct connection between the devices of the owner and partners, such as one over a local network, would be allowed, but none exists yet. So would a server that a group runs for itself, for those who choose to join it; no release can do that yet either.
 
 What touches a network today:
 

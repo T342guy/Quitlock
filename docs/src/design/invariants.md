@@ -23,7 +23,7 @@ Invariants are cited by name, never by number. The numbers below only give the o
 | 12 | [Bound to one phone, numbered, and expiring](#bound-to-one-phone-numbered-and-expiring) | No replay, no reuse on another phone |
 | 13 | [No stealth](#no-stealth) | Always visible, always says whether it is armed |
 | 14 | [No monitoring](#no-monitoring) | Nothing about browsing or app use is recorded or sent |
-| 15 | [No third-party services](#no-third-party-services) | No server, account or relay; peers may connect directly |
+| 15 | [No third-party services](#no-third-party-services) | No server, account or relay but one a group runs for itself; peers may connect directly |
 | 16 | [No instant removal in release builds](#no-instant-removal-in-release-builds) | That code and the developer tools are dev-build only |
 | 17 | [adb is off while armed](#adb-is-off-while-armed) | Except during a debugging window opened on the phone |
 
@@ -170,12 +170,13 @@ The exceptions, each for one job:
 - **The desktop programs' download of a release** from the project's GitHub releases. What arrives goes through the signed update path like any other APK.
 - **The desktop programs' check that a DNS filter answers** DNS over TLS, before the phone is told to use it.
 - **A dev build's live log stream** to a developer's own computer, which is a peer. Release builds do not contain it.
+- **A group's own server**, which the holder of the phone may join from the phone. It is off by default, and QuitLock works fully without it. The server passes on signed changes and shows the group what the phone reports: what a connected computer can read, the phone's model, Android version and condition, such as its battery and free storage, and the app log when the holder sends it. It cannot apply, loosen or cancel anything, and the holder can leave at any time, at once. This is allowed, not built: no release can join one yet ([Decisions](../dev/decisions.md#a-groups-own-server-2026-12-24)).
 
 A new exception is an owner decision.
 
 Today the app opens no network connection of its own. It holds `INTERNET` only because the Private DNS call tests the resolver from inside the calling app ([Platform facts](../dev/platform-facts.md), item 12). It holds `ACCESS_NETWORK_STATE` to read whether its network works, which tells it when to use the fallback filter ([Enforcement](enforcement.md#the-fallback-filter)); that opens no connection, and only one file may use it. `scripts/check-invariants.sh` fails on any networking code in the app other than that reading and the dev-only log stream. The first peer connection will change that check in the same change, under an owner decision ([Contributing](../dev/contributing.md#rules)).
 
-- **Why:** a third party could log what QuitLock does, or go away and take QuitLock with it. A device the user or a partner owns can do neither. With no server there is no account to make, nothing to keep running and nothing to leak.
+- **Why:** a third party could log what QuitLock does, or go away and take QuitLock with it. A device the user or a partner owns can do neither. With no server there is no account to make, nothing to keep running and nothing to leak. A group's own server is run by people the holder already trusts with their phone's changes, and only for someone who chose it.
 - **Enforced by:** `scripts/check-invariants.sh`. It checks the exact permission list, rejects networking code in the app, keeps `tracemark-otlp` in the debug build only, and allows cleartext traffic only in the debug manifest. On the computer, `desktop/deny.toml` bans a second HTTP client, a second TLS stack and async runtimes, so the desktop's network use stays in `github.rs` and `dnscheck.rs`.
 - **See:** [Overview](overview.md#no-third-party-services), [Connecting](connecting.md).
 

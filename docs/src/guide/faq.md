@@ -103,7 +103,11 @@ Chrome and Vivaldi. QuitLock keeps SafeSearch on and private browsing off in the
 
 ### Does it filter social media and video apps?
 
-Partly. The DNS filter works for every app, so an adult site does not load anywhere. But what an app shows from its own servers, such as posts and videos inside a social media app, is not filtered. If an app is a problem for you, add it to **Blocked apps** and it is suspended. [Content inside apps](content-in-apps.md) says what is known about X (Twitter), Bluesky and others.
+Partly. The DNS filter works for every app, so an adult site does not load anywhere. But what an app shows from its own servers, such as posts and videos inside a social media app, is not filtered. If a service is a problem for you, block all of it: **Block a service** in Settings does that for X, Bluesky, Reddit, Tumblr and Pixiv, and **Blocked apps** for any other app. [Content inside apps](content-in-apps.md) says what is known about each.
+
+### Does it block AI chat sites?
+
+Not all of them. The default DNS filter lets many role-play chat sites through. You can add a site to **Blocked sites**, which applies at once, or change to a DNS filter that refuses more of them ([Content inside apps](content-in-apps.md#ai-chat-sites)).
 
 ### Does the filter work on Wi-Fi and mobile data?
 

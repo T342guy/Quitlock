@@ -1,10 +1,10 @@
 ---
 title: "Content inside apps"
-description: "What social media and other apps still show on a phone with QuitLock: what has been seen on X (Twitter) and Bluesky, and what nobody has tested yet."
+description: "What social media, AI chat sites and other apps still show on a phone with QuitLock, what nobody has tested yet, and how to block a whole service."
 ---
 
 > [!TIP]
-> **In short:** QuitLock blocks adult sites, not posts. On X (Twitter), images marked as explicit have been seen not to load, but unmarked ones do. Bluesky is not filtered at all. Most other apps are untested. If an app is a problem for you, add it to **Blocked apps**: that works today, for any app QuitLock can suspend.
+> **In short:** QuitLock blocks adult sites, not posts. X (Twitter) and Bluesky are not filtered at all, and most other apps are untested. Some AI chat sites get past the default DNS filter too. If a service is a problem for you, **Block a service** in Settings blocks its app and its web sites together, at once.
 
 ## Why apps are different
 
@@ -16,29 +16,37 @@ So what an app shows depends mostly on the app itself: whether it marks adult co
 
 ## What is known so far
 
-**Filtered in part** means some adult content was seen not to load. It does not mean the app is safe to rely on.
-
 | App | Result | What was seen |
 |---|---|---|
-| X (Twitter) | <span class="ql-tag todo">Filtered in part</span> | Images marked as explicit show a loading error. Anything not marked still loads |
+| X (Twitter), app and web site | <span class="ql-tag no">Not filtered</span> | Explicit images load, the same in both |
 | Bluesky, app and web site | <span class="ql-tag no">Not filtered</span> | Images marked as explicit load, the same in both |
+| AI role-play chat sites | <span class="ql-tag no">Not filtered</span> | The default DNS filter refused none of the 14 tried ([below](#ai-chat-sites)) |
 | Pinterest | <span class="ql-tag todo">Untested</span> | Its rules do not allow adult content ([below](#what-the-rules-say)) |
 | Play Store, F-Droid | <span class="ql-tag todo">Untested</span> | The Play Store's rules do not allow adult apps; F-Droid has no label for them ([below](#what-the-rules-say)) |
 | Every other app | <span class="ql-tag todo">Untested</span> | [Still to be found out](../dev/manual-checks.md#content-inside-apps-added-2026-12-23) |
 
 ### X (Twitter)
 
-Seen by the project owner (reported 2026-12-23): images that X marks as explicit do not load, and show a loading error in their place. Images that are not marked load as usual, including suggestive ones and explicit ones nobody has marked.
+Seen by the project owner (reported 2026-12-25): explicit images load, in the app and on the web site alike. QuitLock does not filter X.
 
-Why the marked images fail is not known. The DNS filters do not block the addresses X is known to serve its images from ([Platform facts](../dev/platform-facts.md), item 38), so it may be something X does itself. X's [rules](https://help.x.com/en/rules-and-policies/adult-content) say that people under 18, or with no birth date on their profile, cannot open marked posts, which is one possible reason. It could change with the account or without notice, so do not count on it.
-
-Signed out, X is thought not to show explicit content at all. That has not been checked on an armed phone.
+Two days earlier, images that X marks as explicit had shown a loading error instead. Why is not known, but nothing points to QuitLock: the DNS filters block none of the addresses X is known to use, then or now ([Platform facts](../dev/platform-facts.md), items 38 and 40). It may have been X itself, whose [rules](https://help.x.com/en/rules-and-policies/adult-content) say that people under 18, or with no birth date on their profile, cannot open marked posts. Whatever X hides, it can show again without notice, so do not count on it.
 
 ### Bluesky
 
 Seen by the project owner (reported 2026-12-23): Bluesky is not filtered. Images marked as explicit still load, in the app and on its web site alike, so blocking the app alone does not help. Bluesky has its own switch for adult content, in its moderation settings, but it can be turned back on at any time, and QuitLock has no way to lock it.
 
 QuitLock has asked Bluesky for one: a setting that a device manager such as QuitLock could use to keep adult content off on that phone ([Bluesky issue 12854](https://github.com/bluesky-social/social-app/issues/12854), opened 2026-12-23). It is only a request so far. If Bluesky adds it, QuitLock would still need an update to use it.
+
+### AI chat sites
+
+Seen by the project owner (reported 2026-12-25): a site for role-play chats with AI characters, some of them explicit, opened in Chrome and in Vivaldi.
+
+Unlike a social media app, such a site has an address of its own, so a DNS filter can block it. The default one, Cloudflare's filter for families, does not yet: it refused none of the 14 such sites tried that day. The fallback, CleanBrowsing's adult filter, refused 11 of them ([Platform facts](../dev/platform-facts.md), item 40). QuitLock keeps no list of sites of its own, so it is Cloudflare that has to add them, and it takes reports of sites it missed.
+
+Until then there are two ways to block them:
+
+- **Add the site to Blocked sites** in Settings. It applies at once, in Chrome and Vivaldi.
+- **Change the DNS filter** to `adult-filter-dns.cleanbrowsing.org`, with `family.cloudflare-dns.com` as the fallback. On the phone, empty the fallback first, since the two may not come from the same provider. This covers every app, but any change of DNS filter counts as loosening, so it waits out the delay, and in partner mode it needs your partners. That filter also refuses some sites that are not adult sites, a sex education site among them, and **Allowed sites** cannot undo that.
 
 ### What the rules say
 
@@ -50,8 +58,8 @@ These come from each service's own published rules, read 2026-12-23. Nobody has 
 
 ## What you can do now
 
-- **Block the app.** Add it to **Blocked apps** in Settings. It is suspended at once, and unblocking it waits out the delay ([Everyday use](everyday.md)).
-- **Block its web site too,** under **Blocked sites** in Settings. Otherwise the same posts can be opened in the browser.
+- **Block a service.** For X, Bluesky, Reddit, Tumblr and Pixiv, **Block a service** in Settings adds the app to **Blocked apps** and its web sites to **Blocked sites** in one step. These are offered because people post their own content there and neither DNS filter blocks them; nothing is blocked until you choose it. It applies at once, and unblocking waits out the delay ([Everyday use](everyday.md#blocking-a-service)).
+- **Block any other app** yourself: add it to **Blocked apps**, and its web site to **Blocked sites**. Otherwise the same posts can be opened in the browser.
 - **Turn off adult content in the app's own settings,** if it has a switch for it. QuitLock cannot hold that switch in place, so this helps only as long as you leave it alone.
 
 ## Help find out

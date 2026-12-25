@@ -54,6 +54,15 @@ Owner decision: register, rather than count on an exemption. From 2027 Android w
 
 The owner signed up the same day; Google's identity check is pending, and `org.quitlock` is registered after it ([Releasing](releasing.md#registering-with-google-once)). It has to be full distribution: the free kind of account covers 50 devices, too few for a public app. Nothing in QuitLock changes, and it is still published on GitHub, not Google Play.
 
+## AI chat sites and X (2026-12-25)
+
+The owner found that an AI role-play chat site gets past the default DNS filter, and that X shows explicit images ([Content inside apps](../guide/content-in-apps.md)). Settled by the owner:
+
+- **The default DNS filters stay as they are,** and the sites Cloudflare misses are reported to Cloudflare. CleanBrowsing's adult filter first, with Cloudflare as the fallback, would refuse most of these sites today and is about as fast, but it also refuses a sex education site ([Platform facts](platform-facts.md), item 40). Until Cloudflare acts, the guide says how to block such a site and how to change the filter.
+- **No list of sites in QuitLock.** It would work only in supported browsers and would need constant upkeep, and the classification stays the providers' job, as with Chrome's adult-site filter.
+- **Block a service** in Settings, on the phone and in the desktop app, adds a service's app and web sites to the config's own blocked lists in one step. X, Bluesky, Reddit, Tumblr and Pixiv are offered, each approved by the owner. It is a shortcut, not a rule: nothing is blocked until someone chooses it. It needs no new config key, so it works with every released phone.
+- **X is not on the [standard blocklist](#the-standard-blocklist-2026-12-20).** Having adult content among other things is still not a reason by itself to suspend an app on every phone.
+
 ## The name and message Android shows (2026-12-22)
 
 Android said the phone belonged to "your organization", and showed its stock text for a blocked action. The owner chose the name **QuitLock** and the message "QuitLock has blocked this action.": short, and not overbearing. Both are set before arming too, since they block nothing and say which app manages the phone ([Enforcement](../design/enforcement.md#what-android-says)).

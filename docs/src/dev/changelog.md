@@ -5,6 +5,12 @@ description: "What each milestone of QuitLock added, newest first, with links to
 
 QuitLock was built in milestones. Each entry says what it added; the reasons for choices along the way are in [Decisions](decisions.md), and what is still unchecked in [Open items](open-items.md). The full record is in the git history.
 
+## 41. Block a service (2026-12-25)
+
+- **Block a service** in Settings, on the phone and in the desktop app: X, Bluesky, Reddit, Tumblr or Pixiv, its app and its web sites together, in one step. It only tightens, so it applies at once ([Everyday use](../guide/everyday.md#blocking-a-service), [Decisions](decisions.md#ai-chat-sites-and-x-2026-12-25)).
+- **The guide says what gets through:** X is not filtered, and the default DNS filter lets many AI role-play chat sites through, with ways to block them ([Content inside apps](../guide/content-in-apps.md)).
+- Not yet seen on a phone ([manual checks](manual-checks.md#filtering)).
+
 ## 40. Kotlin 2.5.0 and Java 27 (2026-12-24)
 
 - **The phone app is built with Kotlin 2.5.0 and Java 27,** the newest stable versions, instead of Kotlin 2.4.21 and Java 17 ([Building](building.md#kotlin-and-java), [Decisions](decisions.md#newest-kotlin-and-java-2026-12-24)). Nothing changes on the phone. Building it now needs JDK 27.

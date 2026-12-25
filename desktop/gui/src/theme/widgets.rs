@@ -62,7 +62,7 @@ pub fn page_header(
 ) {
     ui.horizontal(|ui| {
         ui.vertical(|ui| {
-            ui.label(RichText::new(title).size(32.0).bold());
+            ui.label(RichText::new(title).display(30.0));
             if let Some(subtitle) = subtitle {
                 muted(ui, subtitle);
             }
@@ -103,7 +103,7 @@ pub fn notice<R>(ui: &mut Ui, fg: Color32, bg: Color32, add: impl FnOnce(&mut Ui
 
 /// A card's title. Its response names a field, for screen readers.
 pub fn title(ui: &mut Ui, text: &str) -> egui::Response {
-    ui.label(RichText::new(text).size(19.0).bold())
+    ui.label(RichText::new(text).display(18.0))
 }
 
 /// Secondary text: smaller, and in the muted ink.

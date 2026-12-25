@@ -1,12 +1,15 @@
 # Fonts
 
-Atkinson Hyperlegible Next and Atkinson Hyperlegible Mono, from the Braille Institute, under the SIL Open Font License 1.1 (the `OFL-*.txt` files here). The desktop app builds them in. The phone app has the same files in `android/app/src/main/res/font/`, renamed as Android needs (`atkinson_regular.ttf`, `atkinson_semibold.ttf`, `atkinson_bold.ttf`, `atkinson_mono.ttf`); a test in `src/theme/fonts.rs` checks that they stay the same.
+Inter, by the Inter project, for what is read, and JetBrains Mono, by JetBrains, for titles, timers and codes. Both are under the SIL Open Font License 1.1 (the `OFL-*.txt` files here). The desktop app builds them in. The phone app has the same files in `android/app/src/main/res/font/`, renamed as Android needs (`inter_regular.ttf`, `inter_semibold.ttf`, `inter_bold.ttf`, `jetbrains_mono_medium.ttf`, `jetbrains_mono_extrabold.ttf`); a test in `src/theme/fonts.rs` checks that they stay the same.
 
 | File | From | SHA-256 |
 |---|---|---|
-| `AtkinsonHyperlegibleNext-Regular.ttf` | googlefonts/atkinson-hyperlegible-next @ 7925f50f, `fonts/ttf/` | `88ed5c31a71584c7772963b02d04bef1eb7e3d2e9c8b9cb204339b1f82cf432c` |
-| `AtkinsonHyperlegibleNext-SemiBold.ttf` | same | `8e2fff779f35ac25239656bb0f3b2bd35959a2009e3dd21a12141c3b9030362b` |
-| `AtkinsonHyperlegibleNext-Bold.ttf` | same | `994414047df66bb4998d01c1cb1eeb4a2ddc4622d1aa56bbb8adbeca7645b041` |
-| `AtkinsonHyperlegibleMono-Medium.ttf` | googlefonts/atkinson-hyperlegible-next-mono @ 154d5036, `fonts/ttf/` | `43ee765e4c582789a77a032e0e8fb7ca119684ce99402df5f044f20afe84fb06` |
+| `Inter-Regular.ttf` | [rsms/inter v4.1](https://github.com/rsms/inter/releases/tag/v4.1), `Inter-4.1.zip`, `extras/ttf/` | `40d692fce188e4471e2b3cba937be967878f631ad3ebbbdcd587687c7ebe0c82` |
+| `Inter-SemiBold.ttf` | same | `78a843fade9d4612a5567302fb595b56976eb5fcebf4fea5a5912d638bafcde3` |
+| `Inter-Bold.ttf` | same | `288316099b1e0a47a4716d159098005eef7c0066921f34e3200393dbdb01947f` |
+| `JetBrainsMono-Medium.ttf` | [JetBrains/JetBrainsMono v2.304](https://github.com/JetBrains/JetBrainsMono/releases/tag/v2.304), `JetBrainsMono-2.304.zip`, `fonts/ttf/` | `31c92d01a8a08528b718a43addf0ad3df0af2ca4b7b3290a452f70f358e14d3d` |
+| `JetBrainsMono-ExtraBold.ttf` | same | `8e501d3a6a883e83ea4f7852804fb0894cebdd67751bb1006b37a476cef34cd6` |
+
+The site has the same two fonts, from npm (`docs/package.json`).
 
 Why these fonts: docs/src/dev/look.md.

@@ -25,12 +25,13 @@ import org.quitlock.core.fingerprint
  * The smaller parts (text, cards, buttons, rows) are in QuitLockActivity.
  */
 
-/** Atkinson Hyperlegible Next in its weights, and Atkinson Hyperlegible Mono for the time left. */
+/** Inter in its weights for what is read; JetBrains Mono for codes, and heavier for titles and timers ([display]). */
 internal object Fonts {
-    fun regular(context: Context): Typeface = context.resources.getFont(R.font.atkinson)
+    fun regular(context: Context): Typeface = context.resources.getFont(R.font.inter)
     fun semibold(context: Context): Typeface = Typeface.create(regular(context), 600, false)
     fun bold(context: Context): Typeface = Typeface.create(regular(context), 700, false)
-    fun mono(context: Context): Typeface = context.resources.getFont(R.font.atkinson_mono)
+    fun mono(context: Context): Typeface = context.resources.getFont(R.font.jetbrains_mono_medium)
+    fun display(context: Context): Typeface = context.resources.getFont(R.font.jetbrains_mono_extrabold)
 }
 
 /** A line icon (res/drawable/ic_*.xml) in [color], [size] dp square. TalkBack skips it. */

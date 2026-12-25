@@ -106,7 +106,7 @@ pub fn install(ctx: &egui::Context) {
     for theme in [Theme::Light, Theme::Dark] {
         ctx.style_mut_of(theme, |style| {
             style.text_styles = [
-                (TextStyle::Heading, FontId::new(32.0, fonts::bold())),
+                (TextStyle::Heading, FontId::new(30.0, fonts::display())),
                 (TextStyle::Body, FontId::new(16.0, FontFamily::Proportional)),
                 (TextStyle::Button, FontId::new(15.0, fonts::semibold())),
                 (

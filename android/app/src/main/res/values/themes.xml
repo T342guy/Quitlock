@@ -11,8 +11,8 @@
         <item name="android:navigationBarColor">@color/bg</item>
         <item name="android:windowLightStatusBar">true</item>
         <item name="android:windowLightNavigationBar">true</item>
-        <!-- Atkinson Hyperlegible Next for every text, dialogs too. -->
-        <item name="android:fontFamily">@font/atkinson</item>
+        <!-- Inter for every text, dialogs too. -->
+        <item name="android:fontFamily">@font/inter</item>
         <item name="android:textColorPrimary">@color/text</item>
         <item name="android:textColorSecondary">@color/text_muted</item>
         <item name="android:alertDialogTheme">@style/Theme.QuitLock.Dialog</item>
@@ -21,7 +21,7 @@
     <!-- Every AlertDialog: a raised card, words in ink, buttons in petrol. -->
     <style name="Theme.QuitLock.Dialog" parent="@android:style/Theme.DeviceDefault.Dialog.Alert">
         <item name="android:windowBackground">@drawable/dialog_background</item>
-        <item name="android:fontFamily">@font/atkinson</item>
+        <item name="android:fontFamily">@font/inter</item>
         <item name="android:textColorPrimary">@color/text</item>
         <item name="android:textColorSecondary">@color/text_muted</item>
         <item name="android:textColorAlertDialogListItem">@color/text</item>
@@ -39,7 +39,7 @@
         <item name="android:backgroundDimEnabled">true</item>
         <item name="android:windowMinWidthMajor">100%</item>
         <item name="android:windowMinWidthMinor">100%</item>
-        <item name="android:fontFamily">@font/atkinson</item>
+        <item name="android:fontFamily">@font/inter</item>
         <item name="android:textColorPrimary">@color/text</item>
         <item name="android:textColorSecondary">@color/text_muted</item>
         <item name="android:colorAccent">@color/accent</item>

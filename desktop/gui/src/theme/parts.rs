@@ -3,8 +3,8 @@
 //! and the approval bar.
 
 use eframe::egui::{
-    self, Align2, Color32, CornerRadius, FontFamily, FontId, Frame, Margin, ProgressBar, Rect,
-    RichText, Sense, Shape, Stroke, Ui, Vec2, pos2, vec2,
+    self, Align2, Color32, CornerRadius, FontId, Frame, Margin, ProgressBar, Rect, RichText, Sense,
+    Shape, Stroke, Ui, Vec2, pos2, vec2,
 };
 use quitlock_core::tally::{Tally, Who};
 
@@ -55,12 +55,7 @@ pub fn state_header(ui: &mut Ui, header: StateHeader<'_>, more: impl FnOnce(&mut
                 ui.vertical(|ui| {
                     ui.spacing_mut().item_spacing.y = 2.0;
                     ui.horizontal(|ui| {
-                        ui.label(
-                            RichText::new(header.title)
-                                .size(24.0)
-                                .bold()
-                                .color(header.fg),
-                        );
+                        ui.label(RichText::new(header.title).display(40.0).color(header.fg));
                         if let Some(tag) = &header.tag {
                             super::tag(ui, tag, p.danger, p.danger_soft);
                         }
@@ -152,12 +147,7 @@ pub fn countdown(ui: &mut Ui, what: impl FnOnce(&mut Ui), counts_to: &str, left:
         ui.with_layout(egui::Layout::top_down(egui::Align::Max), |ui| {
             ui.spacing_mut().item_spacing.y = 0.0;
             muted(ui, counts_to);
-            ui.label(
-                RichText::new(left)
-                    .family(FontFamily::Monospace)
-                    .size(40.0)
-                    .color(p.text),
-            );
+            ui.label(RichText::new(left).display(40.0).color(p.text));
         });
     });
     ui.add_space(8.0);

@@ -4,13 +4,9 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
 import android.os.SystemClock
-import android.text.Editable
-import android.text.InputType
-import android.text.TextWatcher
 import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
 import android.view.WindowManager
 import android.widget.Button
-import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.TextView
 import dev.t342.tracemark.atMostEvery
@@ -326,7 +322,7 @@ class MainActivity : QuitLockActivity() {
      * self-check then says so and a tap asks again.
      */
     private fun confirmArm() {
-        if (Battery.exempt(this)) showArmDialog() else askBatteryExemption(::showArmDialog)
+        if (Battery.exempt(this)) showArm() else askBatteryExemption(::showArm)
     }
 
     private fun askBatteryExemption(then: () -> Unit) {
@@ -334,59 +330,7 @@ class MainActivity : QuitLockActivity() {
         if (!startForResult(Battery.request(this)) { _, _ -> then() }) then()
     }
 
-    /** The arm dialog's line on USB debugging, true to this build. */
-    private fun armAdbLine(): String =
-        if (TesterMode.releaseLike(this)) getString(R.string.arm_adb, duration(DebugWindow.LIMIT_MS)) else getString(R.string.arm_adb_dev)
-
-    private fun showArmDialog() {
-        // A dev build may arm with nothing enrolled; it then enforces the defaults.
-        val config = snap.config ?: Config.DEFAULT
-        val dns = config.dnsHost
-        val tier = tierText(config.delayTier)
-        if (snap.enrolment.ownerSecret != null) {
-            // The owner's phone PIN or password stands in for typing ARM.
-            question(getString(R.string.arm_title), getString(R.string.arm_summary_secret, dns, tier, armAdbLine()), R.string.button_arm) {
-                people.proveOwnerThen(getString(R.string.arm_title), ::arm)
-            }
-            return
-        }
-        val word = getString(R.string.arm_word)
-        val input = EditText(this).apply {
-            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS
-            isSingleLine = true
-            hint = word
-            asField()
-        }
-        val sheet = Sheet(this, getString(R.string.arm_title)).words(getString(R.string.arm_summary, dns, tier, word, armAdbLine())).add(input)
-        val confirm = sheet.button(R.string.button_arm, Style.HELD, onTap = ::arm)
-        sheet.button(R.string.cancel, Style.RAISED)
-        confirm.usable(false)
-        input.addTextChangedListener(object : TextWatcher {
-            override fun afterTextChanged(s: Editable?) {
-                confirm.usable(s?.toString()?.trim()?.uppercase() == word)
-            }
-            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
-            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) = Unit
-        })
-        sheet.show(input)
-    }
-
-    private fun arm() {
-        state.showArming()
-        background({
-            try {
-                core.arm()
-            } catch (e: RuntimeException) {
-                Enforcer.Result.Failed(Enforcer.Reason.UNEXPECTED, e.message ?: e.toString())
-            }
-        }, markBusy = true) { result ->
-            snap = snapshot()
-            when (result) {
-                Enforcer.Result.Ok -> runSelfCheck()
-                is Enforcer.Result.Failed -> message(getString(R.string.arm_failed, describe(result)))
-            }
-        }
-    }
+    private fun showArm() = startActivity(Intent(this, ArmActivity::class.java))
 
     companion object {
         private const val REFRESH_MS = 1000L

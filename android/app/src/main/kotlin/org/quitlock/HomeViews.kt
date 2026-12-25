@@ -167,9 +167,6 @@ internal class StateIsland(private val host: QuitLockActivity, parent: LinearLay
         } ?: host.getString(R.string.detail_armed_no_config)
     }
 
-    /** Arming runs, until the next [render]. */
-    fun showArming() = showCheck(host.getString(R.string.arm_working), R.drawable.ic_hourglass, R.color.ink_muted, opens = false)
-
     /** The self-check's result, which [opens] the Checks screen. */
     private fun showCheck(value: String, drawable: Int, color: Int, opens: Boolean) = with(host) {
         check.shown(true)

@@ -25,6 +25,17 @@ class Approvals(private val host: QuitLockActivity) {
         else pad.ask(title, host.getString(R.string.secret_prompt, roleName(role)), kind) { then(Proof.Secret(it)) }
     }
 
+    /** Ask the owner for their secret, of [kind], and go on to [then] only if it is right. */
+    fun proveOwner(kind: SecretKind, title: String, then: () -> Unit) {
+        pad.ask(title, host.getString(R.string.secret_prompt, roleName(Role.OWNER)), kind) { secret ->
+            with(host) {
+                background({ core.processor.checkSecret(Role.OWNER, secret) }, markBusy = true) { result ->
+                    if (result == SecretCheck.Right) then() else message(refused(result))
+                }
+            }
+        }
+    }
+
     fun roleName(role: Role) = host.getString(if (role == Role.OWNER) R.string.role_owner else R.string.role_partner)
 
     /** Show what went wrong, if anything did. */

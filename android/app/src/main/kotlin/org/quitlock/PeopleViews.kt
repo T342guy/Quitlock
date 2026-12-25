@@ -20,7 +20,6 @@ import org.quitlock.core.Lifecycle
 import org.quitlock.core.People
 import org.quitlock.core.ResultCode
 import org.quitlock.core.Role
-import org.quitlock.core.SecretCheck
 import org.quitlock.core.SecretKind
 import org.quitlock.core.WaitingInfo
 import org.quitlock.core.fingerprint
@@ -320,20 +319,6 @@ class PeopleViews(
         val title = host.getString(R.string.request_exit)
         host.question(title, host.getString(R.string.request_exit_message, host.hours(core.tier)), R.string.request_exit, QuitLockActivity.Style.LOOSENING) {
             prove(Role.OWNER, title) { proof -> processor.requestExitOnPhone(proof) }
-        }
-    }
-
-    /** Arm, behind the owner phone secret when there is one. */
-    fun proveOwnerThen(title: String, then: () -> Unit) {
-        val kind = people?.ownerSecret
-        if (kind == null) {
-            then()
-            return
-        }
-        pad.ask(title, host.getString(R.string.secret_prompt, roleName(Role.OWNER)), kind) { secret ->
-            work({ processor.checkSecret(Role.OWNER, secret) }) { result ->
-                if (result == SecretCheck.Right) then() else approvals.report(Approval.Refused(result as SecretCheck))
-            }
         }
     }
 

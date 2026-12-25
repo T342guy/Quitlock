@@ -156,10 +156,12 @@ Nothing is enforced yet. Until you arm it, QuitLock can be removed at once: on t
 2. Open **QuitLock** on the phone. The top of the screen says **Not armed**.
 3. Tap **Arm**.
 4. The phone asks whether QuitLock may ignore battery optimization. **Allow it**, so that Android does not hold back QuitLock's regular checks.
-5. **Arm QuitLock?** lists everything that will be enforced, and the delay. Read it, then tap **Arm**.
+5. **Arm QuitLock** lists everything that will be enforced, the apps on this phone that will be suspended, and the delay. Read it, then tap **Arm** at the bottom.
 6. Type your phone PIN or password: your key's.
 
-The top of the screen now says **Armed**, with a closed lock. From now on, any change that weakens protection, removing QuitLock included, waits out your delay.
+The padlock on the screen closes once the phone is armed, and the main screen then says **Armed**. If the phone could not be armed, the padlock stays open, the screen says why, and nothing is enforced.
+
+From now on, any change that weakens protection, removing QuitLock included, waits out your delay.
 
 ## Step 8: Check that it works
 

@@ -1,0 +1,113 @@
+package org.quitlock
+
+import android.content.Intent
+import androidx.lifecycle.Lifecycle
+import androidx.test.core.app.ActivityScenario
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.quitlock.core.Bytes
+import org.quitlock.core.Config
+import org.quitlock.core.Enrolment
+import org.quitlock.core.Json
+import org.quitlock.core.SecretHasher
+import org.quitlock.core.SecretKind
+
+/**
+ * Arming from its own screen
+ * (docs/src/guide/getting-started.md, "Step 7: Arm QuitLock"): only after ARM
+ * is typed or the owner's phone PIN is right, and when it cannot be done the
+ * screen says why and nothing is enforced.
+ */
+@RunWith(AndroidJUnit4::class)
+class ArmScreenTest {
+    private val core get() = Core.get(Device.context)
+    private val arm = OnScreen.string(R.string.button_arm)
+
+    private fun enrol(pin: String? = null, config: Json.Obj = Config.DEFAULT.toJson()) = core.enforcer.store.save(
+        Enrolment(
+            deviceId = Bytes(ByteArray(16) { 6 }),
+            ownerKeys = listOf(TestSigner("arm screen test owner").publicKey),
+            // Weak on purpose: only the way through the screen is tested.
+            ownerSecret = pin?.let { SecretHasher(memoryKib = 1024, iterations = 1).create(SecretKind.PIN, it) },
+            config = config,
+        )
+    )
+
+    private fun open() =
+        ActivityScenario.launch<ArmActivity>(Intent(Device.context, ArmActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+
+    private val armed get() = core.enforcer.lifecycle == org.quitlock.core.Lifecycle.ARMED
+
+    @Before
+    fun setUp() = Device.resetToUnarmed()
+
+    @After
+    fun tearDown() = Device.restore()
+
+    @Test
+    fun typingArmArmsThePhone() {
+        enrol()
+        open().use { screen ->
+            OnScreen.waitFor(OnScreen.string(R.string.state_unarmed), arm)
+            assertFalse("before ARM is typed", OnScreen.usable(arm))
+            OnScreen.type("arn")
+            assertFalse("a typing mistake", OnScreen.usable(arm))
+            OnScreen.type("arm")
+            OnScreen.tapButton(arm)
+            OnScreen.waitFor(OnScreen.string(R.string.arm_done))
+            assertEquals("the screen says so only once it is", true, armed)
+            // It leaves by itself, for the main screen.
+            OnScreen.until("closed") { screen.state == Lifecycle.State.DESTROYED }
+        }
+    }
+
+    @Test
+    fun aWrongPhonePinDoesNotArm() {
+        enrol(pin = PIN)
+        open().use {
+            OnScreen.waitFor(arm)
+            OnScreen.tapButton(arm)
+            enter("111111")
+            OnScreen.until("told that it is wrong") { OnScreen.hasStart(OnScreen.string(R.string.secret_wrong)) }
+            assertFalse(armed)
+            OnScreen.tapButton(OnScreen.string(android.R.string.ok))
+
+            OnScreen.until("ready for another try") { OnScreen.usable(arm) }
+            OnScreen.tapButton(arm)
+            enter(PIN)
+            OnScreen.waitFor(OnScreen.string(R.string.arm_done))
+            assertEquals(true, armed)
+        }
+    }
+
+    @Test
+    fun whenItFailsTheScreenSaysWhy() {
+        // A host that never resolves: the DNS filter cannot be checked.
+        val dns = Json.Obj(mapOf("provider_host" to Json.Str("quitlock-test.invalid")))
+        enrol(config = Json.Obj(Config.DEFAULT.toJson().fields + ("dns" to dns)))
+        open().use {
+            OnScreen.waitFor(arm)
+            OnScreen.type("ARM")
+            OnScreen.tapButton(arm)
+            val failed = OnScreen.string(R.string.arm_failed).substringBefore("%")
+            OnScreen.until("told why") { OnScreen.hasStart(failed) }
+            assertEquals("still open", true, OnScreen.has(OnScreen.string(R.string.state_unarmed)))
+            assertFalse("nothing is enforced", armed || Device.dnsLocked)
+        }
+    }
+
+    private fun enter(pin: String) {
+        OnScreen.waitFor(OnScreen.string(R.string.arm_heading), OnScreen.string(R.string.cancel))
+        OnScreen.type(pin)
+        OnScreen.tapButton(OnScreen.string(android.R.string.ok))
+    }
+
+    private companion object {
+        const val PIN = "482915"
+    }
+}

@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The open padlock closing, once arming has succeeded (docs/src/dev/look.md, "Motion"): the shackle drops, then the keyhole lights. -->
+<animated-vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:drawable="@drawable/logo_open">
+    <target android:name="shackle">
+        <aapt:attr name="android:animation">
+            <objectAnimator
+                android:duration="280"
+                android:propertyName="translateY"
+                android:valueFrom="-9"
+                android:valueTo="0"
+                android:valueType="floatType">
+                <aapt:attr name="android:interpolator">
+                    <pathInterpolator android:controlX1="0.4" android:controlX2="0.2" android:controlY1="0" android:controlY2="1" />
+                </aapt:attr>
+            </objectAnimator>
+        </aapt:attr>
+    </target>
+    <target android:name="lit">
+        <aapt:attr name="android:animation">
+            <objectAnimator
+                android:duration="300"
+                android:propertyName="fillAlpha"
+                android:startOffset="280"
+                android:valueFrom="0.35"
+                android:valueTo="1"
+                android:valueType="floatType" />
+        </aapt:attr>
+    </target>
+</animated-vector>

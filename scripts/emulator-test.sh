@@ -73,7 +73,7 @@ if ! run_class org.quitlock.NetworkReadyTest; then
 fi
 
 status=0
-for class in ArmTest PolicyTest PendingTest PartnersTest LinksTest UpdateTest \
+for class in ArmTest ArmScreenTest PolicyTest PendingTest PartnersTest LinksTest UpdateTest \
     AppRulesTest SecretPadTest BlockServiceTest ChooseAppsTest HomeScreenTest TamperTest StateStoreTest LogsTest GroupTest; do
     run_class "org.quitlock.$class" || status=1
 done

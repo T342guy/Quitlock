@@ -38,8 +38,20 @@
     <string name="button_arm">Arm</string>
     <string name="button_remove">Remove now</string>
 
-    <string name="arm_title">Arm QuitLock?</string>
-    <string name="arm_summary">This will be enforced:\n\n• DNS locked to %1$s (adult content blocked). The phone must be online now so this can be checked.\n• VPN, Private DNS and date and time settings locked\n• No new users or profiles\n• Browsers: incognito, SafeSearch and site lists as configured in Chrome and the other supported browsers; other browsers are suspended\n%4$s\n• Loosening any of this, or removing QuitLock, waits out the delay: %2$s\n\nOnce armed, QuitLock cannot be removed instantly.\n\nType %3$s to confirm.</string>
+    <string name="arm_heading">Arm QuitLock</string>
+    <string name="arm_intro">Nothing is enforced until you tap Arm. Until then you can remove QuitLock at once.</string>
+    <string name="arm_enforced">Once armed</string>
+    <string name="arm_dns">The DNS filter is locked to %1$s for every app, which blocks adult sites. The phone must be online now, so this can be checked.</string>
+    <string name="arm_settings">VPN, Private DNS, and date and time settings are locked. No new users or profiles can be added.</string>
+    <string name="arm_browsers">Chrome and the other supported browsers follow your settings for incognito, SafeSearch and site lists. Every other browser is suspended.</string>
+    <string name="arm_suspends_one">On this phone, %1$s is suspended.</string>
+    <string name="arm_adb">USB debugging is off, except when you allow it here, for at most %1$s.</string>
+    <string name="arm_adb_dev">USB debugging is not controlled, because this is a dev build outside tester mode.</string>
+    <string name="arm_delay">Loosening any of this, or removing QuitLock, waits %1$s.</string>
+    <string name="arm_delay_partner">Loosening any of this, or removing QuitLock, needs a partner and then waits %1$s.</string>
+    <string name="arm_warning">Once armed, QuitLock cannot be removed instantly.</string>
+    <string name="arm_type">Type %1$s to confirm</string>
+    <string name="arm_done">Protection is on.</string>
     <string name="arm_word">ARM</string>
     <string name="arm_working">Arming…</string>
     <string name="arm_failed">Could not arm: %1$s</string>
@@ -63,8 +75,6 @@
     <string name="computer_idle_armed">No computer connected. Plug in the cable and run a quitlock command. On Windows, tap Allow USB debugging first.</string>
     <string name="debugging_open">USB debugging on · %1$s left</string>
     <string name="debugging_failed">Could not turn on USB debugging: %1$s</string>
-    <string name="arm_adb">• USB debugging off, except when you allow it here (at most %1$s).</string>
-    <string name="arm_adb_dev">• USB debugging: not controlled, because this is a dev build outside tester mode.</string>
     <string name="session_channel">Connection with your computer</string>
     <string name="link_notice_ready">Ready for your computer</string>
     <string name="link_notice_connected">Connected to your computer</string>
@@ -341,7 +351,6 @@
 
     <string name="request_exit">Request exit</string>
     <string name="request_exit_message">Remove QuitLock from this phone. It waits out the delay, %1$s, and can be cancelled until then. In partner mode your partner must approve it first.</string>
-    <string name="arm_summary_secret">This will be enforced:\n\n• DNS locked to %1$s (adult content blocked). The phone must be online now so this can be checked.\n• VPN, Private DNS and date and time settings locked\n• No new users or profiles\n• Browsers: incognito, SafeSearch and site lists as configured in Chrome and the other supported browsers; other browsers are suspended\n%3$s\n• Loosening any of this, or removing QuitLock, waits out the delay: %2$s\n\nOnce armed, QuitLock cannot be removed instantly. You will confirm with your phone PIN or password.</string>
 
     <string name="ev_type_partner_remove">Partner removal</string>
     <string name="ev_bundle_waiting">%1$s: waiting for approval</string>
@@ -526,6 +535,10 @@
     <plurals name="check_problems">
         <item quantity="one">%1$d problem found · tap for details</item>
         <item quantity="other">%1$d problems found · tap for details</item>
+    </plurals>
+    <plurals name="arm_suspends_more">
+        <item quantity="one">On this phone, %1$s and %2$d other app are suspended.</item>
+        <item quantity="other">On this phone, %1$s and %2$d other apps are suspended.</item>
     </plurals>
     <plurals name="review_changes">
         <item quantity="one">Review %1$d change</item>

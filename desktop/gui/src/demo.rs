@@ -6,6 +6,7 @@
 
 use std::time::Instant;
 
+use quitlock_core::apps::InstalledApp;
 use quitlock_core::cjson::Value;
 use quitlock_core::config::Config;
 use quitlock_core::eventlog::{self, Chain, Entry};
@@ -150,4 +151,50 @@ pub fn phone(state: &str) -> Option<Box<Snapshot>> {
     }
     tracing::info!(state, "showing a made-up phone");
     Some(snap)
+}
+
+/// Made-up apps on a made-up phone, for Choose apps.
+pub fn apps() -> Vec<InstalledApp> {
+    let app = |package: &str, title: &str, source: &str| InstalledApp {
+        title: Some(title.into()),
+        source: source.into(),
+        needs_allowlist: false,
+        needs_browser_allowlist: false,
+        ..InstalledApp::by_id(package)
+    };
+    let play = |package: &str, title: &str| app(package, title, "Play Store");
+    let mut apps = vec![
+        play("xyz.blueskyweb.app", "Bluesky"),
+        play("com.discord", "Discord"),
+        InstalledApp {
+            why: Some("browser".into()),
+            needs_browser_allowlist: true,
+            ..play("org.mozilla.firefox", "Firefox")
+        },
+        play("com.instagram.android", "Instagram"),
+        app("org.schabi.newpipe", "NewPipe", "F-Droid"),
+        InstalledApp {
+            why: Some("untrusted_source".into()),
+            needs_allowlist: true,
+            ..app("org.example.notes", "Notes", "A file")
+        },
+        play("com.example.notes", "Notes"),
+        InstalledApp {
+            why: Some("blocklist".into()),
+            ..play("com.reddit.frontpage", "Reddit")
+        },
+        InstalledApp {
+            blockable: false,
+            ..app("com.android.settings", "Settings", "Came with the phone")
+        },
+        play("org.thoughtcrime.securesms", "Signal"),
+        play("com.spotify.music", "Spotify"),
+    ];
+    apps.extend((1..=30).map(|n| {
+        play(
+            &format!("com.example.app{n:02}"),
+            &format!("Test app {n:02}"),
+        )
+    }));
+    apps
 }

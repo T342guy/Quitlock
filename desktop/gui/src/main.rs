@@ -7,6 +7,7 @@
 
 mod app;
 mod approvals;
+mod choose_apps;
 #[cfg(any(test, debug_assertions))]
 mod demo;
 mod dialogs;

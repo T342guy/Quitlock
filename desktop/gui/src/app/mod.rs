@@ -21,6 +21,7 @@ use crate::jobs::{self, Answer, Deliver, FileOut};
 use crate::theme::icons::Icon;
 use crate::{approvals, history, people, phone, settings, setup, theme};
 
+mod choosing;
 mod closing;
 mod frame;
 pub use frame::{logo, protections};
@@ -156,6 +157,8 @@ pub enum Intent {
     KeysChanged,
     /// Open Settings with this suspended app allowed, to review and send.
     Allow(quitlock_core::status::SuspendedApp),
+    /// Open Choose apps.
+    ChooseApps,
 }
 
 /// What an opened file is for.
@@ -241,6 +244,7 @@ pub struct App {
     file_picker: Option<(FilePicker, FileUse)>,
     /// A key's recovery phrase on show: its name and words.
     phrase: Option<(String, Zeroizing<String>)>,
+    choosing: Option<choosing::Choosing>,
     jobs: HashSet<u64>,
     /// Setup is using adb: the connection stays off.
     held: bool,
@@ -338,6 +342,7 @@ impl App {
             key_dialog: None,
             file_picker: None,
             phrase: None,
+            choosing: None,
             jobs: HashSet::new(),
             held: false,
             closing: closing::Closing::No,
@@ -364,7 +369,7 @@ impl App {
         self.show_phone(snap);
     }
 
-    fn take_updates(&mut self) {
+    fn take_updates(&mut self, ctx: &egui::Context) {
         for update in self.watch.updates() {
             // A made-up phone stays on show: the idle watch's news is not about it.
             let about_phone = matches!(
@@ -401,11 +406,16 @@ impl App {
                 Update::Idle => self.conn = Conn::Idle,
                 Update::Done { id, answer } => {
                     self.jobs.remove(&id);
-                    self.answer(answer);
+                    if let Some(answer) = self.choosing_answer(ctx, id, answer) {
+                        self.answer(answer);
+                    }
                 }
                 Update::NotRun { id, why } => {
                     tracing::info!(job = id, %why, "job not run");
                     self.jobs.remove(&id);
+                    if self.choosing_failed(ctx, id, &why) {
+                        continue;
+                    }
                     self.banner = Some(Banner {
                         good: false,
                         text: format!("Nothing was sent: {why}. Connect first."),
@@ -413,6 +423,9 @@ impl App {
                 }
                 Update::Failed { id } => {
                     self.jobs.remove(&id);
+                    if self.choosing_failed(ctx, id, "an internal error in this program") {
+                        continue;
+                    }
                     self.banner = Some(Banner {
                         good: false,
                         text: "That stopped on an internal error in this program, so it may or may not have reached the phone. Look at the phone, then try again if it did not.".into(),
@@ -485,6 +498,8 @@ impl App {
                 })
             }
             Answer::Waiting(result) => self.approvals.waiting_read(result),
+            // `choosing_answer` takes these.
+            Answer::Apps(_) | Answer::Icons(_) => {}
             Answer::File(Ok(out)) => {
                 tracing::info!(purpose = %out.purpose, "file ready to save");
                 self.offer_save(out);
@@ -639,6 +654,7 @@ impl App {
                 }
             }
             Intent::KeysChanged => self.reload_keys(),
+            Intent::ChooseApps => self.choose_apps(),
             Intent::Allow(app) => {
                 let banner = self.settings.allow(&app);
                 if banner.good {
@@ -660,6 +676,7 @@ impl App {
     }
 
     fn dialogs(&mut self, ctx: &egui::Context) {
+        self.show_choosing(ctx);
         if let Some((dialog, _)) = &mut self.key_dialog
             && let Some(answer) = dialog.show(ctx)
         {
@@ -746,7 +763,7 @@ impl eframe::App for App {
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
         let ctx = ui.ctx().clone();
         egui_extras_install(&ctx);
-        self.take_updates();
+        self.take_updates(&ctx);
         self.limit_search(&ctx);
         let p = theme::palette(&ctx);
         let mut intents = Vec::new();
@@ -814,6 +831,8 @@ fn unreadable_keys(store: &KeyStore) -> Option<Banner> {
     })
 }
 
+#[cfg(test)]
+mod choosing_tests;
 #[cfg(test)]
 mod guide_tests;
 #[cfg(test)]

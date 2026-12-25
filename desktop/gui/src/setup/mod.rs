@@ -176,7 +176,7 @@ impl Page {
                         "These go to the phone with your key. The recommended ones are filled in; change what you like. You can change them later from Settings, and loosening then waits out the delay.",
                     );
                     ui.add_space(6.0);
-                    self.editor.ui(ui);
+                    self.editor.ui(ui, |_| {});
                     ui.add_space(10.0);
                     let host = self.editor.draft.dns_host.clone();
                     self.nav(

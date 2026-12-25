@@ -139,6 +139,24 @@ pub fn close(ui: &mut Ui, name: &str, color: Color32) -> bool {
     response.on_hover_text(name).clicked()
 }
 
+/// The × in the corner of a window over the page.
+pub fn close_button(ui: &mut Ui) -> bool {
+    let p = palette(ui.ctx());
+    let (rect, response) = ui.allocate_exact_size(Vec2::splat(CONTROL_HEIGHT), Sense::click());
+    response.widget_info(|| WidgetInfo::labeled(Role::Button, true, "Close"));
+    let ground = if response.hovered() {
+        p.raised_hover
+    } else {
+        p.raised
+    };
+    ui.painter()
+        .rect_filled(rect, CornerRadius::same(RADIUS), ground);
+    let glyph = Rect::from_center_size(rect.center(), Vec2::splat(18.0));
+    icons::paint_path(ui.painter(), glyph, 24.0, Icon::Close.path(), 2.2, p.ink);
+    focus_ring(ui, &response, RADIUS);
+    response.clicked()
+}
+
 /// A text field of one line.
 pub fn line_edit(text: &mut String) -> TextEdit<'_> {
     TextEdit::singleline(text)
@@ -189,38 +207,47 @@ pub fn choice(ui: &mut Ui, on: bool, text: &str, role: Role) -> Response {
         return response;
     }
     let mark = Rect::from_min_size(rect.min + vec2(0.0, 3.0), Vec2::splat(BOX));
-    let painter = ui.painter();
-    let round = role == Role::RadioButton;
-    let radius = if round { 11 } else { 7 };
-    if on {
-        painter.rect_filled(mark, CornerRadius::same(radius), p.held.fill);
-        if round {
-            painter.circle_filled(mark.center(), 4.5, p.held.on_fill);
-        } else {
-            let glyph = mark.shrink(3.5);
-            icons::paint_path(
-                painter,
-                glyph,
-                24.0,
-                Icon::Check.path(),
-                3.2,
-                p.held.on_fill,
-            );
-        }
+    if role == Role::RadioButton {
+        radio_mark(ui, mark, on, response.hovered());
     } else {
-        let edge = if response.hovered() { p.ink } else { p.edge };
-        painter.rect(
-            mark,
-            CornerRadius::same(radius),
-            p.well,
-            Stroke::new(1.5, edge),
-            StrokeKind::Inside,
-        );
+        tick_mark(ui, mark, on, response.hovered());
     }
+    let painter = ui.painter();
     let top = mark.center().y - words.rows.first().map_or(9.0, |r| r.rect().center().y);
     painter.galley(pos2(mark.right() + SPACE, top), words, color);
     focus_ring(ui, &response, RADIUS_SM);
     response
+}
+
+/// The box of something to tick, in `mark`.
+pub fn tick_mark(ui: &Ui, mark: Rect, on: bool, hovered: bool) {
+    if mark_ground(ui, mark, 7, on, hovered) {
+        let ink = palette(ui.ctx()).held.on_fill;
+        let glyph = mark.shrink(3.5);
+        icons::paint_path(ui.painter(), glyph, 24.0, Icon::Check.path(), 3.2, ink);
+    }
+}
+
+/// The circle of something to choose, in `mark`.
+fn radio_mark(ui: &Ui, mark: Rect, on: bool, hovered: bool) {
+    if mark_ground(ui, mark, 11, on, hovered) {
+        let ink = palette(ui.ctx()).held.on_fill;
+        ui.painter().circle_filled(mark.center(), 4.5, ink);
+    }
+}
+
+/// Filled when `on`, else an outline. Returns `on`.
+fn mark_ground(ui: &Ui, mark: Rect, radius: u8, on: bool, hovered: bool) -> bool {
+    let p = palette(ui.ctx());
+    let radius = CornerRadius::same(radius);
+    if on {
+        ui.painter().rect_filled(mark, radius, p.held.fill);
+    } else {
+        let edge = Stroke::new(1.5, if hovered { p.ink } else { p.edge });
+        ui.painter()
+            .rect(mark, radius, p.well, edge, StrokeKind::Inside);
+    }
+    on
 }
 
 /// Choices side by side, the chosen one filled.
@@ -238,7 +265,7 @@ pub fn segments(ui: &mut Ui, chosen: &mut usize, names: &[&str]) {
             pos2(inner.left() + i as f32 * width, inner.top()),
             vec2(width, inner.height()),
         );
-        let response = ui.interact(at, all.id.with(*name), Sense::click());
+        let response = ui.interact(at, all.id.with(i), Sense::click());
         let on = *chosen == i;
         response.widget_info(|| WidgetInfo::selected(Role::RadioButton, true, on, *name));
         let (fill, ink) = if on {

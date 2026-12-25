@@ -1,9 +1,12 @@
 //! Work done on the open connection, in the connection's thread
 //! ([`quitlock_core::watch`]); what comes back is an [`Answer`].
 
+use std::collections::HashMap;
 use std::path::PathBuf;
 use std::sync::Arc;
 
+use eframe::egui;
+use quitlock_core::apps::{self, InstalledApp};
 use quitlock_core::bundle::{self, Body, BundleType, Envelope, Role};
 use quitlock_core::change;
 use quitlock_core::cjson::Value;
@@ -30,6 +33,27 @@ pub enum Answer {
     File(Result<FileOut, String>),
     /// A partner joined in person.
     Joined(Result<Joined, String>),
+    /// The apps on the phone, for Choose apps.
+    Apps(Result<Vec<InstalledApp>, String>),
+    /// Icons of apps, by package ID; an app with none to show is left out.
+    Icons(HashMap<String, egui::ColorImage>),
+}
+
+/// The apps on the phone ([`crate::choose_apps`]).
+pub fn list_apps(link: &mut Link) -> Answer {
+    Answer::Apps(apps::fetch(&mut link.session).map_err(|e| e.to_string()))
+}
+
+/// The icons of `packages`. A failure means letters instead, no more.
+pub fn app_icons(link: &mut Link, packages: &[String]) -> Answer {
+    let got = apps::icons(&mut link.session, packages).unwrap_or_else(|e| {
+        tracing::warn!(error = %e, "no icons came; letters stand in for them");
+        Default::default()
+    });
+    let pictures = got
+        .into_iter()
+        .filter_map(|(package, png)| Some((package, crate::choose_apps::icon_image(&png)?)));
+    Answer::Icons(pictures.collect())
 }
 
 /// A partner key sent in person, and the partner's phone PIN or password,

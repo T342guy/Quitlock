@@ -104,7 +104,7 @@ The answer to `{"op":"waiting"}` is `{}` when nothing waits, otherwise `{"bundle
 
 ## The apps
 
-What the desktop app's **Choose apps** lists ([The desktop app](../guide/desktop-app.md)). The phone looks its apps up when asked, and neither side keeps or logs them ([No monitoring](../design/invariants.md#no-monitoring)). Both requests are only for a phone whose hello has `apps`.
+What the desktop app's **Choose apps** lists ([The desktop app](../guide/desktop-app.md#choosing-apps)). The phone looks its apps up when asked, and neither side keeps or logs them ([No monitoring](../design/invariants.md#no-monitoring)). Both requests are only for a phone whose hello has `apps`.
 
 `{"op":"apps"}` is answered with `{"apps":[…]}`, sorted by package. It lists the apps that can be opened, and those that are suspended or on one of the config's lists, without QuitLock itself:
 

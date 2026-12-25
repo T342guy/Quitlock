@@ -76,7 +76,7 @@ impl Page {
         let keyed = s.has_keys();
         let until = if keyed { f32::NEG_INFINITY } else { bottom };
         theme::island_to(ui, until, |ui| state(ui, snap, intents));
-        if s.armed() && !s.suspended.is_empty() {
+        if s.armed() {
             suspended_card(ui, shared, s, intents);
         }
         if keyed {
@@ -584,10 +584,21 @@ fn suspended_card(
     intents: &mut Vec<Intent>,
 ) {
     theme::island(ui, |ui| {
-        theme::title(ui, "Suspended apps");
+        ui.horizontal(|ui| {
+            theme::title(ui, "Suspended apps");
+            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                if theme::secondary(ui, "Choose apps…", shared.connected()) {
+                    intents.push(Intent::ChooseApps);
+                }
+            });
+        });
         theme::muted(
             ui,
-            "Installed, but kept from running. Allowing one is a loosening change: it waits out the delay.",
+            if s.suspended.is_empty() {
+                "No apps are suspended."
+            } else {
+                "Installed, but kept from running. Allowing one is a loosening change: it waits out the delay."
+            },
         );
         for app in &s.suspended {
             ui.add_space(4.0);

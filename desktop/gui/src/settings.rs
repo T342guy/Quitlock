@@ -9,7 +9,7 @@ use quitlock_core::change::{self, ConfigPlan};
 use quitlock_core::config::{self, Config, POLICIES, TIERS};
 use quitlock_core::status::{PhoneStatus, SuspendedApp};
 use quitlock_core::watch::Snapshot;
-use quitlock_core::{dnscheck, files};
+use quitlock_core::{apps, dnscheck, files};
 
 use crate::app::{Banner, Intent, Opening, Shared};
 use crate::task::Task;
@@ -160,8 +160,9 @@ impl Editor {
         }
     }
 
-    /// Everything to edit. Returns true when something changed.
-    pub fn ui(&mut self, ui: &mut egui::Ui) -> bool {
+    /// Everything to edit, with `after_main` after the main settings. Returns
+    /// true when something changed.
+    pub fn ui(&mut self, ui: &mut egui::Ui, after_main: impl FnOnce(&mut egui::Ui)) -> bool {
         self.dns.poll();
         self.fallback_dns.poll();
         let p = theme::palette(ui.ctx());
@@ -237,6 +238,7 @@ impl Editor {
             )
             .on_hover_text("Google's classification of adult sites. Other browsers may ignore it.");
         });
+        after_main(ui);
         crate::services::ui(ui, &mut self.draft);
         for (i, list) in LISTS.iter().enumerate() {
             ui.add_space(12.0);
@@ -312,6 +314,28 @@ impl Editor {
     pub fn dns_blocks(&self, plan_checks: bool) -> bool {
         plan_checks && !matches!(self.dns.answer(&self.draft.dns_host), Some(Ok(())))
     }
+}
+
+/// The way to choose apps by name. True when its button is pressed.
+fn apps_island(ui: &mut egui::Ui, enabled: bool) -> bool {
+    let mut pressed = false;
+    theme::island(ui, |ui| {
+        ui.horizontal(|ui| {
+            theme::title(ui, "Apps");
+            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                pressed = theme::secondary(ui, "Choose apps…", enabled);
+            });
+        });
+        theme::muted(
+            ui,
+            if enabled {
+                "Block or allow the apps on the phone, by name. The lists further down take package IDs."
+            } else {
+                "Connect to the phone to block or allow its apps by name. The lists further down take package IDs."
+            },
+        );
+    });
+    pressed
 }
 
 /// The page around the editor.
@@ -395,6 +419,21 @@ impl Page {
                     app.name()
                 ),
             },
+        }
+    }
+
+    /// What Choose apps starts from: the phone's settings, and those being
+    /// edited.
+    pub fn choosing(&self) -> Option<(Config, Config)> {
+        Some((self.base.clone()?, self.editor.as_ref()?.draft.clone()))
+    }
+
+    /// Take the choices of Choose apps in: the change to the app lists
+    /// between `from` and `to`.
+    pub fn chosen(&mut self, from: &Config, to: &Config) {
+        if let Some(editor) = &mut self.editor {
+            apps::carry(from, to, &mut editor.draft);
+            self.dirty = true;
         }
     }
 
@@ -492,9 +531,16 @@ impl Page {
                 ScrollArea::vertical()
                     .id_salt("editor-scroll")
                     .show(ui, |ui| {
+                        let can_choose = shared.connected() && self.base.is_some();
+                        let mut choose = false;
                         let changed = theme::column(ui, |ui| {
-                            self.editor.as_mut().is_some_and(|editor| editor.ui(ui))
+                            self.editor.as_mut().is_some_and(|editor| {
+                                editor.ui(ui, |ui| choose = apps_island(ui, can_choose))
+                            })
                         });
+                        if choose {
+                            intents.push(Intent::ChooseApps);
+                        }
                         self.dirty |= changed;
                     });
             });

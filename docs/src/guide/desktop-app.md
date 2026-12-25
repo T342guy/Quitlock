@@ -30,14 +30,14 @@ The phone's state (not set up, almost set up, not armed, armed) in large type, w
 - **A countdown,** when a change waits out the delay: what it is, the time left in large figures and a progress bar. To stop it, tap **Cancel this change** on the phone. The desktop app cannot cancel, by design: cancelling needs nothing but the phone.
 - **A change waiting for approval,** with an approval bar: a circle for the owner and for each partner, filled with a check once that person has approved, and how many approvals the change needs in all, such as "2 of 3 approvals". A screen reader reads it as one sentence. **Review it** opens Approvals.
 - **The self-check**, on an armed phone.
-- **Suspended apps,** on an armed phone: each app QuitLock keeps from running, and why. **Allow…** opens Settings with the app added to **Allowed apps** (a browser to **Allowed browsers**), for you to review and send; it is a loosening change, so it waits out the delay. A blocklisted app has no Allow: take it off **Blocked apps** in Settings instead.
+- **Suspended apps,** on an armed phone: each app QuitLock keeps from running, and why. **Choose apps…** lists all the apps on the phone, to block or allow by name ([Choosing apps](#choosing-apps)). **Allow…** opens Settings with the app added to **Allowed apps** (a browser to **Allowed browsers**), for you to review and send; it is a loosening change, so it waits out the delay. A blocklisted app has no Allow here: choose it under **Allow** in **Choose apps…**, or take it off **Blocked apps** in Settings.
 - **People:** the owner keys and every partner key, marked when one of them is on this computer, which kind of phone lock each person has, and the partners' rule in words. With no partner yet and your key on this computer, **Add a partner…** opens the guide in People.
 - **QuitLock app:** the version on the phone. **Update from GitHub…** downloads the latest release and checks it against the release's checksums; **Update from a file…** takes an APK you have. Before anything is signed, the app checks what the phone would check: the same app, the release build's signature, and a version that is not older. It shows both versions and asks first. Sending the version the phone already has is allowed, but says so. The update installs at once, with your approval alone. A phone still on version 1.0.0-rc1 makes it wait out the delay while armed, and it can be cancelled on the phone until then; in partner mode the partners approve it too. A dev build cannot update itself.
 - **Leave QuitLock:** **Request exit…** signs an exit with your key; **Request exit, to approve on the phone…** sends it unsigned, to approve with your phone PIN or password. Either asks first. On an armed phone the exit waits out the delay and can be cancelled on the phone until then; in partner mode the partners approve it too, as many as the rule says ([Leaving](leaving.md)).
 
 ## Settings
 
-The phone's settings, laid out as the phone's own Propose a change: the delay, the DNS filter (with **Check**, which tries it from this computer), the fallback DNS filter (optional, from another provider, with its own **Check**), which apps may be installed, SafeSearch, incognito, Chrome's filter of adult sites, and the six lists. Entries are checked as you type them. **Block a service** adds the app and the web sites of X, Bluesky, Reddit, Tumblr or Pixiv to the blocked lists in one step ([Everyday use](everyday.md#blocking-a-service)).
+The phone's settings, laid out as the phone's own Propose a change: the delay, the DNS filter (with **Check**, which tries it from this computer), the fallback DNS filter (optional, from another provider, with its own **Check**), which apps may be installed, SafeSearch, incognito, Chrome's filter of adult sites, and the six lists. Entries are checked as you type them. **Choose apps…** fills the lists of apps by name ([Choosing apps](#choosing-apps)). **Block a service** adds the app and the web sites of X, Bluesky, Reddit, Tumblr or Pixiv to the blocked lists in one step ([Everyday use](everyday.md#blocking-a-service)).
 
 The **Review** panel compares your edits with the phone's settings as you go: each change marked as tightening or loosening, and what will happen when you send it (applies at once, waits out the delay, needs partners' approval). It also warns about a blocklisted app the phone needs, and says when the phone would refuse the change, for example while another change waits for approval, or a loosening change while a countdown runs.
 
@@ -46,6 +46,21 @@ The **Review** panel compares your edits with the phone's settings as you go: ea
 - When the change needs partners who are far away, the app offers to save a copy for them to approve ([Partners](partner.md)).
 - **Open file…** and **Save as file…** read and write the same `quitlock.toml` files as the CLI. With no phone connected, **Start from the recommended settings** makes one to edit and save.
 - **Start again** drops your edits.
+
+### Choosing apps
+
+**Choose apps…**, on the Phone page and in Settings while a phone is connected, lists the apps on the phone by name, with their icons and a search field. It works like **Choose apps…** [on the phone](phone-app.md#choosing-apps):
+
+- **Block** has the apps that run now, and **Allow** has those QuitLock keeps from running, each with why.
+- **Your choices** shows what you ticked, and whether each one tightens or loosens. The **×** beside one takes it back. Below it is when they would apply: at once if they only tighten, after the delay if any of them loosens.
+- **Add to review** puts your choices into the settings being edited. Nothing changes on the phone until you send them from the **Review** panel, which shows each app's package ID.
+
+Under each name is where the app came from. An app picks its own name, so when two have the same one, their package IDs are shown as well. Apps the phone needs are not offered for blocking.
+
+The desktop app asks the phone for this list when you open the window, and forgets it when you close it. Neither keeps it or writes it to a log.
+
+> [!NOTE]
+> A phone on 1.0.0-rc4 or earlier cannot list its apps. The window then has the apps this computer knows of: the services from **Block a service**, the suspended apps and those on your lists. To choose another, type its package ID there. [Updating QuitLock](everyday.md#updating-the-app) brings the full list.
 
 ## Approvals
 

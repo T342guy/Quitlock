@@ -1,4 +1,4 @@
-//! Choosing apps by name (docs/src/guide/desktop-app.md):
+//! Choosing apps by name (docs/src/guide/desktop-app.md, "Choosing apps"):
 //! the apps on the phone, as it lists them when asked
 //! (docs/src/protocol/sessions.md, "The apps"), and what choosing one does
 //! to the settings. The rules are those of the phone's own Choose apps

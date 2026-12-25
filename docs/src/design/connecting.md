@@ -15,9 +15,9 @@ A transport carries connections between a desktop program and the app. Each tran
 - **be treated as untrusted.** No transport makes a bundle more trusted, and none replaces a signature;
 - **be served only while the phone is unlocked**, so a phone left on a desk tells nothing to whatever it is plugged into;
 - **keep a shell to a debugging window.** A transport that also gives a shell on the phone, as adb does, is open on an armed phone only during a debugging window opened on the phone ([adb is off while armed](invariants.md#adb-is-off-while-armed));
-- **identify the device at the other end before it answers anything, if more than the device in hand can reach it.** Over USB the cable decides who can read the status, the config and the event log. On a network, any device there could ask. A transport like that is allowed only between the devices of the owner and partners, with no server or relay between them, except a group's own server that the holder of the phone joined ([No third-party services](invariants.md#no-third-party-services)). There the phone calls the server, over HTTPS and at the address the holder typed, and never answers a call. What the server sends waits until the holder accepts it on the phone.
+- **identify the device at the other end before it answers anything, if more than the device in hand can reach it.** Over USB the cable decides who can read the status, the config and the event log. On a network, any device there could ask. A transport like that is allowed only between the devices of the owner and partners, with no server or relay between them, except a group's own server that the holder of the phone joined ([No third-party services](invariants.md#no-third-party-services)). [A group's own server](#a-groups-own-server) is the only one of this kind, and it works the other way round: the phone calls it, and answers no call.
 
-There are two transports today:
+A desktop program has two transports today:
 
 - **adb.** Used when the phone has USB debugging on: not armed, a dev build, or an armed phone during a [debugging window](#the-debugging-window). The desktop program wakes the app with a broadcast (`am broadcast -a org.quitlock.LISTEN`) and connects to its socket through `adb forward`. Only the adb shell user can send the broadcast (the receiver requires `android.permission.DUMP`) or connect to the socket. The app listens for 30 seconds after the last connection ends.
 - **The USB accessory** (Android Open Accessory, Linux only). Used when adb cannot be: an armed phone keeps adb off. The desktop program switches the phone into accessory mode, and Android hands the accessory to a screenless QuitLock activity. The first time, Android asks which app to open for the QuitLock CLI; choosing QuitLock and **Always** means it never asks again. Windows cannot make this switch while its own MTP driver holds the phone, so on Windows an armed phone needs a debugging window for now.
@@ -43,6 +43,26 @@ Opening and closing are both in the event log (`debug_window_open`, and `debug_w
 ## What a connection exposes
 
 Any computer the unlocked phone is plugged into can read the status, the config and the event log. It can send bundles, which the phone rejects unless they are signed by an enrolled key. That is no more than the phone's own screen shows to whoever holds it.
+
+## A group's own server
+
+A group may run a server for itself, [QuitLock Circle](https://github.com/T342guy/Quitlock-circle), so that its leaders can help with each other's phones from far away. The holder joins it from the phone, or not at all. QuitLock works fully without one ([No third-party services](invariants.md#no-third-party-services)).
+
+**The phone calls, and never answers a call.** It sends one signed message over HTTPS to the address the holder typed, reads the answer and closes the connection. That happens:
+
+- when QuitLock or its group screen is opened, or **Sync now** is tapped;
+- a moment after something changed: a bundle, a waiting change, a countdown, arming;
+- after the periodic upkeep, about every 15 minutes. Upkeep does its own work first, so a server cannot delay it.
+
+A phone in no group sends nothing. One that has asked to join says which phone is asking, and only once a leader has accepted it does it report what is on the group screen under **What the group will see**: the status, the config, the waiting change and the event log, as a connected computer can read them, and the phone's model, Android version and condition. The app log goes only when the holder sends it.
+
+**What the server sends waits in an inbox,** apart from the one change that can wait for approval, so it cannot block the holder's own. There are three kinds: a leader who wants to be a partner, a suggested config change, and a request for the app log. Each is checked before it is shown, and does nothing until the holder accepts it with their phone PIN or password. Then it goes to the same acceptance path as an imported file, which decides who else must approve and how long it waits. One thing is added without asking: a partner's signature on the exact change already waiting on the phone, which the holder has approved.
+
+**A server cannot hold the phone up.** Connecting may take 10 seconds, a pause in the answer 20, and a whole exchange a minute. An answer may be 2 MiB, and a redirect is not followed. No lock that protection needs is held meanwhile.
+
+**Leaving is instant.** The phone forgets the group first and tells the server afterwards, whether or not it answers. Removing QuitLock does the same, and never waits for it ([Teardown](enforcement.md#teardown)).
+
+The messages are in [A group's own server](../protocol/group-server.md), and what a dishonest server could do is in the [threat model](threat-model.md#a-groups-own-server). Only a server with a public address and a certificate that Android trusts will do: one with its own self-made certificate is refused, and on Android 17 one that is only on the home network should be too, since QuitLock does not ask for the permission that needs.
 
 ## File fallback
 

@@ -88,6 +88,28 @@ Not covered: someone watching the screen while a phone PIN is typed; an accessib
 - A partner cannot trap the owner. Re-pairing replaces every key and clears both phone secrets after the longer of the delay tier and 72 hours, and the new key can then request an exit.
 - A partner phone PIN is only as private as the moment it is typed.
 
+## A group's own server
+
+A phone whose holder joined [a group's own server](connecting.md#a-groups-own-server) reports to it. Whoever runs the server, or breaks into it, is treated as an attacker:
+
+| What a dishonest server could try | What happens | What is left |
+|---|---|---|
+| Loosen protection, cancel a countdown, remove QuitLock | It has no key that a phone knows, and no message for any of these. A bundle is checked as if it had come over USB | None found |
+| Send a change in a leader's name | The signature must be by that leader's key and verify, or the change is dropped before it is shown. Accepted or not, QuitLock decides who must approve it and how long it waits | It can send an unsigned suggestion. The holder sees what it would do, and it counts as nobody's approval |
+| Pass off its own key as a leader's | The phone shows the key's fingerprint and says to check it with the leader, in person or on a call. After the first partner, a new one also needs the present partners, and on an armed phone the delay | A holder who does not check gets a partner they do not know. That partner cannot loosen anything alone, and re-pairing removes them ([Leaving](../guide/leaving.md#armed-and-the-key-is-lost)) |
+| Swap an item while the holder types their PIN | Only the exact item that was shown can be accepted | — |
+| Bring back an old approval or change | It is for one phone, numbered and expiring, like every bundle. A partner's signature counts only for the very change that is waiting | — |
+| Hang, send too much or redirect the phone | Limits on time and size, and no redirect is followed. Protection never waits for it | A little battery and data |
+| Keep quiet: hide reports from leaders, or approvals from the phone | The phone shows when it last synced. Everything still works over USB | The group may not notice at once |
+| Read what the phone reports | It can: the settings with the sites and apps in them, the whole history with the apps QuitLock acted on, and the phone's model and condition. The phone lists all of it before joining | Someone who joins trusts whoever runs the server with this, not only the leaders. It also sees the phone's internet address |
+
+Never in a report: a site that was visited, an app that QuitLock did not act on ([No monitoring](invariants.md#no-monitoring)), a key, a PIN or its hash.
+
+- **On the way,** the messages are protected by HTTPS, with the certificate authorities Android comes with. A phone in a group signs each message with a key made for that group alone, which signs nothing else, so someone who copies a message cannot use it again, and nothing it signed can change a phone.
+- **Leaders sign in their browsers,** on pages the server sends. A tampered server could therefore show a leader one change and have them sign another while they use it. The holder still sees what the change really does before accepting it. QuitLock Circle's own pages say how it guards against this, and that it cannot rule it out.
+- **The holder could run the server themselves,** or ask a friend to, and be their own leader. That is the same as enrolling a second key of their own as a partner ([Partners](#partners)), and gains nothing on a phone that has partners already.
+- **Leaving** a group removes no protection and no partner, so it is no way out.
+
 ## Supply chain
 
 - **The app** is signed in CI with a key that exists only as CI secrets and offline backups, in a job that checks out no code and runs no build: Gradle and the build's dependencies never run beside the key. Before the release is drafted, the workflow checks the signed APK against the public certificate hash. The CLI and the desktop app carry that hash and refuse a release APK signed with anything else when setting up a phone.

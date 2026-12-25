@@ -22,6 +22,7 @@ import android.widget.ProgressBar
 import android.widget.TextView
 import dev.t342.tracemark.atMostEvery
 import dev.t342.tracemark.logger
+import org.quitlock.circle.protocol.LinkState
 import org.quitlock.core.Config
 import org.quitlock.core.Enrolment
 import org.quitlock.core.Lifecycle
@@ -72,6 +73,9 @@ class MainActivity : QuitLockActivity() {
 
     private lateinit var peopleRow: LinearLayout
     private lateinit var addPartnerRow: LinearLayout
+    private lateinit var groupRow: LinearLayout
+    private lateinit var groupValue: TextView
+    private lateinit var joinGroupRow: LinearLayout
     private lateinit var checksRow: LinearLayout
     private lateinit var checksValue: TextView
     private lateinit var leaveRow: LinearLayout
@@ -102,6 +106,8 @@ class MainActivity : QuitLockActivity() {
         val problems: List<String>,
         val suspended: Int,
         val pending: Pending?,
+        /** The group the phone is in or asked to join, or null. */
+        val group: LinkState?,
         /** When [pending] was read (elapsedRealtime), so the timer can run between reads. */
         val readAt: Long,
     )
@@ -128,6 +134,7 @@ class MainActivity : QuitLockActivity() {
             problems = enforcer.lastProblems,
             suspended = if (armed) enforcer.apps.suspendedApps().size else 0,
             pending = if (armed) core.engine.current() else null,
+            group = Circle.get(this).state,
             readAt = SystemClock.elapsedRealtime(),
         )
     }
@@ -254,6 +261,11 @@ class MainActivity : QuitLockActivity() {
         addPartnerRow = navRow(more, R.string.add_partner, R.drawable.ic_person_add) {
             startActivity(Intent(this, PeopleActivity::class.java).putExtra(PeopleActivity.EXTRA_ADD_PARTNER, true))
         }.first
+        navRow(more, R.string.group_title, R.drawable.ic_group) { startActivity(Intent(this, GroupActivity::class.java)) }.let { (row, value) ->
+            groupRow = row
+            groupValue = value
+        }
+        joinGroupRow = navRow(more, R.string.group_join, R.drawable.ic_group) { startActivity(Intent(this, GroupActivity::class.java)) }.first
         navRow(more, R.string.section_checks, R.drawable.ic_checks) { startActivity(Intent(this, ChecksActivity::class.java)) }.let { (row, value) ->
             checksRow = row
             checksValue = value
@@ -330,6 +342,7 @@ class MainActivity : QuitLockActivity() {
         devPill?.text = getString(if (TesterMode.on(this)) R.string.dev_pill_tester else R.string.dev_pill)
         // The app was started again with the CLI's accessory still plugged in.
         onWorker { Links.get(this).accessory(null) }
+        Circle.get(this).opened()
         refresh.run()
         runSelfCheck()
     }
@@ -424,6 +437,16 @@ class MainActivity : QuitLockActivity() {
         peopleRow.shown(s.stage == SetupStage.READY || armed)
         // Easy to find until there is one; then People has Add another partner.
         addPartnerRow.shown((s.stage == SetupStage.READY || armed) && people.wantsFirstPartner)
+        val group = s.group
+        groupRow.shown(group != null && lifecycle != Lifecycle.NOT_OWNER)
+        groupValue.text = when {
+            group == null -> ""
+            !group.joined -> getString(R.string.group_row_asked)
+            group.inbox.isEmpty() -> ""
+            else -> resources.getQuantityString(R.plurals.group_row_inbox, group.inbox.size, group.inbox.size)
+        }
+        // Before arming, when partners join without a delay; later it is in Settings.
+        joinGroupRow.shown(group == null && s.stage == SetupStage.READY && s.enrolment.complete)
         checksRow.shown(armed)
         checksValue.text = if (s.suspended > 0) resources.getQuantityString(R.plurals.apps_suspended_count, s.suspended, s.suspended) else ""
         leaveRow.shown(lifecycle != Lifecycle.NOT_OWNER)

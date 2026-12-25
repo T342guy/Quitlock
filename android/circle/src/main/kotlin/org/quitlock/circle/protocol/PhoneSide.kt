@@ -91,6 +91,6 @@ sealed interface Accepted {
     /** The app log it asked for could not be sent. It can be accepted again. */
     data object NotSent : Accepted
 
-    /** It is no longer there. */
+    /** It is no longer there, or not the same as it was. */
     data object Gone : Accepted
 }

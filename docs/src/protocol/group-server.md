@@ -3,7 +3,7 @@ title: "Group server"
 description: "What a phone and a group's own server say to each other: signed messages from the phone, the server's replies, and the rules the phone keeps."
 ---
 
-A group may run a [server of its own](../design/connecting.md), QuitLock Circle, which the holder of a phone can join. This page is the format the two speak. The code is `android/circle`, which the app and the server's project both build, so they cannot read it differently.
+A group may run a [server of its own](../design/connecting.md#a-groups-own-server), QuitLock Circle, which the holder of a phone can join. This page is the format the two speak. The code is `android/circle`, which the app and the server's project both build, so they cannot read it differently.
 
 The phone always calls. The server never connects to a phone, and nothing here needs push messages. QuitLock's own [bundles](bundles.md) are carried unchanged, and the phone judges them by the same [rules](verification.md) as from anywhere else.
 
@@ -48,7 +48,7 @@ In `sync`:
 - **`answers`** say what the holder did with items: `{"code":"delayed","item":"<id>","step":"accepted"}`. `step` is `accepted`, `declined` or `failed`. `code` is the effect, or a [result code](verification.md#acceptance).
 - **`now`** is the phone's clock. The server shows how far off it is.
 
-Before a leader accepts, a sync sends no history, and the server keeps nothing but the time.
+Before a leader accepts, `join` gives the device's `maker`, `model` and `system` without `details`, and a sync only asks whether one has: its overview has the app's version and an empty `device` and `status`, and it has no history and no waiting change. The server keeps nothing of it but the time. Once accepted, the phone sends everything at once, in the same sync.
 
 ## The overview
 
@@ -95,12 +95,12 @@ A person is shown as **Dana · Youth pastor (Leader)**: nickname, title, and the
 `PhoneLink` keeps these rules, for the app and for the server project's simulated phone alike:
 
 1. **What the server sends waits in an inbox.** It does not reach the acceptance path, and does not take the place of the one change that can wait there, until the holder accepts it with their phone PIN or password.
-2. **It is checked before it is shown.** It must be for this phone, not expired, and what it says it is. Every signature on it must be from a leader's key and verify. Anything else is answered as `failed` and never shown.
+2. **It is checked before it is shown.** It must be for this phone, not expired, and what it says it is. Every signature on it must be from a leader's key and verify. Anything else is answered as `failed` and never shown. A leader who is a partner already, from an earlier time in the group, is answered as `accepted` without asking.
 3. **Partners' signatures are the one exception to 1.** They are added without asking, but only to the change already waiting on the phone, compared byte for byte, and only when each is by a partner of this phone. The holder approved that change themself. At most one such offer is made in a sync.
 4. **Accepting changes no rule.** QuitLock then judges the bundle as if it had come over USB: who must approve, and how long it waits.
 5. **Leaving works at once,** whether or not the server can be reached, and even while a sync is running. The phone forgets the group first and tells the server afterwards. An answer that arrives late changes nothing. Partners stay partners, since removing one loosens protection.
 
-A server that is wrong, slow or dishonest can therefore hide things from the group and waste a little of the phone's data, and no more ([Threat model](../design/threat-model.md)).
+A server that is wrong, slow or dishonest can therefore hide things from the group and waste a little of the phone's data, and no more ([Threat model](../design/threat-model.md#a-groups-own-server)).
 
 ## Becoming a partner
 

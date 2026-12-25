@@ -14,6 +14,7 @@ import org.quitlock.core.DelayTier
 import org.quitlock.core.DnsFailover
 import org.quitlock.core.DnsMigration
 import org.quitlock.core.Effects
+import org.quitlock.core.EventSink
 import org.quitlock.core.Json
 import org.quitlock.core.Meters
 import org.quitlock.core.Pending
@@ -63,7 +64,14 @@ class Core internal constructor(
             override fun installUpdate(sha256: Bytes) = updater.install(sha256)
             override fun discardUpdate() = updater.discard()
         },
-        log = Events.get(context),
+        // A change, an approval or a countdown is what a group's leaders act
+        // on, so each asks for a sync, which does nothing in no group.
+        log = Events.get(context).let { events ->
+            EventSink { kind, data ->
+                events.record(kind, data)
+                Circle.get(appContext).syncSoon("history: $kind")
+            }
+        },
         clock = clock,
     )
 
@@ -80,7 +88,9 @@ class Core internal constructor(
      * state does: a change the verifier judged while the phone was not armed
      * (so at once) cannot then be applied to a phone that has just armed.
      */
-    fun arm(): Enforcer.Result = synchronized(processor) { enforcer.arm() }
+    fun arm(): Enforcer.Result = synchronized(processor) { enforcer.arm() }.also {
+        if (it == Enforcer.Result.Ok) Circle.get(appContext).syncSoon("armed")
+    }
 
     /** How long a re-pair waits in partner mode. In solo mode it is immediate. */
     val partnerRePairDelayMs: Long

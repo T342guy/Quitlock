@@ -76,6 +76,8 @@ java {
 
 dependencies {
     implementation(project(":core"))
+    // The messages for a group's own server; CircleTransport.kt sends them.
+    implementation(project(":circle"))
     // Logging and log dumps (Tracemark, docs/src/dev/debugging.md).
     implementation("com.github.T342guy.tracemark:tracemark:0.3.0")
     // Dev builds only: send the log live to a computer (LogStream). It holds

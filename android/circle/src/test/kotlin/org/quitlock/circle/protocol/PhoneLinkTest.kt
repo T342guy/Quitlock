@@ -190,15 +190,48 @@ class PhoneLinkTest {
     @Test
     fun aLogThatWasNotSentCanBeAcceptedAgain() {
         joined()
-        reply = { synced(items = listOf(Item("i1", Item.Kind.LOG_REQUEST, dana.id))) }
+        val request = Item("i1", Item.Kind.LOG_REQUEST, dana.id)
+        reply = { synced(items = listOf(request)) }
         link.sync()
         reply = { throw IOException("down") }
-        assertEquals(Accepted.NotSent, link.accept("i1", FakePhone.PIN))
+        assertEquals(Accepted.NotSent, link.accept(request, FakePhone.PIN))
         assertEquals(1, link.state?.inbox?.size)
         reply = { ServerReply.Done }
-        assertIs<Accepted.Done>(link.accept("i1", FakePhone.PIN))
+        assertIs<Accepted.Done>(link.accept(request, FakePhone.PIN))
         assertEquals(listOf(Answer("i1", Answer.Step.ACCEPTED)), link.state?.answers)
-        assertEquals(Accepted.Gone, link.accept("i1", FakePhone.PIN))
+        assertEquals(Accepted.Gone, link.accept(request, FakePhone.PIN))
+    }
+
+    @Test
+    fun onlyWhatTheHolderWasShownCanBeAccepted() {
+        joined()
+        val shown = Item("i1", Item.Kind.LOG_REQUEST, dana.id, note = "Please")
+        reply = { synced(items = listOf(shown)) }
+        link.sync()
+        // Another thing under the same ID, while the holder types their PIN.
+        reply = { synced(items = listOf(shown.copy(note = "Something else"))) }
+        link.sync()
+        assertEquals(Accepted.Gone, link.accept(shown, FakePhone.PIN))
+        assertTrue(asks.none { it.ask is Ask.SendLog })
+        assertEquals(1, link.state?.inbox?.size)
+    }
+
+    @Test
+    fun aLeaderWhoIsAPartnerAlreadyIsNotAskedAbout() {
+        joined()
+        val add = danaKey.bundle(Payloads.addPartner(phone.deviceId!!, danaKey.publicKey, now))
+        reply = { synced(items = listOf(Item("i1", Item.Kind.ADD_LEADER, dana.id, Bytes(add)))) }
+        link.sync()
+        assertEquals("i1", link.state?.inbox?.single()?.id)
+
+        // The same offer after joining again, with the partner kept from the last time.
+        link.forget()
+        phone.partnerKeys = listOf(danaKey.publicKey)
+        joined()
+        link.sync()
+        assertTrue(assertNotNull(link.state).inbox.isEmpty())
+        assertEquals(listOf(Answer("i1", Answer.Step.ACCEPTED)), link.state?.answers)
+        assertTrue(phone.offered.isEmpty(), "nothing was changed for it")
     }
 
     @Test
@@ -228,6 +261,29 @@ class PhoneLinkTest {
         link.sync()
         assertNull(link.state)
         assertEquals(listOf(LinkEvent.ASKED, LinkEvent.JOINED, LinkEvent.ENDED), phone.events)
+    }
+
+    @Test
+    fun aPhoneNotYetAcceptedSaysNothingOfItself() {
+        phone.lines = listOf("one", "two")
+        phone.waitingChange = Envelope.encode("{}".toByteArray(), emptyList())
+        assertIs<ServerReply.Asked>(link.join(address, "Sam"))
+        assertTrue(phone.overview().device.details.isNotEmpty())
+        assertEquals(phone.overview().device.copy(details = emptyList()), assertIs<Ask.Join>(asks.single().ask).device)
+        reply = { ServerReply.Asked("Tuesday group") }
+        link.sync()
+        val asking = syncs.single()
+        assertEquals(Overview("1.0.0", "dev", Device(), jsonOf()), asking.overview)
+        assertTrue(asking.history.isEmpty())
+        assertNull(asking.waiting)
+
+        // Accepted since: that sync brings the news, and one more follows with everything.
+        asks.clear()
+        reply = { synced(historyFrom = if ((it as Ask.Sync).history.isEmpty()) 0 else phone.lines.size.toLong()) }
+        link.sync()
+        assertEquals(listOf(false, true), syncs.map { it.waiting != null })
+        assertEquals(phone.lines.toList(), syncs.last().history)
+        assertEquals(phone.overview(), syncs.last().overview)
     }
 
     @Test

@@ -322,17 +322,7 @@ class Links private constructor(context: Context, private val core: Core) {
         }
 
         override fun request(op: String, request: Json.Obj): Json.Obj? = when (op) {
-            // Read-only: the last self-check's result, not a new one (which
-            // repairs, and can take longer than the computer waits).
-            "status" -> Json.Obj(
-                mapOf(
-                    "state" to Json.Str(stateName()),
-                    "mode" to Json.Str(enforcer.store.load().mode),
-                    // Public keys only: the CLI shows whose they are and needs them to remove one.
-                    "owner_keys" to Json.Arr(enforcer.store.load().ownerKeys.map { Json.Str(it.toHex()) }),
-                    "self_check" to Json.Arr(enforcer.lastProblems.map { Json.Str(it.filter { c -> c >= ' ' }) }),
-                ) + configFields() + pendingFields() + partnerField() + peopleFields() + suspendedField()
-            )
+            "status" -> status()
             "config" -> Json.Obj(enforcer.store.load().config?.let { mapOf("config" to it) } ?: emptyMap())
             // The waiting change, so a partner in person can see and sign it
             // (docs/src/protocol/sessions.md, "Waiting change").
@@ -357,6 +347,22 @@ class Links private constructor(context: Context, private val core: Core) {
 
         override fun bundle(bytes: ByteArray, apk: ByteArray?) = processor.process(bytes, apk, BundleProcessor.Via.SESSION)
     }
+
+    /**
+     * The status response (docs/src/protocol/sessions.md, "Status response"),
+     * which a group's server gets as well ([Circle]). Read-only: it has the
+     * last self-check's result, not a new one (which repairs, and can take
+     * longer than the computer waits).
+     */
+    internal fun status(): Json.Obj = Json.Obj(
+        mapOf(
+            "state" to Json.Str(stateName()),
+            "mode" to Json.Str(enforcer.store.load().mode),
+            // Public keys only: the CLI shows whose they are and needs them to remove one.
+            "owner_keys" to Json.Arr(enforcer.store.load().ownerKeys.map { Json.Str(it.toHex()) }),
+            "self_check" to Json.Arr(enforcer.lastProblems.map { Json.Str(it.filter { c -> c >= ' ' }) }),
+        ) + configFields() + pendingFields() + partnerField() + peopleFields() + suspendedField()
+    )
 
     /**
      * The enrolled config's headline settings; none before a config has

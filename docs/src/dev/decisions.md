@@ -29,7 +29,7 @@ The enrolment after a re-pair carries a config, so it replaces the config as wel
 
 ### A partner far away and a change made on the phone (2026-12-17)
 
-A change proposed on the phone waits as an unsigned draft, with the owner's approval recorded by the phone. A partner far away has no way to approve it: the desktop app offers a copy for a far-away partner only when the owner sends a change from the computer, and its Approvals refuse to approve an unsigned file. Such a change can be approved on the phone with the partner's phone PIN, or in person on their computer. One way to close the gap: on the owner's computer, offer the waiting change as a file, and let a partner approve a draft that is waiting on the phone with the owner's approval already given there. The phone would check it as it does every approval. [A group's own server](#a-groups-own-server-2026-12-24) would close the gap for those who join one, once the app can. Whether to close it by file as well is left for the owner to decide.
+A change proposed on the phone waits as an unsigned draft, with the owner's approval recorded by the phone. A partner far away has no way to approve it: the desktop app offers a copy for a far-away partner only when the owner sends a change from the computer, and its Approvals refuse to approve an unsigned file. Such a change can be approved on the phone with the partner's phone PIN, or in person on their computer. One way to close the gap: on the owner's computer, offer the waiting change as a file, and let a partner approve a draft that is waiting on the phone with the owner's approval already given there. The phone would check it as it does every approval. [A group's own server](#a-groups-own-server-2026-12-24) closes the gap for those who join one, since the server passes on the waiting change and the partner's signature. Whether to close it by file as well is left for the owner to decide.
 
 ### Android backup on a QuitLock phone (2026-12-18)
 
@@ -52,7 +52,13 @@ The rule was written against depending on a controlling or paid service, run by 
 - **Private keys stay with the partners,** never on the server.
 - **No alerts and no remote cancel,** as before.
 
-**Not built in the app yet.** It will be the first networking code in a release build, so the change that adds it also updates `scripts/check-invariants.sh`, for that one use, and the [threat model](../design/threat-model.md). The server is a project of its own, QuitLock Circle.
+The server is a project of its own, QuitLock Circle. The app's side was built the same day ([Connecting](../design/connecting.md#a-groups-own-server)), with these choices:
+
+- **The shared code lives in this repository,** in `android/circle`, and the server's project builds it from here (owner decision). The app must build from its own source alone, and a format kept in two places drifts apart.
+- **One file may use the network,** `CircleTransport.kt`, and `scripts/check-invariants.sh` names it. It uses Android's own `HttpURLConnection`: an HTTP library would be the app's largest dependency, for one kind of request.
+- **No new permission.** So a server only on the home network should not work on Android 17, which wants `ACCESS_LOCAL_NETWORK` for that. A group's server needs a public address anyway for leaders who are far away.
+- **No notification for new items.** Android 13 and later would need another permission for it, and nothing in the inbox is urgent. The main screen counts them.
+- **The history names no group and nobody in it,** only the steps: the desktop programs and every partner can read it, and so can the next group.
 
 ## Newest Kotlin and Java (2026-12-24)
 

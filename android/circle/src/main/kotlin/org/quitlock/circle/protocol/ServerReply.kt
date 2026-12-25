@@ -1,9 +1,12 @@
 /* What a server answers a phone (docs/src/protocol/group-server.md, "Replies"). */
 package org.quitlock.circle.protocol
 
+import org.quitlock.core.Body
 import org.quitlock.core.Bytes
 import org.quitlock.core.CanonicalJson
+import org.quitlock.core.Envelope
 import org.quitlock.core.Json
+import org.quitlock.core.Payload
 
 /** A leader as the phone shows them. The key is what counts; the rest is for reading. */
 data class Leader(
@@ -53,6 +56,12 @@ data class Item(
 
         /** Please send the app log. */
         LOG_REQUEST("log_request"),
+    }
+
+    /** What [bundle] asks QuitLock to do, for showing it, or null if there is none or it cannot be read. */
+    fun body(): Body? {
+        val payload = bundle?.let { Envelope.decode(it.toByteArray()) }?.payload ?: return null
+        return (Payload.parse(payload) as? Payload.Companion.Parsed.Ok)?.payload?.body
     }
 
     fun toJson() = jsonOf(

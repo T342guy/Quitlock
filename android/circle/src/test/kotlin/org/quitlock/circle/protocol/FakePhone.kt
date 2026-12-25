@@ -45,7 +45,7 @@ class FakePhone : PhoneSide {
 
     override fun overview(): Overview {
         onOverview()
-        return Overview("1.0.0", "dev", Device("Test", "Phone", "No Android"), jsonOf("state" to json("unarmed")))
+        return Overview("1.0.0", "dev", Device("Test", "Phone", "No Android", listOf("battery" to "80 %")), jsonOf("state" to json("unarmed")))
     }
 
     override fun history(from: Long): List<String> = lines.drop(from.toInt()).take(PAGE)

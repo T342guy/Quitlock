@@ -18,7 +18,8 @@ private val trace = logger("UpkeepJob")
 /**
  * The periodic job (docs/src/design/enforcement.md, "Self-check"): applies a pending action that came
  * due, runs the self-check and judges newly installed apps, even when
- * nobody opens the app. Android runs periodic jobs at most every 15 minutes.
+ * nobody opens the app. Then it reports to the group's server, if the phone
+ * is in a group ([Circle]). Android runs periodic jobs at most every 15 minutes.
  */
 class UpkeepJob : JobService() {
     override fun onStartJob(params: JobParameters): Boolean {
@@ -31,6 +32,8 @@ class UpkeepJob : JobService() {
                 val core = Core.get(this)
                 core.upkeep(if (params.jobId == SESSION_END_ID) "job after a debugging window" else "periodic job")
                 core.awaitDnsFallback()
+                // Last: it waits for the network, and nothing above may wait for it.
+                Circle.get(this).sync("periodic job")
             } finally {
                 jobFinished(params, false)
             }

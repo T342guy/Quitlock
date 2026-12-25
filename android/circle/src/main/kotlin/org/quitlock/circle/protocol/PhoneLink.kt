@@ -75,7 +75,8 @@ class PhoneLink(
             check(store.load() == null) { "leave the current group first" }
             store.save(LinkState(server, alias, seed))
         }
-        val reply = send(seed, Ask.Join(alias, phone.overview().device))
+        // Who is asking, for the leader who decides. The details come once one has accepted.
+        val reply = send(seed, Ask.Join(alias, phone.overview().device.copy(details = emptyList())))
         // Kept only when the server took the request: a failed try leaves nothing behind.
         change(seed) { if (reply is ServerReply.Asked) it.copy(group = reply.group, lastError = null) else null }
         trace.info("asked to join", "reply" to (reply?.wire ?: "none"))
@@ -100,9 +101,7 @@ class PhoneLink(
         var last: ServerReply? = null
         for (round in 1..MAX_ROUNDS) {
             val before = state?.takeIf { it.seed == seed } ?: return last
-            val lines = if (before.joined) phone.history(before.historyFrom) else emptyList()
-            val overview = phone.overview().copy(lastError = before.lastError)
-            val reply = send(seed, Ask.Sync(overview, lines, phone.waiting()?.let(::Bytes), before.answers, nowMs()))
+            val reply = send(seed, if (before.joined) fullReport(before) else stillAsking(before))
             last = reply
             when (reply) {
                 is ServerReply.Synced -> take(seed, reply, before.answers)
@@ -111,19 +110,36 @@ class PhoneLink(
                 else -> {}
             }
             val after = state?.takeIf { it.seed == seed } ?: return reply
-            if (reply !is ServerReply.Synced || phone.history(after.historyFrom).isEmpty()) return reply
+            if (reply !is ServerReply.Synced) return reply
+            // Just accepted: the server has nothing of this phone yet.
+            if (!before.joined) continue
+            if (phone.history(after.historyFrom).isEmpty()) return reply
             // The server took none of them: sending them again now would change nothing.
-            if (before.joined && after.historyFrom <= before.historyFrom) return reply
+            if (after.historyFrom <= before.historyFrom) return reply
             if (elapsedMs() - started > MAX_SYNC_MS) break
         }
         trace.info("sync stopped with history left to send", "then" to "the rest goes with the next one")
         return last
     }
 
+    private fun fullReport(state: LinkState) = Ask.Sync(
+        phone.overview().copy(lastError = state.lastError), phone.history(state.historyFrom),
+        phone.waiting()?.let(::Bytes), state.answers, nowMs(),
+    )
+
+    /** Until a leader accepts the phone, whoever runs the server learns no more than the request to join said. */
+    private fun stillAsking(state: LinkState): Ask.Sync {
+        val overview = phone.overview()
+        return Ask.Sync(Overview(overview.appVersion, overview.build, Device(), jsonOf(), lastError = state.lastError), now = nowMs())
+    }
+
     private fun take(seed: Bytes, reply: ServerReply.Synced, sent: List<Answer>) {
         val deviceId = phone.deviceId
-        // Checked before the state is locked: verifying signatures takes a while.
+        // Read and checked before the state is locked: verifying signatures takes a while.
         val problems = reply.items.associate { it.id to problemWith(it, reply.leaders, deviceId) }
+        val partners = phone.partnerKeys
+        // Partners stay when a phone leaves a group, so one that joins again may have this leader already.
+        val done = reply.items.filter { problems[it.id] == null && (it.body() as? Body.KeyAdd)?.publicKey in partners }.map { it.id }.toSet()
         var newlyJoined = false
         val after = change(seed) { before ->
             newlyJoined = !before.joined
@@ -134,16 +150,19 @@ class PhoneLink(
             }
             val answers = before.answers - sent.toSet()
             val answered = (answers + sent).map { it.item }.toSet()
-            val (inbox, unusable) = reply.items.filter { it.id !in answered }.partition { problems[it.id] == null }
-            val failed = unusable.map { Answer(it.id, Answer.Step.FAILED, problems.getValue(it.id).orEmpty()) }
+            val new = reply.items.filter { it.id !in answered }
+            val settled = new.mapNotNull { item ->
+                problems[item.id]?.let { Answer(item.id, Answer.Step.FAILED, it) } ?: Answer(item.id, Answer.Step.ACCEPTED).takeIf { item.id in done }
+            }
+            val inbox = new.filter { item -> settled.none { it.item == item.id } }
             before.copy(
                 joined = true, group = reply.group, alias = reply.alias, leaders = leaders, inbox = inbox,
-                answers = answers + failed, historyFrom = reply.historyFrom, lastSync = nowMs(), lastError = null,
+                answers = answers + settled, historyFrom = reply.historyFrom, lastSync = nowMs(), lastError = null,
             )
         } ?: return
         trace.info(
             "synced", "leaders" to after.leaders.size, "inbox" to after.inbox.size,
-            "unusable" to problems.count { it.value != null }, "history_from" to reply.historyFrom,
+            "unusable" to problems.count { it.value != null }, "partners_already" to done.size, "history_from" to reply.historyFrom,
         )
         if (newlyJoined) phone.happened(LinkEvent.JOINED)
     }
@@ -220,16 +239,20 @@ class PhoneLink(
         return if (fits) null else ResultCode.NOT_PERMITTED.wire
     }
 
-    /** Accept [id] as the owner, with their phone PIN or password. Slow on purpose: call it off the main thread. */
-    fun accept(id: String, secret: String): Accepted = synchronized(accepting) {
+    /**
+     * Accept [item] as the owner, with their phone PIN or password. It must
+     * be the very item the holder was shown: a sync since may have brought
+     * another one under the same ID. Slow on purpose: call it off the main thread.
+     */
+    fun accept(item: Item, secret: String): Accepted = synchronized(accepting) {
         val before = state
-        val item = before?.inbox?.firstOrNull { it.id == id } ?: return Accepted.Gone
+        if (before == null || item !in before.inbox) return Accepted.Gone
         // Checked first, so a wrong PIN leaves nothing waiting on the phone.
         val check = phone.checkOwner(secret)
         if (check != SecretCheck.Right) return Accepted.NotApproved(check)
         if (item.kind == Item.Kind.LOG_REQUEST) {
             if (!sendLog()) return Accepted.NotSent
-            answer(before.seed, item, Answer(id, Answer.Step.ACCEPTED))
+            answer(before.seed, item, Answer(item.id, Answer.Step.ACCEPTED))
             phone.happened(LinkEvent.ACCEPTED, item.kind)
             return Accepted.Done(BundleResult(ResultCode.OK))
         }
@@ -239,7 +262,7 @@ class PhoneLink(
             (phone.approveAsOwner(secret) as? Approval.Done)?.result ?: offered
         } else offered
         val step = if (result.code == ResultCode.OK) Answer.Step.ACCEPTED else Answer.Step.FAILED
-        answer(before.seed, item, Answer(id, step, if (step == Answer.Step.ACCEPTED) result.effect else result.code.wire))
+        answer(before.seed, item, Answer(item.id, step, if (step == Answer.Step.ACCEPTED) result.effect else result.code.wire))
         trace.info("item accepted", "kind" to item.kind.wire, "code" to result.code.wire, "effect" to result.effect)
         phone.happened(LinkEvent.ACCEPTED, item.kind)
         Accepted.Done(result)

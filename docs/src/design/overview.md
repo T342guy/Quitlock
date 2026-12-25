@@ -10,7 +10,7 @@ QuitLock has two parts and no server.
 | Android app | Kotlin | Device owner. Applies and enforces policy. Shows status and countdowns. |
 | Desktop programs: the desktop app (`quitlock-gui`) and the CLI (`quitlock`) | Rust | Set the phone up, keep the keys, and send signed changes to the phone. Both are built on one library, `quitlock-core` (`desktop/`). |
 
-They meet in two places:
+They meet in two places (a group may add [a server of its own](connecting.md#a-groups-own-server), which carries bundles between its leaders and a phone that joined it):
 
 - The desktop programs **connect** to the app over USB for each command: over adb when the phone has it on, otherwise over the USB accessory. The phone answers while it is unlocked, with nothing to tap. See [Connecting](connecting.md).
 - A **bundle** is one change: a config, an app update, a key, an exit. Every change is a bundle, whether it arrives over USB or as an imported file. It is signed on a computer, approved on the phone with a phone secret, or both. See [Authorisation](authorisation.md) and, for the format, [Bundles](../protocol/bundles.md).
@@ -19,15 +19,16 @@ The user should never have to think about bundles: they plug the phone in, choos
 
 ## No third-party services
 
-QuitLock has no server, no account and no cloud service, and relies on no one else's ([No third-party services](invariants.md#no-third-party-services)). Its parts talk to each other directly: today over a USB cable, or by a file. A direct connection between the devices of the owner and partners, such as one over a local network, would be allowed, but none exists yet. So would a server that a group runs for itself, for those who choose to join it; no release can do that yet either.
+QuitLock has no server, no account and no cloud service, and relies on no one else's ([No third-party services](invariants.md#no-third-party-services)). Its parts talk to each other directly: today over a USB cable, or by a file. A direct connection between the devices of the owner and partners, such as one over a local network, would be allowed, but none exists yet. A group can run a server for itself, and the holder of a phone can choose to join it. That is the one exception, and nothing else needs it.
 
 What touches a network today:
 
+- **A group's own server,** only on a phone whose holder joined one. The phone reports to it and collects what the group sent ([Connecting](connecting.md#a-groups-own-server)).
 - **The DNS filter.** Android's resolver sends every name lookup on the phone to it. QuitLock only sets the filter and locks it.
 - **The release download, on the computer.** The desktop app's setup, `quitlock provision --github`, `quitlock update --github` and the desktop app's **Update from GitHub…** download a release APK from the project's GitHub releases. It then goes through the same signed update path as any other APK.
 - **The DNS filter check, on the computer.** A DNS filter host is checked to answer DNS over TLS before the phone is told to use it.
 
-The app's own code opens no network connection. It holds Android's `INTERNET` permission for a single platform call, and reads whether its network works, both explained in [No third-party services](invariants.md#no-third-party-services).
+On a phone in no group, the app's own code opens no network connection. It also needs Android's `INTERNET` permission for one platform call, and reads whether its network works, both explained in [No third-party services](invariants.md#no-third-party-services).
 
 ## Who it defends against
 

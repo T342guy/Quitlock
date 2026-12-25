@@ -564,6 +564,8 @@ class Enforcer(context: Context, private val adbManaged: Boolean? = null, browse
 
         trace.info("policies released, clearing enrolment and device owner", "private_dns_left" to dnsLeft)
         clearLabels()
+        // Before the device ID goes, which a last message to the group needs.
+        Circle.get(appContext).forgetForRemoval()
         store.clearEnrolment()
         // Deprecated since API 26 as "for testing", but it is the only way to
         // give up device owner without a factory reset. See docs/src/dev/platform-facts.md.

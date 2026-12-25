@@ -21,6 +21,7 @@ class MetersTest {
                 "connection.time_ms", "connections.refused", "connections.requests",
                 "dns.test_time_ms", "dns.to_fallback", "dns.to_primary",
                 "apps.judged", "apps.suspended",
+                "group.sync_time_ms", "group.syncs_failed",
                 "windows.opened", "failures.contained",
             ),
             Metrics.snapshot().map { it.name },

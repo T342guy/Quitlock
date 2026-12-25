@@ -10,6 +10,7 @@ Nothing here is a promise. Plans change, and an item still being decided may not
 ## Planned
 
 - **Groups in the desktop app.** A roster for a group whose members each have the same partners, for example two leaders as partners for every member, with change files for the whole group and **Join a group** in setup. The phone side, up to ten partners and the partners' rule, is done ([Made for groups](decisions.md#made-for-groups-2026-12-03)).
+- **A group's own server, out of beta.** Before the **Beta** tag goes, it has to work on a real phone, over the internet, with a certificate Android trusts, and while the phone sleeps ([Manual checks](manual-checks.md#a-groups-own-server-added-2026-12-24)). Then its format is fixed, and later versions keep it working like the others ([Versions and compatibility](../protocol/compatibility.md#a-groups-own-server)).
 - **Portable keys.** Keys kept on a USB stick in a folder beside the desktop program, so that a partner can approve from any computer. Such a key would be locked by a password, never a PIN, since a stick is easily copied.
 - **More browsers verified.** Chromium-based browsers that read Android's managed configuration are candidates until a phone test shows that they follow it ([Browsers](../guide/browsers.md)).
 - **More tested phones.** Reports from people who use QuitLock show which phones it works on ([Tested devices](../guide/tested-devices.md), [Compatibility reports wanted](../advisories/compatibility-reports.md)).

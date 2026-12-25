@@ -16,7 +16,7 @@ It makes your own Android phone a much harder place to find adult content, and m
 
 ### Is it free?
 
-Yes. QuitLock is free and open-source software under the GPLv3. There is no account, no subscription, no advertising, and no server that it needs. The phone app sends nothing anywhere, unless you join [your group's own server](group.md); the computer goes online only to download a QuitLock release from GitHub and to check that a DNS filter answers.
+Yes. QuitLock is free and open-source software under the GPLv3. There is no account, no subscription, no advertising, and no server that it needs. The phone app sends nothing anywhere, unless you join [your group's own server](group.md), a beta feature; the computer goes online only to download a QuitLock release from GitHub and to check that a DNS filter answers.
 
 ### Who is it for?
 
@@ -149,7 +149,7 @@ The change they are asked to approve, in plain words. Never what you browse or w
 
 ### Can my partner approve from far away?
 
-Yes, in two ways: with a file you send each other ([Partners](partner.md#approving)), or, if your group runs a server of its own, on its website ([A group's own server](group.md)).
+Yes, in two ways: with a file you send each other ([Partners](partner.md#approving)), or, if your group runs a server of its own, on its website ([A group's own server](group.md), a beta feature).
 
 ### What if my partner is no longer around?
 

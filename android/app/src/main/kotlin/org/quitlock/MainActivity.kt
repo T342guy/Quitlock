@@ -261,11 +261,11 @@ class MainActivity : QuitLockActivity() {
         addPartnerRow = navRow(more, R.string.add_partner, R.drawable.ic_person_add) {
             startActivity(Intent(this, PeopleActivity::class.java).putExtra(PeopleActivity.EXTRA_ADD_PARTNER, true))
         }.first
-        navRow(more, R.string.group_title, R.drawable.ic_group) { startActivity(Intent(this, GroupActivity::class.java)) }.let { (row, value) ->
+        navRow(more, R.string.group_title, R.drawable.ic_group, beta = true) { startActivity(Intent(this, GroupActivity::class.java)) }.let { (row, value) ->
             groupRow = row
             groupValue = value
         }
-        joinGroupRow = navRow(more, R.string.group_join, R.drawable.ic_group) { startActivity(Intent(this, GroupActivity::class.java)) }.first
+        joinGroupRow = navRow(more, R.string.group_join, R.drawable.ic_group, beta = true) { startActivity(Intent(this, GroupActivity::class.java)) }.first
         navRow(more, R.string.section_checks, R.drawable.ic_checks) { startActivity(Intent(this, ChecksActivity::class.java)) }.let { (row, value) ->
             checksRow = row
             checksValue = value

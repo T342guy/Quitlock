@@ -6,6 +6,9 @@ description: "A group can run a server for itself, so its leaders can help from 
 > [!TIP]
 > **In short:** if your group runs its own QuitLock server, you can join it from your phone. Your leaders then see how QuitLock is doing on it, suggest changes, and approve yours from far away. Nothing they send does anything until you accept it with your phone PIN or password, and you can leave at any time with one tap. You never need a group: QuitLock works fully without one.
 
+> [!WARNING]
+> **This is a beta feature.** It works, but it is still being worked on: it may have bugs, and how the phone and the server talk may still change, so a group may have to update its server and its phones together. It has not been tried on a real phone over the internet yet ([Open items](../dev/open-items.md)). A fault in it cannot loosen your protection or stop you leaving, the group or QuitLock.
+
 Partners approve a change on your phone or with a computer. That is hard when they live far away, or when two leaders help a whole group. For that, a group can run a small server of its own, called [QuitLock Circle](https://github.com/T342guy/Quitlock-circle). Someone in the group hosts it. QuitLock's makers do not run one, and never see any of it.
 
 > [!IMPORTANT]

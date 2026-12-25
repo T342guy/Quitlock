@@ -58,6 +58,7 @@ The server is a project of its own, QuitLock Circle. The app's side was built th
 - **One file may use the network,** `CircleTransport.kt`, and `scripts/check-invariants.sh` names it. It uses Android's own `HttpURLConnection`: an HTTP library would be the app's largest dependency, for one kind of request.
 - **No new permission.** So a server only on the home network should not work on Android 17, which wants `ACCESS_LOCAL_NETWORK` for that. A group's server needs a public address anyway for leaders who are far away.
 - **No notification for new items.** Android 13 and later would need another permission for it, and nothing in the inbox is urgent. The main screen counts them.
+- **It is a beta** (owner, 2026-12-25): it is merged and in every build, with a **Beta** tag on the phone and in the book, since it is still being worked on. The tag also says that its format is not yet part of the promise to released phones ([Versions and compatibility](../protocol/compatibility.md#a-groups-own-server)). It loosens no invariant. What has to happen before the tag goes is in the [roadmap](roadmap.md#planned).
 - **The history names no group and nobody in it,** only the steps: the desktop programs and every partner can read it, and so can the next group.
 
 ## Newest Kotlin and Java (2026-12-24)

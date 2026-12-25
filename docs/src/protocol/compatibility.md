@@ -15,6 +15,7 @@ Phones that run a release keep speaking the formats they shipped with until they
 | Event log | no version field; the kinds of [Event log](event-log.md) | [Event log](event-log.md) |
 | Key file | `QLK1` | [Key files](files.md) |
 | Partner invite | `quitlock_invite` = 1 | [Key files](files.md#partner-invite-and-reply-files) |
+| Group server (beta) | `v` = 1, envelope `QLC1` | [Group server](group-server.md) |
 
 ## Compatibility with released phones
 
@@ -29,6 +30,10 @@ Every later desktop program must be able to:
 Phones running 1.0.0-rc1 count an `update` as loosening: while armed it waits out the delay, and in partner mode it needs the partners. Later versions apply it at once with the owner's approval ([Decisions](../dev/decisions.md#app-updates-apply-at-once-2026-12-19)). The desktop programs tell the two apart by the version in the phone's hello (`update_loosens` in `desktop/core/src/update.rs`) and say which applies before anything is signed.
 
 Today the desktop programs speak only protocol 2 and refuse a hello with any other number (`PROTOCOL_VERSION` in `desktop/core/src/session.rs`). The first breaking protocol change must change that refusal, not only bump the number: for example by keeping protocol 2 for the hello, status, an update, a re-pair and an exit.
+
+### A group's own server
+
+What a phone and a [group's own server](group-server.md) say to each other is a beta, and not part of the promise above. It may change in ways that break it, so a group may have to update its server and its phones together. Two things hold even so: a phone and a server that no longer understand each other cost the group its view of the phone and nothing else, and leaving works at once. What the server carries, bundles, the status and the event log, keeps the promise everywhere.
 
 ## How each format can grow
 

@@ -46,7 +46,7 @@ Any computer the unlocked phone is plugged into can read the status, the config 
 
 ## A group's own server
 
-A group may run a server for itself, [QuitLock Circle](https://github.com/T342guy/Quitlock-circle), so that its leaders can help with each other's phones from far away. The holder joins it from the phone, or not at all. QuitLock works fully without one ([No third-party services](invariants.md#no-third-party-services)).
+A group may run a server for itself, [QuitLock Circle](https://github.com/T342guy/Quitlock-circle), so that its leaders can help with each other's phones from far away. The holder joins it from the phone, or not at all. QuitLock works fully without one ([No third-party services](invariants.md#no-third-party-services)). It is a beta feature: the messages may still change ([Versions and compatibility](../protocol/compatibility.md#a-groups-own-server)).
 
 **The phone calls, and never answers a call.** It sends one signed message over HTTPS to the address the holder typed, reads the answer and closes the connection. That happens:
 

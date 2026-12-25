@@ -5,6 +5,9 @@ description: "What a phone and a group's own server say to each other: signed me
 
 A group may run a [server of its own](../design/connecting.md#a-groups-own-server), QuitLock Circle, which the holder of a phone can join. This page is the format the two speak. The code is `android/circle`, which the app and the server's project both build, so they cannot read it differently.
 
+> [!NOTE]
+> This is a **beta**: the format may change, also in ways that break it, until the feature leaves beta ([Versions and compatibility](compatibility.md#a-groups-own-server)).
+
 The phone always calls. The server never connects to a phone, and nothing here needs push messages. QuitLock's own [bundles](bundles.md) are carried unchanged, and the phone judges them by the same [rules](verification.md) as from anywhere else.
 
 ## Signed messages

@@ -56,7 +56,7 @@ You set it up once from a Windows or Linux computer, over a USB cable. After tha
 - **Nothing kept about you.** No account, no server it needs, no monitoring. The phone keeps a history of changes to QuitLock itself, and nothing about what you browse or which apps you use.
 - **Nothing hidden.** QuitLock is always visible on the phone and always shows whether it is on.
 - **A partner, recommended.** Someone you trust approves every loosening change with you, and two or more are better still. They see the change, never how you use the phone ([Partners](docs/src/guide/partner.md)).
-- **Help from far away, if you want it.** A group can run a server for itself, and its leaders can then approve changes from anywhere. You choose to join, and leave with one tap ([A group's own server](docs/src/guide/group.md)).
+- **Help from far away, if you want it (beta).** A group can run a server for itself, and its leaders can then approve changes from anywhere. You choose to join, and leave with one tap ([A group's own server](docs/src/guide/group.md)).
 - **Always a way out.** You can always leave after the delay, even if you lose your key ([Leaving](docs/src/guide/leaving.md)).
 
 ## Is it for you?

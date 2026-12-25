@@ -49,6 +49,7 @@ class GroupActivity : QuitLockActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val column = screen(getString(R.string.group_title), back = true)
+        header.addView(betaTag())
         notReady = card(column).apply {
             addView(text(getString(R.string.group_needs_setup), 15f, R.color.text))
             shown(false)

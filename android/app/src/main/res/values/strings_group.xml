@@ -7,6 +7,10 @@
     <string name="group_settings_detail">Leaders far away can follow this phone and approve changes, through a server your group runs itself.</string>
     <string name="group_needs_setup">Set this phone up from your computer first. Then it can join a group.</string>
 
+    <!-- Still being worked on: the tag, and what it means, said before joining. -->
+    <string name="tag_beta">Beta</string>
+    <string name="group_beta">This is a beta: it is still being worked on, may have bugs and may change. If it breaks, your protection does not, and you can leave the group at any time.</string>
+
     <!-- Joining -->
     <string name="group_join_intro">A group can run a server of its own, so its leaders can follow this phone, suggest changes and approve them from far away. Join only if you were asked to by someone you trust.</string>
     <string name="group_join_before_arming">If your leaders will be your partners, join before you arm. On an armed phone, each partner after the first waits out the full delay.</string>

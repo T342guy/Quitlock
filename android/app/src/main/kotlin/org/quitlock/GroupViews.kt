@@ -44,6 +44,8 @@ internal class JoinForm(private val host: GroupActivity, column: LinearLayout, p
     init {
         card.addView(host.sectionTitle(R.string.group_join))
         card.addView(host.text(host.getString(R.string.group_join_intro), 14f, R.color.text_muted).apply { setPadding(0, host.dp(6), 0, 0) })
+        // Before anything is typed or sent.
+        card.addView(host.text(host.getString(R.string.group_beta), 14f, R.color.text).apply { setPadding(0, host.dp(8), 0, 0) })
         card.addView(beforeArming.apply { setPadding(0, host.dp(8), 0, 0) })
         address = field(R.string.group_address, R.string.group_address_hint, InputType.TYPE_TEXT_VARIATION_URI or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS, 200)
         alias = field(R.string.group_alias, R.string.group_alias_hint, InputType.TYPE_TEXT_FLAG_CAP_WORDS, Names.MAX_NICKNAME)

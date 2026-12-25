@@ -23,7 +23,7 @@ From the top:
 - A short list of other screens:
   - **People:** the change waiting for approval, as on the main screen, so a new partner's key can be confirmed right there; the owner and every partner (up to ten), their key fingerprints, whether each one's phone PIN or password is on the phone, and the partners' rule in words; **Add a partner** first among its buttons (filled while there is none), then **Add another partner**.
   - **Add a partner**, once the phone is set up and until it has one: opens People with the two ways to add one, in person or far away ([Partners](partner.md#adding-a-partner)).
-  - **Your group:** the group you joined, with how many things it sent that you have not answered; or **Join a group**, until you arm (later it is in Settings). It shows what the group sent, with **Accept** and **Decline**, when it last synced, the leaders and which of them are your partners, a sign-in code for the website, and **Leave the group** ([A group's own server](group.md)).
+  - **Your group** (beta): the group you joined, with how many things it sent that you have not answered; or **Join a group**, until you arm (later it is in Settings). It shows what the group sent, with **Accept** and **Decline**, when it last synced, the leaders and which of them are your partners, a sign-in code for the website, and **Leave the group** ([A group's own server](group.md)).
   - **Checks and apps:** what the self-check found, a fix for battery optimization, and the apps QuitLock has suspended, each with why and, where a config change can allow it, Allow.
   - **History:** recent changes from the event log. The desktop app's History page shows all of it.
   - **Leave or recover:** how to leave, Request exit, Pair a new key, and Remove now (when not armed, and in dev builds).
@@ -36,7 +36,7 @@ If the main screen will not open, or has crashed twice in 10 minutes, QuitLock o
 
 - **Appearance:** the theme (follow the system, light or dark), how many entries History shows, and a 24-hour clock for them.
 - **Computer:** keep the screen on while a computer is connected or USB debugging is allowed (while QuitLock is showing), and the system settings for the notification shown meanwhile.
-- **Your group:** join a group's own server, or open the one you are in.
+- **Your group** (beta): join a group's own server, or open the one you are in.
 - **Protection in force:** every setting of the config, in plain words, and **Propose a change**.
 - **About:** version and build, package, device ID, key fingerprints, licence.
 - **Save a copy:** save the history as a file (`quitlock log verify <file>` checks it on a computer), a plain-text status report for someone helping you, or the app log. The app log says what QuitLock did and where it went wrong; attach it when you report a bug. It says which phone and Android version you have and names the apps QuitLock checked or suspended, but holds nothing about what you browse or how you use your apps. Android's own save dialog asks where; QuitLock needs no storage permission.

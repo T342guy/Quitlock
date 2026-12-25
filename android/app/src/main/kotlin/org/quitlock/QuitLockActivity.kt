@@ -202,9 +202,9 @@ abstract class QuitLockActivity : Activity() {
     /**
      * A row that opens another screen: an [icon] on a tile if given, [label],
      * a value on the right (set through the returned view), and a chevron.
-     * Returns the row and its value.
+     * [beta] marks a feature still being worked on. Returns the row and its value.
      */
-    internal fun navRow(parent: LinearLayout, label: Int, icon: Int? = null, onClick: () -> Unit): Pair<LinearLayout, TextView> {
+    internal fun navRow(parent: LinearLayout, label: Int, icon: Int? = null, beta: Boolean = false, onClick: () -> Unit): Pair<LinearLayout, TextView> {
         val value = text("", 14f, R.color.text_muted)
         val row = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -217,7 +217,8 @@ abstract class QuitLockActivity : Activity() {
             setOnClickListener { onClick() }
             if (icon != null) addView(iconTile(icon))
             addView(text(getString(label), 16f, R.color.text), LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
-            addView(value)
+            if (beta) addView(betaTag())
+            addView(value, LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { marginStart = dp(8) })
             addView(icon(R.drawable.ic_chevron, R.color.text_muted, 20).apply { (layoutParams as LinearLayout.LayoutParams).marginStart = dp(8) })
         }
         parent.addView(row, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
@@ -229,6 +230,9 @@ abstract class QuitLockActivity : Activity() {
         setPadding(dp(12), dp(5), dp(12), dp(5))
         background = rounded(bg, 99)
     }
+
+    /** "Beta", beside the name of a feature that is still being worked on (docs/src/guide/group.md). */
+    internal fun betaTag() = pill(getString(R.string.tag_beta), R.color.accent, R.color.armed_soft)
 
     internal enum class Style { PRIMARY, SECONDARY, DANGER }
 

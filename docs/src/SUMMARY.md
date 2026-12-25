@@ -19,7 +19,7 @@
 - [The desktop app](guide/desktop-app.md)
 - [The phone app](guide/phone-app.md)
 - [Partners](guide/partner.md)
-- [A group's own server](guide/group.md)
+- [A group's own server (beta)](guide/group.md)
 - [Keys, PINs and passwords](guide/keys.md)
 - [Browsers](guide/browsers.md)
 - [Apps QuitLock allows and blocks](guide/app-lists.md)

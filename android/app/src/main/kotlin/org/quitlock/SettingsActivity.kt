@@ -67,7 +67,11 @@ class SettingsActivity : QuitLockActivity() {
         }
 
         val group = card(column)
-        group.addView(sectionTitle(R.string.group_title))
+        group.addView(LinearLayout(this).apply {
+            gravity = Gravity.CENTER_VERTICAL
+            addView(sectionTitle(R.string.group_title), LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
+            addView(betaTag())
+        })
         linkRow(group, R.string.group_open, R.string.group_settings_detail) { startActivity(Intent(this, GroupActivity::class.java)) }
 
         protection = card(column)

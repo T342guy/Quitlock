@@ -309,6 +309,7 @@ mod tests {
             last_seq: 1,
             pairing: false,
             partner_ready: false,
+            apps: false,
         }
     }
 

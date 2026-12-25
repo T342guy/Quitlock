@@ -37,7 +37,7 @@ No, and it does not claim to be. It makes every way around it slow, visible and 
 
 ### Does QuitLock see what I do?
 
-No. It records nothing about what you browse or which apps you use. The phone keeps a history of changes to QuitLock itself, such as "armed" or "settings changed". An app appears in it only when QuitLock acts on it, for example when it suspends a browser. Nothing leaves the phone unless you copy it out yourself, or choose to join [a group's own server](group.md#what-the-group-can-see), which is shown QuitLock's settings and that history.
+No. It records nothing about what you browse or which apps you use. The phone keeps a history of changes to QuitLock itself, such as "armed" or "settings changed". An app appears in it only when QuitLock acts on it, for example when it suspends a browser. While the phone is unlocked and plugged into a computer, the desktop app there can read QuitLock's settings, that history and which apps are installed, so that you can choose apps by name. Nothing else leaves the phone unless you copy it out yourself, or choose to join [a group's own server](group.md#what-the-group-can-see), which is shown QuitLock's settings and that history.
 
 ## Phones and computers
 
@@ -145,7 +145,7 @@ No, but it is recommended. A partner is someone you trust, such as a friend or f
 
 ### What does my partner see?
 
-The change they are asked to approve, in plain words. Never what you browse or which apps you use: the phone does not record that. If you join your group's own server, its leaders also see QuitLock's settings and history ([What the group can see](group.md#what-the-group-can-see)).
+The change they are asked to approve, in plain words. Never what you browse or which apps you use: the phone does not record that. When you plug your phone into their computer, the desktop app there can also read QuitLock's settings and history, and which apps are installed. If you join your group's own server, its leaders also see QuitLock's settings and history ([What the group can see](group.md#what-the-group-can-see)).
 
 ### Can my partner approve from far away?
 

@@ -8,6 +8,8 @@ import android.graphics.drawable.AdaptiveIconDrawable
 import android.graphics.drawable.Drawable
 import dev.t342.tracemark.atMostEvery
 import dev.t342.tracemark.logger
+import org.quitlock.core.AppsReply
+import java.io.ByteArrayOutputStream
 import kotlin.time.Duration.Companion.minutes
 
 /** The developer log (docs/src/dev/debugging.md): an icon that could not be drawn, never whose. */
@@ -29,6 +31,12 @@ internal object AppIcons {
         trace.atMostEvery(1.minutes, "icon")?.warn("an app's icon could not be drawn", "error" to e.javaClass.name, "then" to "its first letter is shown")
         null
     }
+
+    /** The icons of [names] as PNGs for a computer ([AppsReply]), without those that cannot be had. */
+    fun pngs(context: Context, names: List<String>): Map<String, ByteArray> = names.mapNotNull { name ->
+        val picture = picture(context, name, AppsReply.ICON_PIXELS) ?: return@mapNotNull null
+        name to ByteArrayOutputStream().also { picture.compress(Bitmap.CompressFormat.PNG, 100, it) }.toByteArray()
+    }.toMap()
 
     /** [icon] as a picture without corners of its own, [size] pixels square. */
     fun square(icon: Drawable, size: Int): Bitmap {

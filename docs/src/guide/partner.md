@@ -49,7 +49,7 @@ You make the change as usual, in the desktop app or on the phone. The phone keep
 There are four ways:
 
 1. **On the phone:** they tap **Approve as the partner** and type their phone PIN or password. Without one on the phone, the waiting change says how they approve instead.
-2. **In person, with their computer:** plug the phone into it, unlock it, and they approve it in the desktop app under Approvals. It shows the change in plain words, asks them to confirm, and sends their signature.
+2. **In person, with their computer:** plug the phone into it, unlock it, and they approve it in the desktop app under Approvals. It shows the change in plain words, asks them to confirm, and sends their signature. While the phone is connected, their desktop app can also read QuitLock's settings and history, and which apps are installed.
 3. **Far away:** when a change you send from the desktop app needs a partner who is far away, the app offers to save a copy for them; send them the file, which holds no secrets. They open it under Approvals, **Open a change file…**, approve it and save it. They send it back, and you open it the same way and send it to the phone. A change proposed on the phone itself cannot go as a file yet: your partner approves it on the phone, in person or on your group's website.
 4. **On your group's website (beta):** if you joined [your group's own server](group.md) and your partner is a leader there, they approve it in their browser, from anywhere. That works for every change, one proposed on the phone too.
 

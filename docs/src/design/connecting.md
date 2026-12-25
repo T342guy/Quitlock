@@ -5,7 +5,7 @@ description: "How the desktop programs reach the phone over USB, through the USB
 
 A desktop program reaches the app over USB, does its work and disconnects. There is nothing to open on the phone first: the app answers any computer while the phone is **unlocked**, and refuses while it is locked. The wire format is in [Connection protocol](../protocol/sessions.md).
 
-A connection adds convenience, not trust ([One way in](invariants.md#one-way-in)). Every change is a signed bundle, checked exactly as an imported file is ([Acceptance](../protocol/verification.md#acceptance)). The rest is read-only: the status, the config, the waiting change and the event log.
+A connection adds convenience, not trust ([One way in](invariants.md#one-way-in)). Every change is a signed bundle, checked exactly as an imported file is ([Acceptance](../protocol/verification.md#acceptance)). The rest is read-only: the status, the config, the waiting change, the event log and the apps on the phone.
 
 ## Transports
 
@@ -42,7 +42,9 @@ Opening and closing are both in the event log (`debug_window_open`, and `debug_w
 
 ## What a connection exposes
 
-Any computer the unlocked phone is plugged into can read the status, the config and the event log. It can send bundles, which the phone rejects unless they are signed by an enrolled key. That is no more than the phone's own screen shows to whoever holds it.
+Any computer the unlocked phone is plugged into can read the status, the config, the event log and [which apps are installed](../protocol/sessions.md#the-apps), with nothing to tap on the phone. A partner's computer is no different. It can send bundles, which the phone rejects unless they are signed by an enrolled key. That is no more than the phone's own screens show to whoever holds it.
+
+The list of apps is there so that apps can be chosen by name on the computer. The desktop app asks for it only when **Choose apps** is opened, and neither side keeps it or logs it.
 
 ## A group's own server
 
@@ -54,7 +56,7 @@ A group may run a server for itself, [QuitLock Circle](https://github.com/T342gu
 - a moment after something changed: a bundle, a waiting change, a countdown, arming;
 - after the periodic upkeep, about every 15 minutes. Upkeep does its own work first, so a server cannot delay it.
 
-A phone in no group sends nothing. One that has asked to join says which phone is asking, and only once a leader has accepted it does it report what is on the group screen under **What the group will see**: the status, the config, the waiting change and the event log, as a connected computer can read them, and the phone's model, Android version and condition. The app log goes only when the holder sends it.
+A phone in no group sends nothing. One that has asked to join says which phone is asking, and only once a leader has accepted it does it report what is on the group screen under **What the group will see**: the status, the config, the waiting change and the event log, as a connected computer can read them, and the phone's model, Android version and condition. It never reports which apps are installed. The app log goes only when the holder sends it.
 
 **What the server sends waits in an inbox,** apart from the one change that can wait for approval, so it cannot block the holder's own. There are three kinds: a leader who wants to be a partner, a suggested config change, and a request for the app log. Each is checked before it is shown, and does nothing until the holder accepts it with their phone PIN or password. Then it goes to the same acceptance path as an imported file, which decides who else must approve and how long it waits. One thing is added without asking: a partner's signature on the exact change already waiting on the phone, which the holder has approved.
 

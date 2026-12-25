@@ -162,6 +162,7 @@ These are not monitoring:
 
 - **What QuitLock itself did:** its history, and its logs and dumps ([Debugging](../dev/debugging.md)). An app appears in the event log, and in the status a computer reads, only when QuitLock acts on it, for example by suspending it. Logs and dumps never name the user's sites or apps either.
 - **How QuitLock is set,** with the sites and apps its holder put on its lists.
+- **Which apps are installed.** The phone lists them, by name, to a computer that asks while the phone is unlocked, so that apps can be chosen by name there ([Connecting](connecting.md#what-a-connection-exposes)). It says which apps there are, never which are used. The list is not kept, is in no log, and never goes to a group's server.
 - **The phone itself:** its model, its Android version and its condition, such as the battery and free storage. Only [a group's own server](connecting.md#a-groups-own-server) is told those, and only once the holder has joined it.
 
 - **Why:** a tool for something private must not become a record of it.
@@ -178,7 +179,7 @@ The exceptions, each for one job:
 - **The desktop programs' download of a release** from the project's GitHub releases. What arrives goes through the signed update path like any other APK.
 - **The desktop programs' check that a DNS filter answers** DNS over TLS, before the phone is told to use it.
 - **A dev build's live log stream** to a developer's own computer, which is a peer. Release builds do not contain it.
-- **A group's own server**, which the holder of the phone may join from the phone. It is off by default, and QuitLock works fully without it. The server passes on signed changes and shows the group what the phone reports: what a connected computer can read, the phone's model, Android version and condition, such as its battery and free storage, and the app log when the holder sends it. It cannot apply, loosen or cancel anything, and the holder can leave at any time, at once ([Connecting](connecting.md#a-groups-own-server)).
+- **A group's own server**, which the holder of the phone may join from the phone. It is off by default, and QuitLock works fully without it. The server passes on signed changes and shows the group what the phone reports: what a connected computer can read, except which apps are installed; the phone's model, Android version and condition, such as its battery and free storage, and the app log when the holder sends it. It cannot apply, loosen or cancel anything, and the holder can leave at any time, at once ([Connecting](connecting.md#a-groups-own-server)).
 
 A new exception is an owner decision.
 

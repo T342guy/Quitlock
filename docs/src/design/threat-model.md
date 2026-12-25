@@ -54,7 +54,7 @@ QuitLock never records browsing or app use ([No monitoring](invariants.md#no-mon
 
 ## Connections and the debugging window
 
-An armed phone is reached over the USB accessory ([Connecting](connecting.md)). The computer then reaches only QuitLock's connection protocol: read-only requests and bundles, judged exactly as an imported file. It gets no shell, and adb stays off. Whatever USB host the unlocked phone is plugged into can read status, config and the event log; that is no more than the phone's own screen shows. A locked phone refuses.
+An armed phone is reached over the USB accessory ([Connecting](connecting.md)). The computer then reaches only QuitLock's connection protocol: read-only requests and bundles, judged exactly as an imported file. It gets no shell, and adb stays off. Whatever USB host the unlocked phone is plugged into can read status, config, the event log and which apps are installed; that is no more than the phone's own screens show. The names and icons of apps are chosen by the apps themselves, so the computer treats them as untrusted: names are cut to one short line, pictures are limited in size, and the review before sending shows package IDs. A locked phone refuses.
 
 **Allow USB debugging** gives the computer an adb shell for at most five minutes. It exists for computers that cannot use the accessory (Windows, for now). It is the main window an impulse could use, and one tap away, so it is limited by:
 
@@ -103,7 +103,7 @@ A phone whose holder joined [a group's own server](connecting.md#a-groups-own-se
 | Keep quiet: hide reports from leaders, or approvals from the phone | The phone shows when it last synced. Everything still works over USB | The group may not notice at once |
 | Read what the phone reports | It can: the settings with the sites and apps in them, the whole history with the apps QuitLock acted on, and the phone's model and condition. The phone lists all of it before joining | Someone who joins trusts whoever runs the server with this, not only the leaders. It also sees the phone's internet address |
 
-Never in a report: a site that was visited, an app that QuitLock did not act on ([No monitoring](invariants.md#no-monitoring)), a key, a PIN or its hash.
+Never in a report: a site that was visited, which apps are installed, or an app that QuitLock did not act on and the config does not list ([No monitoring](invariants.md#no-monitoring)), a key, a PIN or its hash.
 
 - **On the way,** the messages are protected by HTTPS, with the certificate authorities Android comes with. A phone in a group signs each message with a key made for that group alone, which signs nothing else, so someone who copies a message cannot use it again, and nothing it signed can change a phone.
 - **Leaders sign in their browsers,** on pages the server sends. A tampered server could therefore show a leader one change and have them sign another while they use it. The holder still sees what the change really does before accepting it. QuitLock Circle's own pages say how it guards against this, and that it cannot rule it out.

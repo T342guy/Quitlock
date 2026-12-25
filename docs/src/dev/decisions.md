@@ -43,7 +43,7 @@ The CLI looks for a phone by its MTP, PTP or adb interface. A PTP camera matches
 
 Owner decision. [No monitoring](../design/invariants.md#no-monitoring) said that QuitLock never records, stores or sends "what the user browses or which apps they use", and left open what else counts, such as the list of installed apps. It now defines the word: **recording, keeping or sending what someone does with their phone**. The definition allows nothing new by itself.
 
-**Which apps are installed is not monitoring,** and not private from a computer the phone is connected to (owner, the same day). Having an app is not using it. The desktop app needs the list to offer apps by name rather than by package ID. The other choices were to keep the list on the phone, or to ask on the phone each time.
+**Which apps are installed is not monitoring,** and not private from a computer the phone is connected to (owner, the same day). Having an app is not using it. The desktop app needs the list to offer apps by name rather than by package ID. The other choices were to keep the list on the phone, or to ask on the phone each time. It goes only to a computer that asks over USB ([The apps](../protocol/sessions.md#the-apps)): a group's own server is never told, since nothing there needs it.
 
 ## A group's own server (2026-12-24)
 

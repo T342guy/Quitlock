@@ -465,6 +465,7 @@ fn a_suspended_browser_can_be_allowed_from_the_phone_page() {
     let app = |package: &str, reason: &str| SuspendedApp {
         package: package.into(),
         reason: reason.into(),
+        label: None,
     };
     connect_to(
         &mut h,

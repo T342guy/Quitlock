@@ -63,7 +63,7 @@ Before a leader accepts, `join` gives the device's `maker`, `model` and `system`
 | `config` | The whole [config](bundles.md#config) in force |
 | `last_error` | Why the last sync failed, if it did |
 
-With the history and the waiting change, this is all the server is told, and the app log when the holder sends it. As everywhere in QuitLock, an app is named only when QuitLock acts on it, and visited sites are never recorded at all ([No monitoring](../design/invariants.md#no-monitoring)).
+With the history and the waiting change, this is all the server is told, and the app log when the holder sends it. The apps on the phone are never sent, though a computer over USB may [ask for them](sessions.md#the-apps): an app is named here only when QuitLock acted on it or the config lists it. Visited sites are never recorded at all ([No monitoring](../design/invariants.md#no-monitoring)).
 
 ## Replies
 

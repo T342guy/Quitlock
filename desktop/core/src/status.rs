@@ -38,6 +38,8 @@ pub struct SuspendedApp {
     pub package: String,
     /// `blocklist`, `standard_blocklist`, `browser`, `untrusted_source` or `needs_approval`.
     pub reason: String,
+    /// The app's own name for itself; None from an app that does not say.
+    pub label: Option<String>,
 }
 
 impl SuspendedApp {
@@ -46,17 +48,12 @@ impl SuspendedApp {
         suspension_text(&self.reason)
     }
 
-    /// Its name, for the browsers and services QuitLock knows; otherwise
-    /// the package ID.
+    /// Its name: what the app calls itself, else the name QuitLock knows
+    /// it by, else the package ID.
     pub fn name(&self) -> &str {
-        crate::browsers::of(&self.package)
-            .map(|b| b.name)
-            .or_else(|| {
-                crate::services::KNOWN
-                    .iter()
-                    .find(|s| s.packages.contains(&self.package.as_str()))
-                    .map(|s| s.name)
-            })
+        self.label
+            .as_deref()
+            .or_else(|| crate::apps::known_name(&self.package))
             .unwrap_or(&self.package)
     }
 
@@ -197,6 +194,7 @@ impl PhoneStatus {
                         Some(SuspendedApp {
                             package: text(app, "package")?,
                             reason: text(app, "reason").unwrap_or_default(),
+                            label: text(app, "label").and_then(|l| crate::apps::clean_title(&l)),
                         })
                     })
                     .collect(),
@@ -395,12 +393,22 @@ mod tests {
             let app = SuspendedApp {
                 package: package.into(),
                 reason: "blocklist".into(),
+                label: None,
             };
             app.name().to_string()
         };
         assert_eq!(name("org.mozilla.firefox"), "Firefox");
         assert_eq!(name("com.reddit.frontpage"), "Reddit");
         assert_eq!(name("org.example.notes"), "org.example.notes");
+        // A phone since 1.0.0-rc5 says what the app calls itself.
+        let status = PhoneStatus::parse(
+            &Value::parse(
+                r#"{"suspended":[{"label":"My  notes","package":"org.example.notes","reason":"blocklist"}]}"#
+                    .as_bytes(),
+            )
+            .unwrap(),
+        );
+        assert_eq!(status.suspended[0].name(), "My notes");
     }
 
     /// The fallback shows only while it is in use, and only from an app that reports it.
@@ -570,6 +578,7 @@ mod tests {
         let standard = SuspendedApp {
             package: "com.example.vpn".into(),
             reason: "standard_blocklist".into(),
+            label: None,
         };
         assert_eq!(standard.why(), "on QuitLock's standard blocklist");
         assert!(

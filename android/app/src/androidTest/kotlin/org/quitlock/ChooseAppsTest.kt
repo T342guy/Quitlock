@@ -1,6 +1,7 @@
 package org.quitlock
 
 import android.content.Intent
+import android.graphics.BitmapFactory
 import android.os.Build
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -13,11 +14,19 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.quitlock.core.AppsReply
 import org.quitlock.core.Bytes
+import org.quitlock.core.CanonicalJson
 import org.quitlock.core.Config
 import org.quitlock.core.Enrolment
+import org.quitlock.core.Frame
+import org.quitlock.core.FrameType
+import org.quitlock.core.Json
 import org.quitlock.core.SecretHasher
 import org.quitlock.core.SecretKind
+import org.quitlock.core.SessionEnd
+import org.quitlock.core.SessionServer
+import java.io.ByteArrayOutputStream
 
 /**
  * "Choose apps" and the review on an armed phone (docs/src/guide/phone-app.md,
@@ -140,6 +149,50 @@ class ChooseAppsTest {
         assertEquals(OnScreen.string(source), apps[PLAIN]?.source)
         assertNotNull("cannot be opened, but is suspended", apps[HIDDEN]?.why)
         assertNull("QuitLock is not offered", apps[Device.context.packageName])
+    }
+
+    /** What a computer is answered when it sends [requests], the hello first. */
+    private fun answers(vararg requests: String): List<Json.Obj> {
+        val sent = ByteArrayOutputStream()
+        requests.forEach { Frame.write(sent, FrameType.REQUEST, it.toByteArray()) }
+        Frame.write(sent, FrameType.BYE)
+        val got = ByteArrayOutputStream()
+        val end = SessionServer(Links.get(Device.context).backend).serve(sent.toByteArray().inputStream(), got)
+        assertEquals(SessionEnd.BYE, end)
+        val input = got.toByteArray().inputStream()
+        return generateSequence { Frame.read(input) }.map { CanonicalJson.parse(it.body) as Json.Obj }.toList()
+    }
+
+    private fun Json.Obj.entry(list: String, name: String): Json.Obj? =
+        (this[list] as Json.Arr).items.map { it as Json.Obj }.find { (it["package"] as Json.Str).value == name }
+
+    private fun Json.Obj.text(key: String) = (this[key] as? Json.Str)?.value
+
+    @Test
+    fun aComputerThatAsksIsToldTheApps() {
+        val self = Device.context.packageName
+        val history = Events.lines(Device.context)
+        val (hello, apps, icons, status) = answers(
+            """{"op":"apps"}""",
+            """{"op":"app_icons","packages":["$PLAIN","$HIDDEN","not.installed"]}""",
+            """{"op":"status"}""",
+        )
+        assertEquals("a computer asks only a phone that says it can", Json.Bool(true), hello["apps"])
+
+        assertEquals(PLAIN_NAME, apps.entry("apps", PLAIN)?.text("title"))
+        assertNull(apps.entry("apps", PLAIN)?.text("why"))
+        assertNotNull(apps.entry("apps", HIDDEN)?.text("why"))
+        assertNull("QuitLock is not offered", apps.entry("apps", self))
+
+        val hex = icons.entry("icons", PLAIN)!!.text("png")!!
+        val png = Bytes.fromHex(hex, hex.length / 2)!!.toByteArray()
+        val picture = BitmapFactory.decodeByteArray(png, 0, png.size)
+        assertEquals(AppsReply.ICON_PIXELS to AppsReply.ICON_PIXELS, picture.width to picture.height)
+        assertNull(icons.entry("icons", "not.installed"))
+
+        assertEquals("the status names what is suspended", HIDDEN_NAME, status.entry("suspended", HIDDEN)?.text("label"))
+        assertNull("and nothing else", status.entry("suspended", PLAIN))
+        assertEquals("asking leaves nothing in the history", history, Events.lines(Device.context))
     }
 
     private companion object {

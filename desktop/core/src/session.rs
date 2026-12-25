@@ -170,6 +170,9 @@ pub struct Hello {
     /// The phone is ready for a partner key (Add a partner, then Use a
     /// computer, was tapped on it). Missing in older apps, so false by default.
     pub partner_ready: bool,
+    /// It answers `apps` and `app_icons` ([`crate::apps`]). An older app
+    /// does not say so, and would end the connection if asked.
+    pub apps: bool,
 }
 
 /// The phone's answer to a bundle.
@@ -219,6 +222,7 @@ impl<S: Read + Write> Session<S> {
             last_seq: number(&value, "last_seq")?,
             pairing: matches!(value.get("pairing"), Some(Value::Bool(true))),
             partner_ready: matches!(value.get("partner_ready"), Some(Value::Bool(true))),
+            apps: matches!(value.get("apps"), Some(Value::Bool(true))),
         };
         // Not the device ID: it tells phones apart, and a log may be shared.
         tracing::info!(
@@ -227,12 +231,13 @@ impl<S: Read + Write> Session<S> {
             state = %hello.state,
             mode = %hello.mode,
             pairing = hello.pairing,
+            apps = hello.apps,
             "hello"
         );
         Ok(Session { stream, hello })
     }
 
-    /// A read-only request: `status`, `config` or `log`.
+    /// A read-only request: `status`, `config`, `log`, or those of [`crate::apps`].
     pub fn request(&mut self, op: &str) -> Result<Value, Error> {
         self.request_with(op, Vec::new())
     }

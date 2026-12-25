@@ -29,6 +29,7 @@ pub fn phone_state(edit: impl FnOnce(&mut Hello, &mut PhoneStatus)) -> Box<Snaps
         last_seq: 1,
         pairing: false,
         partner_ready: false,
+        apps: true,
     };
     let mut status = PhoneStatus {
         state: "unarmed".into(),
@@ -101,13 +102,14 @@ pub fn phone(state: &str) -> Option<Box<Snapshot>> {
         s.delay_tier = Some("long".into());
         s.owner_lock = Some("pin".into());
         s.suspended = [
-            ("org.mozilla.firefox", "browser"),
-            ("com.reddit.frontpage", "blocklist"),
-            ("org.example.notes", "untrusted_source"),
+            ("org.mozilla.firefox", "Firefox", "browser"),
+            ("com.reddit.frontpage", "Reddit", "blocklist"),
+            ("org.example.notes", "Notes", "untrusted_source"),
         ]
-        .map(|(package, reason)| SuspendedApp {
+        .map(|(package, label, reason)| SuspendedApp {
             package: package.into(),
             reason: reason.into(),
+            label: Some(label.into()),
         })
         .into();
     };

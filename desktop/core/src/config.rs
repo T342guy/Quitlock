@@ -567,6 +567,11 @@ const NEEDED_BY_PHONE: &[&str] = &[
     "com.samsung.android.dialer",
 ];
 
+/// Whether the phone is likely to need this app, and so will not suspend it.
+pub fn needed_by_phone(package: &str) -> bool {
+    NEEDED_BY_PHONE.contains(&package)
+}
+
 /// Blocklist entries that name an app the phone is likely to need, and so
 /// will not suspend while it needs it.
 pub fn blocklisted_but_needed(config: &Config) -> Vec<&str> {
@@ -574,7 +579,7 @@ pub fn blocklisted_but_needed(config: &Config) -> Vec<&str> {
         .app_blocklist
         .iter()
         .map(String::as_str)
-        .filter(|name| NEEDED_BY_PHONE.contains(name))
+        .filter(|name| needed_by_phone(name))
         .collect()
 }
 

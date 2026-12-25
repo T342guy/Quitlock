@@ -34,7 +34,7 @@ Each frame is a 1-byte type, a 4-byte length, then that many bytes of body. The 
 | Type | Name | Direction | Body |
 |---|---|---|---|
 | `0x01` | `HELLO` | app → computer | JSON, see [Hello](#hello). Sent once, first. |
-| `0x02` | `REQUEST` | computer → app | JSON `{"op":"status"}`, `{"op":"config"}`, `{"op":"waiting"}` ([Waiting change](#waiting-change)) or `{"op":"log","from":<n>}` ([the event log](event-log.md)). Read-only; no signature. |
+| `0x02` | `REQUEST` | computer → app | JSON `{"op":"status"}`, `{"op":"config"}`, `{"op":"waiting"}` ([Waiting change](#waiting-change)), `{"op":"log","from":<n>}` ([the event log](event-log.md)), or `{"op":"apps"}` and `{"op":"app_icons","packages":[…]}` ([The apps](#the-apps)). Read-only; no signature. The app ends the connection on an `op` it does not know. |
 | `0x03` | `RESPONSE` | app → computer | JSON answer to a `REQUEST`. |
 | `0x04` | `BUNDLE` | computer → app | One [envelope](bundles.md#envelope), with nothing after it. |
 | `0x05` | `APK_DATA` | computer → app | A chunk of the APK for the preceding `update` bundle. At most 64 KiB per frame. |
@@ -59,7 +59,7 @@ A reader treats any other reason as a plain end of the connection.
 ## Hello
 
 ```
-{"app_version":"1.0.0","build":"release","device_id":"514c…0d","last_seq":1799913600000,"mode":"solo","pairing":false,"protocol":2,"state":"armed"}
+{"app_version":"1.0.0","apps":true,"build":"release","device_id":"514c…0d","last_seq":1799913600000,"mode":"solo","pairing":false,"protocol":2,"state":"armed"}
 ```
 
 | Key | Values |
@@ -73,6 +73,7 @@ A reader treats any other reason as a plain end of the connection.
 | `last_seq` | Last accepted sequence number; `0` if none. |
 | `pairing` | `true` while the phone waits for a re-pair enrolment; missing means `false`. |
 | `partner_ready` | `true` while the phone is ready for a partner key ([Who may do what](verification.md#who-may-do-what)). Missing means `false`. The status response says it too, and stays current on a long connection. |
+| `apps` | `true` when the app answers `apps` and `app_icons` ([The apps](#the-apps)). Missing means `false`, as from every version up to 1.0.0-rc4, and the computer then sends neither. |
 
 A phone that reports `pairing` accepts one enrolment, which must carry the device ID the phone already has. While armed, its config must be the one in force or tighter, so the computer sends the config it reads with `{"op":"config"}`.
 
@@ -95,11 +96,31 @@ The answer to `{"op":"status"}`:
 | `phone_secrets` | `owner` and `partner`, each present only when set: `pin` or `password`. |
 | `waiting` | Present only while a change waits ([Waiting changes](verification.md#waiting-changes)): `type`, `approved` and `needs` (lists of roles), `expires` (Unix milliseconds), `approved_partners` (the partner public keys that signed it) and `partners_needed` (how many more partners must). |
 | `partner_ready` | As in the hello, but read with each status, so a computer that stays connected sees the owner tap **Add a partner**. When it is missing, a reader uses the hello's. |
-| `suspended` | Present only while armed: the apps QuitLock keeps suspended, sorted by package, each `{"package":…,"reason":…}` with the reason as in the [event log](event-log.md)'s `app` entries (`blocklist`, `standard_blocklist`, `browser`, `untrusted_source`, `needs_approval`). The history already names these apps; this is the list as it stands. A reader treats a missing key as no list. |
+| `suspended` | Present only while armed: the apps QuitLock keeps suspended, sorted by package, each `{"package":…,"reason":…}` with the reason as in the [event log](event-log.md)'s `app` entries (`blocklist`, `standard_blocklist`, `browser`, `untrusted_source`, `needs_approval`). Each may also have a `label`, the app's name for itself; it is missing for an app that has none, and from every version up to 1.0.0-rc4. The history already names these apps; this is the list as it stands. A reader treats a missing key as no list. |
 
 ## Waiting change
 
 The answer to `{"op":"waiting"}` is `{}` when nothing waits, otherwise `{"bundle":"<hex>","approved":[...],"needs":[...],"approved_partners":[...],"partners_needed":n}`: the stored envelope (payload and its signatures, without any APK), and the roles. The computer shows it with the same summary as `inspect`; a partner who approves adds their signature and sends the envelope back as a `BUNDLE`, which completes it ([Waiting changes](verification.md#waiting-changes)). The hex proves nothing by itself: the partner's computer checks the signatures it can and the phone checks them all again.
+
+## The apps
+
+What the desktop app's **Choose apps** lists ([The desktop app](../guide/desktop-app.md)). The phone looks its apps up when asked, and neither side keeps or logs them ([No monitoring](../design/invariants.md#no-monitoring)). Both requests are only for a phone whose hello has `apps`.
+
+`{"op":"apps"}` is answered with `{"apps":[…]}`, sorted by package. It lists the apps that can be opened, and those that are suspended or on one of the config's lists, without QuitLock itself:
+
+| Key | Meaning |
+|---|---|
+| `package` | The package ID. |
+| `title` | The app's name for itself, at most 60 characters; missing if it has none. An app can call itself anything, so it identifies nothing. |
+| `source` | Where the app came from, in words, such as `Play Store`. |
+| `browser` | Whether QuitLock counts it as a browser. |
+| `why` | What keeps it from running, a reason as in `suspended` above; missing if it runs. Before arming, what would keep it from running. |
+| `needs` | The lists that must name it for it to run, `allowlist` and `browser_allowlist`; missing if none. A blocked app must also come off the blocklist. |
+| `blockable` | `false` for an app the phone needs, which QuitLock never suspends ([The phone stays usable](../design/invariants.md#the-phone-stays-usable)). |
+
+At most 1300 apps are sent, which fit in a frame with the longest names. On a phone with more, the ones that run are left out first.
+
+`{"op":"app_icons","packages":[…]}`, with at most 12 packages, is answered with `{"icons":[{"package":…,"png":"<hex>"}]}`: each icon as a PNG of 96 by 96 pixels, at most 40 KiB. An app without a usable icon is left out. The computer treats the pictures as untrusted: it limits their size before decoding them, and shows a letter when one is missing or damaged.
 
 ## Result
 

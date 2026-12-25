@@ -394,5 +394,7 @@ class AppRulesTest {
             String(CanonicalJson.encode(json), Charsets.UTF_8),
         )
         assertEquals("[]", String(CanonicalJson.encode(AppRules.suspendedJson(emptyMap())), Charsets.UTF_8))
+        val named = AppRules.suspendedJson(mapOf("com.a.app" to Reason.UNTRUSTED_SOURCE), mapOf("com.a.app" to "An app"))
+        assertEquals("""[{"label":"An app","package":"com.a.app","reason":"untrusted_source"}]""", String(CanonicalJson.encode(named), Charsets.UTF_8))
     }
 }

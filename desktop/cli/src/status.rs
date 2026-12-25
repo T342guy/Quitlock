@@ -125,9 +125,15 @@ pub(crate) fn status(link: &mut Link, store: &KeyStore) -> Result<(), AnyError> 
     if status.armed() && !status.suspended.is_empty() {
         let mut list = format!("{} app(s)", status.suspended.len());
         for app in &status.suspended {
+            // The package ID is what the lists take; the name says which app it is.
+            let id = if app.name() == app.package {
+                String::new()
+            } else {
+                format!(" [{}]", app.package)
+            };
             list.push_str(&format!(
-                "\n                - {} ({})",
-                app.package,
+                "\n                - {}{id} ({})",
+                app.name(),
                 app.why()
             ));
         }

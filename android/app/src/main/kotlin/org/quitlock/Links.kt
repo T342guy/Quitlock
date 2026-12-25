@@ -12,6 +12,7 @@ import android.os.SystemClock
 import dev.t342.tracemark.logger
 import org.quitlock.core.AccessoryLink
 import org.quitlock.core.AppRules
+import org.quitlock.core.AppsReply
 import org.quitlock.core.BundleProcessor
 import org.quitlock.core.CanonicalJson
 import org.quitlock.core.Frame
@@ -300,7 +301,8 @@ class Links private constructor(context: Context, private val core: Core) {
         )
     }
 
-    private val backend = object : SessionBackend {
+    /** Answers a computer. Seen by the device tests, which are one. */
+    internal val backend = object : SessionBackend {
         override fun refusal(): String? = if (keyguard?.isDeviceLocked == true) "locked" else null
         // SessionServer logs the refusal and every request; the bundle processor logs each bundle.
 
@@ -317,6 +319,8 @@ class Links private constructor(context: Context, private val core: Core) {
                     "last_seq" to Json.Num(enrolment.lastSeq),
                     "pairing" to Json.Bool(enrolment.awaitingReEnrolment),
                     "partner_ready" to Json.Bool(processor.people().partnerReadyMs != null),
+                    // It may ask for the apps: a phone that does not say so would end the connection.
+                    "apps" to Json.Bool(true),
                 )
             )
         }
@@ -342,6 +346,9 @@ class Links private constructor(context: Context, private val core: Core) {
                 page.next?.let { fields["next"] = Json.Num(it) }
                 Json.Obj(fields)
             }
+            // What the computer's Choose apps window lists. How many is logged, never which.
+            "apps" -> AppsReply.apps(enforcer.apps.choosable(enforcer.config))
+            "app_icons" -> AppsReply.iconsAsked(request)?.let { AppsReply.icons(AppIcons.pngs(appContext, it)) }
             else -> null
         }
 
@@ -408,7 +415,8 @@ class Links private constructor(context: Context, private val core: Core) {
      */
     private fun suspendedField(): Map<String, Json> {
         if (enforcer.lifecycle != Lifecycle.ARMED) return emptyMap()
-        return mapOf("suspended" to AppRules.suspendedJson(enforcer.apps.suspendedApps()))
+        val suspended = enforcer.apps.suspendedApps()
+        return mapOf("suspended" to AppRules.suspendedJson(suspended, enforcer.apps.titles(suspended.keys)))
     }
 
     /** The partner keys, and the rule in force. Both absent in solo mode. */

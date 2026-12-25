@@ -253,6 +253,10 @@ class AppGuard(context: Context, private val browsersSuspended: Boolean? = null,
         }
     }
 
+    /** The names of those of [names] that are installed and have one. */
+    fun titles(names: Set<String>): Map<String, String> =
+        names.mapNotNull { name -> packageInfo(name)?.applicationInfo?.let(::titleOf)?.let { name to it } }.toMap()
+
     /** The app's name for itself; null if it has none, which Android answers with the package's. */
     private fun titleOf(app: ApplicationInfo): String? =
         app.loadLabel(pm).toString().takeIf { it != app.packageName }?.let(AppChoices::cleanTitle)

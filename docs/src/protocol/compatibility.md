@@ -49,7 +49,7 @@ These changes need no new version, because a released phone or an older desktop 
 
 These need care, because a released phone ends the connection or refuses the bundle:
 
-- **A new request `op`.** A phone that does not know it ends the connection. A desktop program must send a new op only to a phone that says it has it, for example in a new hello key.
+- **A new request `op`.** A phone that does not know it ends the connection. A desktop program must send a new op only to a phone that says it has it, in a new hello key, as `apps` does for the requests that list the phone's apps ([The apps](sessions.md#the-apps)).
 - **A new bundle type.** A released phone refuses it with `unsupported_type`. A desktop program must send one only to a phone known to understand it, for example by the app version in its hello.
 - **A new key in a bundle body.** A body must hold exactly the keys listed for its type, so a released phone refuses it as `malformed`. The config object is the one exception, as above.
 

@@ -37,6 +37,9 @@ object Meters {
     val appsJudged = count("apps.judged", "New apps the rules looked at")
     val appsSuspended = count("apps.suspended", "Times an app was suspended, again included")
 
+    val groupSyncTime = time("group.sync_time_ms", "One sync with a group's own server")
+    val groupSyncsFailed = count("group.syncs_failed", "Syncs that got no usable answer")
+
     val windowsOpened = count("windows.opened", "Debugging windows opened")
     val failuresContained = count("failures.contained", "Failures that ended one connection or task only")
 

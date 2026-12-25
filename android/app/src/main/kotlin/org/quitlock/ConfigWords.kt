@@ -58,6 +58,16 @@ class ConfigWords(private val host: QuitLockActivity) {
     /** One bullet per change. */
     fun lines(changes: List<ConfigChange>): String = changes.joinToString("\n") { "•  " + describe(it) }
 
+    /** The [changes] to [current], one a line, and when they would take effect: for someone about to approve them. */
+    fun review(changes: List<ConfigChange>, current: Config, armed: Boolean): String {
+        if (changes.isEmpty()) return host.getString(R.string.waiting_no_changes)
+        return lines(changes) + "\n\n" + when {
+            !armed -> host.getString(R.string.waiting_unarmed)
+            changes.any { !it.tightening } -> host.getString(R.string.waiting_loosening, host.duration(current.delayTier.millis))
+            else -> host.getString(R.string.waiting_tightening)
+        }
+    }
+
     fun onOff(on: Boolean) = host.getString(if (on) R.string.on else R.string.off)
 
     /** The fallback DNS filter, or "None". */

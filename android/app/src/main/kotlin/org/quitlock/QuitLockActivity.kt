@@ -15,6 +15,7 @@ import android.os.Handler
 import android.os.Looper
 import android.view.Gravity
 import android.view.View
+import android.view.ViewGroup
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
 import android.widget.Button
@@ -358,7 +359,7 @@ abstract class QuitLockActivity : Activity() {
             addView(column)
             // Keep clear of the status and navigation bars, also where Android
             // draws the app under them (API 35 and later), and keep the margins.
-            setOnApplyWindowInsetsListener { _, insets ->
+            setOnApplyWindowInsetsListener { view, insets ->
                 @Suppress("DEPRECATION")
                 val bars = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
                     insets.getInsets(android.view.WindowInsets.Type.systemBars() or android.view.WindowInsets.Type.displayCutout())
@@ -366,6 +367,17 @@ abstract class QuitLockActivity : Activity() {
                     android.graphics.Insets.of(insets.systemWindowInsetLeft, insets.systemWindowInsetTop, insets.systemWindowInsetRight, insets.systemWindowInsetBottom)
                 }
                 column.setPadding(dp(16) + bars.left, dp(20) + bars.top, dp(16) + bars.right, dp(24) + bars.bottom)
+                // The scrolling part ends where the keyboard starts. A ScrollView
+                // does not count padding when it brings the field in use into
+                // view, so room below the column would leave it hidden.
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                    val keyboard = insets.getInsets(android.view.WindowInsets.Type.ime()).bottom
+                    val params = view.layoutParams as ViewGroup.MarginLayoutParams
+                    if (params.bottomMargin != keyboard) {
+                        params.bottomMargin = keyboard
+                        view.layoutParams = params
+                    }
+                }
                 insets
             }
         })

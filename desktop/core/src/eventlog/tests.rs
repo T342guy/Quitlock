@@ -332,6 +332,47 @@ fn refusals_and_problems_stand_out() {
 }
 
 #[test]
+fn what_a_group_does_is_described() {
+    let step = |step: &str| Value::object([("step", Value::string(step))]);
+    let lines = chain(
+        &[
+            ("group", step("asked")),
+            ("group", step("joined")),
+            (
+                "bundle",
+                Value::object([
+                    ("type", Value::string("config")),
+                    ("code", Value::string("ok")),
+                    ("effect", Value::string("delayed")),
+                    ("via", Value::string("group")),
+                ]),
+            ),
+            (
+                "group",
+                Value::object([
+                    ("step", Value::string("accepted")),
+                    ("item", Value::string("suggestion")),
+                ]),
+            ),
+            ("group", step("left")),
+        ],
+        0,
+    );
+    let entries: Vec<Entry> = lines.iter().map(|l| parse(l).unwrap()).collect();
+    let texts: Vec<String> = describe_all(&entries).into_iter().map(|d| d.text).collect();
+    assert_eq!(
+        texts,
+        [
+            "Asked to join a group",
+            "Joined a group",
+            "Config change accepted (from the group); waiting out the delay",
+            "Accepted from the group: a suggested change",
+            "Left the group",
+        ]
+    );
+}
+
+#[test]
 fn an_app_replaced_outside_its_own_update_stands_out() {
     let update = |step: &str| {
         (

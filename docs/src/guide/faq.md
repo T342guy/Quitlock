@@ -16,7 +16,7 @@ It makes your own Android phone a much harder place to find adult content, and m
 
 ### Is it free?
 
-Yes. QuitLock is free and open-source software under the GPLv3. There is no account, no subscription, no advertising and no server. The phone app sends nothing anywhere; the computer goes online only to download a QuitLock release from GitHub and to check that a DNS filter answers.
+Yes. QuitLock is free and open-source software under the GPLv3. There is no account, no subscription, no advertising, and no server that it needs. The phone app sends nothing anywhere, unless you join [your group's own server](group.md); the computer goes online only to download a QuitLock release from GitHub and to check that a DNS filter answers.
 
 ### Who is it for?
 
@@ -37,7 +37,7 @@ No, and it does not claim to be. It makes every way around it slow, visible and 
 
 ### Does QuitLock see what I do?
 
-No. It records nothing about what you browse or which apps you use. The phone keeps a history of changes to QuitLock itself, such as "armed" or "settings changed". An app appears in it only when QuitLock acts on it, for example when it suspends a browser. Nothing leaves the phone unless you copy it out yourself.
+No. It records nothing about what you browse or which apps you use. The phone keeps a history of changes to QuitLock itself, such as "armed" or "settings changed". An app appears in it only when QuitLock acts on it, for example when it suspends a browser. Nothing leaves the phone unless you copy it out yourself, or choose to join [a group's own server](group.md#what-the-group-can-see), which is shown QuitLock's settings and that history.
 
 ## Phones and computers
 
@@ -145,7 +145,11 @@ No, but it is recommended. A partner is someone you trust, such as a friend or f
 
 ### What does my partner see?
 
-The change they are asked to approve, in plain words. Never what you browse or which apps you use: the phone does not record that.
+The change they are asked to approve, in plain words. Never what you browse or which apps you use: the phone does not record that. If you join your group's own server, its leaders also see QuitLock's settings and history ([What the group can see](group.md#what-the-group-can-see)).
+
+### Can my partner approve from far away?
+
+Yes, in two ways: with a file you send each other ([Partners](partner.md#approving)), or, if your group runs a server of its own, on its website ([A group's own server](group.md)).
 
 ### What if my partner is no longer around?
 

@@ -1,0 +1,115 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A group's own server (docs/src/guide/group.md): joining, the inbox, leaving. -->
+<resources>
+    <string name="group_title">Your group</string>
+    <string name="group_join">Join a group</string>
+    <string name="group_open">Join or open your group</string>
+    <string name="group_settings_detail">Leaders far away can follow this phone and approve changes, through a server your group runs itself.</string>
+    <string name="group_needs_setup">Set this phone up from your computer first. Then it can join a group.</string>
+
+    <!-- Joining -->
+    <string name="group_join_intro">A group can run a server of its own, so its leaders can follow this phone, suggest changes and approve them from far away. Join only if you were asked to by someone you trust.</string>
+    <string name="group_join_before_arming">If your leaders will be your partners, join before you arm. On an armed phone, each partner after the first waits out the full delay.</string>
+    <string name="group_address">The server\'s address</string>
+    <string name="group_address_hint">quit.example.org</string>
+    <string name="group_alias">Your name in the group</string>
+    <string name="group_alias_hint">Such as Dana</string>
+    <string name="group_alias_note">You sign in on the group\'s website with it. It need not be your real name.</string>
+    <string name="group_sees_title">What the group will see</string>
+    <string name="group_sees_who">The group\'s leaders can read all of this, and so can whoever runs the server. It is sent when something changes, and about every 15 minutes.</string>
+    <string name="group_sees_protection">How QuitLock is set</string>
+    <string name="group_sees_protection_detail">Whether the phone is armed, all its settings with the sites and apps listed in them, its problems, what is counting down and what waits for approval.</string>
+    <string name="group_sees_history">QuitLock\'s history</string>
+    <string name="group_sees_history_detail">All of it, from before you joined too: every change and approval, and the apps QuitLock suspended, by name.</string>
+    <string name="group_sees_phone">This phone</string>
+    <string name="group_sees_phone_detail">%1$s\n%2$s</string>
+    <string name="group_sees_never">Never the sites you visit, the apps you use, your messages, your location, your key or your PIN. The app log goes only when you send it.</string>
+    <string name="group_ask">Ask to join</string>
+    <string name="group_asking">Asking…</string>
+    <string name="group_bad_address">That is not an address. Type it as your leader gave it, such as quit.example.org.</string>
+    <string name="group_bad_alias">That name cannot be used. It needs a letter or a digit, and at most 32 characters.</string>
+    <string name="group_join_no_answer">There was no usable answer from that address. Check it, and that the phone is online, then try again.</string>
+    <string name="group_join_alias_taken">Someone in the group has that name already. Choose another.</string>
+    <string name="group_join_alias_invalid">The group\'s server does not take that name. Choose another.</string>
+    <string name="group_join_closed">The group is not taking new phones now. Ask a leader to open it.</string>
+
+    <!-- Waiting for a leader -->
+    <string name="group_asked_band">Waiting for a leader</string>
+    <string name="group_asked_title">Read this code to a leader of %1$s</string>
+    <string name="group_asked_title_unnamed">Read this code to a leader of the group</string>
+    <string name="group_asked_detail">In person or on a call. They accept this phone only when their screen shows the same code. Until then the group sees only the name you typed, the phone\'s model and its Android version.</string>
+    <string name="group_check_again">Check again</string>
+    <string name="group_withdraw">Stop asking</string>
+    <string name="group_withdraw_message">Stop asking to join this group? You can ask again later.</string>
+
+    <!-- The group -->
+    <string name="group_named">You are %1$s here.</string>
+    <string name="group_server">Server</string>
+    <string name="group_synced">Last synced</string>
+    <string name="group_synced_ago">%1$s ago</string>
+    <string name="group_synced_now">just now</string>
+    <string name="group_synced_never">not yet</string>
+    <string name="group_sync_now">Sync now</string>
+    <string name="group_syncing">Talking to the server…</string>
+    <string name="group_leaders">Leaders</string>
+    <string name="group_leader_partner">%1$s\nYour partner · key %2$s</string>
+    <string name="group_leader_key">%1$s\nNot your partner · key %2$s</string>
+    <string name="group_leader_no_key">%1$s\nHas no key yet</string>
+    <string name="group_formerly">%1$s, formerly %2$s</string>
+    <string name="key_and_name">%1$s: %2$s</string>
+
+    <!-- Why a sync failed -->
+    <string name="group_error_not_reached">The server could not be reached. Protection on this phone does not depend on it.</string>
+    <string name="group_error_not_read">The server\'s answer could not be read. It may run a version this app does not know.</string>
+    <string name="group_error_stale">The server refused the message as old. Check the phone\'s date and time.</string>
+    <string name="group_error_too_many">The server asks this phone to wait before trying again.</string>
+    <string name="group_error_wrong_server">The server goes by another address than the one you typed. Leave, then join with the address your leader gives you.</string>
+    <string name="group_error_other">The server refused: %1$s</string>
+
+    <!-- The inbox -->
+    <string name="group_item_leader">A new partner</string>
+    <string name="group_item_suggestion">A suggested change</string>
+    <string name="group_item_log">The app log, please</string>
+    <string name="group_item_from">From %1$s</string>
+    <string name="group_item_from_key">From %1$s\nKey %2$s</string>
+    <string name="group_item_from_you">From you, on the group\'s website</string>
+    <string name="group_item_from_unknown">From someone who is no longer a leader</string>
+    <string name="group_item_note">“%1$s”</string>
+    <string name="group_leader_detail">%1$s wants to be your partner, with this key:</string>
+    <string name="group_leader_check">Ask them to read their key\'s fingerprint to you, in person or on a call, and accept only if it is the same. The server could show you the wrong one.</string>
+    <string name="group_leader_first">From then on, loosening protection needs them as well as you.</string>
+    <string name="group_leader_another_armed">Your present partners must approve this too, and then it waits out the delay, %1$s.</string>
+    <string name="group_leader_another">Your present partners must approve this too.</string>
+    <string name="group_suggestion_outdated">Your settings changed after this was suggested, so QuitLock would refuse it. Decline it, and ask for a new one.</string>
+    <string name="group_log_detail">The log says what QuitLock did, with errors and the phone\'s model, for finding a fault. It names apps QuitLock acted on, never sites you visited, keys or PINs.</string>
+    <string name="group_accept">Accept</string>
+    <string name="group_decline">Decline</string>
+    <string name="group_busy">Another change is waiting for approval on this phone. Finish or cancel that one first, then accept this one.</string>
+    <string name="group_log_sent">The app log was sent to your group.</string>
+    <string name="group_log_not_sent">The app log could not be sent. Try again when the server can be reached.</string>
+    <string name="group_gone">That has changed or is no longer there. Look at it again.</string>
+
+    <!-- On the card of a change that waits for a partner -->
+    <string name="waiting_group_how">A partner who leads in %1$s can approve it on the group\'s website, from anywhere. This phone collects it when you open QuitLock, and about every 15 minutes.</string>
+
+    <!-- More -->
+    <string name="group_more">On the website</string>
+    <string name="group_more_detail">You can see your own phone there too, and suggest changes to yourself from a bigger screen.</string>
+    <string name="group_code">Get a sign-in code</string>
+    <string name="group_code_title">Your sign-in code</string>
+    <string name="group_code_detail">Open %1$s and choose a password with this code. Your name there is %2$s. The code works once, for %3$s.</string>
+    <string name="group_code_failed">The server did not give a code. Sync now, then try again.</string>
+    <string name="group_send_log">Send the app log to my group</string>
+    <string name="group_send">Send</string>
+    <string name="group_leave">Leave the group</string>
+    <string name="group_leave_message">Your group stops seeing this phone, and its server deletes what it has of it. Your partners stay your partners.</string>
+    <string name="group_left_told">You left the group. Its server confirmed that it deleted what it had of this phone.</string>
+    <string name="group_left_untold">You left the group, and this phone sends it nothing more. The server could not be told, so ask a leader to remove this phone there.</string>
+
+    <!-- The main screen\'s row -->
+    <string name="group_row_asked">waiting for a leader</string>
+    <plurals name="group_row_inbox">
+        <item quantity="one">%1$d to answer</item>
+        <item quantity="other">%1$d to answer</item>
+    </plurals>
+</resources>

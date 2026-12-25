@@ -72,14 +72,14 @@ The desktop programs live in one Rust workspace, `desktop/`, with one `Cargo.loc
 
 CI runs it on every push, with advisories in a job of their own (**Security advisories**), and a release waits for the advisory check too. `scripts/check-invariants.sh` runs it when cargo-deny is installed.
 
-The phone app is built from four libraries besides Android itself: Bouncy Castle, Tracemark (from JitPack, which builds it from its Git tag the first time anyone asks), the Kotlin standard library and its annotations. Gradle checks each of them against a SHA-256 in `android/gradle/verification-metadata.xml` and stops the build if one differs, so a library swapped on its way cannot reach the APK. Build tools, Gradle plugins and test libraries are trusted without a checksum, which keeps the file short. `scripts/check-invariants.sh` fails when a library in `android/app` or `android/core` has no entry.
+The phone app is built from four libraries besides Android itself: Bouncy Castle, Tracemark (from JitPack, which builds it from its Git tag the first time anyone asks), the Kotlin standard library and its annotations. Gradle checks each of them against a SHA-256 in `android/gradle/verification-metadata.xml` and stops the build if one differs, so a library swapped on its way cannot reach the APK. Build tools, Gradle plugins and test libraries are trusted without a checksum, which keeps the file short. `scripts/check-invariants.sh` fails when a library in `android/app`, `android/core` or `android/circle` has no entry.
 
 After changing one of those libraries' versions, or Gradle, the Android plugin or Kotlin (their tools use other versions of the same libraries), add the new checksums:
 
 ```sh
 cd android
 ./gradlew --write-verification-metadata sha256 --refresh-dependencies \
-    :core:test :app:assembleDebug :app:assembleRelease :app:assembleDebugAndroidTest
+    :core:test :circle:test :app:assembleDebug :app:assembleRelease :app:assembleDebugAndroidTest
 ```
 
 Gradle adds entries only for the pinned libraries and keeps the trust rules. Look at the diff before committing it: an entry that changed for a version you did not change means a library was swapped.
@@ -94,7 +94,7 @@ The phone app is kept on the newest stable Kotlin and Java, not only the long-te
 - **No phone runs Java class files.** D8, part of the Android plugin, turns them into the APK's dex. So the number has nothing to do with which Android versions QuitLock runs on, only with what D8 can read. Android's documentation does not say how new that may be, so a move is tried first: the build, then the device tests on API 29 and 36.
 - **A newer JDK offers methods that older phones lack,** and compiling `android/core` against it gives no warning. The device tests on API 29 are what would find one.
 
-To move to a new Java, change every `27` in `android/app/build.gradle.kts` and `android/core/build.gradle.kts`, `java-version` in the workflows (but see CodeQL's below), and this page. QuitLock Circle builds `android/core` from this source, so its `java` version moves at the same time.
+To move to a new Java, change every `27` in the `build.gradle.kts` of `android/app`, `android/core` and `android/circle`, `java-version` in the workflows (but see CodeQL's below), and this page. QuitLock Circle builds `android/core` and `android/circle` from this source, so its `java` version moves at the same time.
 
 #### CodeQL's Kotlin and Java
 

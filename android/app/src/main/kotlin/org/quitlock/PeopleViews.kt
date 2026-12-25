@@ -6,12 +6,14 @@ import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
 import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.TextView
+import org.quitlock.circle.protocol.LinkState
 import org.quitlock.core.Rule
 import org.quitlock.core.Approval
 import org.quitlock.core.ApprovalTally
 import org.quitlock.core.ApprovalWays
 import org.quitlock.core.ApprovalWays.OwnerWay
 import org.quitlock.core.Body
+import org.quitlock.core.Bytes
 import org.quitlock.core.BundleProcessor.Proof
 import org.quitlock.core.Config
 import org.quitlock.core.ConfigChange
@@ -44,6 +46,7 @@ class PeopleViews(
     private val approvals = Approvals(host)
     private val pad get() = approvals.pad
     private val words = ConfigWords(host)
+    private val groupWords = GroupWords(host)
 
     private val waitingCard: LinearLayout
     private val waitingWhat: TextView
@@ -72,6 +75,9 @@ class PeopleViews(
     /** What was last shown, read off the main thread. */
     private var people: People? = null
     private var waiting: WaitingInfo? = null
+
+    /** The group the phone is in, which knows its leaders by name. */
+    private var group: LinkState? = null
 
     init {
         val (card, waitingBody) = host.bandedCard(column, R.drawable.ic_approvals, host.getString(R.string.waiting_title), R.color.pending, R.color.pending_soft)
@@ -121,7 +127,16 @@ class PeopleViews(
     fun load() {
         people = processor.people()
         waiting = processor.waitingInfo()
+        group = Circle.get(host).state
     }
+
+    /** A key's fingerprint, with the name the phone's group gives that person. The key is what counts. */
+    private fun who(key: Bytes): String =
+        groupWords.person(group?.leaderWith(key))?.let { host.getString(R.string.key_and_name, fingerprint(key), it) } ?: fingerprint(key)
+
+    /** The name of the phone's group, if one of its leaders is a partner here and so can approve on its website. */
+    private fun partnersGroup(): String? =
+        group?.takeIf { it.joined && people?.partnerKeys.orEmpty().any { key -> it.leaderWith(key) != null } }?.group
 
     fun render(lifecycle: Lifecycle, busy: Boolean) {
         val p = people
@@ -143,11 +158,11 @@ class PeopleViews(
             p.partnerKeys.size > 1 -> host.getString(
                 R.string.people_partners,
                 p.partnerKeys.size,
-                p.partnerKeys.joinToString("\n") { fingerprint(it) },
+                p.partnerKeys.joinToString("\n") { who(it) },
             )
             else -> host.getString(
                 R.string.people_partner,
-                p.partnerKeys.firstOrNull()?.let { fingerprint(it) } ?: host.getString(R.string.people_no_key),
+                p.partnerKeys.firstOrNull()?.let { who(it) } ?: host.getString(R.string.people_no_key),
                 secretName(p.partnerSecret),
             )
         } + (p.rule?.let { "\n\n" + ruleText(it, p.partnerKeys.size.coerceAtLeast(1)) } ?: "")
@@ -233,8 +248,10 @@ class PeopleViews(
                 else -> host.getString(R.string.waiting_partner_how)
             }
         }
-        waitingHow.text = how.joinToString("\n\n")
-        waitingHow.shown(how.isNotEmpty())
+        // First, since it is the one way that needs nobody to come over.
+        val fromAfar = if (Role.PARTNER in w.needs) partnersGroup()?.let { host.getString(R.string.waiting_group_how, it) } else null
+        waitingHow.text = (listOfNotNull(fromAfar) + how).joinToString("\n\n")
+        waitingHow.shown(waitingHow.text.isNotEmpty())
         listOf(approveOwner, approvePartner, confirmPartner, cancelWaiting).forEach { it.usable(!busy) }
     }
 
@@ -256,9 +273,9 @@ class PeopleViews(
     /** For a key, its fingerprint; for a config, every change, marked as tightening or loosening. */
     private fun detail(w: WaitingInfo, armed: Boolean): String {
         when (val key = w.payload.body) {
-            is Body.KeyAdd -> return host.getString(R.string.waiting_fingerprint, fingerprint(key.publicKey))
+            is Body.KeyAdd -> return host.getString(R.string.waiting_fingerprint, who(key.publicKey))
             is Body.KeyRemove -> return host.getString(R.string.waiting_fingerprint, fingerprint(key.publicKey))
-            is Body.PartnerRemove -> return key.publicKey?.let { host.getString(R.string.waiting_fingerprint, fingerprint(it)) } ?: ""
+            is Body.PartnerRemove -> return key.publicKey?.let { host.getString(R.string.waiting_fingerprint, who(it)) } ?: ""
             is Body.SetRule -> return ruleText(key.rule, (people?.partnerKeys?.size ?: 1).coerceAtLeast(1)) +
                 "\n\n" + host.getString(R.string.waiting_rule_note)
             else -> {}
@@ -267,13 +284,7 @@ class PeopleViews(
         val current = w.currentConfig?.let(Config::parse)
         val proposed = Config.parse(body.config) ?: return host.getString(R.string.why_config)
         if (current == null) return ""
-        val changes = ConfigDiff.of(current, proposed)
-        if (changes.isEmpty()) return host.getString(R.string.waiting_no_changes)
-        return words.lines(changes) + "\n\n" + when {
-            !armed -> host.getString(R.string.waiting_unarmed)
-            changes.any { !it.tightening } -> host.getString(R.string.waiting_loosening, host.duration(current.delayTier.millis))
-            else -> host.getString(R.string.waiting_tightening)
-        }
+        return words.review(ConfigDiff.of(current, proposed), current, armed)
     }
 
     // --- Proving who is there ---

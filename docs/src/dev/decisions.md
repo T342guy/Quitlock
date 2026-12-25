@@ -29,7 +29,7 @@ The enrolment after a re-pair carries a config, so it replaces the config as wel
 
 ### A partner far away and a change made on the phone (2026-12-17)
 
-A change proposed on the phone waits as an unsigned draft, with the owner's approval recorded by the phone. A partner far away has no way to approve it: the desktop app offers a copy for a far-away partner only when the owner sends a change from the computer, and its Approvals refuse to approve an unsigned file. Such a change can be approved on the phone with the partner's phone PIN, or in person on their computer. One way to close the gap: on the owner's computer, offer the waiting change as a file, and let a partner approve a draft that is waiting on the phone with the owner's approval already given there. The phone would check it as it does every approval. Left for the owner to decide.
+A change proposed on the phone waits as an unsigned draft, with the owner's approval recorded by the phone. A partner far away has no way to approve it: the desktop app offers a copy for a far-away partner only when the owner sends a change from the computer, and its Approvals refuse to approve an unsigned file. Such a change can be approved on the phone with the partner's phone PIN, or in person on their computer. One way to close the gap: on the owner's computer, offer the waiting change as a file, and let a partner approve a draft that is waiting on the phone with the owner's approval already given there. The phone would check it as it does every approval. [A group's own server](#a-groups-own-server-2026-12-24) closes the gap for those who join one, since the server passes on the waiting change and the partner's signature. Whether to close it by file as well is left for the owner to decide.
 
 ### Android backup on a QuitLock phone (2026-12-18)
 
@@ -38,6 +38,27 @@ Android turns its backup service off on a phone with a device owner, and QuitLoc
 ### `looks_like_android` matches cameras (milestone 12)
 
 The CLI looks for a phone by its MTP, PTP or adb interface. A PTP camera matches too, and is then sent AOA request 51, which it should stall. Harmless as far as is known; narrowing the match would miss phones in PTP mode.
+
+## A group's own server (2026-12-24)
+
+Owner decision: a group may host a server for itself, and the holder of a phone may join it. It becomes a named exception in [No third-party services](../design/invariants.md#no-third-party-services).
+
+The rule was written against depending on a controlling or paid service, run by someone else. A group's own server is neither: it is optional, the holder joins it from the phone, and the phone keeps full control. So it is allowed on these terms:
+
+- **Off by default, and never needed.** Everything QuitLock does works without one.
+- **The server decides nothing.** It carries signed changes and shows what the phone reports. The phone checks every bundle as it always does, and shows a change to the holder before it reaches the acceptance path. The one thing added without asking is a partner's signature on the exact change already waiting on the phone.
+- **It learns what a connected computer can read:** the status, the config, the waiting change and the event log, with the names of apps QuitLock acted on. It also learns the phone's model, Android version and condition, such as its battery and free storage. The app log goes only when the holder sends it. [No monitoring](../design/invariants.md#no-monitoring) is unchanged.
+- **Leaving is instant, and needs nobody.** Partners stay partners, since removing one is loosening.
+- **Private keys stay with the partners,** never on the server.
+- **No alerts and no remote cancel,** as before.
+
+The server is a project of its own, QuitLock Circle. The app's side was built the same day ([Connecting](../design/connecting.md#a-groups-own-server)), with these choices:
+
+- **The shared code lives in this repository,** in `android/circle`, and the server's project builds it from here (owner decision). The app must build from its own source alone, and a format kept in two places drifts apart.
+- **One file may use the network,** `CircleTransport.kt`, and `scripts/check-invariants.sh` names it. It uses Android's own `HttpURLConnection`: an HTTP library would be the app's largest dependency, for one kind of request.
+- **No new permission.** So a server only on the home network should not work on Android 17, which wants `ACCESS_LOCAL_NETWORK` for that. A group's server needs a public address anyway for leaders who are far away.
+- **No notification for new items.** Android 13 and later would need another permission for it, and nothing in the inbox is urgent. The main screen counts them.
+- **The history names no group and nobody in it,** only the steps: the desktop programs and every partner can read it, and so can the next group.
 
 ## Newest Kotlin and Java (2026-12-24)
 

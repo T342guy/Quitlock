@@ -9,7 +9,7 @@ The phone app logs with [Tracemark](https://github.com/T342guy/tracemark), the o
 
 Log lines say what QuitLock did: result codes, counts, durations, key IDs, lifecycle state, and the stack trace of a failure. They never name a site the user visits or an app they use ([No monitoring](../design/invariants.md#no-monitoring)). They never hold a secret, a signature, key bytes or a bundle's payload either. Tests in `android/core` check this for the bundle processor and the session server (`captureLogs`).
 
-Loggers are declared with `logger("core.BundleProcessor")` (or `logger<T>()`). Nicknames under `core.` belong to `android/core`, and the rest to the app.
+Loggers are declared with `logger("core.BundleProcessor")` (or `logger<T>()`). Nicknames under `core.` belong to `android/core`, those under `circle.` to `android/circle`, and the rest to the app.
 
 | Nickname | What it logs |
 |---|---|
@@ -26,6 +26,8 @@ Loggers are declared with `logger("core.BundleProcessor")` (or `logger<T>()`). N
 | `UpkeepJob`, `BootReceiver`, `ClockReceiver` | Periodic and boot runs, the job being stopped by the system, the wall clock being set (at most once a minute) |
 | `AppGuard` | New apps judged (with the facts the rules used), apps suspended, released, refused by the system or kept because the phone needs them; a system query that failed (browsers, app roles, a store's certificate) |
 | `Updater` | Why an update APK was refused, staging, the installer session and its result |
+| `circle.PhoneLink` | The phone's side of a [group's own server](../design/connecting.md#a-groups-own-server): asking to join, each sync's reply with counts, items accepted and declined, partners' signatures added or ignored and why, leaving. Never a name, an address, a code or anything the server sent |
+| `Circle`, `CircleStore` | Why each sync ran and how it ended, the link being forgotten at removal, a stored link that was damaged |
 | `StateStore` | Damaged state, restores from the backup copy, failed writes |
 | `Events` | The history file failing to be read, written or trimmed, never an entry's contents |
 | `Screens` | Screens opened and closed and buttons tapped (Debug), messages shown to the user, work started from a screen that failed, the main screen's own checks failing, and a service added to a proposed change (how many apps and sites, not which) |
@@ -40,6 +42,7 @@ Work that has parts is logged inside a **span**, so every line it writes carries
 - `request`: one request in a connection, with `op` (Debug).
 - `connection`: one connection from a computer, numbered `n` since the app started.
 - `upkeep`: one upkeep run, with who asked as `reason`.
+- `sync`: one sync with the phone's group, with why as `reason`.
 - `arm`, `teardown`, `self-check` (Debug) and `install update`.
 - `step …` (upkeep), `check …` (self-check) and `release …` (teardown), named after the step, such as `release dns_lock`: each is an **attempt**. A step that throws logs the exception at Warn, with `then` saying what happens next (the other steps still run), and the run goes on.
 
@@ -118,6 +121,7 @@ The app counts and times what it does since its process started. A dump shows th
 | `connection.time_ms`, `connections.refused`, `connections.requests` | Connections from a computer, those turned away, and requests answered |
 | `dns.test_time_ms`, `dns.to_fallback`, `dns.to_primary` | Android's test of a DNS filter, and moves between the filter and its fallback |
 | `apps.judged`, `apps.suspended` | How often the app rules looked at a new app or suspended one: counts only, no names |
+| `group.sync_time_ms`, `group.syncs_failed` | Syncs with a group's own server: how long they took, and those that got no usable answer |
 | `windows.opened` | Debugging windows opened |
 | `failures.contained` | Failures that ended one connection or task only |
 

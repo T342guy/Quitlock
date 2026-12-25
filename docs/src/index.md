@@ -28,7 +28,7 @@ hero:
 - Android 10 or later
 - Set up from Windows or Linux
 - Free and open source (GPLv3)
-- No account, no server, no monitoring
+- No account or server needed, no monitoring
 
 </div>
 
@@ -55,7 +55,7 @@ QuitLock makes your own phone a much harder place to find adult content, and kee
 <div class="ql-features">
 
 - <span class="ql-i phone"></span> **Your phone works as before.** Apps from the Play Store and F-Droid run as normal, and there is nothing to tap day to day. A change that only makes protection stricter applies at once.
-- <span class="ql-i eye-off"></span> **Nothing kept about you.** No account, no server, no monitoring. The phone keeps a history of changes to QuitLock itself, and nothing about what you browse or which apps you use.
+- <span class="ql-i eye-off"></span> **Nothing kept about you.** No account, no server it needs, no monitoring. The phone keeps a history of changes to QuitLock itself, and nothing about what you browse or which apps you use.
 - <span class="ql-i people"></span> **A partner, recommended.** Someone you trust approves every loosening change with you, and two or more are better still. They see the change, never how you use the phone ([Partners](guide/partner.md)).
 - <span class="ql-i exit"></span> **Always a way out.** QuitLock is always visible and always shows whether it is on. You can always leave after the delay, even if you lose your key ([Leaving](guide/leaving.md)).
 

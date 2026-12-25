@@ -13,6 +13,7 @@ An open-source commitment tool that gets in the way of adult content and stays o
 | Path | What | Language |
 |---|---|---|
 | `android/core/` | Rules with no Android dependency: bundle verification, the tightening classifier, the delay engine, the event log, the connection protocol | Kotlin |
+| `android/circle/` | What a phone and a group's own server say to each other, and the phone's side of it. No networking. QuitLock Circle builds it too | Kotlin |
 | `android/app/` | The phone app: enforcement, connecting, storage, screens. `src/debug` holds dev-only code, `src/release` its null stubs | Kotlin |
 | `desktop/core/` | `quitlock-core`, the library both desktop programs use. No terminal or window code | Rust |
 | `desktop/cli/`, `desktop/gui/` | `quitlock` (CLI) and `quitlock-gui` (egui desktop app) | Rust |
@@ -46,7 +47,7 @@ These are the rules in `docs/src/dev/contributing.md`, "Rules", with the same nu
    - adb is off while armed.
 
    If a task seems to need breaking or weakening one, **stop and ask the owner**. Do not work around one. Never weaken the tightening classifier's default.
-2. **No new permission, and no networking code in the Android app** beyond what `scripts/check-invariants.sh` allows. Today that is only a dev build's live log stream (`tracemark-otlp`, `src/debug` only, `docs/src/dev/debugging.md`). A peer connection, for example over a local network, fits the invariants, but the first one is an owner decision, and it updates the check in the same change.
+2. **No new permission, and no networking code in the Android app** beyond what `scripts/check-invariants.sh` allows. Today that is the server of a group the holder joined (`CircleTransport.kt` alone, `docs/src/design/connecting.md`) and a dev build's live log stream (`tracemark-otlp`, `src/debug` only, `docs/src/dev/debugging.md`). A peer connection, for example over a local network, fits the invariants, but the first one is an owner decision, and it updates the check in the same change.
 3. **A protocol change updates both sides and the shared vectors** in the same change, is marked breaking (`!`), and keeps released phones reachable: later desktop programs must still be able to update, re-pair and free a phone running any release.
 4. **Debug-only code** lives in `android/app/src/debug`, behind an interface in `src/main` and a null stub in `src/release`.
 5. **Never commit keys, keystores, `.qlb` bundles or secrets.** Test keys are derived from public labels.
@@ -90,7 +91,7 @@ Run what covers your change, from the repository root:
 ```sh
 (cd desktop && cargo fmt --all --check && cargo clippy --workspace --all-targets --locked -- -D warnings && cargo test --workspace --locked)
 (cd desktop && cargo deny check)                              # after dependency changes
-(cd android && ./gradlew :core:test :app:assembleDebug :app:assembleRelease)
+(cd android && ./gradlew :core:test :circle:test :app:assembleDebug :app:assembleRelease)
 scripts/check-invariants.sh
 (cd docs && npm ci) && scripts/check-docs.sh                  # Node.js from docs/.node-version
 ```

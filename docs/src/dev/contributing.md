@@ -12,7 +12,7 @@ Bugs, ideas and reports of a phone QuitLock ran on go through the [issue forms](
 These rules hold for every change, whoever makes it. `CLAUDE.md` gives coding agents the same list with the same numbers.
 
 1. **The [invariants](../design/invariants.md) hold.** If a change seems to need breaking or weakening one, stop and ask the project owner, and do not work around it. Changing an invariant is an owner decision, recorded with its date and reason in [Decisions](decisions.md). The invariants page and every citation of it change in the same series of commits.
-2. **No new permission, and no networking code in the app** beyond what `scripts/check-invariants.sh` allows. Today that is only a dev build's live log stream ([Debugging](debugging.md)). A peer connection would fit [No third-party services](../design/invariants.md#no-third-party-services), but the first one is still an owner decision, and it changes the check in the same change.
+2. **No new permission, and no networking code in the app** beyond what `scripts/check-invariants.sh` allows. Today that is a [group's own server](../design/connecting.md#a-groups-own-server), in `CircleTransport.kt` alone, and a dev build's live log stream ([Debugging](debugging.md)). A peer connection would fit [No third-party services](../design/invariants.md#no-third-party-services), but the first one is still an owner decision, and it changes the check in the same change.
 3. **A protocol change updates both sides and the shared vectors** in the same change. That covers the bundle format, the connection protocol, the config schema, the event log and the key files. Such a change is marked breaking (`!`, see [Commits](#commits)), and it keeps [released phones reachable](../design/invariants.md#released-phones-stay-reachable): every later desktop program must still be able to connect to a released phone and send it an update, a re-pair enrolment and an exit ([Compatibility with released phones](../protocol/compatibility.md#compatibility-with-released-phones)).
 4. **Debug-only code** (instant removal, the developer tools, the live log stream) lives in `android/app/src/debug`, behind an interface in `src/main` and a null stub in `src/release`.
 5. **Nothing secret goes in the repository:** no keys, keystores, `.qlb` bundles, recovery phrases or passwords. The release signing key exists only in CI's secrets and offline backups ([Releasing](releasing.md)). Test keys are derived from public labels, never stored.
@@ -63,7 +63,7 @@ docs(guide): a plain-language Getting started page
 | `chore`, `style` | Upkeep: dependency bumps, formatting | Upkeep |
 | `revert` | Undoing an earlier commit | Reverted |
 
-- **Areas:** `app` (the Android app), `core` (`android/core`), `cli`, `gui`, `desktop` (the Rust library, `quitlock-core`), `protocol`, `browsers` (the browser table), `docs`, `guide` (the user guide pages), `scripts`, `ci`, `deps`, `release`. Several are separated by a comma: `fix(core, app): …`. The area may be left out when none fits.
+- **Areas:** `app` (the Android app), `core` (`android/core` and `android/circle`), `cli`, `gui`, `desktop` (the Rust library, `quitlock-core`), `protocol`, `browsers` (the browser table), `docs`, `guide` (the user guide pages), `scripts`, `ci`, `deps`, `release`. Several are separated by a comma: `fix(core, app): …`. The area may be left out when none fits.
 - **Breaking changes** get a `!` after the area, `feat(protocol)!: …`, and a `BREAKING CHANGE:` line in the body saying what breaks. Anything that changes the bundle format, the connection protocol or the key files is breaking.
 - The subject is at most 72 characters, in the imperative or a plain description, with no full stop.
 - **One concern per commit,** small where possible. A change that fixes a bug and adds a feature is two commits.
@@ -89,7 +89,7 @@ From the repository's root:
 
 ```
 (cd desktop && cargo fmt --all --check && cargo clippy --workspace --all-targets --locked -- -D warnings && cargo test --workspace --locked && cargo deny check)
-(cd android && ./gradlew :core:test :app:assembleDebug :app:assembleRelease)
+(cd android && ./gradlew :core:test :circle:test :app:assembleDebug :app:assembleRelease)
 scripts/check-invariants.sh
 (cd docs && npm ci) && scripts/check-docs.sh
 ```

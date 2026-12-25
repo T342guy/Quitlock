@@ -66,6 +66,10 @@ class SettingsActivity : QuitLockActivity() {
             }
         }
 
+        val group = card(column)
+        group.addView(sectionTitle(R.string.group_title))
+        linkRow(group, R.string.group_open, R.string.group_settings_detail) { startActivity(Intent(this, GroupActivity::class.java)) }
+
         protection = card(column)
         about = card(column)
 
@@ -349,6 +353,7 @@ class SettingsActivity : QuitLockActivity() {
             appendLine()
             appendLine("Counting down: " + (pending?.let { "${it.kind.wire}, ${duration(it.countdown.remainingMs)} left" } ?: "nothing"))
             appendLine("Waiting for approval: " + (enrolment.waiting?.let { "yes" } ?: "nothing"))
+            appendLine("In a group: " + (Circle.get(this@SettingsActivity).state?.let { if (it.joined) "yes" else "asked to join" } ?: "no"))
             appendLine("Last update error: ${enforcer.store.lastUpdateError ?: "none"}")
             appendLine("Battery optimization: ${if (Battery.exempt(this@SettingsActivity)) "exempt" else "not exempt"}")
             appendLine("Settings not as QuitLock left them: " + if (drift.isEmpty()) "none" else drift.joinToString(", "))

@@ -31,8 +31,12 @@ class BundleProcessor(
     private fun tier(enrolment: Enrolment): DelayTier =
         (enrolment.config?.let(Config::parse) ?: Config.DEFAULT).delayTier
 
-    /** How a bundle arrived, for the event log. */
-    enum class Via(val wire: String) { SESSION("session"), FILE("file") }
+    /**
+     * How a bundle arrived, for the event log. It changes nothing about how
+     * the bundle is judged. [GROUP]: through a group's own server, after the
+     * owner accepted it on the phone (docs/src/protocol/group-server.md).
+     */
+    enum class Via(val wire: String) { SESSION("session"), FILE("file"), GROUP("group") }
 
     /**
      * [received] is everything that arrived: the envelope, and for an update

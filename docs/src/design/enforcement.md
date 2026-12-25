@@ -114,7 +114,7 @@ The policies above stay in force whatever happens to the app; only the app can l
 
 ## Teardown
 
-In order: unsuspend everything QuitLock suspended, clear the browsers' managed configuration, return Private DNS to automatic, clear every user restriction, lift the uninstall block, clear the name and message Android shows, then clear device owner. Only then does the app offer to uninstall itself. Teardown is safe to re-run if it was interrupted.
+In order: unsuspend everything QuitLock suspended, clear the browsers' managed configuration, return Private DNS to automatic, clear every user restriction, lift the uninstall block, clear the name and message Android shows, forget the [group](connecting.md#a-groups-own-server) if the phone is in one, then clear device owner. Only then does the app offer to uninstall itself. Teardown is safe to re-run if it was interrupted.
 
 Nothing may hold a removal up for good ([Teardown is complete](invariants.md#teardown-is-complete)):
 
@@ -123,3 +123,4 @@ Nothing may hold a removal up for good ([Teardown is complete](invariants.md#tea
 - Device owner is given up only once every step that only the device owner can undo has taken. Otherwise something could be left that nobody can remove.
 - Private DNS is the exception: once its lock is cleared the user can change it in Settings, so failing to set it back to automatic does not stop the removal; the screen and the log name the host it was left at.
 - The name and message are only words, so failing to clear them does not stop the removal either.
+- A group is forgotten on the phone alone, without the network. Its server is told afterwards, from a thread nothing waits for.

@@ -23,8 +23,9 @@ rootProject.name = "quitlock"
 
 // :core is plain Kotlin with no Android dependency: bundle verification, the
 // tightening classifier and the countdown logic live there so they can be
-// unit-tested on any JVM. :app is the Android application.
-include(":core", ":app")
+// unit-tested on any JVM. :circle is the same for a group's own server: the
+// messages and the phone's side of them. :app is the Android application.
+include(":core", ":circle", ":app")
 
 // Code-free apps that the device tests install to exercise app rules. Never shipped.
 include(":testapps:browser", ":testapps:plain", ":testapps:hidden")

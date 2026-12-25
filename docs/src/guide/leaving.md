@@ -28,7 +28,7 @@ An exit is a loosening change, so it waits out the delay tier of the config in f
 1. Start the exit, one of two ways (or [from the command line](#from-the-command-line)):
    - **From the desktop app.** Connect the phone, then on the **Phone** page, under **Leave QuitLock**, press **Request exit…** and type your key's PIN or password ([The desktop app](desktop-app.md#phone)).
    - **On the phone**, under **Leave or recover**, tap **Request exit** and type your phone PIN or password (your key's).
-2. **In partner mode**, your partners must approve it before the countdown starts, as many as your rule asks: on the phone with their phone PIN or password, or with their own computer, in person or from a file ([Approving, three ways](partner.md#approving-three-ways)).
+2. **In partner mode**, your partners must approve it before the countdown starts, as many as your rule asks: on the phone with their phone PIN or password, or with their own computer, in person or from a file ([Approving](partner.md#approving)).
 3. **Wait.** The phone shows "Removing QuitLock" with a countdown. It survives reboots, and changing the clock does not shorten it. **Cancel this change** stops it at once if you change your mind.
 4. When the countdown ends, QuitLock tears itself down: at once if the app is open, otherwise at its next periodic check (within about 15 minutes) or when you open it. Android's uninstall prompt then appears; confirm it.
 

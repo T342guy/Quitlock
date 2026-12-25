@@ -11,12 +11,14 @@
     <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES" />
 
     <!--
-      Needed by exactly one call: DevicePolicyManager.setGlobalPrivateDnsModeSpecifiedHost
+      Needed by two things. DevicePolicyManager.setGlobalPrivateDnsModeSpecifiedHost
       tests the DNS-over-TLS resolver from inside the calling app before it
-      accepts the host, and fails without this permission. QuitLock's own code
-      opens no network connection and sends nothing anywhere
-      (docs/src/design/invariants.md, "No third-party services");
-      scripts/check-invariants.sh fails the build if networking code appears.
+      accepts the host, and fails without this permission. And CircleTransport.kt
+      talks to the server of a group, if the holder of the phone joined one
+      (docs/src/design/invariants.md, "No third-party services"). Otherwise
+      QuitLock's own code opens no network connection and sends nothing
+      anywhere; scripts/check-invariants.sh fails the build if networking code
+      appears in any other file.
     -->
     <uses-permission android:name="android.permission.INTERNET" />
 
@@ -151,6 +153,10 @@
             android:exported="false" />
         <activity
             android:name=".PeopleActivity"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|keyboard|navigation|uiMode|locale|layoutDirection"
+            android:exported="false" />
+        <activity
+            android:name=".GroupActivity"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|keyboard|navigation|uiMode|locale|layoutDirection"
             android:exported="false" />
         <activity

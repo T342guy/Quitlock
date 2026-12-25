@@ -241,37 +241,19 @@ impl Editor {
         after_main(ui);
         crate::services::ui(ui, &mut self.draft);
         for (i, list) in LISTS.iter().enumerate() {
-            ui.add_space(12.0);
             let input = &mut self.inputs[i];
             let draft = &mut self.draft;
             theme::island(ui, |ui| {
                 let entries = (list.field)(draft);
-                let title = ui
-                    .horizontal(|ui| {
-                        let title = theme::title(ui, list.title);
-                        theme::muted(ui, format!("{}", entries.len()));
-                        title
-                    })
-                    .inner;
-                theme::muted(ui, list.explain);
-                let mut remove = None;
-                ui.horizontal_wrapped(|ui| {
-                    for entry in entries.iter() {
-                        egui::Frame::new()
-                            .fill(p.raised)
-                            .corner_radius(10)
-                            .inner_margin(egui::Margin::symmetric(10, 3))
-                            .show(ui, |ui| {
-                                ui.horizontal(|ui| {
-                                    ui.label(RichText::new(entry).monospace().size(13.0));
-                                    if theme::close(ui, &format!("Remove {entry}"), p.ink_soft) {
-                                        remove = Some(entry.clone());
-                                    }
-                                });
-                            });
-                    }
+                let title = theme::row(ui, 24.0, |ui| {
+                    let title = theme::title(ui, list.title);
+                    theme::muted(ui, format!("{}", entries.len()));
+                    title
                 });
-                if let Some(entry) = remove {
+                theme::muted(ui, list.explain);
+                if !entries.is_empty()
+                    && let Some(entry) = chips(ui, entries)
+                {
                     entries.remove(&entry);
                 }
                 ui.horizontal(|ui| {
@@ -314,6 +296,29 @@ impl Editor {
     pub fn dns_blocks(&self, plan_checks: bool) -> bool {
         plan_checks && !matches!(self.dns.answer(&self.draft.dns_host), Some(Ok(())))
     }
+}
+
+/// A list's entries, each with an × beside it. Returns the one to remove.
+fn chips(ui: &mut egui::Ui, entries: &BTreeSet<String>) -> Option<String> {
+    let p = theme::palette(ui.ctx());
+    let mut remove = None;
+    ui.horizontal_wrapped(|ui| {
+        for entry in entries {
+            egui::Frame::new()
+                .fill(p.raised)
+                .corner_radius(10)
+                .inner_margin(egui::Margin::symmetric(10, 3))
+                .show(ui, |ui| {
+                    theme::row(ui, 26.0, |ui| {
+                        ui.label(RichText::new(entry).monospace().size(13.0));
+                        if theme::close(ui, &format!("Remove {entry}"), p.ink_soft) {
+                            remove = Some(entry.clone());
+                        }
+                    });
+                });
+        }
+    });
+    remove
 }
 
 /// The way to choose apps by name. True when its button is pressed.

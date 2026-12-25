@@ -27,7 +27,7 @@ Once connected it reads the phone every 5 seconds, and reconnects by itself if t
 
 The phone's state (not set up, almost set up, not armed, armed) in large type, with what it means, and its mode, delay and DNS filter (the fallback filter instead, while the phone uses it). Only armed is in colour. Dev builds are marked as not for real use. Below that:
 
-- **A countdown,** when a change waits out the delay: what it is, the time left in large figures and a progress bar. To stop it, tap **Cancel this change** on the phone. The desktop app cannot cancel, by design: cancelling needs nothing but the phone.
+- **A countdown,** when a change waits out the delay: what it is, and the time left, inside a ring that shows how much of the wait has passed. To stop it, tap **Cancel this change** on the phone. The desktop app cannot cancel, by design: cancelling needs nothing but the phone.
 - **A change waiting for approval,** with an approval bar: a circle for the owner and for each partner, filled with a check once that person has approved, and how many approvals the change needs in all, such as "2 of 3 approvals". A screen reader reads it as one sentence. **Review it** opens Approvals.
 - **The self-check**, on an armed phone.
 - **Suspended apps,** on an armed phone: each app QuitLock keeps from running, and why. **Choose apps…** lists all the apps on the phone, to block or allow by name ([Choosing apps](#choosing-apps)). **Allow…** opens Settings with the app added to **Allowed apps** (a browser to **Allowed browsers**), for you to review and send; it is a loosening change, so it waits out the delay. A blocklisted app has no Allow here: choose it under **Allow** in **Choose apps…**, or take it off **Blocked apps** in Settings.

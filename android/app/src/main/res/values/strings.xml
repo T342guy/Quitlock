@@ -438,6 +438,10 @@
     <string name="propose_intro">Change a copy of the settings in force, then review it. Tightening applies at once. Loosening waits out the delay, and in partner mode needs your partner too.</string>
     <string name="config_main">Main settings</string>
     <string name="config_review">Review</string>
+    <string name="block_service">Block a service</string>
+    <string name="block_service_intro">The DNS filter cannot tell adult posts on social media from the others, so a service is blocked as a whole. This adds its app to Blocked apps and its web sites to Blocked sites, which work in Chrome and Vivaldi. To unblock it, remove them there: on an armed phone, that waits out the delay.</string>
+    <string name="block_service_choose">Choose a service…</string>
+    <string name="block_service_none_left">All of them are blocked: %1$s.</string>
     <string name="add_entry">Add…</string>
     <string name="remove_entry">Remove</string>
     <string name="remove_entry_named">Remove %1$s</string>

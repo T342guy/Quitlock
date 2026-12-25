@@ -15,6 +15,7 @@ mod jobs;
 mod keymaker;
 mod people;
 mod phone;
+mod services;
 mod settings;
 mod setup;
 mod task;

@@ -236,6 +236,8 @@ impl Editor {
             )
             .on_hover_text("Google's classification of adult sites. Other browsers may ignore it.");
         });
+        ui.add_space(12.0);
+        crate::services::ui(ui, &mut self.draft);
         for (i, list) in LISTS.iter().enumerate() {
             ui.add_space(12.0);
             let input = &mut self.inputs[i];

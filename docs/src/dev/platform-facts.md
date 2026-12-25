@@ -421,6 +421,25 @@ Asked from a computer, over plain DNS to Cloudflare for families (1.1.1.3) and C
 - With Kotlin 2.5.0 and Java 27, the release APK refers to no Android or Java method missing from API 29 that the APK built for Java 17 did not refer to too, by the SDK's `api-versions.xml`. The device tests pass on API 29 and 36 emulators.
 - Lint refuses to run on a Java older than the one built for, so it has the same toolchain ([Building](building.md#kotlin-and-java)).
 
+### 40. AI chat sites, X, and blocking a service (tested 2026-12-25)
+
+The owner found explicit images loading on X, and an AI role-play chat site opening in Chrome and Vivaldi. Asked from a computer as in item 38; the chat sites and X twice that day, with the same answers, and the reported site and X over DNS over TLS too:
+
+| Kind of site | Asked for | Cloudflare for families | CleanBrowsing Adult |
+|---|---|---|---|
+| AI role-play and companion chat | 14 sites | Refuses none | Refuses 11 |
+| Adult sites of other kinds | 8 sites | Refuses all | Refuses all |
+| X (`x.com`, `twitter.com`, `pbs.twimg.com`, `video.twimg.com`) | 4 hosts | Open | Open |
+| Bluesky, Reddit, Tumblr, Pixiv, Discord, Telegram, YouTube | Their main hosts | Open | Open |
+| Sex education and health | 4 sites | Open | Refuses 1 |
+
+- The sites are not named here, since that would be a list of ways round the filter. The three chat sites CleanBrowsing leaves open are general ones, which it may not count as adult.
+- **DNS4EU's child filter and AdGuard's family filter** also refused every one of the 7 chat sites they were asked for, over DNS over TLS. DNS4EU's is offered to people in Europe and also blocks gambling; AdGuard's forces YouTube's Restricted Mode and blocks a dating app. Control D's family filter and OpenDNS FamilyShield refused none.
+- **Speed is about the same.** Over one open DNS-over-TLS connection, 360 lookups each, from one computer: the median was 12 to 14 ms with Cloudflare and 13 to 16 ms with CleanBrowsing, with none failing. Connecting took 22 to 24 ms and 31 ms.
+- **Cloudflare takes reports** of sites that are wrongly blocked or allowed, anonymously, at `radar.cloudflare.com/categorization-feedback/` ([1.1.1.1 setup](https://developers.cloudflare.com/1.1.1.1/setup/)). How long a review takes is not said.
+- **How Chrome matches a blocked site** ([URL blocklist filter format](https://support.google.com/chrome/a/answer/9942583)): an entry that is only a host covers its subdomains too, and a dot in front turns that off. The most specific entry decides, and between a blocked and an allowed one that are equally specific, the allowed one wins. So **Block a service** takes the service's own sites off the allowed sites. The same page says that apps showing pages with Android's WebView do not follow the browser's lists.
+- **Package names,** each found on the Play Store that day: `com.twitter.android` (X), `xyz.blueskyweb.app` (Bluesky), `com.reddit.frontpage` (Reddit), `com.tumblr` (Tumblr) and `jp.pxv.android` (Pixiv).
+
 ## Other findings
 
 - **`DISALLOW_ADD_MANAGED_PROFILE` is always in force on a device with a device owner,** armed or not, and clearing it as device owner has no effect (API 36 and API 29 emulators). The app still applies it at arm, which is harmless, and it goes away when device owner is cleared.

@@ -37,7 +37,7 @@ The phone's state (not set up, almost set up, not armed, armed) in large type, w
 
 ## Settings
 
-The phone's settings, laid out as the phone's own Propose a change: the delay, the DNS filter (with **Check**, which tries it from this computer), the fallback DNS filter (optional, from another provider, with its own **Check**), which apps may be installed, SafeSearch, incognito, Chrome's filter of adult sites, and the six lists. Entries are checked as you type them.
+The phone's settings, laid out as the phone's own Propose a change: the delay, the DNS filter (with **Check**, which tries it from this computer), the fallback DNS filter (optional, from another provider, with its own **Check**), which apps may be installed, SafeSearch, incognito, Chrome's filter of adult sites, and the six lists. Entries are checked as you type them. **Block a service** adds the app and the web sites of X, Bluesky, Reddit, Tumblr or Pixiv to the blocked lists in one step ([Everyday use](everyday.md#blocking-a-service)).
 
 The **Review** panel compares your edits with the phone's settings as you go: each change marked as tightening or loosening, and what will happen when you send it (applies at once, waits out the delay, needs partners' approval). It also warns about a blocklisted app the phone needs, and says when the phone would refuse the change, for example while another change waits for approval, or a loosening change while a countdown runs.
 

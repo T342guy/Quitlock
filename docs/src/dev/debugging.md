@@ -28,7 +28,7 @@ Loggers are declared with `logger("core.BundleProcessor")` (or `logger<T>()`). N
 | `Updater` | Why an update APK was refused, staging, the installer session and its result |
 | `StateStore` | Damaged state, restores from the backup copy, failed writes |
 | `Events` | The history file failing to be read, written or trimmed, never an entry's contents |
-| `Screens` | Screens opened and closed and buttons tapped (Debug), messages shown to the user, work started from a screen that failed, and the main screen's own checks failing |
+| `Screens` | Screens opened and closed and buttons tapped (Debug), messages shown to the user, work started from a screen that failed, the main screen's own checks failing, and a service added to a proposed change (how many apps and sites, not which) |
 | `Logs` | Contained failures, with their stack trace |
 | `LogStream` (dev builds) | Live logs started, stopped and restored at start, with the address and whether a token is set, never the token |
 

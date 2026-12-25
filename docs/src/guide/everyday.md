@@ -36,6 +36,17 @@ Either way, the same rules apply:
 - Shortening the delay is itself loosening, and waits out the old delay.
 - A new DNS filter is checked from the computer first. The phone only finds out that a filter does not work when it switches to it: arming would fail, and an armed phone would have no working internet. If the new filter does not answer, you are told, and it is sent only if you confirm. A new fallback filter is checked the same way.
 
+## Blocking a service
+
+The DNS filter cannot tell adult posts on a social media service from the others ([Content inside apps](content-in-apps.md)). If one is a problem for you, block all of it:
+
+- **In the desktop app:** **Settings**, **Block a service**, then the service. Look at the review and press **Sign and send**.
+- **On the phone:** **Settings**, **Propose a change**, **Block a service**, **Choose a service…**. Then approve it with your phone PIN or password.
+
+This adds the service's app to **Blocked apps** and its web sites to **Blocked sites**, so it works on any phone with QuitLock, whatever its version. It only tightens, so it applies at once. To unblock the service, remove those entries: that waits out the delay.
+
+Blocked sites work in Chrome and Vivaldi. Another app can still show a page from the service inside itself.
+
 ## Apps that were suspended
 
 With the default settings, an app installed from anywhere but the Play Store or F-Droid is suspended, and so is any browser QuitLock cannot configure, even one that came with the phone ([Browsers](browsers.md)). The phone lists the suspended apps and why, under **Checks and apps**, and so does the desktop app's Phone page.

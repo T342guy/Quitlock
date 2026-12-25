@@ -170,6 +170,20 @@ if [ -z "$browsers_kt" ] || [ "$browsers_kt" != "$browsers_rs" ]; then
     fail=1
 fi
 
+# The services the settings offer to block: the phone's and the desktop's
+# tables must name the same apps and sites (docs/src/guide/content-in-apps.md).
+services_kt=$(tr '\n' ' ' < android/core/src/main/kotlin/org/quitlock/core/Services.kt |
+    grep -oE 'Service\( *"[^"]+", *setOf\([^)]*\), *setOf\([^)]*\)' |
+    sed -E 's/^Service\( *//' | grep -oE '"[^"]+"')
+services_rs=$(tr '\n' ' ' < desktop/core/src/services.rs |
+    grep -oE '\bs\( *"[^"]+", *&\[[^]]*\], *&\[[^]]*\]' |
+    sed -E 's/^s\( *//' | grep -oE '"[^"]+"')
+if [ -z "$services_kt" ] || [ "$services_kt" != "$services_rs" ]; then
+    echo "FAIL: the service tables in Services.kt and services.rs differ:"
+    diff <(echo "$services_kt") <(echo "$services_rs") | sed 's/^/  /' || true
+    fail=1
+fi
+
 # Dependencies: advisories, licences, banned crates and sources
 # (desktop/deny.toml). CI always runs this; locally it needs cargo-deny.
 if command -v cargo-deny >/dev/null 2>&1; then

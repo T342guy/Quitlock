@@ -11,6 +11,7 @@ import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.TextView
+import dev.t342.tracemark.logger
 import org.quitlock.core.Approval
 import org.quitlock.core.Config
 import org.quitlock.core.ConfigDiff
@@ -22,7 +23,11 @@ import org.quitlock.core.Lifecycle
 import org.quitlock.core.ResultCode
 import org.quitlock.core.Role
 import org.quitlock.core.SecretKind
+import org.quitlock.core.Services
 import org.quitlock.core.Setting
+
+/** The developer log (docs/src/dev/debugging.md): the screens share one name. */
+private val trace = logger("Screens")
 
 /**
  * Propose a config change on the phone (docs/src/guide/phone-app.md,
@@ -173,6 +178,7 @@ class ConfigActivity : QuitLockActivity() {
             set("chrome", "safe_sites", Json.Bool(!proposed.safeSites))
         }
 
+        serviceCard(proposed)
         for (field in lists) {
             val box = card(body)
             box.addView(sectionTitle(words.settingName(field.setting)))
@@ -213,6 +219,40 @@ class ConfigActivity : QuitLockActivity() {
             draft = currentJson
             build()
         }
+    }
+
+    /** Block a service's app and web sites in one step ([Services]): they go on the lists below, to review and send. */
+    private fun serviceCard(proposed: Config) {
+        val box = card(body)
+        box.addView(sectionTitle(R.string.block_service))
+        box.addView(text(getString(R.string.block_service_intro), 14f, R.color.text_muted).apply { setPadding(0, dp(6), 0, 0) })
+        val left = Services.KNOWN.filterNot { Services.isBlocked(proposed, it) }
+        if (left.isEmpty()) {
+            val names = Services.KNOWN.joinToString { it.name }
+            box.addView(text(getString(R.string.block_service_none_left, names), 14f, R.color.text).apply { setPadding(0, dp(8), 0, 0) })
+            return
+        }
+        button(box, R.string.block_service_choose, Style.SECONDARY) {
+            AlertDialog.Builder(this)
+                .setTitle(R.string.block_service)
+                .setItems(left.map { it.name }.toTypedArray()) { _, which -> blockService(left[which]) }
+                .setNegativeButton(R.string.cancel, null)
+                .show()
+        }
+    }
+
+    private fun blockService(service: Services.Service) {
+        val next = Services.block(draft, service)
+        // The same check the phone makes on any config: a full list takes no more.
+        if (Config.parse(next) == null) {
+            trace.warn("a service could not be added: the config would not be valid", "then" to "the draft stays as it was")
+            message(getString(R.string.config_bad_entry))
+            return
+        }
+        // Not which one: it is the user's own choice until the phone acts on it.
+        trace.info("a service added to the blocked lists, to review", "apps" to service.packages.size, "sites" to service.sites.size)
+        draft = next
+        build()
     }
 
     /** What the phone would refuse anyway: anything while a change waits, loosening while one counts down. */

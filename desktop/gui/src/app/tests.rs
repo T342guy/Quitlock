@@ -605,6 +605,26 @@ fn a_refresh_keeps_what_is_being_typed_in_settings() {
 }
 
 #[test]
+fn a_service_is_blocked_in_one_step() {
+    let dir = tempfile::tempdir().unwrap();
+    let store = KeyStore::at(dir.path());
+    let mut h = window(&store, Page::Settings, egui::Theme::Light);
+    h.run_steps(4);
+    connect_to(&mut h, phone_state(|_, s| s.state = "armed".into()));
+    h.get_by_label("Block a service");
+    click(&mut h, "Block Bluesky");
+    let draft = h.state().settings.draft().unwrap();
+    assert!(draft.app_blocklist.contains("xyz.blueskyweb.app"));
+    assert!(draft.url_blocklist.contains("bsky.app"));
+    // Its button is gone, the others stay, and the review shows only tightening.
+    h.get_by_label("✔ Bluesky");
+    assert!(h.query_by_label("Block Bluesky").is_none());
+    h.get_by_label("Block Reddit");
+    assert!(h.query_all_by_label("tightens").count() > 0);
+    assert_eq!(h.query_all_by_label("loosens").count(), 0);
+}
+
+#[test]
 fn a_key_file_is_copied_out_and_in_once() {
     let dir = tempfile::tempdir().unwrap();
     let store = KeyStore::at(dir.path().join("a"));

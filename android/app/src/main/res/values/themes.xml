@@ -4,46 +4,55 @@
         <!-- The screen has its own heading. -->
         <item name="android:windowActionBar">false</item>
         <item name="android:windowNoTitle">true</item>
-        <item name="android:windowBackground">@color/bg</item>
-        <item name="android:colorAccent">@color/accent</item>
-        <item name="android:colorPrimary">@color/accent</item>
-        <item name="android:statusBarColor">@color/bg</item>
-        <item name="android:navigationBarColor">@color/bg</item>
+        <item name="android:windowBackground">@color/ground</item>
+        <item name="android:colorAccent">@color/held_text</item>
+        <item name="android:colorPrimary">@color/held</item>
+        <item name="android:statusBarColor">@color/ground</item>
+        <item name="android:navigationBarColor">@color/ground</item>
         <item name="android:windowLightStatusBar">true</item>
         <item name="android:windowLightNavigationBar">true</item>
         <!-- Inter for every text, dialogs too. -->
         <item name="android:fontFamily">@font/inter</item>
-        <item name="android:textColorPrimary">@color/text</item>
-        <item name="android:textColorSecondary">@color/text_muted</item>
+        <item name="android:textColorPrimary">@color/ink</item>
+        <item name="android:textColorSecondary">@color/ink_soft</item>
         <item name="android:alertDialogTheme">@style/Theme.QuitLock.Dialog</item>
     </style>
 
-    <!-- Every AlertDialog: a raised card, words in ink, buttons in petrol. -->
+    <!-- Every AlertDialog: an island, words in ink, buttons in held. -->
     <style name="Theme.QuitLock.Dialog" parent="@android:style/Theme.DeviceDefault.Dialog.Alert">
         <item name="android:windowBackground">@drawable/dialog_background</item>
         <item name="android:fontFamily">@font/inter</item>
-        <item name="android:textColorPrimary">@color/text</item>
-        <item name="android:textColorSecondary">@color/text_muted</item>
-        <item name="android:textColorAlertDialogListItem">@color/text</item>
-        <item name="android:colorAccent">@color/accent</item>
-        <item name="android:colorControlActivated">@color/accent</item>
-        <item name="android:colorBackground">@color/surface</item>
+        <item name="android:textColorPrimary">@color/ink</item>
+        <item name="android:textColorSecondary">@color/ink_soft</item>
+        <item name="android:textColorAlertDialogListItem">@color/ink</item>
+        <item name="android:colorAccent">@color/held_text</item>
+        <item name="android:colorControlActivated">@color/held_text</item>
+        <item name="android:colorBackground">@color/island</item>
+        <item name="android:backgroundDimAmount">@dimen/scrim</item>
     </style>
 
-    <!-- The phone PIN or password panel (SecretPad): full width at the bottom,
-         on top of the keyboard. -->
+    <!-- A sheet at the bottom of the screen: a question (Sheet.kt), and the
+         phone PIN or password panel (SecretPad), which sits on the keyboard. -->
     <style name="Theme.QuitLock.Sheet" parent="@android:style/Theme.DeviceDefault.Dialog.NoActionBar">
         <item name="android:windowNoTitle">true</item>
         <item name="android:windowBackground">@drawable/sheet_background</item>
         <item name="android:windowIsFloating">true</item>
         <item name="android:backgroundDimEnabled">true</item>
+        <item name="android:windowAnimationStyle">@style/Animation.QuitLock.Sheet</item>
         <item name="android:windowMinWidthMajor">100%</item>
         <item name="android:windowMinWidthMinor">100%</item>
         <item name="android:fontFamily">@font/inter</item>
-        <item name="android:textColorPrimary">@color/text</item>
-        <item name="android:textColorSecondary">@color/text_muted</item>
-        <item name="android:colorAccent">@color/accent</item>
-        <item name="android:colorControlActivated">@color/accent</item>
-        <item name="android:colorBackground">@color/surface</item>
+        <item name="android:textColorPrimary">@color/ink</item>
+        <item name="android:textColorSecondary">@color/ink_soft</item>
+        <item name="android:colorAccent">@color/held_text</item>
+        <item name="android:colorControlActivated">@color/held_text</item>
+        <item name="android:colorBackground">@color/island</item>
+        <item name="android:backgroundDimAmount">@dimen/scrim</item>
+    </style>
+
+    <!-- Android skips these when its animations are off. -->
+    <style name="Animation.QuitLock.Sheet" parent="@android:style/Animation">
+        <item name="android:windowEnterAnimation">@anim/sheet_in</item>
+        <item name="android:windowExitAnimation">@anim/sheet_out</item>
     </style>
 </resources>

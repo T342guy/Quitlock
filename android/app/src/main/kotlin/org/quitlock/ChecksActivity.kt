@@ -32,15 +32,15 @@ class ChecksActivity : QuitLockActivity() {
         checks.removeAllViews()
         checks.addView(sectionTitle(R.string.checks_title))
         if (problems.isEmpty()) {
-            checks.addView(iconLine(R.drawable.ic_checks, getString(R.string.check_ok), R.color.armed))
+            checks.addView(iconLine(R.drawable.ic_check, getString(R.string.check_ok), R.color.held_text))
         } else {
             for (problem in problems) {
-                checks.addView(iconLine(R.drawable.ic_alert, problem, R.color.danger))
+                checks.addView(iconLine(R.drawable.ic_alert, problem, R.color.loosening_text))
             }
         }
         // The one problem that can be fixed from here.
         if (core.enforcer.lifecycle == Lifecycle.ARMED && !Battery.exempt(this)) {
-            button(checks, R.string.battery_allow, Style.SECONDARY) {
+            button(checks, R.string.battery_allow, Style.RAISED) {
                 startForResult(Battery.request(this)) { _, _ -> recreate() }
             }
         }
@@ -48,11 +48,11 @@ class ChecksActivity : QuitLockActivity() {
         apps.removeAllViews()
         apps.addView(sectionTitle(R.string.apps_suspended_title))
         if (suspended.isEmpty()) {
-            apps.addView(text(getString(R.string.apps_none_suspended), 14f, R.color.text_muted).apply { setPadding(0, dp(6), 0, 0) })
+            apps.addView(text(getString(R.string.apps_none_suspended), 15f, R.color.ink_soft).apply { setPadding(0, dp(6), 0, 0) })
             return
         }
         for ((name, why) in suspended.entries.sortedBy { it.key }) {
-            apps.addView(text(name, 14f, R.color.text, bold = true).apply { setPadding(0, dp(10), 0, 0); setTextIsSelectable(true) })
+            apps.addView(text(name, 14f, R.color.ink, bold = true).apply { setPadding(0, dp(10), 0, 0); setTextIsSelectable(true) })
             // A well-known unsupported browser says why it cannot be configured.
             val known = Browsers.of(name)?.takeIf { why == AppRules.Reason.BROWSER && it.why != null }
             apps.addView(
@@ -67,16 +67,16 @@ class ChecksActivity : QuitLockActivity() {
                         }
                     ),
                     13f,
-                    R.color.text_muted,
+                    R.color.ink_muted,
                 )
             )
             // A blocked app is allowed by taking it off the blocklist, in the config editor.
             if (why != AppRules.Reason.BLOCKLIST) {
-                button(apps, getString(R.string.allow_app, name), Style.SECONDARY) {
+                button(apps, getString(R.string.allow_app, name), Style.RAISED) {
                     startActivity(ConfigActivity.allowApp(this, name, browser = why == AppRules.Reason.BROWSER))
                 }
             }
         }
-        apps.addView(text(getString(R.string.apps_suspended), 13f, R.color.text_muted).apply { setPadding(0, dp(10), 0, 0) })
+        apps.addView(text(getString(R.string.apps_suspended), 13f, R.color.ink_muted).apply { setPadding(0, dp(10), 0, 0) })
     }
 }

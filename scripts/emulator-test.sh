@@ -74,7 +74,7 @@ fi
 
 status=0
 for class in ArmTest PolicyTest PendingTest PartnersTest LinksTest UpdateTest \
-    AppRulesTest SecretPadTest BlockServiceTest TamperTest StateStoreTest LogsTest GroupTest; do
+    AppRulesTest SecretPadTest BlockServiceTest HomeScreenTest TamperTest StateStoreTest LogsTest GroupTest; do
     run_class "org.quitlock.$class" || status=1
 done
 run_class org.quitlock.AdbLockTest 2 try_detached || status=1

@@ -63,7 +63,7 @@ class ConfigWords(private val host: QuitLockActivity) {
         if (changes.isEmpty()) return host.getString(R.string.waiting_no_changes)
         return lines(changes) + "\n\n" + when {
             !armed -> host.getString(R.string.waiting_unarmed)
-            changes.any { !it.tightening } -> host.getString(R.string.waiting_loosening, host.duration(current.delayTier.millis))
+            changes.any { !it.tightening } -> host.getString(R.string.waiting_loosening, host.hours(current.delayTier))
             else -> host.getString(R.string.waiting_tightening)
         }
     }

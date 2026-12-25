@@ -57,7 +57,7 @@ class GroupWords(private val host: QuitLockActivity) {
             host.getString(R.string.group_leader_check),
             when {
                 !enrolment.hasPartner -> host.getString(R.string.group_leader_first)
-                armed -> host.getString(R.string.group_leader_another_armed, host.duration(delayOf(enrolment)))
+                armed -> host.getString(R.string.group_leader_another_armed, host.hours(delayOf(enrolment)))
                 else -> host.getString(R.string.group_leader_another)
             },
         ).joinToString("\n\n")
@@ -65,7 +65,7 @@ class GroupWords(private val host: QuitLockActivity) {
         else -> host.getString(R.string.group_log_detail)
     }
 
-    private fun delayOf(enrolment: Enrolment) = (enrolment.config?.let(Config::parse) ?: Config.DEFAULT).delayTier.millis
+    private fun delayOf(enrolment: Enrolment) = (enrolment.config?.let(Config::parse) ?: Config.DEFAULT).delayTier
 
     private fun suggestion(body: Body.Config, enrolment: Enrolment, armed: Boolean): String {
         if (body.replaces != enrolment.config) return host.getString(R.string.group_suggestion_outdated)

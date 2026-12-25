@@ -4,22 +4,21 @@ description: "The phone app's screens: the main screen with its state and any co
 ---
 
 > [!TIP]
-> **In short:** the main screen always shows whether QuitLock is armed, and any countdown, which anyone can cancel with one tap. Settings shows the protection in force; a change to it goes through **Propose a change** and the same delay as any other.
+> **In short:** the main screen always shows whether QuitLock is armed, and any countdown, which anyone holding the phone can cancel. Settings shows the protection in force; a change to it goes through **Propose a change** and the same delay as any other.
 
 ## The main screen
 
 From the top:
 
-- **Status:** one of four states in large type, each with one sentence on what comes next. Armed shows a closed lock on blue-green; the others an open lock on grey.
+- **Status:** one of four states in large type, each with one sentence on what comes next. Armed shows a closed lock on violet; the others an open lock on grey.
   - **Not set up:** QuitLock is not the device owner. Set it up from your computer ([Setting up a phone](setup.md)): the desktop app's **Set up** page, or `quitlock setup`, which the phone names.
   - **Almost set up:** QuitLock is the device owner, but your computer has not sent your key and settings yet. Run setup again, in the desktop app or with `quitlock setup`.
   - **Not armed:** ready. Nothing is enforced until you tap **Arm**.
   - **Armed.**
 
-  Below the state: the mode, delay and DNS filter, shown only once your settings have reached the phone (while the phone uses the fallback filter, because the DNS filter does not answer, it names the fallback); and, when armed, one self-check line, such as **All protections in place**. Tap it for the details.
-- **Counting down:** a loosening change waiting out the delay, with the time left, a bar that fills as it runs, and **Cancel this change**, which drops it at once and needs nothing.
+  When armed, the sentence says what loosening takes, such as "Loosening any of it needs a partner, and then waits 24 hours", and the line below says what the self-check found, such as **All protections in place**. Tap it for the details. While the phone uses the fallback filter, because the DNS filter does not answer, it says so here.
+- **Counting down:** a loosening change waiting out the delay, with the time left inside a ring that fills as it runs, and **Cancel this change**. That asks once, then drops the change at once, and needs no key, PIN or password.
 - **Waiting for approval:** a change that still needs someone, with what it changes, then an **approval bar**: how many approvals it has of how many it needs ("1 of 2 approvals"), and a circle for each person, with a check once they have approved. The owner is marked Owner, and each partner by the start of their key's fingerprint, as on the People screen. Then when it expires, the Approve buttons and Cancel. For a new partner's key, **Confirm the new partner** shows its fingerprint to check against their computer first. Whoever still has to approve but has no phone PIN or password here is told how to approve instead, on their computer or, for a leader of your group, on its website. TalkBack reads the bar as one sentence: who has approved and who still needs to.
-- **Computer:** whether a computer is connected. On an armed phone, **Allow USB debugging (5 min)** for a computer that cannot use the USB accessory ([Everyday use](everyday.md#reaching-the-phone)); while it is on, the time left and **Turn off USB debugging**. **Import bundle from file** is here too.
 - A short list of other screens:
   - **People:** the change waiting for approval, as on the main screen, so a new partner's key can be confirmed right there; the owner and every partner (up to ten), their key fingerprints, whether each one's phone PIN or password is on the phone, and the partners' rule in words; **Add a partner** first among its buttons (filled while there is none), then **Add another partner**.
   - **Add a partner**, once the phone is set up and until it has one: opens People with the two ways to add one, in person or far away ([Partners](partner.md#adding-a-partner)).
@@ -27,6 +26,7 @@ From the top:
   - **Checks and apps:** what the self-check found, a fix for battery optimization, and the apps QuitLock has suspended, each with why and, where a config change can allow it, Allow.
   - **History:** recent changes from the event log. The desktop app's History page shows all of it.
   - **Leave or recover:** how to leave, Request exit, Pair a new key, and Remove now (when not armed, and in dev builds).
+- **Computer:** whether a computer is connected. On an armed phone, **Allow USB debugging (5 min)** for a computer that cannot use the USB accessory ([Everyday use](everyday.md#reaching-the-phone)); while it is on, the time left and **Turn off USB debugging**. **Import bundle from file** is here too.
 
 The state and any countdown are always on the main screen, and cannot be hidden. The settings button at the top right opens Settings.
 

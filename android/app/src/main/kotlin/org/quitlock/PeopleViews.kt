@@ -1,6 +1,5 @@
 package org.quitlock
 
-import android.app.AlertDialog
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
 import android.widget.Button
@@ -16,16 +15,13 @@ import org.quitlock.core.Body
 import org.quitlock.core.Bytes
 import org.quitlock.core.BundleProcessor.Proof
 import org.quitlock.core.Config
-import org.quitlock.core.ConfigChange
 import org.quitlock.core.ConfigDiff
 import org.quitlock.core.Lifecycle
 import org.quitlock.core.People
 import org.quitlock.core.ResultCode
 import org.quitlock.core.Role
-import org.quitlock.core.SecretChange
 import org.quitlock.core.SecretCheck
 import org.quitlock.core.SecretKind
-import org.quitlock.core.Setting
 import org.quitlock.core.WaitingInfo
 import org.quitlock.core.fingerprint
 
@@ -66,7 +62,7 @@ class PeopleViews(
     private val readyText: TextView
     private val ownerSecretButton: Button
     private val addPartnerButton: Button
-    private var addPartnerStyle = QuitLockActivity.Style.PRIMARY
+    private var addPartnerStyle = QuitLockActivity.Style.HELD
     private val partnerSecretButton: Button
     private val stopReadyButton: Button
     /** Request exit lives on the Leave screen; that screen makes it and hands it over. */
@@ -80,37 +76,37 @@ class PeopleViews(
     private var group: LinkState? = null
 
     init {
-        val (card, waitingBody) = host.bandedCard(column, R.drawable.ic_approvals, host.getString(R.string.waiting_title), R.color.pending, R.color.pending_soft)
+        val (card, waitingBody) = host.bandedCard(column, R.drawable.ic_approvals, host.getString(R.string.waiting_title))
         waitingCard = card
-        waitingWhat = host.text("", 19f, R.color.text, bold = true)
+        waitingWhat = host.display("", 22f)
         waitingBody.addView(waitingWhat)
-        waitingDetail = host.text("", 14f, R.color.text).apply { setPadding(0, host.dp(4), 0, 0) }
+        waitingDetail = host.text("", 15f, R.color.ink).apply { setPadding(0, host.dp(4), 0, 0) }
         waitingBody.addView(waitingDetail)
         waitingBody.addView(approvalBar, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = host.dp(12) })
-        waitingWho = host.text("", 14f, R.color.text_muted).apply { setPadding(0, host.dp(10), 0, 0) }
+        waitingWho = host.text("", 15f, R.color.ink_soft).apply { setPadding(0, host.dp(10), 0, 0) }
         waitingBody.addView(waitingWho)
-        waitingBlocked = host.text("", 14f, R.color.danger).apply { setPadding(0, host.dp(6), 0, 0) }
+        waitingBlocked = host.text("", 15f, R.color.loosening_text).apply { setPadding(0, host.dp(6), 0, 0) }
         waitingBody.addView(waitingBlocked)
-        waitingHow = host.text("", 14f, R.color.text).apply { setPadding(0, host.dp(8), 0, 0) }
+        waitingHow = host.text("", 15f, R.color.ink).apply { setPadding(0, host.dp(8), 0, 0) }
         waitingBody.addView(waitingHow)
-        approveOwner = host.button(waitingBody, R.string.approve_as_owner, QuitLockActivity.Style.PRIMARY) { approve(Role.OWNER) }
-        approvePartner = host.button(waitingBody, R.string.approve_as_partner, QuitLockActivity.Style.PRIMARY) { approve(Role.PARTNER) }
-        confirmPartner = host.button(waitingBody, R.string.confirm_partner_key, QuitLockActivity.Style.PRIMARY) { confirmPartnerKey() }
-        cancelWaiting = host.button(waitingBody, R.string.cancel_waiting, QuitLockActivity.Style.SECONDARY) { confirmCancelWaiting() }
+        approveOwner = host.button(waitingBody, R.string.approve_as_owner, QuitLockActivity.Style.HELD) { approve(Role.OWNER) }
+        approvePartner = host.button(waitingBody, R.string.approve_as_partner, QuitLockActivity.Style.HELD) { approve(Role.PARTNER) }
+        confirmPartner = host.button(waitingBody, R.string.confirm_partner_key, QuitLockActivity.Style.HELD) { confirmPartnerKey() }
+        cancelWaiting = host.button(waitingBody, R.string.cancel_waiting, QuitLockActivity.Style.CANCEL) { confirmCancelWaiting() }
 
         peopleCard = host.card(column)
         peopleCard.addView(host.sectionTitle(R.string.section_people))
-        ownerRow = host.text("", 14f, R.color.text).apply { setPadding(0, host.dp(6), 0, 0) }
+        ownerRow = host.text("", 15f, R.color.ink).apply { setPadding(0, host.dp(6), 0, 0) }
         peopleCard.addView(ownerRow)
-        partnerRow = host.text("", 14f, R.color.text).apply { setPadding(0, host.dp(8), 0, 0) }
+        partnerRow = host.text("", 15f, R.color.ink).apply { setPadding(0, host.dp(8), 0, 0) }
         peopleCard.addView(partnerRow)
         // First of the card's buttons, and filled while there is no partner yet.
-        addPartnerButton = host.button(peopleCard, R.string.add_partner, QuitLockActivity.Style.PRIMARY) { addPartner() }
-        readyText = host.text("", 14f, R.color.accent).apply { setPadding(0, host.dp(8), 0, 0) }
+        addPartnerButton = host.button(peopleCard, R.string.add_partner, QuitLockActivity.Style.HELD) { addPartner() }
+        readyText = host.text("", 14f, R.color.held_text).apply { setPadding(0, host.dp(8), 0, 0) }
         peopleCard.addView(readyText)
-        ownerSecretButton = host.button(peopleCard, R.string.owner_secret_how, QuitLockActivity.Style.SECONDARY) { ownerSecret() }
-        partnerSecretButton = host.button(peopleCard, R.string.partner_secret_how, QuitLockActivity.Style.SECONDARY) { partnerSecret() }
-        stopReadyButton = host.button(peopleCard, R.string.stop_partner_ready, QuitLockActivity.Style.SECONDARY) {
+        ownerSecretButton = host.button(peopleCard, R.string.owner_secret_how, QuitLockActivity.Style.RAISED) { ownerSecret() }
+        partnerSecretButton = host.button(peopleCard, R.string.partner_secret_how, QuitLockActivity.Style.RAISED) { partnerSecret() }
+        stopReadyButton = host.button(peopleCard, R.string.stop_partner_ready, QuitLockActivity.Style.RAISED) {
             work({ processor.stopPartnerReady() }) {}
         }
     }
@@ -175,7 +171,7 @@ class PeopleViews(
         // Another partner may join while there is room and no partner phone PIN.
         addPartnerButton.shown((!p.hasPartner || p.canAddPartnerKey) && ready == null)
         addPartnerButton.setText(if (p.hasPartner) R.string.add_another_partner else R.string.add_partner)
-        val addStyle = if (p.hasPartner) QuitLockActivity.Style.SECONDARY else QuitLockActivity.Style.PRIMARY
+        val addStyle = if (p.hasPartner) QuitLockActivity.Style.RAISED else QuitLockActivity.Style.HELD
         if (addStyle != addPartnerStyle) with(host) { addPartnerButton.restyle(addStyle) }
         addPartnerStyle = addStyle
         // A partner phone PIN or password belongs to the one partner there is.
@@ -308,34 +304,23 @@ class PeopleViews(
     private fun confirmPartnerKey() {
         val w = waiting ?: return
         val key = (w.payload.body as? Body.KeyAdd)?.publicKey ?: return
-        AlertDialog.Builder(host)
-            .setTitle(R.string.confirm_partner_key)
-            .setMessage(host.getString(R.string.confirm_partner_key_message, fingerprint(key)))
-            .setPositiveButton(R.string.confirm_partner_key) { _, _ ->
-                if (w.tapAllowed) work({ processor.approveWaiting(Role.OWNER, Proof.Tap) }, approvals::report)
-                else approve(Role.OWNER)
-            }
-            .setNegativeButton(R.string.cancel, null)
-            .show()
+        host.question(host.getString(R.string.confirm_partner_key), host.getString(R.string.confirm_partner_key_message, fingerprint(key)), R.string.confirm_partner_key) {
+            if (w.tapAllowed) work({ processor.approveWaiting(Role.OWNER, Proof.Tap) }, approvals::report)
+            else approve(Role.OWNER)
+        }
     }
 
     private fun confirmCancelWaiting() {
-        AlertDialog.Builder(host)
-            .setMessage(R.string.cancel_waiting_message)
-            .setPositiveButton(R.string.cancel_waiting) { _, _ -> work({ processor.cancelWaiting() }) {} }
-            .setNegativeButton(R.string.keep, null)
-            .show()
+        host.question(host.getString(R.string.cancel_pending_title), host.getString(R.string.cancel_waiting_message), R.string.cancel_waiting, QuitLockActivity.Style.CANCEL, R.string.keep) {
+            work({ processor.cancelWaiting() }) {}
+        }
     }
 
     fun requestExit() {
-        AlertDialog.Builder(host)
-            .setTitle(R.string.request_exit)
-            .setMessage(host.getString(R.string.request_exit_message, host.duration(core.tier.millis)))
-            .setPositiveButton(R.string.request_exit) { _, _ ->
-                prove(Role.OWNER, host.getString(R.string.request_exit)) { proof -> processor.requestExitOnPhone(proof) }
-            }
-            .setNegativeButton(R.string.cancel, null)
-            .show()
+        val title = host.getString(R.string.request_exit)
+        host.question(title, host.getString(R.string.request_exit_message, host.hours(core.tier)), R.string.request_exit, QuitLockActivity.Style.LOOSENING) {
+            prove(Role.OWNER, title) { proof -> processor.requestExitOnPhone(proof) }
+        }
     }
 
     /** Arm, behind the owner phone secret when there is one. */
@@ -368,14 +353,9 @@ class PeopleViews(
             return
         }
         val title = host.getString(if (role == Role.OWNER) R.string.owner_secret_remove else R.string.partner_secret_remove)
-        AlertDialog.Builder(host)
-            .setTitle(title)
-            .setMessage(R.string.secret_remove_message)
-            .setPositiveButton(R.string.secret_remove) { _, _ ->
-                prove(role, title) { proof -> processor.removeSecret(role, proof) }
-            }
-            .setNegativeButton(R.string.cancel, null)
-            .show()
+        host.question(title, host.getString(R.string.secret_remove_message), R.string.secret_remove) {
+            prove(role, title) { proof -> processor.removeSecret(role, proof) }
+        }
     }
 
     private fun ownerSecret() = secretOf(Role.OWNER)
@@ -385,23 +365,16 @@ class PeopleViews(
     /** Offer the two ways to add a partner: in person, or far away. */
     fun addPartner() {
         val another = people?.hasPartner == true
-        val options = arrayOf(
-            host.getString(R.string.add_partner_computer),
-            host.getString(R.string.add_partner_remote),
-        )
-        AlertDialog.Builder(host)
-            .setTitle(if (another) R.string.add_another_partner else R.string.add_partner)
-            .apply { if (another) setMessage(R.string.add_another_partner_message) }
-            .setItems(options) { _, which ->
-                when (which) {
-                    0 -> work({ processor.startPartnerReady() }) { ok ->
-                        if (ok == true) host.message(host.getString(R.string.add_partner_computer_message))
-                    }
-                    else -> host.message(host.getString(R.string.add_partner_remote_message))
-                }
+        val sheet = Sheet(host, host.getString(if (another) R.string.add_another_partner else R.string.add_partner))
+        if (another) sheet.words(host.getString(R.string.add_another_partner_message))
+        sheet.button(R.string.add_partner_computer, QuitLockActivity.Style.HELD) {
+            work({ processor.startPartnerReady() }) { ok ->
+                if (ok == true) host.message(host.getString(R.string.add_partner_computer_message))
             }
-            .setNegativeButton(R.string.cancel, null)
-            .show()
+        }
+        sheet.button(R.string.add_partner_remote, QuitLockActivity.Style.RAISED) { host.message(host.getString(R.string.add_partner_remote_message)) }
+        sheet.button(R.string.cancel, QuitLockActivity.Style.RAISED)
+        sheet.show()
     }
 
     // --- Running and reporting ---

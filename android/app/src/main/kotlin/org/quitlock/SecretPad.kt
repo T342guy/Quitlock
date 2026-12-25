@@ -70,8 +70,8 @@ class SecretPad(private val host: QuitLockActivity, private val ownKeysOnly: Boo
                 importantForContentCapture = View.IMPORTANT_FOR_CONTENT_CAPTURE_NO_EXCLUDE_DESCENDANTS
             }
         }
-        sheet.addView(host.text(title, 19f, R.color.text, bold = true).apply { isAccessibilityHeading = true })
-        if (message != null) sheet.addView(host.text(message, 14f, R.color.text_muted).apply { setPadding(0, dp(4), 0, 0) })
+        sheet.addView(host.display(title, 22f).apply { isAccessibilityHeading = true })
+        if (message != null) sheet.addView(host.text(message, 15f, R.color.ink_soft).apply { setPadding(0, dp(4), 0, 0) })
 
         // What is typed, and the keys when they are QuitLock's: out of accessibility.
         val secret = LinearLayout(host).apply {
@@ -86,7 +86,7 @@ class SecretPad(private val host: QuitLockActivity, private val ownKeysOnly: Boo
         }
         sheet.addView(secret, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = dp(16) })
 
-        val note = host.text("", 13f, R.color.danger).apply { visibility = View.GONE }
+        val note = host.text("", 13f, R.color.loosening_text).apply { visibility = View.GONE }
         val dialog = Dialog(host, R.style.Theme_QuitLock_Sheet)
         val field: EditText?
         val own: OwnKeyboard?
@@ -102,7 +102,7 @@ class SecretPad(private val host: QuitLockActivity, private val ownKeysOnly: Boo
         }
         sheet.addView(note, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = dp(6) })
         if (!phoneKeyboard && !ownKeysOnly) {
-            sheet.addView(host.text(host.getString(R.string.secret_own_keys), 13f, R.color.text_muted).apply { setPadding(0, dp(8), 0, 0) })
+            sheet.addView(host.text(host.getString(R.string.secret_own_keys), 13f, R.color.ink_muted).apply { setPadding(0, dp(8), 0, 0) })
         }
 
         fun entered(): String = field?.text?.toString() ?: own?.value.orEmpty()
@@ -127,8 +127,8 @@ class SecretPad(private val host: QuitLockActivity, private val ownKeysOnly: Boo
 
         val buttons = LinearLayout(host).apply { orientation = LinearLayout.HORIZONTAL }
         sheet.addView(buttons, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = dp(6) })
-        host.button(buttons, R.string.cancel, QuitLockActivity.Style.SECONDARY) { dialog.cancel() }.sideBySide(end = dp(6))
-        host.button(buttons, android.R.string.ok, QuitLockActivity.Style.PRIMARY) { submit() }.sideBySide(start = dp(6))
+        host.button(buttons, R.string.cancel, QuitLockActivity.Style.RAISED) { dialog.cancel() }.sideBySide(end = dp(6))
+        host.button(buttons, android.R.string.ok, QuitLockActivity.Style.HELD) { submit() }.sideBySide(start = dp(6))
 
         dialog.setContentView(sheet)
         dialog.window?.apply {
@@ -171,9 +171,9 @@ class SecretPad(private val host: QuitLockActivity, private val ownKeysOnly: Boo
         gravity = Gravity.CENTER
         textSize = 16f
         letterSpacing = 0.6f
-        setTextColor(host.getColor(R.color.text))
+        setTextColor(host.getColor(R.color.ink))
         minHeight = dp(56)
-        background = host.rounded(R.color.sunken, 10, R.color.outline)
+        background = host.rounded(R.color.well, 14, R.color.edge)
         // Nothing to copy, select or share.
         isLongClickable = false
         setTextIsSelectable(false)

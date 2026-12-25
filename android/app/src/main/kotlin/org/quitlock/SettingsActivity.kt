@@ -1,6 +1,5 @@
 package org.quitlock
 
-import android.app.AlertDialog
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
@@ -79,19 +78,19 @@ class SettingsActivity : QuitLockActivity() {
 
         val history = card(column)
         history.addView(sectionTitle(R.string.settings_export))
-        history.addView(text(getString(R.string.settings_export_detail), 13f, R.color.text_muted).apply { setPadding(0, dp(6), 0, 0) })
-        button(history, R.string.settings_export_log, Style.SECONDARY) {
+        history.addView(text(getString(R.string.settings_export_detail), 13f, R.color.ink_muted).apply { setPadding(0, dp(6), 0, 0) })
+        button(history, R.string.settings_export_log, Style.RAISED) {
             save("quitlock-history-${stamp()}.jsonl", "application/octet-stream") { Events.lines(this).joinToString("") { it + "\n" } }
         }
-        button(history, R.string.settings_export_status, Style.SECONDARY) {
+        button(history, R.string.settings_export_status, Style.RAISED) {
             save("quitlock-status-${stamp()}.txt", "text/plain") { statusReport() }
         }
-        button(history, R.string.settings_export_dump, Style.SECONDARY) {
+        button(history, R.string.settings_export_dump, Style.RAISED) {
             save("quitlock-log-${stamp()}.txt", "text/plain") { Logs.report() }
         }
 
         // Dev builds only: filled in by show(), since what it offers depends on the state.
-        if (DevTools.hook != null) dev = card(column, accent = R.color.danger)
+        if (DevTools.hook != null) dev = card(column)
     }
 
     override fun onResume() {
@@ -113,11 +112,11 @@ class SettingsActivity : QuitLockActivity() {
         protection.removeAllViews()
         protection.addView(sectionTitle(R.string.settings_protection))
         if (loaded.lifecycle == Lifecycle.NOT_OWNER || config == null) {
-            protection.addView(text(getString(R.string.settings_protection_none), 14f, R.color.text_muted).apply { setPadding(0, dp(6), 0, 0) })
+            protection.addView(text(getString(R.string.settings_protection_none), 15f, R.color.ink_soft).apply { setPadding(0, dp(6), 0, 0) })
         } else {
             words.facts(config).forEach { (label, value) -> protection.addView(factRow(label, value)) }
-            protection.addView(text(getString(R.string.settings_protection_detail), 13f, R.color.text_muted).apply { setPadding(0, dp(8), 0, 0) })
-            button(protection, R.string.propose_change, Style.SECONDARY) {
+            protection.addView(text(getString(R.string.settings_protection_detail), 13f, R.color.ink_muted).apply { setPadding(0, dp(8), 0, 0) })
+            button(protection, R.string.propose_change, Style.RAISED) {
                 startActivity(Intent(this, ConfigActivity::class.java))
             }
         }
@@ -142,7 +141,7 @@ class SettingsActivity : QuitLockActivity() {
         if (enrolment.partnerKeys.isNotEmpty()) {
             about.addView(factRow(getString(R.string.about_partner_key), enrolment.partnerKeys.joinToString("\n") { fingerprint(it) }))
         }
-        about.addView(text(getString(R.string.about_text), 13f, R.color.text_muted).apply { setPadding(0, dp(8), 0, 0) })
+        about.addView(text(getString(R.string.about_text), 13f, R.color.ink_muted).apply { setPadding(0, dp(8), 0, 0) })
     }
 
     // --- Dev builds ---------------------------------------------------------
@@ -158,25 +157,25 @@ class SettingsActivity : QuitLockActivity() {
         val hook = DevRemoval.hook ?: return
         dev.removeAllViews()
         dev.addView(sectionTitle(R.string.dev_tools))
-        dev.addView(text(getString(R.string.dev_tools_detail), 13f, R.color.text_muted).apply { setPadding(0, dp(6), 0, 0) })
-        button(dev, R.string.dev_tools_open, Style.DANGER) { tools.open(this) }
+        dev.addView(text(getString(R.string.dev_tools_detail), 13f, R.color.ink_muted).apply { setPadding(0, dp(6), 0, 0) })
+        button(dev, R.string.dev_tools_open, Style.LOOSENING) { tools.open(this) }
 
         val tester = TesterMode.on(this)
         dev.addView(factRow(getString(R.string.dev_tester_mode), words.onOff(tester)).apply { setPadding(0, dp(14), 0, dp(4)) })
-        dev.addView(text(getString(if (tester) R.string.dev_tester_mode_on_detail else R.string.dev_tester_mode_off_detail), 13f, R.color.text_muted))
-        button(dev, if (tester) R.string.dev_tester_mode_turn_off else R.string.dev_tester_mode_turn_on, Style.SECONDARY) {
+        dev.addView(text(getString(if (tester) R.string.dev_tester_mode_on_detail else R.string.dev_tester_mode_off_detail), 13f, R.color.ink_muted))
+        button(dev, if (tester) R.string.dev_tester_mode_turn_off else R.string.dev_tester_mode_turn_on, Style.RAISED) {
             switchTesterMode(!tester)
         }
 
         if (lifecycle == Lifecycle.ARMED) {
-            button(dev, R.string.dev_disarm_now, Style.DANGER) {
+            button(dev, R.string.dev_disarm_now, Style.LOOSENING) {
                 confirm(R.string.dev_disarm_title, R.string.dev_disarm_message, R.string.dev_disarm_now) {
                     devWork({ hook.disarmNow(this) }) { message(getString(R.string.dev_disarm_done)) }
                 }
             }
         }
         if (lifecycle != Lifecycle.NOT_OWNER) {
-            button(dev, R.string.dev_remove_now, Style.DANGER) {
+            button(dev, R.string.dev_remove_now, Style.LOOSENING) {
                 confirm(R.string.remove_title, R.string.dev_remove_message, R.string.button_remove) {
                     devWork({ if (core.enforcer.lifecycle == Lifecycle.ARMED) hook.removeNow(this) else core.teardown() }) {
                         offerUninstall()
@@ -202,12 +201,7 @@ class SettingsActivity : QuitLockActivity() {
     }
 
     private fun confirm(title: Int, message: Int, action: Int, then: () -> Unit) {
-        AlertDialog.Builder(this)
-            .setTitle(title)
-            .setMessage(message)
-            .setPositiveButton(action) { _, _ -> then() }
-            .setNegativeButton(R.string.cancel, null)
-            .show()
+        question(getString(title), getString(message), action, Style.LOOSENING, onAction = then)
     }
 
     /** Dev builds: run a disarm or removal on the worker, then [done] or say why it failed. */
@@ -236,17 +230,12 @@ class SettingsActivity : QuitLockActivity() {
             minimumHeight = dp(56)
             setPadding(0, dp(8), 0, dp(8))
             if (onClick != null) {
-                isClickable = true
-                isFocusable = true
-                background = android.graphics.drawable.RippleDrawable(
-                    android.content.res.ColorStateList.valueOf(getColor(R.color.ripple)), null, rounded(R.color.surface, 10),
-                )
-                setOnClickListener { onClick() }
+                tappable(14, onClick = onClick)
             }
         }
         val words = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        words.addView(text(getString(title), 15f, R.color.text))
-        if (detail != null) words.addView(text(detail, 13f, R.color.text_muted).apply { setPadding(0, dp(2), 0, 0) })
+        words.addView(text(getString(title), 16f, R.color.ink).apply { typeface = Fonts.semibold(this@SettingsActivity) })
+        if (detail != null) words.addView(text(detail, 13f, R.color.ink_muted).apply { setPadding(0, dp(2), 0, 0) })
         row.addView(words, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
         parent.addView(row, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
         return row
@@ -256,17 +245,12 @@ class SettingsActivity : QuitLockActivity() {
         var current = selected.coerceAtLeast(0)
         lateinit var detail: TextView
         val row = row(parent, title, options[current]) {
-            AlertDialog.Builder(this)
-                .setTitle(title)
-                .setSingleChoiceItems(options.toTypedArray(), current) { dialog, which ->
-                    dialog.dismiss()
-                    if (which == current) return@setSingleChoiceItems
-                    current = which
-                    detail.text = options[which]
-                    onChosen(which)
-                }
-                .setNegativeButton(R.string.cancel, null)
-                .show()
+            Sheet(this, getString(title)).choices(options, current) { which ->
+                if (which == current) return@choices
+                current = which
+                detail.text = options[which]
+                onChosen(which)
+            }.show()
         }
         detail = (row.getChildAt(0) as LinearLayout).getChildAt(1) as TextView
     }
@@ -299,7 +283,7 @@ class SettingsActivity : QuitLockActivity() {
     }
 
     private fun linkRow(parent: LinearLayout, title: Int, detail: Int, onClick: () -> Unit) {
-        row(parent, title, getString(detail), onClick).addView(icon(R.drawable.ic_chevron, R.color.text_muted, 20).apply { (layoutParams as LinearLayout.LayoutParams).marginStart = dp(8) })
+        row(parent, title, getString(detail), onClick).addView(icon(R.drawable.ic_chevron, R.color.ink_muted, 20).apply { (layoutParams as LinearLayout.LayoutParams).marginStart = dp(8) })
     }
 
     // --- Export -------------------------------------------------------------

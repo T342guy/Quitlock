@@ -19,7 +19,7 @@ class HistoryActivity : QuitLockActivity() {
         val card = card(column)
         list = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         card.addView(list)
-        column.addView(text(getString(R.string.history_more), 12f, R.color.text_muted).apply { setPadding(dp(4), dp(4), dp(4), 0) })
+        column.addView(text(getString(R.string.history_more), 12f, R.color.ink_muted).apply { setPadding(dp(4), dp(4), dp(4), 0) })
     }
 
     override fun onResume() {
@@ -31,7 +31,7 @@ class HistoryActivity : QuitLockActivity() {
     private fun show(entries: List<Json.Obj>) {
         list.removeAllViews()
         if (entries.isEmpty()) {
-            list.addView(text(getString(R.string.history_empty), 14f, R.color.text_muted))
+            list.addView(text(getString(R.string.history_empty), 15f, R.color.ink_soft))
             return
         }
         val dayFormat = java.text.DateFormat.getDateInstance(java.text.DateFormat.SHORT)
@@ -46,10 +46,10 @@ class HistoryActivity : QuitLockActivity() {
                 setPadding(0, dp(5), 0, dp(5))
             }
             row.addView(
-                text(if (day == today) clock else "$day\n$clock", 12f, R.color.text_muted).apply { typeface = Fonts.mono(this@HistoryActivity) },
+                text(if (day == today) clock else "$day\n$clock", 12f, R.color.ink_muted).apply { typeface = Fonts.mono(this@HistoryActivity) },
                 LinearLayout.LayoutParams(dp(78), WRAP_CONTENT),
             )
-            row.addView(text(words.describe(entry), 14f, R.color.text), LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
+            row.addView(text(words.describe(entry), 15f, R.color.ink), LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
             list.addView(row)
         }
     }

@@ -37,13 +37,13 @@ internal class OwnKeyboard(private val activity: Activity, private val kind: Sec
     val display = TextView(activity).apply {
         textSize = 16f
         gravity = Gravity.CENTER
-        setTextColor(color(R.color.text))
+        setTextColor(color(R.color.ink))
         letterSpacing = 0.6f
         minHeight = dp(56)
         background = GradientDrawable().apply {
-            cornerRadius = dp(10).toFloat()
-            setColor(color(R.color.sunken))
-            setStroke(dp(1), color(R.color.outline))
+            cornerRadius = dp(14).toFloat()
+            setColor(color(R.color.well))
+            setStroke(dp(1), color(R.color.edge))
         }
         silence()
     }
@@ -83,7 +83,7 @@ internal class OwnKeyboard(private val activity: Activity, private val kind: Sec
 
     /** A key's shape: round on the keypad, a rounded square on the keyboard. */
     private fun keyShape(fill: Int) = GradientDrawable().apply {
-        if (kind == SecretKind.PIN) shape = GradientDrawable.OVAL else cornerRadius = dp(6).toFloat()
+        if (kind == SecretKind.PIN) shape = GradientDrawable.OVAL else cornerRadius = dp(10).toFloat()
         setColor(fill)
     }
 
@@ -123,13 +123,13 @@ internal class OwnKeyboard(private val activity: Activity, private val kind: Sec
             isAllCaps = false
             textSize = if (kind == SecretKind.PIN) 26f else 18f
             typeface = Fonts.semibold(activity)
-            setTextColor(color(R.color.text))
+            setTextColor(color(R.color.ink))
             stateListAnimator = null
             minWidth = 0
             minimumWidth = 0
             minHeight = dp(if (kind == SecretKind.PIN) 64 else 48)
             setPadding(0, 0, 0, 0)
-            background = keyBackground(R.color.sunken)
+            background = keyBackground(R.color.raised)
         }
         place(row, asKey(button, onPress), weight)
     }
@@ -137,10 +137,10 @@ internal class OwnKeyboard(private val activity: Activity, private val kind: Sec
     /** The delete key: its icon on no ground on the keypad, as on the phone's own. */
     private fun deleteKey(row: LinearLayout, weight: Float) {
         val button = ImageButton(activity).apply {
-            setImageDrawable(activity.getDrawable(R.drawable.ic_backspace)?.mutate()?.apply { setTint(color(R.color.text)) })
+            setImageDrawable(activity.getDrawable(R.drawable.ic_backspace)?.mutate()?.apply { setTint(color(R.color.ink)) })
             scaleType = ImageView.ScaleType.CENTER
             minimumHeight = dp(48)
-            background = keyBackground(if (kind == SecretKind.PIN) null else R.color.sunken)
+            background = keyBackground(if (kind == SecretKind.PIN) null else R.color.raised)
         }
         place(row, asKey(button) { backspace() }, weight)
     }

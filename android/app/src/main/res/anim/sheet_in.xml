@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A sheet rises from the bottom (docs/src/dev/look.md, "Motion"). -->
+<translate xmlns:android="http://schemas.android.com/apk/res/android"
+    android:duration="320"
+    android:fromYDelta="100%"
+    android:interpolator="@anim/ease"
+    android:toYDelta="0" />

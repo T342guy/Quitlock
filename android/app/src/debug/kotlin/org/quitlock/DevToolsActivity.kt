@@ -33,15 +33,15 @@ class DevToolsActivity : QuitLockActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val column = screen(getString(R.string.dev_tools), back = true)
-        column.addView(text("DEV BUILD. Not for real use: it can be removed instantly.", 13f, R.color.danger).apply { setPadding(dp(4), 0, dp(4), dp(12)) })
+        column.addView(text("DEV BUILD. Not for real use: it can be removed instantly.", 13f, R.color.loosening_text).apply { setPadding(dp(4), 0, dp(4), dp(12)) })
 
         val state = card(column)
         state.addView(sectionTitle("State"))
         stateText = mono()
         state.addView(stateText)
-        button(state, "Refresh", Style.SECONDARY, ::refreshState)
+        button(state, "Refresh", Style.RAISED, ::refreshState)
 
-        val time = card(column, accent = R.color.pending)
+        val time = card(column)
         time.addView(sectionTitle("Time and delays"))
         action(time, "Finish the countdown now") {
             val pending = core.engine.current() ?: return@action "Nothing is counting down."
@@ -102,7 +102,7 @@ class DevToolsActivity : QuitLockActivity() {
             "Cleared."
         }
         action(actions, "Show the hello a computer gets") { pretty(links.helloForInspection()) }
-        button(actions, "Crash the app now (tests the crash dump)", Style.DANGER) {
+        button(actions, "Crash the app now (tests the crash dump)", Style.LOOSENING) {
             // Off the main thread, so it does not count towards the main
             // screen's crash loop (Crashes.mainScreenLooping) and open recovery.
             Thread({ throw IllegalStateException("crash requested from the developer tools") }, "dev-crash").start()
@@ -112,10 +112,10 @@ class DevToolsActivity : QuitLockActivity() {
 
         val log = card(column)
         log.addView(sectionTitle("Event log"))
-        logSummary = text("", 14f, R.color.text).apply { setPadding(0, dp(6), 0, 0) }
+        logSummary = text("", 15f, R.color.ink).apply { setPadding(0, dp(6), 0, 0) }
         log.addView(logSummary)
-        button(log, "Filter by kind", Style.SECONDARY, ::chooseFilter)
-        button(log, "Share as text", Style.SECONDARY) {
+        button(log, "Filter by kind", Style.RAISED, ::chooseFilter)
+        button(log, "Share as text", Style.RAISED) {
             background({ Events.lines(this).joinToString("\n") }) { all ->
                 val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, all)
                 startActivity(Intent.createChooser(send, "QuitLock event log"))
@@ -135,7 +135,7 @@ class DevToolsActivity : QuitLockActivity() {
     private fun liveLogs(column: LinearLayout) {
         val card = card(column)
         card.addView(sectionTitle("Live logs"))
-        card.addView(text("Sends the log to tracemark-server on your computer, on the same network: tracemark-server --host 0.0.0.0 --token <token>. Over USB instead: adb reverse tcp:4318 tcp:4318, then http://127.0.0.1:4318.", 13f, R.color.text_muted))
+        card.addView(text("Sends the log to tracemark-server on your computer, on the same network: tracemark-server --host 0.0.0.0 --token <token>. Over USB instead: adb reverse tcp:4318 tcp:4318, then http://127.0.0.1:4318.", 13f, R.color.ink_muted))
         val endpoint = field("http://192.168.1.20:4318", InputType.TYPE_TEXT_VARIATION_URI)
         val token = field("Token (optional)", InputType.TYPE_TEXT_VARIATION_PASSWORD)
         card.addView(endpoint)
@@ -151,7 +151,7 @@ class DevToolsActivity : QuitLockActivity() {
         inputType = InputType.TYPE_CLASS_TEXT or variation
     }
 
-    private fun mono() = text("", 12f, R.color.text).apply {
+    private fun mono() = text("", 12f, R.color.ink).apply {
         typeface = Typeface.MONOSPACE
         setTextIsSelectable(true)
         setPadding(0, dp(8), 0, 0)
@@ -159,7 +159,7 @@ class DevToolsActivity : QuitLockActivity() {
 
     /** A button that runs [work] on the worker and shows what it returns. */
     private fun action(parent: LinearLayout, label: String, work: () -> String) {
-        button(parent, label, Style.SECONDARY) {
+        button(parent, label, Style.RAISED) {
             background(work, markBusy = true) { result ->
                 AlertDialog.Builder(this).setTitle(label).setMessage(result).setPositiveButton(android.R.string.ok, null).show()
                 // Only here, not in afterWork: the refreshes are background

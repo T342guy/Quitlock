@@ -1,8 +1,8 @@
 package org.quitlock
 
-import android.app.AlertDialog
 import android.os.Bundle
 import android.os.SystemClock
+import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
 import android.widget.LinearLayout
 import dev.t342.tracemark.logger
 import org.quitlock.circle.protocol.Accepted
@@ -49,9 +49,9 @@ class GroupActivity : QuitLockActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val column = screen(getString(R.string.group_title), back = true)
-        header.addView(betaTag())
+        header.addView(betaTag(), LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { marginEnd = dp(8) })
         notReady = card(column).apply {
-            addView(text(getString(R.string.group_needs_setup), 15f, R.color.text))
+            addView(text(getString(R.string.group_needs_setup), 15f, R.color.ink))
             shown(false)
         }
         form = JoinForm(this, column, ::join)
@@ -170,25 +170,19 @@ class GroupActivity : QuitLockActivity() {
         }
         val server = now?.link?.server?.url ?: return@online
         val left = (code.expires - System.currentTimeMillis()).coerceAtLeast(0)
-        val view = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(dp(22), 0, dp(22), 0)
-            addView(code(code.code))
-            addView(text(getString(R.string.group_code_detail, "$server/code", code.alias, duration(left)), 15f, R.color.text).apply { setPadding(0, dp(12), 0, 0) })
-        }
         // Not message(), which logs what it shows.
-        AlertDialog.Builder(this).setTitle(R.string.group_code_title).setView(view).setPositiveButton(android.R.string.ok, null).show()
+        Sheet(this, getString(R.string.group_code_title)).run {
+            add(code(code.code))
+            words(getString(R.string.group_code_detail, "$server/code", code.alias, duration(left)))
+            button(android.R.string.ok, Style.RAISED)
+            show()
+        }
     }
 
     internal fun confirmSendLog() {
-        AlertDialog.Builder(this)
-            .setTitle(R.string.group_send_log)
-            .setMessage(R.string.group_log_detail)
-            .setPositiveButton(R.string.group_send) { _, _ ->
-                online({ circle.sendLog() }) { sent -> message(getString(if (sent) R.string.group_log_sent else R.string.group_log_not_sent)) }
-            }
-            .setNegativeButton(R.string.cancel, null)
-            .show()
+        question(getString(R.string.group_send_log), getString(R.string.group_log_detail), R.string.group_send) {
+            online({ circle.sendLog() }) { sent -> message(getString(if (sent) R.string.group_log_sent else R.string.group_log_not_sent)) }
+        }
     }
 
     // --- What the group sent ------------------------------------------------
@@ -225,13 +219,8 @@ class GroupActivity : QuitLockActivity() {
 
     // --- Leaving --------------------------------------------------------------
 
-    internal fun confirmLeave(message: Int, action: Int) {
-        AlertDialog.Builder(this)
-            .setMessage(message)
-            .setPositiveButton(action) { _, _ -> leave() }
-            .setNegativeButton(R.string.cancel, null)
-            .show()
-    }
+    internal fun confirmLeave(message: Int, action: Int) =
+        question(getString(action), getString(message), action, Style.LOOSENING, onAction = ::leave)
 
     /**
      * Left at once, on this thread's worker; only then is the server told,

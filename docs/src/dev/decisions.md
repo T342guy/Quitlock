@@ -201,7 +201,19 @@ The API 29 job ran for 45 minutes and was cancelled, with nothing kept to show w
 - **A device test class that fails is run once more** (owner, 2026-12-16). Passing the second time counts, with a **Flaky** warning that names the first failure; failing twice fails the run. Emulators on shared runners stall for reasons of their own, and the retry keeps those from turning runs red, while the warning keeps an intermittent real failure in sight. Rejected: retrying only hangs and crashes, or never retrying. The removal tests are never tried twice ([Testing](testing.md#in-ci)).
 - **A new RustSec advisory still fails CI** (owner, 2026-12-16), in a job of its own, **Security advisories**, so a red there plainly reports a dependency, not the commit. Releases wait for the same check, which they lacked. Rejected: only a warning on ordinary pushes.
 
+## Made for the islands (2026-12-25)
+
+The owner made a second design system, which replaces the petrol look of 2026-12-16 in both apps and on the site. It is in [Look and feel](look.md).
+
+- **Colours are named by what they say,** not by what they look like: held, waiting, loosening. The code reads as the design is meant, and a third look would change values, not names.
+- **Inter and JetBrains Mono replace Atkinson Hyperlegible.** Static TTF files from both projects' releases, under the SIL Open Font License 1.1 as before. egui has no font weights, so each weight is a family of its own.
+- **The phone asks in sheets of its own, not in Android's dialogs.** On 2026-12-16 the platform's dialogs were kept, because they guard arming, cancelling and leaving, and a theme cannot change how they behave. But a theme does not reach all of them either: Android 16 and some makers draw them in their own type. Now one small class, `Sheet`, asks every question, so there is one thing to get right, and a device test checks that its buttons do what they say and that closing it does nothing. Recovery keeps Android's dialogs, so that it still works when QuitLock's own code does not.
+- **The main screen no longer lists the mode, the delay and the DNS filter.** The sentence under the state says what they mean, such as "Loosening any of it needs a partner, and then waits 24 hours". Settings lists them all. While the phone uses the fallback filter, the main screen still says so.
+- **The desktop app does not move.** egui cannot tell whether the system asks for less motion, so it could not be turned off for those who need that.
+
 ## Made for the new look (2026-12-16)
+
+Replaced on 2026-12-25, above, apart from the way icons are drawn.
 
 - **The owner's design system is the look of both apps** (owner, 2026-12-16): petrol for armed, amber for waiting, brick for lowering protection, grey for not armed, outlines rather than shadows, sentence case. It replaced a first proposal with a green accent. The tokens are in [Look and feel](look.md).
 - **Atkinson Hyperlegible Next and Mono are built in** (owner chose the official files): static TTF files, one per weight, from the Braille Institute's repositories at pinned commits. egui has no font weights, so each weight is a family of its own. The fonts are under the SIL Open Font License 1.1, which allows bundling them with any software. Each file carries its copyright and licence in its own metadata, and the licence texts sit beside the files in the source.

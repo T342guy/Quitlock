@@ -19,13 +19,11 @@
     <string name="removal_unfinished">Removal did not finish. QuitLock keeps trying; you can also try again under Leave or recover.</string>
     <string name="needs_setup">Set QuitLock up from your computer first: run “quitlock setup”.</string>
     <string name="detail_unarmed">Ready. Nothing is enforced until you tap Arm, and until then you can remove QuitLock at once.</string>
-    <string name="detail_armed">Protection is on. Loosening any of it waits out the delay.</string>
-    <string name="label_mode">Mode</string>
-    <string name="label_delay">Delay</string>
-    <string name="label_dns">DNS filter</string>
+    <string name="detail_armed">Protection is on. Loosening any of it waits %1$s.</string>
+    <string name="detail_armed_partner">Protection is on. Loosening any of it needs a partner, and then waits %1$s.</string>
+    <!-- Dev builds can arm with no settings on the phone. -->
+    <string name="detail_armed_no_config">Protection is on. Loosening any of it waits out the delay.</string>
     <string name="label_version">Version</string>
-    <string name="mode_solo">solo</string>
-    <string name="mode_partner">partner · loosening needs a partner too</string>
 
     <string name="check_ok">All protections in place</string>
     <string name="apps_suspended_title">Suspended apps</string>
@@ -95,7 +93,10 @@
     <string name="why_apk_rejected">this phone will not install that app file: it is signed by someone else, is a different app, or is an older version.</string>
 
     <string name="pending_title">Counting down</string>
-    <string name="pending_takes_effect">Takes effect in</string>
+    <!-- What TalkBack reads for the countdown: what happens, then the time left. -->
+    <string name="pending_said">Counting down: %1$s. %2$s left.</string>
+    <string name="pending_cancelled">Change cancelled</string>
+    <string name="pending_cancelled_detail">Protection is as it was.</string>
     <string name="pending_config">A config change that loosens protection</string>
     <string name="pending_key_add">Adding an owner key</string>
     <string name="pending_key_remove">Removing an owner key</string>
@@ -105,7 +106,8 @@
     <string name="pending_update">Updating QuitLock to version %1$s</string>
     <string name="update_failed">The last app update did not install: %1$s</string>
     <string name="button_cancel_pending">Cancel this change</string>
-    <string name="cancel_pending_message">Cancel the pending change? It is dropped at once and protection stays as it is.</string>
+    <string name="cancel_pending_title">Cancel the change?</string>
+    <string name="cancel_pending_message">It is dropped at once, and protection stays as it is.</string>
     <string name="keep">Keep it</string>
 
     <string name="button_re_pair">Pair a new key</string>
@@ -313,7 +315,7 @@
     <string name="setting_dns">DNS filter</string>
     <string name="setting_dns_fallback">Fallback DNS filter</string>
     <string name="dns_fallback_none">None</string>
-    <string name="dns_on_fallback">%1$s, the fallback, while %2$s does not answer</string>
+    <string name="dns_on_fallback">The DNS filter is %1$s, the fallback, while %2$s does not answer.</string>
     <string name="setting_delay">Delay</string>
     <string name="setting_installs">Installs</string>
     <string name="setting_trusted">Trusted app stores</string>
@@ -335,7 +337,7 @@
     <string name="waiting_partners_how">Your partners approve it on their computers: plug this phone into each one\'s, and they approve it in the QuitLock desktop app, under Approvals (or run: quitlock partner review).</string>
     <string name="confirm_partner_key_message">Check that your partner\'s computer shows this fingerprint:\n\n%1$s\n\nIf it does not match, cancel.</string>
     <string name="cancel_waiting">Cancel this change</string>
-    <string name="cancel_waiting_message">Cancel the waiting change? It is dropped at once and nothing changes.</string>
+    <string name="cancel_waiting_message">It is dropped at once, and nothing changes.</string>
 
     <string name="request_exit">Request exit</string>
     <string name="request_exit_message">Remove QuitLock from this phone. It waits out the delay, %1$s, and can be cancelled until then. In partner mode your partner must approve it first.</string>
@@ -481,6 +483,14 @@
     <plurals name="approvals_count">
         <item quantity="one">%1$d of %2$d approval</item>
         <item quantity="other">%1$d of %2$d approvals</item>
+    </plurals>
+    <plurals name="hours">
+        <item quantity="one">%d hour</item>
+        <item quantity="other">%d hours</item>
+    </plurals>
+    <plurals name="people_row_partners">
+        <item quantity="one">%d partner</item>
+        <item quantity="other">%d partners</item>
     </plurals>
     <plurals name="check_problems">
         <item quantity="one">%1$d problem found · tap for details</item>

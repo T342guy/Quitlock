@@ -1,6 +1,5 @@
 package org.quitlock
 
-import android.app.AlertDialog
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
@@ -10,7 +9,6 @@ import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
 import android.widget.EditText
 import android.widget.LinearLayout
-import android.widget.TextView
 import dev.t342.tracemark.logger
 import org.quitlock.core.Approval
 import org.quitlock.core.Config
@@ -85,7 +83,7 @@ class ConfigActivity : QuitLockActivity() {
             val parsed = json?.let(Config::parse)
             if (loaded.lifecycle == Lifecycle.NOT_OWNER || json == null || parsed == null || loaded.enrolment.deviceId == null) {
                 body.removeAllViews()
-                body.addView(text(getString(R.string.settings_protection_none), 15f, R.color.text))
+                body.addView(text(getString(R.string.settings_protection_none), 15f, R.color.ink))
                 return@background
             }
             currentJson = json
@@ -143,15 +141,13 @@ class ConfigActivity : QuitLockActivity() {
     private fun build() {
         val proposed = Config.parse(draft) ?: current
         body.removeAllViews()
-        body.addView(text(getString(R.string.propose_intro), 14f, R.color.text_muted).apply { setPadding(dp(4), 0, dp(4), dp(12)) })
+        body.addView(text(getString(R.string.propose_intro), 15f, R.color.ink_soft).apply { setPadding(dp(4), 0, dp(4), dp(12)) })
         // Say before any editing what the phone would refuse, or could not take from here.
         if (waiting || counting) {
-            card(body, accent = R.color.pending).addView(
-                text(getString(if (waiting) R.string.propose_blocked_waiting else R.string.propose_blocked_counting), 14f, R.color.text)
-            )
+            notice(body, Tone.WAITING, R.drawable.ic_hourglass, getString(if (waiting) R.string.propose_blocked_waiting else R.string.propose_blocked_counting))
         }
         if (ownerSecret == null) {
-            card(body, accent = R.color.pending).addView(text(getString(R.string.propose_needs_secret), 14f, R.color.text))
+            notice(body, Tone.WAITING, R.drawable.ic_alert, getString(R.string.propose_needs_secret))
         }
 
         val main = card(body)
@@ -183,13 +179,13 @@ class ConfigActivity : QuitLockActivity() {
             val box = card(body)
             box.addView(sectionTitle(words.settingName(field.setting)))
             val entries = strings(section(draft, field.section)[field.key])
-            if (entries.isEmpty()) box.addView(text(getString(R.string.list_empty), 14f, R.color.text_muted).apply { setPadding(0, dp(6), 0, 0) })
+            if (entries.isEmpty()) box.addView(text(getString(R.string.list_empty), 15f, R.color.ink_soft).apply { setPadding(0, dp(6), 0, 0) })
             for (entry in entries) {
                 val row = LinearLayout(this).apply {
                     orientation = LinearLayout.HORIZONTAL
                     gravity = Gravity.CENTER_VERTICAL
                 }
-                row.addView(text(entry, 14f, R.color.text), LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
+                row.addView(text(entry, 15f, R.color.ink), LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
                 row.addView(
                     iconButton(R.drawable.ic_close, R.string.remove_entry) {
                         draft = edit(draft, field.section, field.key) { list -> Json.Arr(strings(list).filter { it != entry }.map(Json::Str)) }
@@ -200,22 +196,22 @@ class ConfigActivity : QuitLockActivity() {
                 )
                 box.addView(row)
             }
-            button(box, R.string.add_entry, Style.SECONDARY) { addEntry(field) }
+            button(box, R.string.add_entry, Style.RAISED) { addEntry(field) }
         }
 
         val changes = ConfigDiff.of(current, proposed)
-        val review = card(body, accent = if (changes.isEmpty()) null else R.color.accent)
+        val review = card(body)
         review.addView(sectionTitle(R.string.config_review))
         review.addView(
-            text(if (changes.isEmpty()) getString(R.string.waiting_no_changes) else words.lines(changes), 14f, R.color.text)
+            text(if (changes.isEmpty()) getString(R.string.waiting_no_changes) else words.lines(changes), 15f, R.color.ink)
                 .apply { setPadding(0, dp(6), 0, 0) }
         )
         if (changes.isNotEmpty()) {
-            review.addView(text(outcome(changes.all { it.tightening }), 13f, R.color.text_muted).apply { setPadding(0, dp(8), 0, 0) })
+            review.addView(text(outcome(changes.all { it.tightening }), 13f, R.color.ink_muted).apply { setPadding(0, dp(8), 0, 0) })
         }
-        button(review, R.string.propose_send, Style.PRIMARY, ::propose)
+        button(review, R.string.propose_send, Style.HELD, ::propose)
             .usable(changes.isNotEmpty() && !busy && ownerSecret != null && !refused(changes.all { it.tightening }))
-        if (changes.isNotEmpty()) button(review, R.string.propose_reset, Style.SECONDARY) {
+        if (changes.isNotEmpty()) button(review, R.string.propose_reset, Style.RAISED) {
             draft = currentJson
             build()
         }
@@ -225,19 +221,15 @@ class ConfigActivity : QuitLockActivity() {
     private fun serviceCard(proposed: Config) {
         val box = card(body)
         box.addView(sectionTitle(R.string.block_service))
-        box.addView(text(getString(R.string.block_service_intro), 14f, R.color.text_muted).apply { setPadding(0, dp(6), 0, 0) })
+        box.addView(text(getString(R.string.block_service_intro), 15f, R.color.ink_soft).apply { setPadding(0, dp(6), 0, 0) })
         val left = Services.KNOWN.filterNot { Services.isBlocked(proposed, it) }
         if (left.isEmpty()) {
             val names = Services.KNOWN.joinToString { it.name }
-            box.addView(text(getString(R.string.block_service_none_left, names), 14f, R.color.text).apply { setPadding(0, dp(8), 0, 0) })
+            box.addView(text(getString(R.string.block_service_none_left, names), 15f, R.color.ink).apply { setPadding(0, dp(8), 0, 0) })
             return
         }
-        button(box, R.string.block_service_choose, Style.SECONDARY) {
-            AlertDialog.Builder(this)
-                .setTitle(R.string.block_service)
-                .setItems(left.map { it.name }.toTypedArray()) { _, which -> blockService(left[which]) }
-                .setNegativeButton(R.string.cancel, null)
-                .show()
+        button(box, R.string.block_service_choose, Style.RAISED) {
+            Sheet(this, getString(R.string.block_service)).choices(left.map { it.name }) { blockService(left[it]) }.show()
         }
     }
 
@@ -263,8 +255,8 @@ class ConfigActivity : QuitLockActivity() {
         counting && armed && !tightening -> getString(R.string.propose_refused_counting)
         !armed -> getString(R.string.waiting_unarmed)
         tightening -> getString(R.string.propose_applies_now)
-        partnered -> getString(R.string.propose_waits_partner, duration(current.delayTier.millis))
-        else -> getString(R.string.propose_waits, duration(current.delayTier.millis))
+        partnered -> getString(R.string.propose_waits_partner, hours(current.delayTier))
+        else -> getString(R.string.propose_waits, hours(current.delayTier))
     }
 
     private fun valueRow(parent: LinearLayout, setting: Setting, value: String, onClick: () -> Unit) {
@@ -272,30 +264,18 @@ class ConfigActivity : QuitLockActivity() {
             orientation = LinearLayout.VERTICAL
             minimumHeight = dp(52)
             setPadding(0, dp(8), 0, dp(8))
-            isClickable = true
-            isFocusable = true
-            background = android.graphics.drawable.RippleDrawable(
-                android.content.res.ColorStateList.valueOf(getColor(R.color.ripple)), null, rounded(R.color.surface, 10),
-            )
-            setOnClickListener { onClick() }
+            tappable(14, onClick = onClick)
         }
-        row.addView(text(words.settingName(setting), 13f, R.color.text_muted))
-        row.addView(text(value, 15f, R.color.text))
+        row.addView(text(words.settingName(setting), 13f, R.color.ink_muted))
+        row.addView(text(value, 16f, R.color.ink))
         parent.addView(row, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
     }
 
     private fun choose(setting: Setting, options: List<String>, selected: Int, onChosen: (Int) -> Unit) {
-        AlertDialog.Builder(this)
-            .setTitle(words.settingName(setting))
-            .setSingleChoiceItems(options.toTypedArray(), selected) { dialog, which ->
-                dialog.dismiss()
-                if (which != selected) onChosen(which)
-            }
-            .setNegativeButton(R.string.cancel, null)
-            .show()
+        Sheet(this, words.settingName(setting)).choices(options, selected) { if (it != selected) onChosen(it) }.show()
     }
 
-    /** A one-line text dialog; [accept] returns an error to show, or null to close. */
+    /** A sheet with one line to fill in; [accept] returns an error to show, or null to close. */
     private fun ask(title: String, initial: String, hint: Int, accept: (String) -> String?) {
         val input = EditText(this).apply {
             setText(initial)
@@ -303,34 +283,21 @@ class ConfigActivity : QuitLockActivity() {
             isSingleLine = true
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI
             setSelection(initial.length)
+            asField()
         }
-        val error = TextView(this).apply {
-            textSize = 13f
-            setTextColor(getColor(R.color.danger))
-            shown(false)
-        }
-        val frame = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(dp(22), 0, dp(22), 0)
-            addView(input, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
-            addView(error)
-        }
-        val dialog = AlertDialog.Builder(this)
-            .setTitle(title)
-            .setView(frame)
-            .setPositiveButton(android.R.string.ok, null)
-            .setNegativeButton(R.string.cancel, null)
-            .create()
-        showWithKeyboard(dialog, input)
-        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+        val error = text("", 14f, R.color.loosening_text).apply { shown(false) }
+        val sheet = Sheet(this, title).add(input).add(error)
+        sheet.button(android.R.string.ok, Style.HELD, stays = true) {
             val problem = accept(input.text.toString().trim())
             if (problem == null) {
-                dialog.dismiss()
+                sheet.close()
             } else {
                 error.text = problem
                 error.shown(true)
             }
         }
+        sheet.button(R.string.cancel, Style.RAISED)
+        sheet.show(input)
     }
 
     private fun editHost(proposed: Config) {
@@ -377,11 +344,7 @@ class ConfigActivity : QuitLockActivity() {
     private fun propose() {
         val kind = ownerSecret
         if (kind == null) {
-            AlertDialog.Builder(this)
-                .setTitle(R.string.propose_change)
-                .setMessage(R.string.propose_needs_secret)
-                .setPositiveButton(android.R.string.ok, null)
-                .show()
+            message(getString(R.string.propose_needs_secret))
             return
         }
         val proposed = draft
@@ -391,14 +354,13 @@ class ConfigActivity : QuitLockActivity() {
                     result is Approval.Done && result.result.code == ResultCode.OK -> {
                         core.upkeepSoon()
                         // Done: what is in force, waiting or counting down shows on the main screen.
-                        AlertDialog.Builder(this)
-                            .setMessage(done(result.result))
-                            .setPositiveButton(android.R.string.ok, null)
-                            .setOnDismissListener {
-                                startActivity(Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP))
-                                finish()
-                            }
-                            .show()
+                        Sheet(this).words(done(result.result)).closed {
+                            startActivity(Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP))
+                            finish()
+                        }.run {
+                            button(android.R.string.ok, Style.HELD)
+                            show()
+                        }
                     }
                     result == Approval.NotNeeded -> message(getString(R.string.waiting_no_changes))
                     else -> approvals.report(result)

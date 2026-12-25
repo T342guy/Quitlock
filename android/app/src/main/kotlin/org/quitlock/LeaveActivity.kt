@@ -1,6 +1,5 @@
 package org.quitlock
 
-import android.app.AlertDialog
 import android.os.Bundle
 import android.widget.Button
 import android.widget.TextView
@@ -29,14 +28,14 @@ class LeaveActivity : QuitLockActivity() {
         // For Request exit, which needs the phone secrets; its cards stay hidden.
         people = PeopleViews(this, column, withWaiting = false, withPeople = false)
         val card = card(column)
-        hint = text("", 14f, R.color.text_muted)
+        hint = text("", 15f, R.color.ink_soft)
         card.addView(hint)
         // For a file made without a connection: the computer needs this phone's ID.
-        deviceIdText = text("", 14f, R.color.text_muted).apply { setTextIsSelectable(true) }
+        deviceIdText = text("", 15f, R.color.ink_soft).apply { setTextIsSelectable(true); setPadding(0, dp(12), 0, 0) }
         card.addView(deviceIdText)
-        people.requestExitButton = button(card, R.string.request_exit, Style.SECONDARY) { people.requestExit() }
-        rePairButton = button(card, R.string.button_re_pair, Style.SECONDARY, ::confirmRePair)
-        removeButton = button(card, R.string.button_remove, Style.DANGER, ::confirmRemove)
+        people.requestExitButton = button(card, R.string.request_exit, Style.LOOSENING) { people.requestExit() }
+        rePairButton = button(card, R.string.button_re_pair, Style.RAISED, ::confirmRePair)
+        removeButton = button(card, R.string.button_remove, Style.LOOSENING, ::confirmRemove)
     }
 
     override fun onResume() {
@@ -105,31 +104,21 @@ class LeaveActivity : QuitLockActivity() {
         background({ core.processor.rePairWaitMs() }) { wait ->
             val message = if (wait != null) getString(R.string.re_pair_message_partner, duration(wait))
             else getString(R.string.re_pair_message)
-            AlertDialog.Builder(this)
-                .setTitle(R.string.re_pair_title)
-                .setMessage(message)
-                .setPositiveButton(R.string.button_re_pair) { _, _ ->
-                    background({ core.processor.requestRePair() }, markBusy = true) { result ->
-                        if (result == RePair.Busy) message(getString(R.string.why_pending)) else finish()
-                    }
+            question(getString(R.string.re_pair_title), message, R.string.button_re_pair) {
+                background({ core.processor.requestRePair() }, markBusy = true) { result ->
+                    if (result == RePair.Busy) message(getString(R.string.why_pending)) else finish()
                 }
-                .setNegativeButton(R.string.cancel, null)
-                .show()
+            }
         }
     }
 
     private fun confirmRemove() {
-        AlertDialog.Builder(this)
-            .setTitle(R.string.remove_title)
-            .setMessage(R.string.remove_message)
-            .setPositiveButton(R.string.button_remove) { _, _ ->
-                remove {
-                    val hook = DevRemoval.hook.takeUnless { TesterMode.on(this) }
-                    if (enforcer.lifecycle == Lifecycle.ARMED && hook != null) hook.removeNow(this) else core.teardown()
-                }
+        question(getString(R.string.remove_title), getString(R.string.remove_message), R.string.button_remove, Style.LOOSENING) {
+            remove {
+                val hook = DevRemoval.hook.takeUnless { TesterMode.on(this) }
+                if (enforcer.lifecycle == Lifecycle.ARMED && hook != null) hook.removeNow(this) else core.teardown()
             }
-            .setNegativeButton(R.string.cancel, null)
-            .show()
+        }
     }
 
     /** Run a removal on the worker. */

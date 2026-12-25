@@ -1,74 +1,133 @@
 ---
 title: "Look and feel"
-description: "The colours, type, shapes and icons the phone app and the desktop app share, and where each is set in the code."
+description: "The colours, type, shapes, movement, icons and logo the phone app and the desktop app share, and where each is set in the code."
 ---
 
-Both apps follow the owner's design system (2026-12-16). This page lists what the code must keep in step between them: the colours, the type, the shapes and the icons. [Decisions](decisions.md#made-for-the-new-look-2026-12-16) says why.
+Both apps follow the owner's design system of 2026-12-25. This page is the source for what the code must keep in step between them. [Decisions](decisions.md#made-for-the-islands-2026-12-25) says why.
+
+The idea in one paragraph: a screen is a few **islands** on a darker ground. Nothing has an outline or a shadow; what belongs together shares an island. Colour is kept for what matters: violet for what holds, orange for what waits, rose for what lowers protection.
 
 ## Colours
 
-The desktop app's are in `desktop/gui/src/theme/palette.rs`, the phone app's in `android/app/src/main/res/values/colors.xml` (light) and `values-night/colors.xml` (dark), where a comment beside each colour names its token. Each token has a light and a dark value; the system's setting chooses, and the phone's Settings can also fix one.
+The desktop app's are in `desktop/gui/src/theme/palette.rs`, the phone app's in `android/app/src/main/res/values/colors.xml` (light) and `values-night/colors.xml` (dark), under the same names. The system's setting chooses the theme, and the phone's Settings can also fix one.
 
-| Token | For | Light | Dark |
+Three colours carry a meaning. Each has a fill, a soft ground and a colour for words:
+
+| | Held | Waiting | Loosening |
 |---|---|---|---|
-| surface | behind everything | `#F5F3EE` | `#0E1416` |
-| surface-raised | cards and dialogs | `#FFFFFF` | `#162024` |
-| surface-sunken | wells, tracks, disabled buttons | `#EBE8E1` | `#090D0F` |
-| line | card outlines and dividers | `#DDD9D0` | `#24323A` |
-| line-strong | the edge of a control | `#7E8789` | `#5F6E74` |
-| ink | text | `#121A1D` | `#ECEFEC` |
-| ink-muted | secondary text, and "not armed" | `#4E5A5E` | `#A0ABAE` |
-| petrol | armed, the brand, the main button | `#1A4F63` | `#79BFCF` |
-| on-petrol | text on petrol | `#FFFFFF` | `#06161B` |
-| petrol-soft | ground for armed and selected | `#DCEAEE` | `#13323B` |
-| amber | a countdown's bar, never text | `#E8A23A` | `#F0B14D` |
-| amber-ink | waiting, as text | `#875000` | `#F0B14D` |
-| amber-soft | ground for waiting | `#FAEAD0` | `#3A2A12` |
-| brick | lowering protection, what cannot be undone | `#A6311E` | `#F08A74` |
-| brick-soft | ground for brick | `#F7DDD7` | `#3D1B15` |
-| focus | the ring around what the keyboard is on | `#1A4F63` | `#F0B14D` |
+| Says | armed, chosen, the main button | a countdown, something to approve | lowers protection, or something is wrong |
+| Fill, light | `#5A45F2` | `#F08A24` | `#C4204A` |
+| Fill, dark | `#6A56FF` | `#FFB05C` | `#FF6B86` |
+| On the fill, light | `#FFFFFF` | `#1F1000` | `#FFFFFF` |
+| On the fill, dark | `#FFFFFF` | `#2A1600` | `#2E0410` |
+| Soft, light | `#E6E1FF` | `#FFEBD2` | `#FFE2E8` |
+| Soft, dark | `#2A2549` | `#3A2817` | `#471B2B` |
+| On soft, light | `#35219F` | `#5E2F00` | `#7E0E2C` |
+| On soft, dark | `#D5CEFF` | `#FFD9AE` | `#FFC2CD` |
+| As words, light | `#4A35DB` | `#8F4600` | `#B31A42` |
+| As words, dark | `#B3A7FF` | `#FFB05C` | `#FF8DA2` |
 
-- **Contrast:** text reaches 4.5:1 and control edges 3:1 on the grounds they are drawn on. The desktop's `text_and_controls_have_enough_contrast` test checks it.
+The rest have none:
+
+| Name | For | Light | Dark |
+|---|---|---|---|
+| ground | behind the islands | `#E6E3F0` | `#0E0D12` |
+| island | what holds the content; dialogs and sheets | `#FFFFFF` | `#1C1A23` |
+| well | sunk into an island: a field, a code | `#F3F1F9` | `#121117` |
+| raised | an ordinary button | `#E9E6F4` | `#322F3D` |
+| edge | the edge of a field or a tick box | `#7C7790` | `#77738A` |
+| track | the ring's part still to come | `#F3DFC6` | `#3B2C22` |
+| ink | words; the fill of the button that cancels | `#17151F` | `#F0EEF5` |
+| ink soft | sentences under a title | `#443F54` | `#C6C2D0` |
+| ink muted | labels and hints | `#5D586D` | `#A9A5B4` |
+| focus | the ring around what the keyboard is on | `#5A45F2` | `#FFB05C` |
+
+- **Contrast:** words reach 4.5:1, and the edges of controls 3:1, on the grounds they are drawn on. The desktop's `text_and_controls_have_enough_contrast` test checks it.
 - **Never colour alone:** a state also has a word, and where there is room an icon.
-- **Brick is rare:** only for lowering protection once its delay is over, or for what cannot be undone.
 
 ## Type
 
-Atkinson Hyperlegible Next (Regular, SemiBold, Bold) and Atkinson Hyperlegible Mono (Medium), from the Braille Institute, built into both apps. Where the files come from, and their hashes: `desktop/gui/assets/fonts/README.md`. The phone app has copies in `android/app/src/main/res/font/`, and a desktop test fails if they differ. On the phone the theme sets the font for every text, dialogs too, and `Look.kt` has the weights.
+**Inter** (Regular, SemiBold, Bold) for what is read, and **JetBrains Mono** for titles, states and numbers (ExtraBold) and for codes and fingerprints (Medium). Both are built into the apps. Where the files come from, and their hashes: `desktop/gui/assets/fonts/README.md`. The phone app has copies in `android/app/src/main/res/font/`, and a desktop test fails if they differ.
 
-| Style | Size | Weight | For |
+| For | Face | Phone | Desktop |
 |---|---|---|---|
-| h1 | 32 | bold | page titles |
-| h2 | 24 | bold | the phone's state |
-| h3 | 19 | bold | card titles |
-| body | 16 | regular | text |
-| body-sm | 14 | regular | secondary text |
-| button | 15 | semibold | buttons |
-| label | 13 | semibold | tags and badges |
-| timer | 40 | mono, medium | the time left |
+| the state, such as Armed | Mono ExtraBold | 40 | 48 |
+| the time left | Mono ExtraBold | 37 | 45 |
+| a screen's title | Mono ExtraBold | 24 | 28 to 32 |
+| a sheet's or dialog's title | Mono ExtraBold | 22 | 28 |
+| an island's title | Inter Bold on the phone, Mono ExtraBold on the desktop | 17 | 18 |
+| text | Inter Regular | 15 to 16 | 15 to 16 |
+| buttons | Inter Bold on the phone, SemiBold on the desktop | 16 | 15 |
+| labels, tags | Inter SemiBold | 13 to 14 | 13 |
+| fingerprints | Mono Medium on the desktop | | 13 |
 
-Words are in sentence case, buttons and badges too. The phone keeps the same sizes in sp, so they grow with the phone's font size, with buttons at 16 and the state at 30 to fit a narrow screen.
+ExtraBold is set a little tight, by 0.035 of its size. Words are in sentence case, buttons and tags too. The phone's sizes are in sp, so they grow with the phone's font size; every screen scrolls, and the ring grows with its words.
 
 ## Shapes
 
-- **Spacing** on a 4 px grid.
-- **Corners:** 6 for tags and text fields, 10 for buttons and notices, 16 for cards and dialogs.
-- **Outlines, not shadows.** Only what floats, a dialog or a menu, has a shadow.
-- **Buttons** are 40 px high on the desktop and 48 dp on the phone, for a finger. One filled button per screen; the others are outlined.
-- **Dialogs** on the phone are the platform's, given the look by a dialog theme (`Theme.QuitLock.Dialog` in `themes.xml`), so how each behaves is unchanged.
+- **Islands** are 8 apart. Their corners are 24 on the phone and 18 on the desktop.
+- **Other corners:** 16 for a button on the phone and 12 on the desktop, 14 for a field and a row, 9 for a tick box, 8 for a tag.
+- **No outlines and no shadows.** Only a field, a tick box and the focus ring have a line.
+- **Buttons** are 52 dp high on the phone and 42 px on the desktop:
+
+| Button | Looks | For |
+|---|---|---|
+| Held | violet | the main step; at most one on a screen |
+| Raised | grey | everything else |
+| Cancel | ink, the strongest contrast there is | stopping a countdown, dropping a change |
+| Loosening | soft rose | starting something that lowers protection |
+| Plain | rose words, no ground | a way out that lowers no protection, such as leaving a group |
+
+## The ring
+
+A countdown is a rounded square whose outline fills from the middle of the top as time passes. Inside it are the time left, as `14:40:12`, and what happens at the end. It is `CountdownRing.kt` on the phone and `desktop/gui/src/theme/ring.rs` on the desktop, both drawn on the design's 236-unit square. Screen readers hear one sentence instead, with the time in words.
+
+## Sheets
+
+On the phone, a question comes in a **sheet** at the bottom of the screen, near the thumb: a title, what will happen, and buttons under each other (`Sheet.kt`). Back, and a tap beside it, close it and change nothing. The phone PIN or password panel (`SecretPad.kt`) is a sheet too. Two things keep Android's own dialog, given the look by a theme: **Recovery**, which uses as little of QuitLock's own code as it can, and the developer tools.
+
+On the desktop, a dialog is an island in the middle of the window, over a darkened page.
+
+## Motion
+
+Only the phone app moves, and nothing it says depends on it. `Motion.kt` holds all of it, and none of it runs while the phone's animations are off.
+
+| What | How long |
+|---|---|
+| Islands rise into place when a screen opens | 360 ms, 55 ms apart, from 14 dp below |
+| The ring draws itself up to the time already passed | 900 ms; after that it moves once a second |
+| A sheet comes up | 320 ms |
+| A button gives a little when pressed | 120 ms, to 97 % |
+
+The easing is `cubic-bezier(.2, .8, .2, 1)`. The desktop app does not move at all: egui cannot tell whether the system asks for less motion.
 
 ## Icons
 
-Simple line icons on a 24-unit grid, stroked 1.75 wide with round ends and joins, in the style the design system names (Lucide), but drawn for QuitLock. Each is a short SVG path in `desktop/gui/src/theme/icons.rs`. The desktop app reads the path and paints it; a new icon only needs its path, and the test there checks that it reads whole and stays on the grid.
+Simple line icons on a 24-unit grid, stroked 1.75 wide with round ends and joins, in the style of Lucide but drawn for QuitLock. Each is a short SVG path in `desktop/gui/src/theme/icons.rs`. The desktop app reads the path and paints it; a new icon only needs its path, and the test there checks that it reads whole and stays on the grid.
 
 The phone app has the icons it uses as vector drawables, `android/app/src/main/res/drawable/ic_*.xml`, each holding the same path. An icon changed in one app is copied to the other by hand.
 
-The mark, a padlock whose round body is the bowl of a Q with an amber keyhole, is painted the same way on a 32-unit grid (`paint_logo` on the desktop, `ic_mark.xml` on the phone).
+## The logo
+
+A cube with an orange shackle and a keyhole, both a padlock and a box. The drawings are in `docs/src/images/logo/`, and every file made from them, for both apps and the site, comes from one script:
+
+```sh
+(cd docs && npm ci) && node scripts/make-logos.mjs
+```
+
+- **The open padlock** (`padlock-open.svg`) means not armed. It is never the app's icon.
+- **Small sizes** (`padlock-small.svg`, up to about 32 px) and **one colour** (`padlock-mono.svg`, for Android's themed icons and notifications) are drawings of their own, with less detail.
+- **Beside it,** the name QuitLock is in JetBrains Mono ExtraBold.
 
 ## The phone's parts
 
-The phone app builds its screens in code on the platform's views. The small parts every screen uses (text, cards, buttons, rows) are in `QuitLockActivity.kt`, and the larger ones in `Look.kt`:
+The phone app builds its screens in code on the platform's views. The small parts every screen uses (text, islands, buttons, rows) are in `QuitLockActivity.kt`, the larger ones in `Look.kt`, and the main screen's islands in `HomeViews.kt`:
 
-- **The state header,** at the top of the main screen: a disc with a lock, the state in large type, what it means, and the settings that matter. Petrol when armed, grey before.
-- **A banded card,** with a band of a few words across its top, as for "Counting down" and "Waiting for approval". The time left is in the mono face over an amber bar.
-- **The approval bar,** in the card of a change waiting for approval: how many approvals it has of how many it needs, and a disc with a check for each person who approved. The counting is `ApprovalTally` in `android/core`, with the same cases as the desktop's `desktop/core/src/tally.rs`. TalkBack reads the bar as one sentence.
+- **The state,** at the top of the main screen: a square with a lock, the state in large type, what it means, and what the self-check found. Violet when armed, grey before.
+- **A banded island,** with a band of a few words in orange across its top, as for "Waiting for approval".
+- **A notice,** a few words on a soft ground with an icon, for what to know before going on.
+- **The approval bar,** in the island of a change waiting for approval: how many approvals it has of how many it needs, and a disc with a check for each person who approved. The counting is `ApprovalTally` in `android/core`, with the same cases as the desktop's `desktop/core/src/tally.rs`. TalkBack reads the bar as one sentence.
+
+## The desktop's parts
+
+In `desktop/gui/src/theme/`: `widgets.rs` has the page, islands, dialogs, notices, tags and change lines, `controls.rs` the buttons, fields, segments and tick boxes, and `parts.rs` what the pages share, such as the state header and the approval bar. `desktop/gui/src/app/frame.rs` draws what is around every page: the header with the connection, the rail of icons, and the footer with the phone's state.

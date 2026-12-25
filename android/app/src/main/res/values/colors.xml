@@ -1,28 +1,35 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Light theme; dark is in values-night. The design system's tokens, the
-     same as the desktop app's (docs/src/dev/look.md): each name below says
-     which token it holds. -->
+<!-- Light theme; dark is in values-night. The design system's colours, the
+     same as the desktop app's and the site's (docs/src/dev/look.md), named
+     by what they mean. "on_" is what is read on a fill. -->
 <resources>
-    <color name="bg">#F5F3EE</color>           <!-- surface -->
-    <color name="surface">#FFFFFF</color>      <!-- surface-raised -->
-    <color name="sunken">#EBE8E1</color>       <!-- surface-sunken -->
-    <color name="outline">#DDD9D0</color>      <!-- line -->
-    <color name="line_strong">#7E8789</color>  <!-- line-strong: the edge of a control -->
-    <color name="text">#121A1D</color>         <!-- ink -->
-    <color name="text_muted">#4E5A5E</color>   <!-- ink-muted -->
-    <color name="accent">#1A4F63</color>       <!-- petrol -->
-    <color name="on_accent">#FFFFFF</color>    <!-- on-petrol -->
-    <color name="armed">#1A4F63</color>        <!-- petrol: armed -->
-    <color name="armed_soft">#DCEAEE</color>   <!-- petrol-soft -->
-    <color name="unarmed">#875000</color>      <!-- amber-ink: waiting, caution -->
-    <color name="amber">#E8A23A</color>        <!-- amber: a countdown's bar, never text -->
-    <color name="idle">#4E5A5E</color>         <!-- ink-muted: not armed, not set up -->
-    <color name="idle_soft">#EBE8E1</color>    <!-- surface-sunken -->
-    <color name="pending">#875000</color>      <!-- amber-ink: a countdown -->
-    <color name="pending_soft">#FAEAD0</color> <!-- amber-soft -->
-    <color name="danger">#A6311E</color>       <!-- brick: lowering protection -->
-    <color name="danger_soft">#F7DDD7</color>  <!-- brick-soft -->
+    <color name="held">#5A45F2</color>  <!-- armed, selected, and the screen's one main button -->
+    <color name="on_held">#FFFFFF</color>
+    <color name="held_soft">#E6E1FF</color>
+    <color name="on_held_soft">#35219F</color>
+    <color name="held_text">#4A35DB</color>  <!-- held, as words or an icon on an island -->
+
+    <color name="waiting">#F08A24</color>  <!-- a countdown, or something to approve -->
+    <color name="on_waiting">#1F1000</color>
+    <color name="waiting_soft">#FFEBD2</color>
+    <color name="on_waiting_soft">#5E2F00</color>
+    <color name="waiting_text">#8F4600</color>
+
+    <color name="loosening_soft">#FFE2E8</color>  <!-- what lowers protection, and what is wrong -->
+    <color name="on_loosening_soft">#7E0E2C</color>
+    <color name="loosening_text">#B31A42</color>
+
+    <color name="ground">#E6E3F0</color>  <!-- behind the islands -->
+    <color name="island">#FFFFFF</color>
+    <color name="well">#F3F1F9</color>  <!-- sunk into an island: a field, a code -->
+    <color name="raised">#E9E6F4</color>  <!-- an ordinary button -->
+    <color name="edge">#7C7790</color>  <!-- the edge of a field or a tick box -->
+    <color name="track">#F3DFC6</color>  <!-- the ring's part still to come -->
+
+    <color name="ink">#17151F</color>  <!-- words, and the fill of the button that cancels -->
+    <color name="on_ink">#FFFFFF</color>
+    <color name="ink_soft">#443F54</color>
+    <color name="ink_muted">#5D586D</color>
+    <color name="focus">#5A45F2</color>  <!-- the ring around what a keyboard is on -->
     <color name="ripple">#22000000</color>
-    <color name="icon_bg">#14171C</color>
-    <color name="icon_fg">#3DD68C</color>
 </resources>

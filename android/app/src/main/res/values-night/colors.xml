@@ -1,24 +1,33 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Dark theme: the same tokens as values/colors.xml. -->
+<!-- Dark theme: the same names as values/colors.xml. -->
 <resources>
-    <color name="bg">#0E1416</color>
-    <color name="surface">#162024</color>
-    <color name="sunken">#090D0F</color>
-    <color name="outline">#24323A</color>
-    <color name="line_strong">#5F6E74</color>
-    <color name="text">#ECEFEC</color>
-    <color name="text_muted">#A0ABAE</color>
-    <color name="accent">#79BFCF</color>
-    <color name="on_accent">#06161B</color>
-    <color name="armed">#79BFCF</color>
-    <color name="armed_soft">#13323B</color>
-    <color name="unarmed">#F0B14D</color>
-    <color name="amber">#F0B14D</color>
-    <color name="idle">#A0ABAE</color>
-    <color name="idle_soft">#090D0F</color>
-    <color name="pending">#F0B14D</color>
-    <color name="pending_soft">#3A2A12</color>
-    <color name="danger">#F08A74</color>
-    <color name="danger_soft">#3D1B15</color>
+    <color name="held">#6A56FF</color>
+    <color name="on_held">#FFFFFF</color>
+    <color name="held_soft">#2A2549</color>
+    <color name="on_held_soft">#D5CEFF</color>
+    <color name="held_text">#B3A7FF</color>
+
+    <color name="waiting">#FFB05C</color>
+    <color name="on_waiting">#2A1600</color>
+    <color name="waiting_soft">#3A2817</color>
+    <color name="on_waiting_soft">#FFD9AE</color>
+    <color name="waiting_text">#FFB05C</color>
+
+    <color name="loosening_soft">#471B2B</color>
+    <color name="on_loosening_soft">#FFC2CD</color>
+    <color name="loosening_text">#FF8DA2</color>
+
+    <color name="ground">#0E0D12</color>
+    <color name="island">#1C1A23</color>
+    <color name="well">#121117</color>
+    <color name="raised">#322F3D</color>
+    <color name="edge">#77738A</color>
+    <color name="track">#3B2C22</color>
+
+    <color name="ink">#F0EEF5</color>
+    <color name="on_ink">#15131B</color>
+    <color name="ink_soft">#C6C2D0</color>
+    <color name="ink_muted">#A9A5B4</color>
+    <color name="focus">#FFB05C</color>
     <color name="ripple">#33FFFFFF</color>
 </resources>

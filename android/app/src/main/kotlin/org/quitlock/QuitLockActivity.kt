@@ -1,14 +1,15 @@
 package org.quitlock
 
 import android.app.Activity
-import android.app.AlertDialog
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.content.res.ColorStateList
 import android.content.res.Configuration
 import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.LayerDrawable
 import android.graphics.drawable.RippleDrawable
+import android.graphics.drawable.StateListDrawable
 import android.os.Build
 import android.os.Bundle
 import android.os.Handler
@@ -53,6 +54,9 @@ abstract class QuitLockActivity : Activity() {
     internal val main = Handler(Looper.getMainLooper())
     private var themeShown: Prefs.Theme? = null
 
+    /** This screen was shown before, and Android or a new theme built it again. */
+    private var rebuilt = false
+
     /** True while work started with [background] runs; screens disable buttons that would start more. */
     internal var busy = false
         set(value) {
@@ -91,6 +95,7 @@ abstract class QuitLockActivity : Activity() {
         super.onCreate(savedInstanceState)
         trace.debug("screen opened", "screen" to javaClass.simpleName, "action" to intent?.action, "restored" to (savedInstanceState != null))
         themeShown = prefs.theme
+        rebuilt = savedInstanceState != null
         shownSystem = systemLook(resources.configuration)
         // Android closed this screen while another app's screen (the screen
         // lock, the file picker, the battery dialog) was open over it, so the
@@ -173,14 +178,21 @@ abstract class QuitLockActivity : Activity() {
         textSize = size
         setTextColor(getColor(color))
         typeface = if (bold) Fonts.bold(this@QuitLockActivity) else Fonts.regular(this@QuitLockActivity)
-        setLineSpacing(0f, 1.15f)
+        setLineSpacing(0f, 1.18f)
+    }
+
+    /** A title, a state or a number, in the heavy mono face. */
+    internal fun display(value: String, size: Float, color: Int = R.color.ink) = text(value, size, color).apply {
+        typeface = Fonts.display(this@QuitLockActivity)
+        letterSpacing = -0.035f
+        setLineSpacing(0f, 1f)
     }
 
     internal fun sectionTitle(label: Int) = sectionTitle(getString(label))
 
-    /** A card's title, in sentence case like every other word. */
+    /** An island's title, in sentence case like every other word. */
     internal fun sectionTitle(label: String) =
-        text(label, 19f, R.color.text, bold = true).apply {
+        text(label, 17f, R.color.ink, bold = true).apply {
             setPadding(0, 0, 0, dp(2))
             isAccessibilityHeading = true
         }
@@ -191,91 +203,136 @@ abstract class QuitLockActivity : Activity() {
         if (stroke != null) setStroke(dp(strokeWidth), getColor(stroke))
     }
 
-    /** A raised card with a hairline edge; [accent] draws the edge in that colour instead. */
-    internal fun card(parent: LinearLayout, accent: Int? = null) = LinearLayout(this).apply {
+    /** An island: a rounded area on the ground, with no outline or shadow. */
+    internal fun card(parent: LinearLayout) = LinearLayout(this).apply {
         orientation = LinearLayout.VERTICAL
-        setPadding(dp(16), dp(16), dp(16), dp(16))
-        background = rounded(R.color.surface, 16, accent ?: R.color.outline, if (accent != null) 2 else 1)
-        parent.addView(this, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { bottomMargin = dp(12) })
+        setPadding(dp(20), dp(18), dp(20), dp(20))
+        background = rounded(R.color.island, 24)
+        parent.addView(this, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { bottomMargin = dp(8) })
     }
 
     /**
-     * A row that opens another screen: an [icon] on a tile if given, [label],
-     * a value on the right (set through the returned view), and a chevron.
-     * [beta] marks a feature still being worked on. Returns the row and its value.
+     * A row that opens another screen: [label], a value on the right (set
+     * through the returned view), and a chevron. [beta] marks a feature still
+     * being worked on. Returns the row and its value.
      */
-    internal fun navRow(parent: LinearLayout, label: Int, icon: Int? = null, beta: Boolean = false, onClick: () -> Unit): Pair<LinearLayout, TextView> {
-        val value = text("", 14f, R.color.text_muted)
+    internal fun navRow(parent: LinearLayout, label: Int, beta: Boolean = false, onClick: () -> Unit): Pair<LinearLayout, TextView> {
+        val value = text("", 14f, R.color.ink_muted)
         val row = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             minimumHeight = dp(52)
-            setPadding(dp(8), 0, dp(4), 0)
-            background = RippleDrawable(ColorStateList.valueOf(getColor(R.color.ripple)), null, rounded(R.color.surface, 10))
-            isClickable = true
-            isFocusable = true
-            setOnClickListener { onClick() }
-            if (icon != null) addView(iconTile(icon))
-            addView(text(getString(label), 16f, R.color.text), LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
+            setPadding(dp(12), dp(6), dp(8), dp(6))
+            tappable(14, onClick = onClick)
+            addView(
+                text(getString(label), 16f, R.color.ink).apply { typeface = Fonts.semibold(this@QuitLockActivity) },
+                LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f),
+            )
             if (beta) addView(betaTag())
             addView(value, LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { marginStart = dp(8) })
-            addView(icon(R.drawable.ic_chevron, R.color.text_muted, 20).apply { (layoutParams as LinearLayout.LayoutParams).marginStart = dp(8) })
+            addView(icon(R.drawable.ic_chevron, R.color.ink_muted, 20).apply { (layoutParams as LinearLayout.LayoutParams).marginStart = dp(8) })
         }
         parent.addView(row, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
         return row to value
     }
 
-    /** A rounded badge, such as "Dev". */
-    internal fun pill(label: String, fg: Int, bg: Int) = this.label(label, fg).apply {
-        setPadding(dp(12), dp(5), dp(12), dp(5))
-        background = rounded(bg, 99)
+    /** An island for [navRow]s, which bring their own space around their words. */
+    internal fun navCard(parent: LinearLayout) = card(parent).apply { setPadding(dp(8), dp(6), dp(8), dp(6)) }
+
+    /** Make a view a row to tap: it ripples in a rounded shape, on [fill] if given, and shows when a keyboard is on it. */
+    internal fun View.tappable(radius: Int, fill: Int? = null, onClick: () -> Unit) {
+        background = RippleDrawable(ColorStateList.valueOf(getColor(R.color.ripple)), fill?.let { rounded(it, radius) }, rounded(R.color.island, radius))
+        foreground = focusRing(radius)
+        isClickable = true
+        isFocusable = true
+        setOnClickListener { onClick() }
+    }
+
+    /** The outline of what a keyboard or a switch is on; nothing otherwise. */
+    private fun focusRing(radius: Int): StateListDrawable {
+        fun line(color: Int, radius: Int) = GradientDrawable().apply {
+            cornerRadius = dp(radius).toFloat()
+            setStroke(dp(2), getColor(color))
+        }
+        // A gap inside the line, so it also shows on a button of its own colour.
+        val ring = LayerDrawable(arrayOf(line(R.color.focus, radius), line(R.color.island, radius - 2))).apply {
+            setLayerInset(1, dp(2), dp(2), dp(2), dp(2))
+        }
+        return StateListDrawable().apply { addState(intArrayOf(android.R.attr.state_focused), ring) }
+    }
+
+    /** A small tag, such as "Dev", in the soft colours of [tone]. */
+    internal fun pill(label: String, tone: Tone) = this.label(label, tone.onSoft).apply {
+        setPadding(dp(8), dp(3), dp(8), dp(3))
+        background = rounded(tone.soft, 8)
     }
 
     /** "Beta", beside the name of a feature that is still being worked on (docs/src/guide/group.md). */
-    internal fun betaTag() = pill(getString(R.string.tag_beta), R.color.accent, R.color.armed_soft)
+    internal fun betaTag() = pill(getString(R.string.tag_beta), Tone.HELD)
 
-    internal enum class Style { PRIMARY, SECONDARY, DANGER }
+    /** What a button is for, which decides how it looks. */
+    internal enum class Style {
+        /** The main step; at most one on a screen. */
+        HELD,
+
+        /** Everything else. */
+        RAISED,
+
+        /** Stops a countdown or drops a change: the strongest contrast there is, so it is never hard to find. */
+        CANCEL,
+
+        /** Starts something that lowers protection. */
+        LOOSENING,
+
+        /** A way out that lowers no protection, such as leaving a group: words alone. */
+        PLAIN,
+    }
 
     internal fun button(parent: LinearLayout, label: Int, style: Style, onClick: () -> Unit) =
         button(parent, getString(label), style, onClick)
 
-    /**
-     * A button 48 dp high: [Style.PRIMARY] filled in petrol (one a screen),
-     * [Style.SECONDARY] outlined, [Style.DANGER] tinted brick.
-     */
+    /** A button 52 dp high, or more if its words need two lines. */
     internal fun button(parent: LinearLayout, label: String, style: Style, onClick: () -> Unit) = Button(this).apply {
         text = label
         isAllCaps = false
         textSize = 16f
-        typeface = Fonts.semibold(this@QuitLockActivity)
-        stateListAnimator = null
-        minHeight = dp(48)
+        typeface = Fonts.bold(this@QuitLockActivity)
+        stateListAnimator = Motion.press(this)
+        minHeight = dp(52)
+        foreground = focusRing(16)
         restyle(style)
         setOnClickListener {
             trace.debug("button tapped", "screen" to this@QuitLockActivity.javaClass.simpleName, "button" to label)
             onClick()
         }
-        parent.addView(this, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = dp(10) })
+        parent.addView(this, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = dp(12) })
     }
 
     /** Give a [button] another [Style], such as filled while it is the next step. */
     internal fun Button.restyle(style: Style) {
-        val (fill, fg, stroke) = when (style) {
-            Style.PRIMARY -> Triple(R.color.accent, R.color.on_accent, null)
-            Style.SECONDARY -> Triple(R.color.surface, R.color.text, R.color.line_strong)
-            Style.DANGER -> Triple(R.color.danger_soft, R.color.danger, null)
+        val (fill, words) = when (style) {
+            Style.HELD -> R.color.held to R.color.on_held
+            Style.RAISED -> R.color.raised to R.color.ink
+            Style.CANCEL -> R.color.ink to R.color.on_ink
+            Style.LOOSENING -> R.color.loosening_soft to R.color.on_loosening_soft
+            Style.PLAIN -> null to R.color.loosening_text
         }
-        setTextColor(getColor(fg))
-        background = RippleDrawable(ColorStateList.valueOf(getColor(R.color.ripple)), rounded(fill, 10, stroke), null)
+        setTextColor(getColor(words))
+        background = RippleDrawable(ColorStateList.valueOf(getColor(R.color.ripple)), fill?.let { rounded(it, 16) }, rounded(R.color.island, 16))
     }
 
-    /** A header button with a line icon (res/drawable/ic_*.xml); [description] is what TalkBack says. */
-    internal fun iconButton(drawable: Int, description: Int, onClick: () -> Unit) = FrameLayout(this).apply {
-        addView(icon(drawable, R.color.text, 24), FrameLayout.LayoutParams(dp(24), dp(24), Gravity.CENTER))
+    /**
+     * A button with only a line icon (res/drawable/ic_*.xml); [description] is
+     * what TalkBack says. [fill] is the island it is, in a screen's header.
+     */
+    internal fun iconButton(drawable: Int, description: Int, fill: Int? = null, onClick: () -> Unit) = FrameLayout(this).apply {
+        addView(icon(drawable, R.color.ink, 24), FrameLayout.LayoutParams(dp(24), dp(24), Gravity.CENTER))
         contentDescription = getString(description)
         minimumWidth = dp(48)
         minimumHeight = dp(48)
-        background = RippleDrawable(ColorStateList.valueOf(getColor(R.color.ripple)), null, rounded(R.color.surface, 10))
+        background = RippleDrawable(ColorStateList.valueOf(getColor(R.color.ripple)), fill?.let { rounded(it, 16) }, rounded(R.color.island, 16))
+        foreground = focusRing(16)
+        stateListAnimator = Motion.press(this)
         isClickable = true
         isFocusable = true
         setOnClickListener {
@@ -287,15 +344,22 @@ abstract class QuitLockActivity : Activity() {
     internal fun factRow(label: String, value: String) = LinearLayout(this).apply {
         orientation = LinearLayout.HORIZONTAL
         setPadding(0, dp(4), 0, dp(4))
-        addView(text(label, 14f, R.color.text_muted), LinearLayout.LayoutParams(dp(110), WRAP_CONTENT))
-        addView(text(value, 14f, R.color.text).apply { setTextIsSelectable(true) }, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
+        addView(text(label, 14f, R.color.ink_muted), LinearLayout.LayoutParams(dp(110), WRAP_CONTENT))
+        addView(text(value, 14f, R.color.ink).apply { setTextIsSelectable(true) }, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
     }
 
-    /** Show [dialog] with the keyboard already open for [input], so there is nothing to tap first. */
-    internal fun showWithKeyboard(dialog: AlertDialog, input: android.widget.EditText) {
-        dialog.window?.setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE)
-        dialog.show()
-        openKeyboard(dialog.window, input)
+    /** Give a field the look of one: a well with an edge, which stands out while it is typed in. */
+    internal fun android.widget.EditText.asField() {
+        textSize = 16f
+        typeface = Fonts.regular(this@QuitLockActivity)
+        setTextColor(getColor(R.color.ink))
+        setHintTextColor(getColor(R.color.ink_muted))
+        minHeight = dp(48)
+        background = StateListDrawable().apply {
+            addState(intArrayOf(android.R.attr.state_focused), rounded(R.color.well, 14, R.color.focus, 2))
+            addState(intArrayOf(), rounded(R.color.well, 14, R.color.edge))
+        }
+        setPadding(dp(14), dp(10), dp(14), dp(10))
     }
 
     /**
@@ -336,29 +400,30 @@ abstract class QuitLockActivity : Activity() {
     internal fun screen(title: String, back: Boolean): LinearLayout {
         val column = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(16), dp(20), dp(16), dp(24))
+            setPadding(dp(12), dp(12), dp(12), dp(12))
         }
         header = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(0, 0, 0, dp(14))
+            minimumHeight = dp(52)
+            setPadding(0, 0, 0, dp(8))
         }
-        if (back) header.addView(iconButton(R.drawable.ic_back, R.string.back, ::finish))
-        // The main screen opens with the QuitLock mark.
+        if (back) header.addView(iconButton(R.drawable.ic_back, R.string.back, R.color.island, ::finish))
+        // The main screen opens with the logo.
         if (!back) header.addView(ImageView(this).apply {
             setImageResource(R.drawable.logo)
             importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
-        }, LinearLayout.LayoutParams(dp(28), dp(28)).apply { marginStart = dp(4) })
+        }, LinearLayout.LayoutParams(dp(34), dp(34)).apply { marginStart = dp(6) })
         header.addView(
-            text(title, if (back) 21f else 20f, R.color.text, bold = true).apply {
-                setPadding(dp(if (back) 8 else 10), 0, dp(4), 0)
+            display(title, if (back) 24f else 18f).apply {
+                setPadding(dp(if (back) 12 else 8), 0, dp(4), 0)
                 isAccessibilityHeading = true
             },
             LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f),
         )
         column.addView(header)
         setContentView(ScrollView(this).apply {
-            setBackgroundColor(getColor(R.color.bg))
+            setBackgroundColor(getColor(R.color.ground))
             isFillViewport = true
             addView(column)
             // Keep clear of the status and navigation bars, also where Android
@@ -370,7 +435,7 @@ abstract class QuitLockActivity : Activity() {
                 } else {
                     android.graphics.Insets.of(insets.systemWindowInsetLeft, insets.systemWindowInsetTop, insets.systemWindowInsetRight, insets.systemWindowInsetBottom)
                 }
-                column.setPadding(dp(16) + bars.left, dp(20) + bars.top, dp(16) + bars.right, dp(24) + bars.bottom)
+                column.setPadding(dp(12) + bars.left, dp(12) + bars.top, dp(12) + bars.right, dp(12) + bars.bottom)
                 // The scrolling part ends where the keyboard starts. A ScrollView
                 // does not count padding when it brings the field in use into
                 // view, so room below the column would leave it hidden.
@@ -385,6 +450,8 @@ abstract class QuitLockActivity : Activity() {
                 insets
             }
         })
+        // Not again when Android rebuilds a screen someone was already reading.
+        if (!rebuilt) Motion.rise(column)
         return column
     }
 
@@ -430,7 +497,10 @@ abstract class QuitLockActivity : Activity() {
     internal fun message(text: String) {
         trace.info("message shown", "screen" to javaClass.simpleName, "text" to text)
         if (isDestroyed) return
-        AlertDialog.Builder(this).setMessage(text).setPositiveButton(android.R.string.ok, null).show()
+        Sheet(this).words(text).run {
+            button(android.R.string.ok, Style.RAISED)
+            show()
+        }
     }
 
     // --- Other activities -----------------------------------------------
@@ -493,8 +563,14 @@ abstract class QuitLockActivity : Activity() {
         }
     )
 
-    /** "long · 1 d". */
-    internal fun tierText(tier: DelayTier) = tierName(tier) + " · " + duration(tier.millis)
+    /** "24 hours": a delay in words, for sentences. */
+    internal fun hours(tier: DelayTier): String {
+        val hours = (tier.millis / 3_600_000).toInt()
+        return resources.getQuantityString(R.plurals.hours, hours, hours)
+    }
+
+    /** "long · 24 hours". */
+    internal fun tierText(tier: DelayTier) = tierName(tier) + " · " + hours(tier)
 
     /** Why a bundle or change was refused, in plain words. */
     internal fun why(code: ResultCode): String = getString(

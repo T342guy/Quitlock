@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- How much the screen darkens behind a dialog or a sheet. -->
+<resources>
+    <item name="scrim" type="dimen" format="float">0.45</item>
+</resources>

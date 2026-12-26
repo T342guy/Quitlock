@@ -13,6 +13,7 @@ QuitLock was built in milestones. Each entry says what it added; the reasons for
 - **Eleven more browsers with Tor or a proxy, and InviZible Pro,** are suspended by name ([Browsers](../guide/browsers.md#at-a-glance), [the standard blocklist](../guide/app-lists.md#the-standard-blocklist)).
 - **Nineteen more apps are on the standard blocklist:** comic readers and others with a secure DNS of their own, proxies without a VPN, and Linux desktops and a second Android inside an app ([the list](../guide/app-lists.md#the-standard-blocklist), [Decisions](decisions.md#the-standard-blocklist-2026-12-20)). Someone who uses one of the Linux apps for work should allow it before updating.
 - **The Arm screen names every app it will suspend,** not only the first, and says that allowing one is free until then.
+- **A weekly reminder to look for an update,** on the main screen and in the notifications, which can be turned off ([Phone app](../guide/phone-app.md#update-reminder), [Decisions](decisions.md#a-weekly-update-reminder-2026-12-26)). QuitLock still looks for none itself.
 - Checked on emulators with Android 10, 16 and 17, with real apps from F-Droid and Tor Browser; not yet on a phone or with apps from the Play Store ([manual checks](manual-checks.md#app-rules)).
 
 ## 45. OrNET is suspended (2026-12-26)

@@ -85,6 +85,13 @@ class SettingsActivity : QuitLockActivity() {
             }
         }
 
+        val updates = card(column)
+        updates.addView(sectionTitle(R.string.settings_updates))
+        switchRow(updates, R.string.settings_update_reminder, R.string.settings_update_reminder_detail, prefs.updateReminder) {
+            prefs.updateReminder = it
+            if (!it) UpdateNotice.clear(this)
+        }
+
         val group = card(column)
         group.addView(LinearLayout(this).apply {
             gravity = Gravity.CENTER_VERTICAL

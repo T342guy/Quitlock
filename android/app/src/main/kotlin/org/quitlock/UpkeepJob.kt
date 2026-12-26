@@ -32,6 +32,7 @@ class UpkeepJob : JobService() {
                 val core = Core.get(this)
                 core.upkeep(if (params.jobId == SESSION_END_ID) "job after a debugging window" else "periodic job")
                 core.awaitDnsFallback()
+                remind(core)
                 // Last: it waits for the network, and nothing above may wait for it.
                 Circle.get(this).sync("periodic job")
             } finally {
@@ -39,6 +40,13 @@ class UpkeepJob : JobService() {
             }
         }.start()
         return true
+    }
+
+    /** The weekly reminder to look for an update, which must not stop what comes after it. */
+    private fun remind(core: Core) = try {
+        UpdateNotice.follow(this, core.enforcer.lifecycle)
+    } catch (e: RuntimeException) {
+        trace.warn("the update reminder failed", "then" to "tried again at the next run", cause = e)
     }
 
     override fun onStopJob(params: JobParameters): Boolean {

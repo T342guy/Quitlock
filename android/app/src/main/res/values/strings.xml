@@ -131,7 +131,14 @@
     <string name="countdown_notice_text">Takes effect when the countdown ends. You can cancel it until then.</string>
     <string name="countdown_notice_public">QuitLock: a change is counting down</string>
     <string name="notify_ask_title">Show countdowns in your notifications?</string>
-    <string name="notify_ask_detail">When a change that lowers protection is counting down, a notification shows what it is and how long is left, with a button to cancel it. On the lock screen it only says that a change is counting down.</string>
+    <string name="notify_ask_detail">When a change that lowers protection is counting down, a notification shows what it is and how long is left, with a button to cancel it. On the lock screen it only says that a change is counting down. Once a week, another one reminds you to look for an update, unless you turn that off in Settings.</string>
+    <string name="update_channel">Update reminders</string>
+    <string name="update_notice_text">You have QuitLock %1$s. Tap to see how.</string>
+    <string name="update_reminder_title">Time to look for an update</string>
+    <string name="update_reminder_detail">You have version %1$s, installed on %2$s. QuitLock does not look for updates itself, so it cannot tell whether there is a newer one. To install one, open the desktop app on your computer: Phone, then Update from GitHub.</string>
+    <string name="update_reminder_see">See the newest version</string>
+    <string name="update_reminder_done">Remind me in a week</string>
+    <string name="update_reminder_no_browser">No browser could open the page. Its address is github.com/T342guy/Quitlock/releases.</string>
     <string name="notify_ask_allow">Allow notifications</string>
     <string name="notify_ask_later">Not now</string>
 
@@ -454,6 +461,9 @@
     <string name="settings_countdowns">Countdowns</string>
     <string name="settings_countdown_notice">Countdown notification</string>
     <string name="settings_countdown_notice_detail">Shows a change that lowers protection, and how long is left, while it counts down. Allow notifications for QuitLock to see it.</string>
+    <string name="settings_updates">Updates</string>
+    <string name="settings_update_reminder">Remind me every week to look for an update</string>
+    <string name="settings_update_reminder_detail">QuitLock does not look for updates itself.</string>
     <string name="settings_protection">Protection in force</string>
     <string name="settings_protection_none">No settings yet. Run “quitlock setup” on your computer.</string>
     <string name="settings_protection_detail">To change it from your computer: “quitlock config edit”. Or propose a change here.</string>

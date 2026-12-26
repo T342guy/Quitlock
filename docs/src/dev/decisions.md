@@ -39,6 +39,19 @@ Android turns its backup service off on a phone with a device owner, and QuitLoc
 
 The CLI looks for a phone by its MTP, PTP or adb interface. A PTP camera matches too, and is then sent AOA request 51, which it should stall. Harmless as far as is known; narrowing the match would miss phones in PTP mode.
 
+## A weekly update reminder (2026-12-26)
+
+Settled by the owner: the phone reminds its holder every week to look for an update ([Phone app](../guide/phone-app.md#update-reminder)). Updates that a phone fetches by itself, for the app or for the [standard blocklist](#the-standard-blocklist-2026-12-20) alone, were talked over first and are not built. What speaks against them today:
+
+- **App updates over the air** would go against [One way in](../design/invariants.md#one-way-in), which rules out an automatic or silent update, and need an exception to [No third-party services](../design/invariants.md#no-third-party-services). A bad release would reach every phone by itself, and no phone can go back a version.
+- **A blocklist over the air** could be limited to adding names, but a wrong name would suspend an app someone needs, on every phone, and getting it back waits out the delay. App updates already apply at once with the owner's approval, so it would gain little. It can be looked at again if the list keeps changing often and phones stay behind.
+
+About the reminder:
+
+- **It goes by the calendar.** Releases come days or months apart, and the phone cannot know of one, so the reminder never says that there is one. A week counts from the last update or answer.
+- **The release page opens in the browser,** only when tapped. QuitLock itself still opens no connection for it.
+- **It can be turned off,** since it protects nothing by itself. A dev build, which cannot update itself, shows it only in [tester mode](building.md#tester-mode).
+
 ## Apps with a VPN, and browsers that hide (2026-12-26)
 
 Settled by the owner: an armed phone suspends every app with a VPN, and finds browsers by more than the links they open ([Enforcement](../design/enforcement.md#app-rules)). A list of names is always behind the store, and the lock on VPN settings has gaps ([Platform facts](platform-facts.md), item 7).

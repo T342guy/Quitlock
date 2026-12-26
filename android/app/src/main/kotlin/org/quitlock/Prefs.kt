@@ -55,6 +55,19 @@ class Prefs(context: Context) {
         get() = prefs.getBoolean(KEY_WIFI_ASKED, false)
         set(value) = prefs.edit().putBoolean(KEY_WIFI_ASKED, value).apply()
 
+    /** Remind every week to look for an update ([UpdateNotice]). */
+    var updateReminder: Boolean
+        get() = prefs.getBoolean(KEY_UPDATE_REMINDER, true)
+        set(value) = prefs.edit().putBoolean(KEY_UPDATE_REMINDER, value).apply()
+
+    /** When that reminder was last answered, and last shown in the notifications; 0 for never. */
+    var updateAnsweredAtMs: Long
+        get() = prefs.getLong(KEY_UPDATE_ANSWERED, 0)
+        set(value) = prefs.edit().putLong(KEY_UPDATE_ANSWERED, value).apply()
+    var updateNotifiedAtMs: Long
+        get() = prefs.getLong(KEY_UPDATE_NOTIFIED, 0)
+        set(value) = prefs.edit().putLong(KEY_UPDATE_NOTIFIED, value).apply()
+
     companion object {
         const val FILE = "quitlock_settings"
         private const val KEY_THEME = "theme"
@@ -63,6 +76,9 @@ class Prefs(context: Context) {
         private const val KEY_SCREEN_ON = "keep_screen_on"
         private const val KEY_COUNTDOWN_ASKED = "countdown_asked"
         private const val KEY_WIFI_ASKED = "wifi_asked"
+        private const val KEY_UPDATE_REMINDER = "update_reminder"
+        private const val KEY_UPDATE_ANSWERED = "update_answered_at"
+        private const val KEY_UPDATE_NOTIFIED = "update_notified_at"
 
         val HISTORY_CHOICES = listOf(5, 10, 20)
     }

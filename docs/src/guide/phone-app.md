@@ -20,6 +20,7 @@ From the top:
 - **Counting down:** a loosening change waiting out the delay, with the time left inside a ring that fills as it runs, and **Cancel this change**. That asks once, then drops the change at once, and needs no key, PIN or password.
 - **Show countdowns in your notifications?** Once the phone is armed, on Android 13 and later, until you answer: **Allow notifications** or **Not now** ([Notifications](#notifications)).
 - **Waiting for approval:** a change that still needs someone, with what it changes, then an **approval bar**: how many approvals it has of how many it needs ("1 of 2 approvals"), and a circle for each person, with a check once they have approved. The owner is marked Owner, and each partner by the start of their key's fingerprint, as on the People screen. Then when it expires, the Approve buttons and Cancel. For a new partner's key, **Confirm the new partner** shows its fingerprint to check against their computer first. Whoever still has to approve but has no phone PIN or password here is told how to approve instead, on their computer or, for a leader of your group, on its website. TalkBack reads the bar as one sentence: who has approved and who still needs to.
+- **Time to look for an update:** once a week, which version you have and how to get a newer one ([Update reminder](#update-reminder)).
 - A short list of other screens:
   - **People:** the change waiting for approval, as on the main screen, so a new partner's key can be confirmed right there; the owner and every partner (up to ten), their key fingerprints, whether each one's phone PIN or password is on the phone, and the partners' rule in words; **Add a partner** first among its buttons (filled while there is none), then **Add another partner**.
   - **Add a partner**, once the phone is set up and until it has one: opens People with the two ways to add one, in person or far away ([Partners](partner.md#adding-a-partner)).
@@ -38,6 +39,7 @@ If the main screen will not open, or has crashed twice in 10 minutes, QuitLock o
 - **Appearance:** the app icon and the theme ([below](#appearance)), how many entries History shows, and a 24-hour clock for them.
 - **Computer:** keep the screen on while a computer is connected or USB debugging is allowed (while QuitLock is showing), and the system settings for the notification shown meanwhile. With Wi-Fi on, **Forget computers on Wi-Fi** shuts out every computer set up for it, for example one you lost; each can be set up again over a cable.
 - **Countdowns:** the system settings for the countdown notification, or for QuitLock's notifications while they are not allowed ([Notifications](#notifications)).
+- **Updates:** the weekly [update reminder](#update-reminder), on or off.
 - **Your group** (beta): join a group's own server, or open the one you are in.
 - **Protection in force:** every setting of the config, in plain words, and **Propose a change**.
 - **About:** version and build, package, device ID, key fingerprints, licence.
@@ -58,6 +60,15 @@ None of these can loosen protection.
 While a change that lowers protection counts down, QuitLock can show it in your notifications: what the change is, the time left counting down, and **Cancel this change**, which opens the main screen and asks you to confirm, as the button there does. The notification goes away when the countdown ends or is cancelled. On the lock screen it says only that a change is counting down.
 
 On Android 13 and later QuitLock must be allowed to show notifications. The main screen asks once, after arming; later, **Settings**, **Countdown notification** opens the place to allow them. Allowing them also shows the notice while a computer is connected or USB debugging is on, and for the 3 minutes a computer can still connect over Wi-Fi after you leave QuitLock. If you do not allow them, nothing else changes: the main screen always shows a countdown, and the countdown never depends on the notification.
+
+### Update reminder
+
+QuitLock does not look for updates itself, so once a week it reminds you to. The reminder says when a week has passed, not that there is something new: a new version can be days or months away.
+
+- **On the main screen,** a card says which version you have and since when. **See the newest version** opens QuitLock's release page in your browser, where you can compare. **Remind me in a week** puts the card away. To install a newer version, use the desktop app ([Updating the app](everyday.md#updating-the-app)).
+- **In your notifications,** if they are allowed, silently and once a week until you answer the card. Android 12 and earlier allow them from the start.
+
+It shows on a phone that is set up, armed or not, and the week starts again after every update. To turn both off, use **Settings**, **Updates**.
 
 ## Changing a setting on the phone
 

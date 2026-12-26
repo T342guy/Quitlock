@@ -42,6 +42,7 @@ class MainActivity : QuitLockActivity() {
     private lateinit var people: PeopleViews
     private lateinit var rePairCard: LinearLayout
     private lateinit var stopRePairButton: Button
+    private lateinit var update: UpdateIsland
     private lateinit var more: MoreIsland
     private lateinit var computer: ComputerIsland
 
@@ -68,6 +69,8 @@ class MainActivity : QuitLockActivity() {
             suspended = if (armed) enforcer.apps.suspendedApps().size else 0,
             pending = if (armed) core.engine.current() else null,
             group = Circle.get(this).state,
+            updateReminder = UpdateNotice.due(this, lifecycle),
+            installedAtMs = UpdateNotice.installedAtMs(this),
             readAt = SystemClock.elapsedRealtime(),
         )
     }
@@ -166,6 +169,7 @@ class MainActivity : QuitLockActivity() {
             background({ core.processor.cancelRePair() }, markBusy = true) {}
         }
 
+        update = UpdateIsland(this, column)
         more = MoreIsland(this, column)
         computer = ComputerIsland(this, column, ::toggleDebugging, ::pickBundle, ::allowWifi)
 
@@ -282,6 +286,7 @@ class MainActivity : QuitLockActivity() {
         people.render(s.lifecycle, busy)
         rePairCard.shown(s.enrolment.awaitingReEnrolment && s.lifecycle != Lifecycle.NOT_OWNER)
         stopRePairButton.usable(!busy)
+        update.render(s)
         more.render(s, people.wantsFirstPartner)
         val window = DebugWindow.peek()?.remainingMs
         val connected = Links.peek()?.connected == true

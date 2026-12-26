@@ -17,6 +17,8 @@ import org.quitlock.core.Enrolment
 import org.quitlock.core.Lifecycle
 import org.quitlock.core.Pending
 import org.quitlock.core.SetupStage
+import java.text.DateFormat
+import java.util.Date
 
 /*
  * The islands of the main screen (MainActivity): the state, the countdown,
@@ -51,6 +53,10 @@ internal class HomeSnapshot(
     val pending: Pending?,
     /** The group the phone is in or asked to join, or null. */
     val group: LinkState?,
+    /** A week has passed since the last update or answer ([UpdateNotice]). */
+    val updateReminder: Boolean,
+    /** When this version was installed, in wall-clock time. */
+    val installedAtMs: Long,
     /** When [pending] was read (elapsedRealtime), so the timer can run between reads. */
     val readAt: Long,
 ) {
@@ -209,6 +215,39 @@ internal class CountdownIsland(private val host: QuitLockActivity, parent: Linea
             val left = (pending.countdown.remainingMs - (SystemClock.elapsedRealtime() - s.readAt)).coerceAtLeast(0)
             ring.show(left, pending.totalMs, words.describe(pending.kind, pending.data))
         }
+    }
+}
+
+/** The weekly reminder to look for an update: what is installed, where the newest version is, and how to install it. */
+internal class UpdateIsland(private val host: QuitLockActivity, parent: LinearLayout) {
+    private val island = host.card(parent)
+    private val detail = host.text("", 14f, R.color.ink_soft)
+
+    /** Answered just now, which the next read of the phone's state will say too. */
+    private var answered = false
+
+    init {
+        island.addView(host.sectionTitle(R.string.update_reminder_title))
+        island.addView(detail)
+        host.button(island, R.string.update_reminder_see, QuitLockActivity.Style.RAISED) {
+            if (!UpdateNotice.openReleases(host)) host.message(host.getString(R.string.update_reminder_no_browser))
+        }
+        host.button(island, R.string.update_reminder_done, QuitLockActivity.Style.RAISED) {
+            UpdateNotice.answered(host)
+            answered = true
+            island.visibility = View.GONE
+        }
+    }
+
+    fun render(s: HomeSnapshot) = with(host) {
+        if (!s.updateReminder) answered = false
+        // Not beside a countdown, which matters more.
+        val show = s.updateReminder && !answered && s.pending == null
+        if (show) {
+            val installed = DateFormat.getDateInstance(DateFormat.LONG).format(Date(s.installedAtMs))
+            detail.text = getString(R.string.update_reminder_detail, BuildConfig.VERSION_NAME, installed)
+        }
+        island.shown(show)
     }
 }
 

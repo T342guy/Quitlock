@@ -106,7 +106,7 @@ class LinkContext(
     /** The owner and partner public keys enrolled on the phone. */
     val enrolled: List<Bytes>,
     val nowMs: Long,
-    /** When Forget computers on Wi-Fi was last used, if ever. */
+    /** Certificates issued before this are forgotten (**Forget computers on Wi-Fi**), if it was ever used. */
     val forgetMs: Long?,
 )
 
@@ -150,6 +150,21 @@ object LinkCert {
         if (context.forgetMs != null && issued < context.forgetMs) return LinkProblem.FORGOTTEN
         return null
     }
+
+    /** When a certificate that [check] has admitted says it was made. */
+    fun issuedMs(bytes: ByteArray): Long {
+        val length = ((bytes[4].toInt() and 0xff) shl 8) or (bytes[5].toInt() and 0xff)
+        val fields = CanonicalJson.parse(bytes.copyOfRange(6, 6 + length)) as Json.Obj
+        return (fields["issued"] as Json.Num).value
+    }
+
+    /**
+     * The time to forget from so that nothing made before now is admitted
+     * again. [lastIssuedMs], the newest certificate the phone has admitted,
+     * may be later than the phone's own [nowMs]: a computer's clock can be
+     * ahead by up to [CLOCK_SKEW_MS].
+     */
+    fun forgetTime(nowMs: Long, lastIssuedMs: Long?): Long = maxOf(nowMs, (lastIssuedMs ?: 0) + 1)
 }
 
 /** Noise messages on a stream: a two-byte big-endian length, then the message. */
@@ -245,6 +260,9 @@ interface WifiIdentity {
     fun staticPrivate(): ByteArray
 
     fun linkContext(deviceId: Bytes): LinkContext
+
+    /** A certificate made at [issuedMs] was admitted ([LinkCert.forgetTime] needs the newest). */
+    fun admitted(issuedMs: Long) {}
 }
 
 /** How a Wi-Fi connection ended, for the developer log. */
@@ -258,8 +276,15 @@ sealed interface WifiEnd {
  * One Wi-Fi connection: the handshake, the computer's link certificate, then
  * the session, exactly as over USB. A computer without a good certificate
  * gets a BYE saying `not_linked`, encrypted, and nothing else.
+ *
+ * [session] runs the session of a computer that was admitted. Until then the
+ * other side is a stranger, which must not count as a connected computer.
  */
-class WifiConnection(private val identity: WifiIdentity, private val backend: SessionBackend) {
+class WifiConnection(
+    private val identity: WifiIdentity,
+    private val backend: SessionBackend,
+    private val session: (() -> SessionEnd) -> SessionEnd = { it() },
+) {
     /** Runs until the connection ends. Never throws. */
     fun serve(input: InputStream, output: OutputStream): WifiEnd {
         val deviceId = identity.deviceId() ?: return WifiEnd.HandshakeFailed
@@ -278,20 +303,33 @@ class WifiConnection(private val identity: WifiIdentity, private val backend: Se
         val (receive, send) = ciphers
         val secureInput = NoiseInput(input, receive)
         val secureOutput = NoiseOutput(output, send)
-        val problem = LinkCert.check(cert, Bytes(checkNotNull(responder.remoteStatic)), identity.linkContext(deviceId))
+        val remoteStatic = Bytes(checkNotNull(responder.remoteStatic))
+        fun check(): LinkProblem? =
+            if (identity.deviceId() != deviceId) LinkProblem.WRONG_DEVICE else LinkCert.check(cert, remoteStatic, identity.linkContext(deviceId))
+        val problem = check()
         if (problem != null) {
             trace.info("computer refused: its link certificate does not admit it", "problem" to problem.code)
             try {
-                Frame.write(secureOutput, FrameType.BYE, CanonicalJson.encode(Json.Obj(mapOf("reason" to Json.Str("not_linked")))))
+                Frame.write(secureOutput, FrameType.BYE, CanonicalJson.encode(Json.Obj(mapOf("reason" to Json.Str(NOT_LINKED)))))
             } catch (e: java.io.IOException) {
                 // The computer is gone already.
             }
             return WifiEnd.NotLinked(problem)
         }
-        return WifiEnd.Served(SessionServer(backend).serve(secureInput, secureOutput))
+        identity.admitted(LinkCert.issuedMs(cert))
+        // Asked again before each answer, so a computer that is forgotten, or
+        // whose key is removed, is cut off in the middle of a connection too.
+        val watched = object : SessionBackend by backend {
+            override fun refusal(): String? = check()?.let {
+                trace.info("computer no longer admitted", "problem" to it.code)
+                NOT_LINKED
+            } ?: backend.refusal()
+        }
+        return WifiEnd.Served(session { SessionServer(watched).serve(secureInput, secureOutput) })
     }
 
     companion object {
         val WIFI_PROLOGUE_PREFIX = "QuitLock wifi 1".toByteArray(Charsets.US_ASCII)
+        private const val NOT_LINKED = "not_linked"
     }
 }

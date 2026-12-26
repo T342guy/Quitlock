@@ -3,7 +3,9 @@ package org.quitlock
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -23,6 +25,9 @@ class RemovalTest {
         assertEquals(Enforcer.Result.Ok, Device.arm(enforcer))
         // Set, so the removal has them to clear.
         enforcer.applyLabels()
+        val wifi = WifiStore(Device.context)
+        val wifiKey = wifi.publicKey()
+        wifi.forgetComputers(1)
         assertTrue(Device.dnsLocked)
         // An app installed through the shell after arming is suspended.
         Device.shell("pm install -t /data/local/tmp/quitlock-testapps/hidden.apk")
@@ -37,6 +42,8 @@ class RemovalTest {
         assertEquals(Lifecycle.NOT_OWNER, enforcer.lifecycle)
         assertFalse(Device.dnsLocked)
         assertEquals("opportunistic", Device.dnsMode)
+        assertNull("the Wi-Fi link's state is left", wifi.forgetMs)
+        assertNotEquals(wifiKey, wifi.publicKey())
         assertFalse("app left suspended", suspended(HIDDEN))
         Device.shell("pm uninstall $HIDDEN")
         val left = (Enforcer.RESTRICTIONS + android.os.UserManager.DISALLOW_DEBUGGING_FEATURES).filter(Device::restricted)

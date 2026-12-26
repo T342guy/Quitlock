@@ -30,8 +30,15 @@ class WifiConnectionTest {
     private val identity = object : WifiIdentity {
         override fun deviceId() = deviceId
         override fun staticPrivate() = phoneStatic
-        override fun linkContext(deviceId: Bytes) = LinkContext(deviceId, listOf(Bytes(ownerPublic)), now, null)
+        override fun linkContext(deviceId: Bytes) = LinkContext(deviceId, enrolled, now, forgetMs)
+        override fun admitted(issuedMs: Long) {
+            admitted = issuedMs
+        }
     }
+
+    @Volatile private var enrolled = listOf(Bytes(ownerPublic))
+    @Volatile private var forgetMs: Long? = null
+    @Volatile private var admitted: Long? = null
 
     private val backend = object : SessionBackend {
         override fun hello() = Json.Obj(mapOf("protocol" to Json.Num(2)))
@@ -106,6 +113,52 @@ class WifiConnectionTest {
         assertEquals(FrameType.BYE, sent[0].type)
         assertEquals(Json.Str("not_linked"), (CanonicalJson.parse(sent[0].body) as Json.Obj)["reason"])
         assertEquals(WifiEnd.NotLinked(LinkProblem.UNKNOWN_KEY), result.get(10, TimeUnit.SECONDS))
+    }
+
+    /** Forgetting, and removing the key that signed, also end a connection that is already open. */
+    @Test
+    fun aComputerForgottenWhileConnectedIsCutOff() {
+        val ways = listOf<() -> Unit>({ forgetMs = LinkCert.forgetTime(now, admitted) }, { enrolled = emptyList() })
+        for (forget in ways) {
+            enrolled = listOf(Bytes(ownerPublic))
+            forgetMs = null
+            val wire = Wire()
+            val result = serve(wire)
+            val (send, receive) = handshake(wire, X25519Keys.newPrivate(), { cert(owner, it) })
+            val output = NoiseOutput(wire.toPhone, send)
+            val input = NoiseInput(wire.computerIn, receive)
+            val status = CanonicalJson.encode(Json.Obj(mapOf("op" to Json.Str("status"))))
+            Frame.write(output, FrameType.REQUEST, status)
+            assertEquals(listOf(FrameType.HELLO, FrameType.RESPONSE), List(2) { Frame.read(input)!!.type })
+            forget()
+            Frame.write(output, FrameType.REQUEST, status)
+            val last = Frame.read(input)!!
+            assertEquals(FrameType.BYE, last.type)
+            assertEquals(Json.Str("not_linked"), (CanonicalJson.parse(last.body) as Json.Obj)["reason"])
+            assertEquals(WifiEnd.Served(SessionEnd.REFUSED), result.get(10, TimeUnit.SECONDS))
+        }
+    }
+
+    /** A computer whose clock is ahead has a certificate from the future: Forget must cover it too. */
+    @Test
+    fun forgettingCoversACertificateFromAFastClock() {
+        assertEquals(now, LinkCert.forgetTime(now, null))
+        assertEquals(now, LinkCert.forgetTime(now, now - 1000))
+        assertEquals(now + 60_001, LinkCert.forgetTime(now, now + 60_000))
+    }
+
+    /** Only a computer that was admitted has a session: a stranger must not show as a connected computer. */
+    @Test
+    fun aStrangerNeverCountsAsConnected() {
+        val wire = Wire()
+        val sessions = java.util.concurrent.atomic.AtomicInteger()
+        val result = pool.submit<WifiEnd> {
+            WifiConnection(identity, backend) { sessions.incrementAndGet(); it() }.serve(wire.phoneIn, wire.toComputer).also { wire.toComputer.close() }
+        }
+        handshake(wire, X25519Keys.newPrivate(), { cert(ByteArray(32) { 9 }, it) })
+        assertIs<WifiEnd.NotLinked>(result.get(10, TimeUnit.SECONDS))
+        assertEquals(0, sessions.get())
+        assertNull(admitted)
     }
 
     @Test

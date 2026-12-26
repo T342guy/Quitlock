@@ -142,6 +142,20 @@ abstract class QuitLockActivity : Activity() {
 
     private fun canRebuild() = results.isEmpty() && !busy && !answeredThisTime
 
+    override fun onStart() {
+        super.onStart()
+        tellWifi { screenShown() }
+    }
+
+    /** Over Wi-Fi the phone listens only while QuitLock is open. That must never stop a screen from opening. */
+    private inline fun tellWifi(what: WifiListener.() -> Unit) {
+        try {
+            Links.get(this).wifi.what()
+        } catch (e: RuntimeException) {
+            trace.error("could not tell the Wi-Fi link about a screen", "then" to "a cable still works", cause = e)
+        }
+    }
+
     override fun onResume() {
         super.onResume()
         trace.debug("screen shown", "screen" to javaClass.simpleName)
@@ -162,6 +176,7 @@ abstract class QuitLockActivity : Activity() {
         // Leaving the screen closes it and forgets what was typed: turning on
         // another keyboard, for one, means leaving for Settings.
         openSecret?.dismiss()
+        tellWifi { screenHidden() }
         super.onStop()
     }
 

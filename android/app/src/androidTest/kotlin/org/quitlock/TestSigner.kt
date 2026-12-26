@@ -14,6 +14,26 @@ class TestSigner(label: String) {
     private val seed = org.quitlock.core.sha256("quitlock device test key: $label".toByteArray()).toByteArray()
     val publicKey: Bytes = Bytes(ByteArray(32).also { Ed25519.generatePublicKey(seed, 0, it, 0) })
 
+    /** A link certificate for a computer with [linkKey] (docs/src/protocol/wifi.md), good for a day from [now]. */
+    fun linkCert(deviceId: Bytes, linkKey: Bytes, now: Long): ByteArray {
+        val payload = CanonicalJson.encode(
+            Json.Obj(
+                mapOf(
+                    "device_id" to Json.Str(deviceId.toHex()),
+                    "expires" to Json.Num(now + 24L * 60 * 60 * 1000),
+                    "issued" to Json.Num(now),
+                    "link_key" to Json.Str(linkKey.toHex()),
+                    "type" to Json.Str("wifi_link"),
+                    "v" to Json.Num(1),
+                )
+            )
+        )
+        val message = "QuitLock wifi link v1".toByteArray(Charsets.US_ASCII) + byteArrayOf(0) + payload
+        val signature = ByteArray(64).also { Ed25519.sign(seed, 0, message, 0, message.size, it, 0) }
+        return "QLL1".toByteArray(Charsets.US_ASCII) + byteArrayOf((payload.size ushr 8).toByte(), payload.size.toByte()) +
+            payload + keyId(publicKey).toByteArray() + signature
+    }
+
     fun bundle(type: String, deviceId: Bytes, seq: Long, body: Json.Obj = Json.Obj(emptyMap())): ByteArray {
         val payload = CanonicalJson.encode(
             Json.Obj(

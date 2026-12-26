@@ -59,6 +59,11 @@ android {
         targetCompatibility = JavaVersion.VERSION_27
     }
 
+    // Test helpers from the core: the computer's side of the Wi-Fi handshake.
+    sourceSets.getByName("androidTest") {
+        kotlin.directories.add("../core/src/testShared/kotlin")
+    }
+
     // Lint must run on a Java at least as new as the one built for.
     lint {
         toolchain {

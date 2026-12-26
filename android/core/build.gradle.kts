@@ -18,6 +18,11 @@ kotlin {
     }
 }
 
+// Test helpers the device tests use too (app/build.gradle.kts).
+sourceSets.test {
+    kotlin.srcDir("src/testShared/kotlin")
+}
+
 dependencies {
     // Ed25519 verification in pure Java, so it behaves the same on every
     // Android version from API 29 and on the JVM used for unit tests.

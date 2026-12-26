@@ -253,21 +253,31 @@ internal class MoreIsland(private val host: QuitLockActivity, parent: LinearLayo
 }
 
 /** Whether a computer is connected, the one tap an armed phone may need for it, and files instead of a cable. */
-internal class ComputerIsland(private val host: QuitLockActivity, parent: LinearLayout, onDebugging: () -> Unit, onImport: () -> Unit) {
+internal class ComputerIsland(
+    private val host: QuitLockActivity,
+    parent: LinearLayout,
+    onDebugging: () -> Unit,
+    onImport: () -> Unit,
+    onAllowWifi: () -> Unit,
+) {
     private val island = host.card(parent)
     private val words = host.text("", 14f, R.color.ink_muted).apply { setPadding(0, host.dp(4), 0, host.dp(4)) }
+    private val wifiWords = host.text("", 14f, R.color.ink_muted).apply { setPadding(0, 0, 0, host.dp(4)) }
+    private val allowWifi: Button
     private val debugging: Button
     private val importFile: Button
 
     init {
         island.addView(host.sectionTitle(R.string.section_computer))
         island.addView(words)
+        island.addView(wifiWords)
+        allowWifi = host.button(island, R.string.button_allow_wifi, QuitLockActivity.Style.RAISED, onAllowWifi)
         debugging = host.button(island, host.getString(R.string.button_debugging_on, host.duration(DebugWindow.LIMIT_MS)), QuitLockActivity.Style.RAISED, onDebugging)
         importFile = host.button(island, R.string.button_import, QuitLockActivity.Style.RAISED, onImport)
     }
 
-    /** Show [s], with [windowMs] left of USB debugging, or null when it is off. */
-    fun render(s: HomeSnapshot, busy: Boolean, windowMs: Long?, connected: Boolean) = with(host) {
+    /** Show [s], with [windowMs] left of USB debugging, or null when it is off, and whether [wifi] can be used. */
+    fun render(s: HomeSnapshot, busy: Boolean, windowMs: Long?, connected: Boolean, wifi: WifiListener.State) = with(host) {
         island.shown(s.lifecycle != Lifecycle.NOT_OWNER)
         words.text = when {
             windowMs != null -> getString(R.string.debugging_open, minutes(windowMs))
@@ -276,6 +286,14 @@ internal class ComputerIsland(private val host: QuitLockActivity, parent: Linear
             else -> getString(R.string.computer_idle)
         }
         words.setTextColor(getColor(if (windowMs != null || connected) R.color.ink else R.color.ink_muted))
+        wifiWords.text = when (wifi) {
+            WifiListener.State.Off -> ""
+            WifiListener.State.NotAllowed -> getString(R.string.wifi_not_allowed)
+            WifiListener.State.NoNetwork -> getString(R.string.wifi_no_network)
+            is WifiListener.State.Listening -> getString(R.string.wifi_listening, wifi.addresses.joinToString(getString(R.string.wifi_or)))
+        }
+        wifiWords.shown(wifi != WifiListener.State.Off)
+        allowWifi.shown(wifi == WifiListener.State.NotAllowed)
         debugging.text = if (windowMs != null) getString(R.string.button_debugging_off) else getString(R.string.button_debugging_on, duration(DebugWindow.LIMIT_MS))
         debugging.shown(windowMs != null || s.keepsAdbOff)
         debugging.usable(!busy)

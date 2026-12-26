@@ -27,9 +27,9 @@ private val trace = logger("LinkService")
  * the developer without a log (docs/src/dev/platform-facts.md, item 16).
  * It does no work of its own.
  *
- * Its notification says what is going on. On Android 13 and later the app
- * does not ask for permission to post notifications, so it may not show;
- * the service keeps the app alive either way.
+ * Its notification says what is going on. On Android 13 and later it shows
+ * only if the user allowed notifications, which the app asks for the sake of
+ * countdowns ([Countdowns]); the service keeps the app alive either way.
  */
 class LinkService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null

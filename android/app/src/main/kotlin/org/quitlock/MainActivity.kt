@@ -6,6 +6,7 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.os.SystemClock
+import android.provider.Settings
 import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
 import android.view.WindowManager
 import android.widget.Button
@@ -166,7 +167,7 @@ class MainActivity : QuitLockActivity() {
         }
 
         more = MoreIsland(this, column)
-        computer = ComputerIsland(this, column, ::toggleDebugging, ::pickBundle)
+        computer = ComputerIsland(this, column, ::toggleDebugging, ::pickBundle, ::allowWifi)
 
         // Read once here, so the first frame is right; from then on, on the worker.
         snap = snapshot()
@@ -228,6 +229,14 @@ class MainActivity : QuitLockActivity() {
 
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<String>, grantResults: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == WIFI_REQUEST || requestCode == WIFI_AGAIN_REQUEST) {
+            val allowed = WifiListener.allowed(this)
+            trace.info("local network permission answered", "allowed" to allowed)
+            Links.get(this).wifi.lookSoon()
+            // Android stops showing its dialog after a few refusals; its settings still offer it.
+            if (requestCode == WIFI_AGAIN_REQUEST && !allowed && !shouldShowRequestPermissionRationale(WifiListener.PERMISSION)) openAppSettings()
+            return
+        }
         if (requestCode != NOTIFY_REQUEST) return
         prefs.countdownAsked = true
         // A save of the countdown posts it, if one is running.
@@ -276,7 +285,13 @@ class MainActivity : QuitLockActivity() {
         more.render(s, people.wantsFirstPartner)
         val window = DebugWindow.peek()?.remainingMs
         val connected = Links.peek()?.connected == true
-        computer.render(s, busy, window, connected)
+        val wifi = Links.peek()?.wifi?.state ?: WifiListener.State.Off
+        computer.render(s, busy, window, connected, wifi)
+        // Android 17 and later, the first time QuitLock is open with Wi-Fi on.
+        if (wifi == WifiListener.State.NotAllowed && !prefs.wifiAsked && hasWindowFocus()) {
+            prefs.wifiAsked = true
+            requestPermissions(arrayOf(WifiListener.PERMISSION), WIFI_REQUEST)
+        }
         // Keep the screen on while the computer works, if Settings says so.
         if ((window != null || connected) && prefs.keepScreenOn) {
             this.window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
@@ -322,6 +337,14 @@ class MainActivity : QuitLockActivity() {
         }, markBusy = true) { error ->
             if (error != null) message(getString(R.string.debugging_failed, error))
         }
+    }
+
+    /** Ask again for Android's permission to use the local network. */
+    private fun allowWifi() = requestPermissions(arrayOf(WifiListener.PERMISSION), WIFI_AGAIN_REQUEST)
+
+    private fun openAppSettings() {
+        val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", packageName, null))
+        if (!startForResult(intent) { _, _ -> Links.get(this).wifi.lookSoon() }) message(getString(R.string.settings_notification_missing))
     }
 
     /** File fallback: the system file picker, so no storage permission is needed. */
@@ -394,5 +417,9 @@ class MainActivity : QuitLockActivity() {
 
         /** The request code for asking to post notifications. */
         const val NOTIFY_REQUEST = 7
+
+        /** The same for the local network: asked by itself once, then from its button. */
+        private const val WIFI_REQUEST = 8
+        private const val WIFI_AGAIN_REQUEST = 9
     }
 }

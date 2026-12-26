@@ -14,16 +14,19 @@ import org.quitlock.core.AccessoryLink
 import org.quitlock.core.AppRules
 import org.quitlock.core.AppsReply
 import org.quitlock.core.BundleProcessor
+import org.quitlock.core.Bytes
 import org.quitlock.core.CanonicalJson
 import org.quitlock.core.Frame
 import org.quitlock.core.FrameType
 import org.quitlock.core.Json
 import org.quitlock.core.Lifecycle
+import org.quitlock.core.LinkContext
 import org.quitlock.core.Meters
 import org.quitlock.core.Role
 import org.quitlock.core.SessionBackend
 import org.quitlock.core.SessionEnd
 import org.quitlock.core.SessionServer
+import org.quitlock.core.WifiIdentity
 import java.io.FileInputStream
 import java.io.FileOutputStream
 import java.io.IOException
@@ -47,6 +50,9 @@ private val trace = logger("Links")
  * - **The USB accessory**: Android hands the app the CLI's accessory
  *   ([AccessoryActivity]); the link stays open until the cable goes and
  *   carries one connection after another.
+ * - **Wi-Fi**, if the config turns it on: a computer that a person enrolled on
+ *   the phone has set up for it connects over the local network while
+ *   QuitLock is open ([WifiListener]).
  *
  * Every connection is refused while the phone is locked, and everything that
  * changes anything is a signed bundle, judged exactly as an imported file
@@ -79,7 +85,7 @@ class Links private constructor(context: Context, private val core: Core) {
 
     /** Whether anything is open that needs the app kept running ([LinkService]). */
     val busy: Boolean
-        get() = live.get() > 0 || synchronized(lock) { server != null || link?.isOpen == true }
+        get() = live.get() > 0 || wifi.lingering || synchronized(lock) { server != null || link?.isOpen == true }
 
     private val socketName: String get() = appContext.packageName + ".session"
 
@@ -264,9 +270,41 @@ class Links private constructor(context: Context, private val core: Core) {
     private fun isCli(accessory: UsbAccessory) =
         accessory.manufacturer == ACCESSORY_MANUFACTURER && accessory.model == ACCESSORY_MODEL
 
+    // --- Wi-Fi --------------------------------------------------------------
+
+    private val wifiStore = WifiStore(appContext)
+
+    /** The phone as a computer on Wi-Fi meets it, read again each time it is asked. */
+    internal val wifiIdentity = object : WifiIdentity {
+        override fun deviceId(): Bytes? = enforcer.store.load().deviceId
+        override fun staticPrivate() = wifiStore.privateKey()
+        override fun linkContext(deviceId: Bytes): LinkContext {
+            val enrolment = enforcer.store.load()
+            return LinkContext(deviceId, enrolment.ownerKeys + enrolment.partnerKeys, System.currentTimeMillis(), wifiStore.forgetMs)
+        }
+
+        override fun admitted(issuedMs: Long) = wifiStore.admitted(issuedMs)
+    }
+
+    /** The Wi-Fi link's sockets. The screens tell it when they show ([QuitLockActivity]). */
+    val wifi: WifiListener by lazy {
+        WifiListener(appContext, { wifiOn }, wifiIdentity, backend, ::serve) { LinkService.update(appContext) }
+    }
+
+    /** The config in force turns the Wi-Fi link on. Not before the phone has one, nor after a removal. */
+    val wifiOn: Boolean
+        get() = enforcer.storedConfig?.wifi == true && enforcer.isDeviceOwner
+
+    /** **Forget computers on Wi-Fi** in Settings: it only takes access away, so it needs no approval. */
+    fun forgetWifiComputers() {
+        wifiStore.forgetComputers(System.currentTimeMillis())
+        wifi.dropConnections()
+    }
+
     // --- Serving ---------------------------------------------------------
 
-    private inline fun serve(block: () -> SessionEnd) {
+    private fun serve(block: () -> SessionEnd): SessionEnd {
+        lateinit var how: SessionEnd
         Meters.connectionTime.time {
             // Numbered, and a span, so the lines of two connections at once can be
             // told apart. Its close line says how long it took.
@@ -274,7 +312,8 @@ class Links private constructor(context: Context, private val core: Core) {
                 trace.info("started", "live" to live.incrementAndGet(), "lifecycle" to enforcer.lifecycle)
                 LinkService.update(appContext)
                 try {
-                    trace.info("ended", "how" to block())
+                    how = block()
+                    trace.info("ended", "how" to how)
                 } finally {
                     live.decrementAndGet()
                     lastEnded = SystemClock.elapsedRealtime()
@@ -283,6 +322,7 @@ class Links private constructor(context: Context, private val core: Core) {
                 }
             }
         }
+        return how
     }
 
     private val keyguard by lazy { appContext.getSystemService(KeyguardManager::class.java) }
@@ -297,6 +337,7 @@ class Links private constructor(context: Context, private val core: Core) {
         listOf(
             "listening (adb)" to (server != null).toString(),
             "accessory link" to (link?.let { if (it.isOpen) "open" else "ended" } ?: "none"),
+            "Wi-Fi" to wifi.state.toString(),
             "connections" to live.get().toString(),
         )
     }
@@ -308,6 +349,8 @@ class Links private constructor(context: Context, private val core: Core) {
 
         override fun hello(): Json.Obj {
             val enrolment = enforcer.store.load()
+            // The computer remembers it, to know this phone again on Wi-Fi.
+            val wifiKey = wifiStore.publicKey()?.let { mapOf("wifi_key" to Json.Str(it.toHex())) } ?: emptyMap()
             return Json.Obj(
                 mapOf(
                     "protocol" to Json.Num(PROTOCOL),
@@ -321,7 +364,7 @@ class Links private constructor(context: Context, private val core: Core) {
                     "partner_ready" to Json.Bool(processor.people().partnerReadyMs != null),
                     // It may ask for the apps: a phone that does not say so would end the connection.
                     "apps" to Json.Bool(true),
-                )
+                ) + wifiKey
             )
         }
 

@@ -7,15 +7,15 @@ cd "$(dirname "$0")/.."
 
 fail=0
 
-# docs/src/design/invariants.md, "No third-party services": the app holds
-# INTERNET for one platform call only, and its own code opens no network
-# connection. It may read whether the network works (ACCESS_NETWORK_STATE,
-# an owner decision of 2026-12-20), in one file. Until an owner decision
-# allows a peer connection, these guards keep it that way.
+# docs/src/design/invariants.md, "No third-party services": the app's own code
+# uses the network in two files only, each an owner decision: CircleTransport.kt
+# and WifiListener.kt. INTERNET is also there for one platform call. It may
+# read whether the network works (ACCESS_NETWORK_STATE, an owner decision of
+# 2026-12-20), in one file. These guards keep it that way.
 #
 # (a) The permissions in every manifest, source or merged, are exactly the
 #     expected ones.
-allowed='android.permission.INTERNET android.permission.ACCESS_NETWORK_STATE android.permission.REQUEST_DELETE_PACKAGES android.permission.RECEIVE_BOOT_COMPLETED android.permission.QUERY_ALL_PACKAGES android.permission.FOREGROUND_SERVICE android.permission.FOREGROUND_SERVICE_SPECIAL_USE android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS android.permission.POST_NOTIFICATIONS'
+allowed='android.permission.INTERNET android.permission.ACCESS_NETWORK_STATE android.permission.REQUEST_DELETE_PACKAGES android.permission.RECEIVE_BOOT_COMPLETED android.permission.QUERY_ALL_PACKAGES android.permission.FOREGROUND_SERVICE android.permission.FOREGROUND_SERVICE_SPECIAL_USE android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS android.permission.POST_NOTIFICATIONS android.permission.ACCESS_LOCAL_NETWORK'
 while IFS= read -r manifest; do
     for permission in $(tr '\n' ' ' < "$manifest" | grep -o 'uses-permission[^>]*android:name="[^"]*"' | sed 's/.*android:name="//; s/"$//' | grep -v 'DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION$'); do
         case " $allowed " in
@@ -26,22 +26,25 @@ while IFS= read -r manifest; do
 done < <(find android -name AndroidManifest.xml -not -path '*/androidTest/*' -not -path '*/intermediates/*androidTest*' -not -path '*AndroidTest*')
 
 # (b) No networking code in the app or its libraries (android/core and
-#     android/circle), with one exception, an owner decision of 2026-12-24
-#     (docs/src/dev/decisions.md): CircleTransport.kt sends messages to the
-#     server of a group the holder of the phone joined. Nothing but Circle.kt
-#     may use it. ServerAddress.kt may use java.net.URI, which only takes an
+#     android/circle), with two exceptions (docs/src/dev/decisions.md).
+#     CircleTransport.kt sends messages to the server of a group the holder of
+#     the phone joined (owner, 2026-12-24). Nothing but Circle.kt may use it.
+#     WifiListener.kt accepts a computer's connection on the local network
+#     (owner, 2026-12-18), and is held to that below. ServerAddress.kt may use java.net.URI, which only takes an
 #     address apart. android.net.LocalSocket
 #     (the session socket, reachable only through adb) and the settings and Uri
 #     classes are the only android.net names allowed, besides the three that
 #     read network state, imported in NetworkState.kt alone.
 network_state='android/app/src/main/kotlin/org/quitlock/NetworkState.kt'
 circle_transport='android/app/src/main/kotlin/org/quitlock/CircleTransport.kt'
+wifi_listener='android/app/src/main/kotlin/org/quitlock/WifiListener.kt'
 server_address='android/circle/src/main/kotlin/org/quitlock/circle/protocol/ServerAddress.kt'
 if hits=$(grep -rnE 'java\.net\.|javax\.net\.|java\.nio\.channels\.(Socket|Datagram|ServerSocket)|okhttp|HttpURLConnection|URLConnection|android\.webkit|android\.net\.(http|ConnectivityManager|Network|wifi|VpnService|DnsResolver|TrafficStats)|WebView|DownloadManager' \
         android/app/src/main android/app/src/debug android/app/src/release \
         android/core/src/main android/circle/src/main 2>/dev/null \
         | grep -vE "^$network_state:[0-9]+:import android\.net\.(ConnectivityManager|Network|NetworkCapabilities)\$" \
         | grep -vF "$circle_transport:" \
+        | grep -vE "^$wifi_listener:[0-9]+:import java\.net\.(DatagramPacket|DatagramSocket|Inet4Address|InetAddress|InetSocketAddress|NetworkInterface|ServerSocket|Socket)\$" \
         | grep -vE "^$server_address:[0-9]+:import java\.net\.(URI|URISyntaxException)\$"); then
     echo "FAIL: networking code found in the app:"
     echo "$hits" | sed 's/^/  /'
@@ -61,6 +64,34 @@ fi
 if hits=$(grep -rnE '\bCircleTransport\(' android/app/src/main android/app/src/debug android/app/src/release 2>/dev/null \
         | grep -vE '^android/app/src/main/kotlin/org/quitlock/(Circle|CircleTransport)\.kt:'); then
     echo "FAIL: only Circle.kt may open connections through CircleTransport:"
+    echo "$hits" | sed 's/^/  /'
+    fail=1
+fi
+
+#     The Wi-Fi listener opens no connection, and listens for connections on
+#     one address at a time, never on all of them, which would include mobile
+#     data. Only the socket for probes is bound to all, since Linux gives
+#     broadcasts to no other, and it sends nothing but the one kind of reply.
+if hits=$(grep -nE '\bSocket\(|\b(connect|openStream|createSocket)\(|SocketFactory|ServerSocket\([^)]|\bInetSocketAddress\([^,()]*\)' "$wifi_listener" \
+        | grep -vE '^[0-9]+: +DatagramSocket\(InetSocketAddress\(WIFI_PORT\)\)'); then
+    echo "FAIL: WifiListener.kt may only accept connections, on one address at a time:"
+    echo "$hits" | sed 's/^/  /'
+    fail=1
+fi
+if [ "$(grep -c '\.send(' "$wifi_listener")" != 1 ]; then
+    echo "FAIL: WifiListener.kt may send one kind of packet, the reply to a probe"
+    fail=1
+fi
+if hits=$(grep -rnE '\bWifiListener\(' android/app/src/main android/app/src/debug android/app/src/release 2>/dev/null \
+        | grep -vE '^android/app/src/main/kotlin/org/quitlock/(Links|WifiListener)\.kt:'); then
+    echo "FAIL: only Links.kt may listen on Wi-Fi:"
+    echo "$hits" | sed 's/^/  /'
+    fail=1
+fi
+#     QuitLock asks the user for the local network, and never grants it to
+#     itself ("No stealth"; owner, 2026-12-19).
+if hits=$(grep -rnE 'setPermissionGrantState|setPermissionPolicy|grantRuntimePermission' android/app/src/main android/app/src/debug android/app/src/release 2>/dev/null); then
+    echo "FAIL: the app must not grant itself permissions:"
     echo "$hits" | sed 's/^/  /'
     fail=1
 fi

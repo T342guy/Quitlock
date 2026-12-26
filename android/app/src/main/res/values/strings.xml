@@ -75,6 +75,11 @@
     <string name="computer_idle_armed">No computer connected. Plug in the cable and run a quitlock command. On Windows, tap Allow USB debugging first.</string>
     <string name="debugging_open">USB debugging on · %1$s left</string>
     <string name="debugging_failed">Could not turn on USB debugging: %1$s</string>
+    <string name="wifi_listening">While QuitLock is open, a computer you set up for it can also connect over Wi-Fi. This phone is at %1$s.</string>
+    <string name="wifi_or">\u0020or\u0020</string>
+    <string name="wifi_no_network">Connecting over Wi-Fi is on, but this phone is not on a Wi-Fi network.</string>
+    <string name="wifi_not_allowed">Connecting over Wi-Fi is on, but Android does not let QuitLock use the local network yet. A cable works either way.</string>
+    <string name="button_allow_wifi">Allow the local network</string>
     <string name="session_channel">Connection with your computer</string>
     <string name="link_notice_ready">Ready for your computer</string>
     <string name="link_notice_connected">Connected to your computer</string>
@@ -438,6 +443,11 @@
     <string name="settings_notification">Connection notification</string>
     <string name="settings_notification_detail">Choose how Android shows it.</string>
     <string name="settings_notification_missing">This phone has no settings for that.</string>
+    <string name="settings_wifi_forget">Forget computers on Wi-Fi</string>
+    <string name="settings_wifi_forget_detail">No computer can connect over Wi-Fi until it is set up again by cable.</string>
+    <string name="wifi_forget_message">Every computer set up for Wi-Fi is disconnected and can no longer connect that way, for example one you lost. Nothing else changes: cables, keys and your settings stay as they are.</string>
+    <string name="wifi_forget_action">Forget them</string>
+    <string name="wifi_forget_done">Forgotten. To use Wi-Fi again, plug this phone into your computer and set Wi-Fi up there.</string>
     <string name="settings_countdowns">Countdowns</string>
     <string name="settings_countdown_notice">Countdown notification</string>
     <string name="settings_countdown_notice_detail">Shows a change that lowers protection, and how long is left, while it counts down. Allow notifications for QuitLock to see it.</string>

@@ -11,14 +11,16 @@
     <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES" />
 
     <!--
-      Needed by two things. DevicePolicyManager.setGlobalPrivateDnsModeSpecifiedHost
+      Needed by three things. DevicePolicyManager.setGlobalPrivateDnsModeSpecifiedHost
       tests the DNS-over-TLS resolver from inside the calling app before it
-      accepts the host, and fails without this permission. And CircleTransport.kt
-      talks to the server of a group, if the holder of the phone joined one
+      accepts the host, and fails without this permission. CircleTransport.kt
+      talks to the server of a group, if the holder of the phone joined one.
+      And WifiListener.kt lets a computer the user set up connect over the
+      local network, if they turned that on; it opens no connection itself
       (docs/src/design/invariants.md, "No third-party services"). Otherwise
-      QuitLock's own code opens no network connection and sends nothing
-      anywhere; scripts/check-invariants.sh fails the build if networking code
-      appears in any other file.
+      QuitLock's own code uses no network and sends nothing anywhere;
+      scripts/check-invariants.sh fails the build if networking code appears
+      in any other file.
     -->
     <uses-permission android:name="android.permission.INTERNET" />
 
@@ -70,6 +72,15 @@
       decision of 2026-12-18 (docs/src/dev/decisions.md).
     -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
+    <!--
+      Android 17 and later let an app reach, or be reached by, other devices on
+      the local network only with this permission, which the user is asked for
+      in Android's own dialog, the first time QuitLock is open with connecting
+      over Wi-Fi turned on. QuitLock never grants it to itself. An owner
+      decision of 2026-12-19 (docs/src/dev/decisions.md).
+    -->
+    <uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK" />
 
     <!-- Connecting over the USB accessory (docs/src/design/connecting.md). Not required: without it, adb and file import remain. -->
     <uses-feature android:name="android.hardware.usb.accessory" android:required="false" />

@@ -566,6 +566,7 @@ class Enforcer(context: Context, private val adbManaged: Boolean? = null, browse
         clearLabels()
         // Before the device ID goes, which a last message to the group needs.
         Circle.get(appContext).forgetForRemoval()
+        WifiStore(appContext).clear()
         store.clearEnrolment()
         // Deprecated since API 26 as "for testing", but it is the only way to
         // give up device owner without a factory reset. See docs/src/dev/platform-facts.md.

@@ -27,6 +27,7 @@ import java.util.Locale
 class SettingsActivity : QuitLockActivity() {
     private lateinit var protection: LinearLayout
     private lateinit var about: LinearLayout
+    private lateinit var forgetWifi: LinearLayout
     private var dev: LinearLayout? = null
     private val words by lazy { ConfigWords(this) }
 
@@ -57,6 +58,14 @@ class SettingsActivity : QuitLockActivity() {
                 message(getString(R.string.settings_notification_missing))
             }
         }
+
+        // Shown while the config lets computers connect over Wi-Fi.
+        forgetWifi = linkRow(sessions, R.string.settings_wifi_forget, R.string.settings_wifi_forget_detail) {
+            question(getString(R.string.settings_wifi_forget), getString(R.string.wifi_forget_message), R.string.wifi_forget_action) {
+                background({ Links.get(this).forgetWifiComputers() }, markBusy = true) { message(getString(R.string.wifi_forget_done)) }
+            }
+        }
+        forgetWifi.shown(false)
 
         val countdowns = card(column)
         countdowns.addView(sectionTitle(R.string.settings_countdowns))
@@ -131,6 +140,8 @@ class SettingsActivity : QuitLockActivity() {
                 startActivity(Intent(this, ConfigActivity::class.java))
             }
         }
+
+        forgetWifi.shown(config?.wifi == true)
 
         dev?.let { showDev(it, loaded.lifecycle) }
 
@@ -293,9 +304,10 @@ class SettingsActivity : QuitLockActivity() {
         describe(on)
     }
 
-    private fun linkRow(parent: LinearLayout, title: Int, detail: Int, onClick: () -> Unit) {
-        row(parent, title, getString(detail), onClick).addView(icon(R.drawable.ic_chevron, R.color.ink_muted, 20).apply { (layoutParams as LinearLayout.LayoutParams).marginStart = dp(8) })
-    }
+    private fun linkRow(parent: LinearLayout, title: Int, detail: Int, onClick: () -> Unit): LinearLayout =
+        row(parent, title, getString(detail), onClick).apply {
+            addView(icon(R.drawable.ic_chevron, R.color.ink_muted, 20).apply { (layoutParams as LinearLayout.LayoutParams).marginStart = dp(8) })
+        }
 
     // --- Export -------------------------------------------------------------
 

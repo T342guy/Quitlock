@@ -514,6 +514,15 @@ From [Local network permission](https://developer.android.com/privacy-and-securi
 - **Looking into an app takes 5 to 14 ms** there, once per app and update. Not measured on a phone.
 - **An app cannot hide that it has a VPN, but it can leave out the action.** Android's code (`Vpn.java`, `establish`, read in AOSP's main branch) refuses a VPN from a service that is not guarded by `BIND_VPN_SERVICE`. It looks the service up by its class name, so the intent filter the documentation asks for may be missing. QuitLock therefore looks for the permission, not the action. All 79 apps had both. A service that is switched off is found with `MATCH_DISABLED_COMPONENTS` (device test, `android/testapps/vpn`, which has neither the filter nor the service on).
 
+### 46. Apps with their own DNS, or a whole system inside (2026-12-26)
+
+The code of 726 F-Droid apps was searched, not run: those among its 5184 whose name or description has words for content from many sites, DNS and proxies, or Linux and terminals. The source of the ones that mattered was read after that. None was tried on a phone.
+
+- **60 hold DNS over HTTPS of their own,** by the text `application/dns-message`, `/dns-query` or the like in their code. Many are VPN and DNS apps, which the VPN rule covers. Others are a password manager, a weather app, music players and messengers, so this cannot be a sign by itself.
+- **In the comic readers, the torrent search and the Pixiv app** on the [standard blocklist](../guide/app-lists.md#the-standard-blocklist) it is a setting for what the app loads, so names are looked up out of the sight of the phone's Private DNS. All but the Pixiv app also have a switch or a label for sources with 18+ content.
+- **17 hold `proot` or a PC emulator** (`libproot.so`, `libqemu-system-x86_64.so`), which run Linux without root. Code editors and AI helpers are among them, so this is no sign by itself either.
+- **What such a system does with DNS was not tried.** Linux programs there read their own settings, and a desktop browser has its own DNS over HTTPS, so the filter cannot be counted on.
+
 ## Other findings
 
 - **`DISALLOW_ADD_MANAGED_PROFILE` is always in force on a device with a device owner,** armed or not, and clearing it as device owner has no effect (API 36 and API 29 emulators). The app still applies it at arm, which is harmless, and it goes away when device owner is cleared.

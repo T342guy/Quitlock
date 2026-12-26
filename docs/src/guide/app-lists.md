@@ -20,9 +20,13 @@ Left alone are the apps that came with the phone, and browsers, which have [rule
 
 ## The standard blocklist
 
-Apps that get around the DNS filter, for example with a VPN, a proxy or a secure DNS of their own built in. Every armed phone suspends them, including ones installed before it was armed, whatever your settings say.
+Apps that get around the DNS filter, for example with a VPN, a proxy, a secure DNS of their own or a whole other system built in. Every armed phone suspends them, including ones installed before it was armed, whatever your settings say.
 
-Most of them are proxy and tunnel apps, made to get around network filters. Those have a VPN, so the rule above covers them as well; they are named here because a proxy they run on the phone without a VPN could carry other apps' traffic past the filter too.
+They are of three kinds:
+
+- **Proxy and tunnel apps,** made to get around network filters. Most have a VPN, so the rule above covers them as well; they are named here because a proxy they run on the phone without a VPN could carry other apps' traffic past the filter too.
+- **Apps with a secure DNS of their own** that load from sites with adult content among other things. They look up addresses themselves, so the phone's DNS filter has no say in what they reach.
+- **A whole other system inside an app,** such as a Linux desktop or a second Android. It can have a browser of its own that QuitLock cannot see, with any DNS.
 
 | App | Package | Why | Since |
 |---|---|---|---|
@@ -35,10 +39,26 @@ Most of them are proxy and tunnel apps, made to get around network filters. Thos
 | Hiddify | `app.hiddify.com` | A proxy client | 1.0.0-rc3 |
 | NekoBox | `moe.nb4a` | A proxy client | 1.0.0-rc3 |
 | InviZible Pro | `pan.alexander.tordnscrypt.gp` | Tor and I2P, with proxies | 1.0.0-rc5 |
+| Rakkyo | `org.mhatta.rakkyo` | A proxy through Tor, without a VPN | 1.0.0-rc5 |
+| DPI Tunnel v2 | `ru.evgeniy.dpitunnelcli` | A proxy with its own DNS, without a VPN. Its page says it needs a rooted phone | 1.0.0-rc5 |
 | Pix-EzViewer | `com.perol.asdpl.play.pixivez.libre` for its F-Droid build, and `com.perol.asdpl.play.pixivez` | Its own secure DNS | 1.0.0-rc4 |
 | Pixiv-MultiPlatform | `top.kagg886.pmf` | Its own secure DNS, or a proxy, as a setting | 1.0.0-rc4 |
+| PiPixiv | `com.mrl.pixiv` | Its own secure DNS, as a setting | 1.0.0-rc5 |
+| Kahon | `com.amanoteam.kahon` | A comic reader with its own secure DNS, as a setting | 1.0.0-rc5 |
+| Taison | `com.gent8.taison` | The same | 1.0.0-rc5 |
+| Futon | `io.github.landwarderer.futon` | The same | 1.0.0-rc5 |
+| Usagi | `org.draken.usagi` | The same, and a tunnel | 1.0.0-rc5 |
+| DropSauce | `org.haziffe.dropsauce` | The same | 1.0.0-rc5 |
+| Torrent Search | `com.prajwalch.torrentsearch` | Its own secure DNS, as a setting | 1.0.0-rc5 |
+| Virtual Master | `com.clone.android.dual.space` | A second Android on the phone | 1.0.0-rc5 |
+| Redfinger | `com.redfinger.global` | A second Android, on a server | 1.0.0-rc5 |
+| UserLAnd | `tech.ula` | A Linux desktop | 1.0.0-rc5 |
+| Complete Linux Installer | `com.devwithzachary.completelinuxinstaller` | A Linux desktop | 1.0.0-rc5 |
+| FluxLinux | `com.ivarna.fluxlinux` | A Linux desktop | 1.0.0-rc5 |
+| Limbo x86 PC Emulator | `com.limbo.emu.main` | A whole PC | 1.0.0-rc5 |
+| ThothTerm | `com.thothterm.arch`, `com.thothterm.debian`, `com.thothterm.security` and `com.thothterm.ubuntu` | A Linux system, one for each version of the app | 1.0.0-rc5 |
 
-The last two are apps for one site, Pixiv, which hosts adult content among other things. They look up addresses themselves, so the phone's DNS filter has no say in what they reach. Other Pixiv apps are not on the list: add them to **Blocked apps** if you want them suspended.
+Reading comics or drawing is not why an app is on the list: other comic readers and other Pixiv apps are not. Add them to **Blocked apps** if you want them suspended. If you use one of the Linux apps for your work, [allow it](#allowing-one-anyway) before you update or arm. The apps new in 1.0.0-rc5 were picked from their store pages and their code; none has been tried on a phone with QuitLock yet.
 
 Each app on the list was checked and approved by the project owner before it was added. Browsers with Tor or a proxy of their own are listed under [Browsers](browsers.md#at-a-glance).
 

@@ -63,6 +63,24 @@ class AppRulesTest {
         assertNull(AppRules.reason(self, null, config(), self, managed, standard = setOf(self)))
     }
 
+    /** F-Droid and the Play Store are trusted, so nothing but their names stops these. */
+    @Test
+    fun appsWithTheirOwnDnsOrSystemAreSuspendedEvenFromATrustedStore() {
+        val named = setOf(
+            "com.amanoteam.kahon", "com.gent8.taison", "io.github.landwarderer.futon", "org.draken.usagi", "org.haziffe.dropsauce",
+            "com.prajwalch.torrentsearch", "com.mrl.pixiv", "org.mhatta.rakkyo", "ru.evgeniy.dpitunnelcli",
+            "com.clone.android.dual.space", "com.redfinger.global",
+            "tech.ula", "com.devwithzachary.completelinuxinstaller", "com.ivarna.fluxlinux", "com.limbo.emu.main",
+            "com.thothterm.arch", "com.thothterm.debian", "com.thothterm.security", "com.thothterm.ubuntu",
+        )
+        for (installer in Config.DEFAULT.trustedInstallers) for (name in named) {
+            val facts = play.copy(installer = installer)
+            assertEquals(Reason.STANDARD_BLOCKLIST, reason(name, facts, config()), name)
+            assertEquals(Reason.STANDARD_BLOCKLIST, reason(name, null, config()), "$name, there before arming")
+            assertNull(reason(name, facts, config(allowlist = setOf(name))), name)
+        }
+    }
+
     /** The way out for an app on QuitLock's list is the allowlist, so every entry must fit there. */
     @Test
     fun everyStandardEntryCanBeAllowed() {

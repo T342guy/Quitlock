@@ -12,7 +12,7 @@ description: "A group can run a server for itself, so its leaders can help from 
 Partners approve a change on your phone or with a computer. That is hard when they live far away, or when two leaders help a whole group. For that, a group can run a small server of its own, called [QuitLock Circle](https://github.com/T342guy/Quitlock-circle). Someone in the group hosts it. QuitLock's makers do not run one, and never see any of it.
 
 > [!IMPORTANT]
-> Joining a group came after version 1.0.0-rc4. If your phone has no **Join a group**, [update QuitLock](everyday.md#updating-the-app) first.
+> Joining a group came with version 1.0.0-rc5. If your phone has no **Join a group**, [update QuitLock](everyday.md#updating-the-app) first.
 
 ## What the group can see
 

@@ -34,7 +34,7 @@ Most of them are proxy and tunnel apps, made to get around network filters. Thos
 | sing-box | `io.nekohasekai.sfa` | A proxy client | 1.0.0-rc3 |
 | Hiddify | `app.hiddify.com` | A proxy client | 1.0.0-rc3 |
 | NekoBox | `moe.nb4a` | A proxy client | 1.0.0-rc3 |
-| InviZible Pro | `pan.alexander.tordnscrypt.gp` | Tor and I2P, with proxies | after 1.0.0-rc4 |
+| InviZible Pro | `pan.alexander.tordnscrypt.gp` | Tor and I2P, with proxies | 1.0.0-rc5 |
 | Pix-EzViewer | `com.perol.asdpl.play.pixivez.libre` for its F-Droid build, and `com.perol.asdpl.play.pixivez` | Its own secure DNS | 1.0.0-rc4 |
 | Pixiv-MultiPlatform | `top.kagg886.pmf` | Its own secure DNS, or a proxy, as a setting | 1.0.0-rc4 |
 

@@ -5,8 +5,9 @@ description: "What each milestone of QuitLock added, newest first, with links to
 
 QuitLock was built in milestones. Each entry says what it added; the reasons for choices along the way are in [Decisions](decisions.md), and what is still unchecked in [Open items](open-items.md). The full record is in the git history.
 
-## 46. Apps with a VPN are suspended (2026-12-26)
+## 46. Version 1.0.0-rc5: apps with a VPN are suspended (2026-12-26)
 
+- **Version 1.0.0-rc5,** the fifth release candidate, with the changes below and those of the six entries before this one. Phones running 1.0.0-rc2 or later install it at once with the owner's approval; phones still on 1.0.0-rc1 make it wait out their delay. **To keep using an app with a VPN, add it to Allowed apps and let the delay run out before updating.**
 - **An armed phone suspends every app with a VPN,** such as Cloudflare's 1.1.1.1, also one installed before arming, unless it is on **Allowed apps** ([Apps with a VPN](../guide/app-lists.md#apps-with-a-vpn), [Decisions](decisions.md#apps-with-a-vpn-and-browsers-that-hide-2026-12-26)). The lock on VPN settings alone left gaps ([platform facts](platform-facts.md), item 7). An armed phone suspends them at the first check after the update. Browsers have their own rule, and apps that came with the phone are left alone.
 - **Browsers are found by more signs:** offering Custom Tabs, containing Firefox's engine, or containing Tor and calling themselves a browser. Before, one that opened no web links had to be known by name.
 - **Eleven more browsers with Tor or a proxy, and InviZible Pro,** are suspended by name ([Browsers](../guide/browsers.md#at-a-glance), [the standard blocklist](../guide/app-lists.md#the-standard-blocklist)).

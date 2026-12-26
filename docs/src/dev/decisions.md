@@ -39,6 +39,26 @@ Android turns its backup service off on a phone with a device owner, and QuitLoc
 
 The CLI looks for a phone by its MTP, PTP or adb interface. A PTP camera matches too, and is then sent AOA request 51, which it should stall. Harmless as far as is known; narrowing the match would miss phones in PTP mode.
 
+## Wi-Fi (2026-12-26)
+
+The first peer connection: a computer that was set up can reach the phone over the local network ([Connecting](../design/connecting.md#wi-fi), [Wi-Fi link](../protocol/wifi.md)). The owner decided these on 2026-12-18 and 2026-12-19, and on 2026-12-26 to finish it:
+
+- **Off by default,** as `connect.wifi` in the config, so turning it on is a loosening change and turning it off applies at once. Setup offers it, with the box not ticked.
+- **The phone listens only while QuitLock is open,** and for 3 minutes afterwards, so that someone at the computer has time to finish. A service listening all day would be more convenient and leave a port open all day.
+- **The phone is found by its device ID** and announces nothing. A service name on the network (mDNS) would tell every device there that this phone runs QuitLock.
+- **`ACCESS_LOCAL_NETWORK` is the one new permission.** Android 17 needs it to listen. The user is asked with Android's own dialog, once, when QuitLock is open with Wi-Fi on. A device owner could grant it to itself; that was rejected, as it would hide something the user should know ([No stealth](../design/invariants.md#no-stealth)). Refused, the phone says that Wi-Fi needs it, and a cable works as before.
+
+Settled while building it:
+
+- **A link certificate, not a paired list on the phone.** The person's key signs the computer's link key, and the phone checks that signature. So the phone keeps no list of computers and nobody types a code, and removing a key shuts out its computers. **Forget computers on Wi-Fi** is one time after which older certificates stop working, not a list to pick from.
+- **Setting a computer up needs a cable,** once. The computer learns the phone's Wi-Fi key there and refuses any other from then on, so nobody on the network can pose as the phone.
+- **Noise XX by `snow` on the computer, and by hand on the phone.** The phone's side is short, uses X25519 and ChaCha20-Poly1305 from the library it already has, and is held to test vectors made by an implementation apart from it. TLS would need certificates that nobody could check.
+- **The computer tries a cable first.** A phone that is plugged in is answered at once, and Wi-Fi is tried when no cable reaches one.
+- **`if-addrs` on the computer** lists its networks, which the standard library cannot. It is small and has no dependencies on Linux but `libc`.
+- **Port 45617,** or a free one when another app has it: the reply to the probe carries the port. An address can be typed for networks that do not pass broadcasts on.
+
+Left for later: IPv6, and a list of the computers that were set up on the phone.
+
 ## What monitoring is (2026-12-25)
 
 Owner decision. [No monitoring](../design/invariants.md#no-monitoring) said that QuitLock never records, stores or sends "what the user browses or which apps they use", and left open what else counts, such as the list of installed apps. It now defines the word: **recording, keeping or sending what someone does with their phone**. The definition allows nothing new by itself.
@@ -62,7 +82,7 @@ The server is a project of its own, QuitLock Circle. The app's side was built th
 
 - **The shared code lives in this repository,** in `android/circle`, and the server's project builds it from here (owner decision). The app must build from its own source alone, and a format kept in two places drifts apart.
 - **One file may use the network,** `CircleTransport.kt`, and `scripts/check-invariants.sh` names it. It uses Android's own `HttpURLConnection`: an HTTP library would be the app's largest dependency, for one kind of request.
-- **No new permission.** So a server only on the home network should not work on Android 17, which wants `ACCESS_LOCAL_NETWORK` for that. A group's server needs a public address anyway for leaders who are far away.
+- **No new permission.** So a server only on the home network should not work on Android 17, which wants `ACCESS_LOCAL_NETWORK` for that. (Since 2026-12-26 QuitLock asks for it for [Wi-Fi](#wi-fi-2026-12-26), so there it depends on the user's answer.) A group's server needs a public address anyway for leaders who are far away.
 - **No notification for new items.** Nothing in the inbox is urgent, and the main screen counts them. The app holds `POST_NOTIFICATIONS` for [countdowns](#countdowns-in-the-notifications-2026-12-18) only.
 - **It is a beta** (owner, 2026-12-25): it is merged and in every build, with a **Beta** tag on the phone and in the book, since it is still being worked on. The tag also says that its format is not yet part of the promise to released phones ([Versions and compatibility](../protocol/compatibility.md#a-groups-own-server)). It loosens no invariant. What has to happen before the tag goes is in the [roadmap](roadmap.md#planned).
 - **The history names no group and nobody in it,** only the steps: the desktop programs and every partner can read it, and so can the next group.

@@ -201,6 +201,21 @@ From the documentation only ([platform facts](platform-facts.md), item 42). Any 
 - [ ] **Dismissing it.** Swipe the notification away on Android 14 or later, and note whether Android lets it go (a device owner may count as a device policy controller).
 - [ ] **The connection notice.** With notifications allowed, connect a computer. Expected: "Connected to your computer" shows in the notifications, not only in the Task Manager.
 
+## Wi-Fi (added 2026-12-26)
+
+An emulator has no real Wi-Fi, and was reached through a forwarded port. On a phone and a computer on the same Wi-Fi network, any build unless noted ([Connecting](../design/connecting.md#wi-fi)):
+
+- [ ] **Turning it on.** Over a cable, tick **Also connect over Wi-Fi** in the desktop app's Settings and send. Expected: on an armed phone it waits out the delay. Then **Set up this computer…** on the Phone page, unplug, and open QuitLock on the phone. Expected: the desktop app connects by itself within about 10 seconds, and says **Connected over Wi-Fi**.
+- [ ] **Finding the phone.** As above, after the phone got another address (turn its Wi-Fi off and on, or restart the router). Expected: still found, which shows that broadcasts pass both ways. If not, note the phone and router, and whether typing the address works.
+- [ ] **Windows.** The same on Windows. Expected: the phone is found with the firewall on, on a network marked private and on one marked public; note any question the firewall asks. Then on an armed phone in a release build: status, a change and an app update, with USB debugging never turned on.
+- [ ] **Android 17's question.** On Android 17 or later, open QuitLock with Wi-Fi on. Expected: Android's dialog, once. Refused: the main screen says Wi-Fi needs it, and its button asks again or opens the settings.
+- [ ] **Only while open.** Leave QuitLock. Expected: with notifications allowed, the notice **Ready for your computer**; after 3 minutes it goes, and the desktop app says it did not find the phone. A computer that is connected then keeps its connection.
+- [ ] **Locked.** Lock the phone while connected. Expected: the desktop app says the phone is locked, and goes on after it is unlocked.
+- [ ] **Mobile data and VPNs** ([platform facts](platform-facts.md), item 43). With Wi-Fi off and mobile data on, open QuitLock. Expected: the main screen says there is no local network. The same with a VPN on over mobile data.
+- [ ] **A hotspot.** Turn on the phone's own hotspot and join the computer to it. Expected: it connects.
+- [ ] **Forgetting.** With a computer connected, tap **Forget computers on Wi-Fi** in Settings. Expected: it is cut off at once, and says to set up Wi-Fi again over a cable.
+- [ ] **Battery managers.** On One UI and other manufacturer builds, leave QuitLock with the desktop app connected and turn the screen off for a minute. Note whether the connection comes back when the phone is unlocked.
+
 ## Review fixes (added 2026-12-04)
 
 Fixed in code and unit-tested where a unit test can reach; these need a phone.

@@ -17,7 +17,7 @@ The phone listens only while all of these hold:
 
 It listens over IPv4 only:
 
-- **TCP** on each of its private addresses (10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16), and on no other address: never the wildcard address, a public address, or the carrier-grade NAT range 100.64.0.0/10.
+- **TCP** on each of its private addresses (10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16) whose network has a broadcast address, and on no other address: never the wildcard address, a public address, or the carrier-grade NAT range 100.64.0.0/10. Wi-Fi, a hotspot and a wired network have one. Mobile data and VPNs, which can have a private address too, should not ([platform facts](../dev/platform-facts.md), item 43).
 - **UDP** on the wildcard address, for probes, because Linux delivers broadcasts only to a socket bound to it. A probe from an address outside the private ranges gets no answer.
 
 It closes a connection at once if it comes from outside the private ranges, or if three Wi-Fi connections are already open. A locked phone answers with a `BYE` saying `locked`, as on every transport ([Ending](sessions.md#ending)).
@@ -28,17 +28,17 @@ Port **45617**, for probes (UDP) and connections (TCP). If TCP port 45617 is tak
 
 ## Finding the phone
 
-A computer tries, in this order: the address and port where it last reached the phone; a probe; an address typed by the person.
+A computer tries the address and port where it last reached the phone, then a probe. An address typed by the person is tried alone, instead of both.
 
 **Probe** (computer to phone), 36 bytes:
 
 | Offset | Size | Field |
 |---|---|---|
 | 0 | 4 | ASCII `QLP1` |
-| 4 | 16 | Nonce, random for each search |
+| 4 | 16 | Nonce, random and new for each probe |
 | 20 | 16 | The first 16 bytes of HMAC-SHA256, keyed with the phone's 16-byte device ID, over ASCII `probe` followed by the nonce |
 
-The computer sends it to UDP port 45617 at the broadcast address of each of its IPv4 interfaces and at 255.255.255.255, every half second for up to 3 seconds.
+The computer sends one to UDP port 45617 at the broadcast address of each of its networks with a private IPv4 address, and at 255.255.255.255, every half second for up to 3 seconds. Each time it uses a new nonce, since the phone answers one only once and that answer can be lost. A program that keeps looking for the phone searches at most once every 10 seconds.
 
 **Reply** (phone to computer), 22 bytes, sent to the address and port the probe came from:
 
@@ -67,7 +67,7 @@ The computer opens a TCP connection and runs **Noise_XX_25519_ChaChaPoly_SHA256*
 - **Message 1:** 32 bytes, with an empty payload.
 - **Message 2:** 96 bytes, with an empty payload.
 - **Message 3:** the computer's static key and, as its payload, the computer's [link certificate](#link-certificate).
-- **The phone's static key** is an X25519 key the phone makes the first time it needs one and keeps in its private storage, out of backups. Its public key is the hello's `wifi_key` ([Hello](sessions.md#hello)). A computer remembers it for each device ID from the first connection of any kind. If a phone answering for that device ID shows another key in message 2, the computer ends the connection before sending message 3, so its certificate never reaches the wrong phone.
+- **The phone's static key** is an X25519 key the phone makes the first time it needs one and keeps in its private storage, out of backups. Its public key is the hello's `wifi_key` ([Hello](sessions.md#hello)). A computer remembers it when it is set up, and takes a new one only from a connection over a cable. If a phone answering for that device ID shows another key in message 2, the computer ends the connection before sending message 3, so its certificate never reaches the wrong phone.
 - The phone rejects a Diffie-Hellman result of all zeros, and ends a connection whose handshake has not finished within 10 seconds.
 
 ## Link certificate
@@ -103,13 +103,15 @@ The phone checks a certificate in this order, and the first check that fails giv
 6. `issued` is at most 5 minutes after the phone's clock: `not_yet`.
 7. `expires` is after the phone's clock: `expired`.
 8. `expires` − `issued` is at most 400 days: `too_long`.
-9. `issued` is not before the last use of **Forget computers on Wi-Fi**: `forgotten`.
+9. `issued` is not before the time kept by **Forget computers on Wi-Fi**: `forgotten`.
 
-When a check fails, the phone sends one `BYE` with the reason `not_linked`, encrypted as below, and closes the connection. The codes appear only in the [shared vectors](vectors.md) and the phone's developer log; the computer learns only that it is not linked.
+When a check fails, the phone sends one `BYE` with the reason `not_linked`, encrypted as below, and closes the connection. It makes the same checks again before it answers each request or bundle, so a computer that is connected when it is forgotten, or when its key is removed, is cut off the same way. The codes appear only in the [shared vectors](vectors.md) and the phone's developer log; the computer learns only that it is not linked.
 
 A certificate is not a bundle: it changes nothing on the phone, so it needs no sequence number. It stops working when it expires, when its key is removed, or when a re-pair replaces every key. The desktop programs make one for 365 days when a person sets up Wi-Fi on a computer, which needs that person's key unlocked once, and make a new one when the key is unlocked in the last 30 days.
 
-**Forget computers on Wi-Fi**, in the phone's Settings, records the time, and every certificate issued before it stops working. It needs no approval, since it only takes access away.
+**Forget computers on Wi-Fi**, in the phone's Settings, records the time, and every certificate issued before it stops working. The time kept is the phone's clock, or one millisecond after the newest `issued` the phone has admitted, whichever is later: a computer whose clock runs ahead would otherwise outlast it. It needs no approval, since it only takes access away.
+
+A computer that gets `not_linked` stops trying that phone until a person sets it up again or gives its address. It asks for a cable, and does not delete anything by itself.
 
 ## After the handshake
 

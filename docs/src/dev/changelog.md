@@ -5,6 +5,16 @@ description: "What each milestone of QuitLock added, newest first, with links to
 
 QuitLock was built in milestones. Each entry says what it added; the reasons for choices along the way are in [Decisions](decisions.md), and what is still unchecked in [Open items](open-items.md). The full record is in the git history.
 
+## 44. Connecting over Wi-Fi (2026-12-26)
+
+- **A computer can reach the phone without a cable,** once it was set up for it over one ([Without a cable](../guide/desktop-app.md#without-a-cable), [Connecting](../design/connecting.md#wi-fi)). It is off until the owner turns on **Also connect over Wi-Fi**. The phone answers only while QuitLock is open, and only a computer whose certificate one of its keys signed. It is meant to spare Windows USB debugging on an armed phone.
+- **On the phone:** the main screen says at which address it can be reached, and Settings has **Forget computers on Wi-Fi**. QuitLock listens on the local network for the first time, in one file, and `scripts/check-invariants.sh` holds that file to accepting connections.
+- **One new permission, on Android 17 and later only:** the local network, asked for with Android's own dialog ([Decisions](decisions.md#wi-fi-2026-12-26)).
+- **On the computer:** a Wi-Fi card on the desktop app's Phone page, the box in its Settings and in Set up, and `quitlock wifi` ([Command line](../guide/cli-reference.md#wi-fi)).
+- **The protocol gains the [Wi-Fi link](../protocol/wifi.md),** with shared vectors. Nothing else changes for released phones: the setting is offered only to a phone that says it has Wi-Fi.
+- **Countdowns show in the notifications,** with a way to cancel, if the user allows them ([Phone app](../guide/phone-app.md#notifications)).
+- Checked on emulators, with the real desktop programs over an emulator's network; not yet on a phone, on Windows or over a real Wi-Fi network ([manual checks](manual-checks.md#wi-fi-added-2026-12-26)).
+
 ## 43. A new look, and choosing apps by name (2026-12-25)
 
 - **Both apps and this site follow the owner's second design system:** islands on a darker ground, violet for what holds, orange for what waits, rose for what lowers protection, Inter and JetBrains Mono, and a cube padlock as the logo ([Look and feel](look.md), [Decisions](decisions.md#made-for-the-islands-2026-12-25)).

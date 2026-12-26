@@ -70,4 +70,4 @@ A debug build of the desktop app can show a made-up phone, so the connected page
 (cd desktop && cargo run -p quitlock-gui -- --demo armed --page phone --theme light)
 ```
 
-The states are `unarmed`, `armed`, `counting` (an exit counting down) and `partners` (three partners, a change waiting with one of their approvals). `--theme` is `light` or `dark`. While a made-up phone is on show the app never connects, and its connection's news is ignored. The phones are in `desktop/gui/src/demo.rs`, which the desktop app's tests also use. A release build has neither the option nor the phones.
+The states are `unarmed`, `armed`, `counting` (an exit counting down), `partners` (three partners, a change waiting with one of their approvals) and `wifi` (connected over Wi-Fi). `--theme` is `light` or `dark`. While a made-up phone is on show the app never connects, and its connection's news is ignored. The phones are in `desktop/gui/src/demo.rs`, which the desktop app's tests also use. A release build has neither the option nor the phones.

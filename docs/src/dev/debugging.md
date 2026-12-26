@@ -22,6 +22,9 @@ Loggers are declared with `logger("core.BundleProcessor")` (or `logger<T>()`). N
 | `Enforcer.PrivateDns` | Setting and releasing Private DNS: the resolver test, a direct write, the result |
 | `Enforcer.Browsers` | The browsers' configuration applied (Debug, policy names only) |
 | `Links`, `LinkReceiver`, `AccessoryActivity`, `LinkService` | adb wake-ups and listening, connections accepted, refused and ended, the USB accessory opening and closing, the foreground service |
+| `core.WifiLink` | Over Wi-Fi: a handshake that failed, and a computer refused, or cut off, with the check of its link certificate that failed |
+| `WifiListener`, `WifiStore` | When the phone listens on Wi-Fi and why it stopped, connections turned away, computers forgotten; never an address or a key |
+| `Countdowns` | The countdown notification shown, removed or not allowed |
 | `DebugWindow`, `TamperWatch`, `WindowAlarm` | Windows opened and closed with their reason, tampering found, a window left open by a process that died, the fallback alarm set, cancelled and fired |
 | `UpkeepJob`, `BootReceiver`, `ClockReceiver` | Periodic and boot runs, the job being stopped by the system, the wall clock being set (at most once a minute) |
 | `AppGuard` | New apps judged (with the facts the rules used), apps suspended, released, refused by the system or kept because the phone needs them; a system query that failed (browsers, app roles, a store's certificate) |

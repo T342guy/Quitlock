@@ -461,8 +461,28 @@ An app shows another icon by having two launcher entries, each an `activity-alia
 
 From the documentation only; **not yet seen on a phone** ([manual check](manual-checks.md#countdown-notification-added-2026-12-19)).
 
+### 43. Which network addresses are local (2026-12-26)
+
+The [Wi-Fi link](../protocol/wifi.md#when-the-phone-listens) listens only on addresses that the user's own network can reach. Java's `NetworkInterface` tells them apart, with no permission:
+
+- **`InterfaceAddress.getBroadcast()`** ([reference](https://developer.android.com/reference/java/net/InterfaceAddress)) returns "the broadcast address or `null` if there is no broadcast address". `isPointToPoint()` ([reference](https://developer.android.com/reference/java/net/NetworkInterface)) says whether an interface is a link to one other end.
+- **On the API 37 emulator** the Wi-Fi interface (`wlan0`) and the wired one (`eth0`) each have a broadcast address, and QuitLock listened on those two and on nothing else. The loopback interface has none.
+- **Mobile data and VPNs** can have an address from a private range too, with other people behind it, so the range alone is not enough. As far as is known they have no broadcast address, and a VPN is a link to one other end. No emulator image shows a real mobile network: a [manual check](manual-checks.md#wi-fi-added-2026-12-26).
+- **UDP broadcasts reach a socket bound to the wildcard address** on API 37 (device test, sent by the phone to its own network's broadcast address). Some real phones drop broadcasts while their screen is off, or need a multicast lock for them. QuitLock's screen is on while someone uses it, so none is taken; also a manual check.
+
+### 44. The local network permission (read 2026-12-19, seen 2026-12-26)
+
+From [Local network permission](https://developer.android.com/privacy-and-security/local-network-permission), for an app that targets Android 17 (API 37) or later:
+
+- **`ACCESS_LOCAL_NETWORK` is a runtime permission** in the group of nearby devices. Without it, connections to and from the local network fail: opening one, accepting one, and sending or receiving UDP. The page names no exception for a device owner.
+- **On the API 37 emulator, QuitLock as device owner did not have it** until the user answered. Android's dialog asked "Allow QuitLock to find, connect to, and determine the relative position of nearby devices?". Refused, QuitLock listened on nothing and its main screen said so; allowed, it listened a few seconds later.
+- **`NetworkInterface` still lists the phone's addresses without it,** so QuitLock can tell "not allowed" from "no network".
+- **A device owner could grant it to itself** with `setPermissionGrantState`. QuitLock does not ([No stealth](../design/invariants.md#no-stealth), [Decisions](decisions.md#wi-fi-2026-12-26)).
+- **On Android 16 and earlier** there is no such permission, and nothing is asked.
+
 ## Other findings
 
 - **`DISALLOW_ADD_MANAGED_PROFILE` is always in force on a device with a device owner,** armed or not, and clearing it as device owner has no effect (API 36 and API 29 emulators). The app still applies it at arm, which is harmless, and it goes away when device owner is cleared.
 - **`ACTION_DELETE` for the app's own package needs `REQUEST_DELETE_PACKAGES`.** Without it the system uninstaller refuses silently. The app declares it; the user still confirms in the system prompt.
-- **The API 37.0 AOSP emulator image (revision 6) does not boot:** `system_server` crashes in a loop in `AdvancedProtectionService`. Device tests run on API 36 and API 29 instead.
+- **The API 37.0 AOSP emulator image (revision 6)** did not boot on 2026-11-17: `system_server` crashed in a loop in `AdvancedProtectionService`. On 2026-12-26 the same revision booted and ran QuitLock, with emulator 37.2.13. The device tests in CI still run on API 36 and API 29.
+- **Android 17 does not force-stop a device owner from a shell:** `am force-stop` on QuitLock logs "Ignoring request to force stop protected package", and the app keeps running (API 37 emulator, not armed, 2026-12-26).

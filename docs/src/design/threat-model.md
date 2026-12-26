@@ -67,6 +67,17 @@ An armed phone is reached over the USB accessory ([Connecting](connecting.md)). 
 
 What is left: a few shell commands were not tried ([platform facts](../dev/platform-facts.md), item 16, "Not checked"), and manufacturer builds add their own. Commands chained in one line can all run before the watch reacts (it reacts in milliseconds, not instantly), so its job is to close the window and record what happened, not to prevent every command. `adb reboot recovery` reaches recovery mode, where a factory reset is possible (see above).
 
+## Wi-Fi
+
+With [Wi-Fi](connecting.md#wi-fi) on, more than the cable can reach the phone, but only while QuitLock is open on it or was in the last 3 minutes. The people to think of are strangers on the same network, someone with a computer that was set up, and the user on impulse.
+
+- **It gives the user no way out.** A connection over Wi-Fi carries the same requests and bundles as a cable, judged the same way. It opens no shell, so on Windows it is a stricter way to reach an armed phone than the debugging window. Turning it on waits out the delay all the same, since it lets more reach the phone.
+- **A stranger on the network gets no answers.** Without a certificate signed by an enrolled key they are told `not_linked` and cut off. They can find out that something listens on the port, and see the phone's Wi-Fi key, which tells that phone apart from others but says nothing else. Someone who knows the device ID, which is in every bundle, can also ask the network whether that phone is there with QuitLock open.
+- **Someone posing as the phone** needs its Wi-Fi key, which never leaves it. The computer checks that before it sends its certificate or anything else.
+- **Listening in or changing the traffic** does not work: it is encrypted with keys made for that connection (Noise XX), and a message that was changed ends it.
+- **A computer that was set up can read the phone while QuitLock is open,** without its owner's PIN: the status, the config, the history and which apps are installed. A partner's computer can too. So can whoever copies `wifi.json` from it. That is what a cable gives, from further away. **Forget computers on Wi-Fi** ends it for all of them.
+- **Keeping the phone busy.** At most three connections are served at once, a handshake has 10 seconds, and probes are answered at most 20 times a second. Someone on the network could still fill the three places and keep a computer out. A cable is not affected, and nothing the phone enforces depends on Wi-Fi.
+
 ## Secrets
 
 | Secret | Where it lives | What protects it |

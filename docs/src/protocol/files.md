@@ -1,6 +1,6 @@
 ---
 title: "Key files and partner files"
-description: "The files the desktop programs write: the encrypted key file, and the partner invite and reply files."
+description: "The files the desktop programs write: the encrypted key file, the partner invite and reply files, and the Wi-Fi links."
 ---
 
 ## Key file
@@ -27,7 +27,6 @@ A key file is exactly 136 bytes:
 - The default file extension is `.qlkey`.
 - A key file may be rebuilt from its **recovery phrase**: the 32-byte seed as 24 words of the BIP-39 English word list, with BIP-39's 8-bit checksum. The words encode the seed itself; BIP-39's own seed derivation is not used.
 
-
 ## Partner invite and reply files
 
 These carry a remote partner's key to the owner ([Becoming a partner](../design/authorisation.md#becoming-a-partner)). Neither holds a secret, and neither is trusted: the phone checks the bundle in full, and the two people compare fingerprints.
@@ -46,4 +45,17 @@ These carry a remote partner's key to the owner ([Becoming a partner](../design/
 
 **Fingerprint.** The form people compare, here and on the phone: the first 8 bytes of the key ID in upper-case hex, in groups of four, for example `A1B2 C3D4 E5F6 0718`.
 
+## Wi-Fi links
 
+`wifi.json`, in the folder of the key files and written so that only the user can read it, holds the phones this computer is set up to reach over the [Wi-Fi link](wifi.md). It never leaves the computer. It is [canonical JSON](bundles.md#canonical-json): `v` (`1`) and `phones`, an array of objects:
+
+| Field | Type | Meaning |
+|---|---|---|
+| `device_id` | string | The phone's device ID, 32 hex characters. |
+| `phone_key` | string | The phone's static key, 64 hex characters, as its hello gave it over a cable. The computer talks to no other. |
+| `link_key` | string | This computer's private link key for this phone, 64 hex characters. Each phone gets one of its own, so two phones cannot tell that the same computer uses both. |
+| `cert` | string | The [link certificate](wifi.md#link-certificate), in hex. |
+| `last` | string | Optional: the address and port where the phone was last reached. |
+| `refused` | boolean | `true` after the phone answered `not_linked`: it is not tried again until it is set up again, or a person gives its address. |
+
+Whoever has this file can read what the phone shows a computer while QuitLock is open on it, but change nothing ([Threat model](../design/threat-model.md#wi-fi)). A file that cannot be read is reported, and setting a phone up starts a new one.

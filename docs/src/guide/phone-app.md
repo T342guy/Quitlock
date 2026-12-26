@@ -1,6 +1,6 @@
 ---
 title: "The phone app"
-description: "The phone app's screens: the main screen with its state and any countdown, Settings, and proposing a change on the phone."
+description: "The phone app's screens: the main screen with its state and any countdown, Settings, the countdown notification, and proposing a change on the phone."
 ---
 
 > [!TIP]
@@ -18,6 +18,7 @@ From the top:
 
   When armed, the sentence says what loosening takes, such as "Loosening any of it needs a partner, and then waits 24 hours", and the line below says what the self-check found, such as **All protections in place**. Tap it for the details. While the phone uses the fallback filter, because the DNS filter does not answer, it says so here.
 - **Counting down:** a loosening change waiting out the delay, with the time left inside a ring that fills as it runs, and **Cancel this change**. That asks once, then drops the change at once, and needs no key, PIN or password.
+- **Show countdowns in your notifications?** Once the phone is armed, on Android 13 and later, until you answer: **Allow notifications** or **Not now** ([Notifications](#notifications)).
 - **Waiting for approval:** a change that still needs someone, with what it changes, then an **approval bar**: how many approvals it has of how many it needs ("1 of 2 approvals"), and a circle for each person, with a check once they have approved. The owner is marked Owner, and each partner by the start of their key's fingerprint, as on the People screen. Then when it expires, the Approve buttons and Cancel. For a new partner's key, **Confirm the new partner** shows its fingerprint to check against their computer first. Whoever still has to approve but has no phone PIN or password here is told how to approve instead, on their computer or, for a leader of your group, on its website. TalkBack reads the bar as one sentence: who has approved and who still needs to.
 - A short list of other screens:
   - **People:** the change waiting for approval, as on the main screen, so a new partner's key can be confirmed right there; the owner and every partner (up to ten), their key fingerprints, whether each one's phone PIN or password is on the phone, and the partners' rule in words; **Add a partner** first among its buttons (filled while there is none), then **Add another partner**.
@@ -36,6 +37,7 @@ If the main screen will not open, or has crashed twice in 10 minutes, QuitLock o
 
 - **Appearance:** the app icon and the theme ([below](#appearance)), how many entries History shows, and a 24-hour clock for them.
 - **Computer:** keep the screen on while a computer is connected or USB debugging is allowed (while QuitLock is showing), and the system settings for the notification shown meanwhile.
+- **Countdowns:** the system settings for the countdown notification, or for QuitLock's notifications while they are not allowed ([Notifications](#notifications)).
 - **Your group** (beta): join a group's own server, or open the one you are in.
 - **Protection in force:** every setting of the config, in plain words, and **Propose a change**.
 - **About:** version and build, package, device ID, key fingerprints, licence.
@@ -50,6 +52,12 @@ None of these can loosen protection.
 - **App icon:** the padlock, or a stop sign with a keyhole. It changes on your home screen and at the top of QuitLock; Android's own settings keep showing the padlock. Some home screens move a changed icon to a new place. Whichever you choose, it is there and it says QuitLock: there is no way to hide it.
 - **Theme:** the system's, light or dark.
 - **Animations** follow your phone's own setting (on most phones, **Accessibility**, **Remove animations**).
+
+## Notifications
+
+While a change that lowers protection counts down, QuitLock can show it in your notifications: what the change is, the time left counting down, and **Cancel this change**, which opens the main screen and asks you to confirm, as the button there does. The notification goes away when the countdown ends or is cancelled. On the lock screen it says only that a change is counting down.
+
+On Android 13 and later QuitLock must be allowed to show notifications. The main screen asks once, after arming; later, **Settings**, **Countdown notification** opens the place to allow them. Allowing them also shows the notice while a computer is connected or USB debugging is on. If you do not allow them, nothing else changes: the main screen always shows a countdown, and the countdown never depends on the notification.
 
 ## Changing a setting on the phone
 

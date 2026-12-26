@@ -49,6 +49,14 @@ data class Config(
     val urlBlocklist: Set<String>,
     val urlAllowlist: Set<String>,
     /**
+     * Whether a linked computer may connect over Wi-Fi while QuitLock is open
+     * (docs/src/protocol/wifi.md). Optional on the wire, in its own section
+     * `connect`: absent means off, and it is written only when on, so a phone
+     * from before it existed sees it only when it is used, and then treats
+     * the change as loosening.
+     */
+    val wifi: Boolean,
+    /**
      * True if the wire form had a key this version does not know. Such a
      * config is valid, but any change involving it counts as loosening.
      */
@@ -64,28 +72,28 @@ data class Config(
             "url_blocklist" to list(urlBlocklist),
         )
         if (safeSites) chrome["safe_sites"] = Json.Bool(true)
-        return Json.Obj(
-            mapOf(
-                "apps" to Json.Obj(
-                    mapOf(
-                        "allowlist" to list(appAllowlist),
-                        "blocklist" to list(appBlocklist),
-                        "browser_allowlist" to list(browserAllowlist),
-                        "install_policy" to Json.Str(installPolicy.wire),
-                        "trusted_installers" to list(trustedInstallers),
-                    )
-                ),
-                "chrome" to Json.Obj(chrome),
-                "delay" to Json.Obj(mapOf("tier" to Json.Str(delayTier.wire))),
-                "dns" to Json.Obj(
-                    buildMap {
-                        dnsFallback?.let { put("fallback_host", Json.Str(it)) }
-                        put("provider_host", Json.Str(dnsHost))
-                    }
-                ),
-                "schema" to Json.Num(1),
-            )
+        val sections = linkedMapOf<String, Json>(
+            "apps" to Json.Obj(
+                mapOf(
+                    "allowlist" to list(appAllowlist),
+                    "blocklist" to list(appBlocklist),
+                    "browser_allowlist" to list(browserAllowlist),
+                    "install_policy" to Json.Str(installPolicy.wire),
+                    "trusted_installers" to list(trustedInstallers),
+                )
+            ),
+            "chrome" to Json.Obj(chrome),
+            "delay" to Json.Obj(mapOf("tier" to Json.Str(delayTier.wire))),
+            "dns" to Json.Obj(
+                buildMap {
+                    dnsFallback?.let { put("fallback_host", Json.Str(it)) }
+                    put("provider_host", Json.Str(dnsHost))
+                }
+            ),
+            "schema" to Json.Num(1),
         )
+        if (wifi) sections["connect"] = Json.Obj(mapOf("wifi" to Json.Bool(true)))
+        return Json.Obj(sections)
     }
 
     companion object {
@@ -104,6 +112,7 @@ data class Config(
             safeSites = true,
             urlBlocklist = emptySet(),
             urlAllowlist = emptySet(),
+            wifi = false,
             hasUnknownKeys = false,
         )
 
@@ -116,6 +125,7 @@ data class Config(
             "delay" to setOf("tier"),
             "apps" to setOf("install_policy", "trusted_installers", "blocklist", "allowlist", "browser_allowlist"),
             "chrome" to setOf("force_safesearch", "disable_incognito", "safe_sites", "url_blocklist", "url_allowlist"),
+            "connect" to setOf("wifi"),
         )
 
         /**
@@ -154,6 +164,8 @@ data class Config(
             val delay = section("delay") ?: return null
             val apps = section("apps") ?: return null
             val chrome = section("chrome") ?: return null
+            // Optional: an absent section is all off, but a present one must be a section.
+            val connect = if (json["connect"] == null) Json.Obj(emptyMap()) else section("connect") ?: return null
 
             val host = text(dns, "provider_host")?.takeIf(Hostnames::isValid) ?: return null
             // Optional: absent is none, but present must be a host name.
@@ -176,6 +188,7 @@ data class Config(
                 safeSites = if (chrome["safe_sites"] == null) false else flag(chrome, "safe_sites") ?: return null,
                 urlBlocklist = list(chrome, "url_blocklist", urlPattern) ?: return null,
                 urlAllowlist = list(chrome, "url_allowlist", urlPattern) ?: return null,
+                wifi = if (connect["wifi"] == null) false else flag(connect, "wifi") ?: return null,
                 hasUnknownKeys = unknown,
             )
         }
@@ -207,6 +220,8 @@ data class Config(
             if (current.forceSafeSearch && !proposed.forceSafeSearch) return false
             if (current.disableIncognito && !proposed.disableIncognito) return false
             if (current.safeSites && !proposed.safeSites) return false
+            // Letting computers reach the phone over Wi-Fi widens who can reach it.
+            if (!current.wifi && proposed.wifi) return false
             return true
         }
 

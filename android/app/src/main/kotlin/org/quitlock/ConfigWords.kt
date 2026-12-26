@@ -22,6 +22,7 @@ class ConfigWords(private val host: QuitLockActivity) {
             Setting.SAFESEARCH -> R.string.setting_safesearch
             Setting.NO_INCOGNITO -> R.string.setting_incognito
             Setting.SAFE_SITES -> R.string.setting_safe_sites
+            Setting.WIFI -> R.string.setting_wifi
             Setting.URL_BLOCKLIST -> R.string.setting_url_blocklist
             Setting.URL_ALLOWLIST -> R.string.setting_url_allowlist
             Setting.UNKNOWN -> R.string.setting_unknown
@@ -65,7 +66,7 @@ class ConfigWords(private val host: QuitLockActivity) {
         val value = when (change.setting) {
             Setting.DELAY_TIER -> DelayTier.entries.firstOrNull { it.wire == change.value }?.let(host::tierText) ?: change.value
             Setting.INSTALL_POLICY -> InstallPolicy.entries.firstOrNull { it.wire == change.value }?.let(::policyName) ?: change.value
-            Setting.SAFESEARCH, Setting.NO_INCOGNITO, Setting.SAFE_SITES -> onOff(change.value == "on")
+            Setting.SAFESEARCH, Setting.NO_INCOGNITO, Setting.SAFE_SITES, Setting.WIFI -> onOff(change.value == "on")
             Setting.DNS_FALLBACK -> fallbackText(change.value.ifEmpty { null })
             else -> change.value
         }
@@ -111,6 +112,7 @@ class ConfigWords(private val host: QuitLockActivity) {
             settingName(Setting.SAFE_SITES) to onOff(config.safeSites),
             settingName(Setting.URL_BLOCKLIST) to list(config.urlBlocklist),
             settingName(Setting.URL_ALLOWLIST) to list(config.urlAllowlist),
+            settingName(Setting.WIFI) to onOff(config.wifi),
         )
     }
 }

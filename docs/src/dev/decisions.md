@@ -63,7 +63,7 @@ The server is a project of its own, QuitLock Circle. The app's side was built th
 - **The shared code lives in this repository,** in `android/circle`, and the server's project builds it from here (owner decision). The app must build from its own source alone, and a format kept in two places drifts apart.
 - **One file may use the network,** `CircleTransport.kt`, and `scripts/check-invariants.sh` names it. It uses Android's own `HttpURLConnection`: an HTTP library would be the app's largest dependency, for one kind of request.
 - **No new permission.** So a server only on the home network should not work on Android 17, which wants `ACCESS_LOCAL_NETWORK` for that. A group's server needs a public address anyway for leaders who are far away.
-- **No notification for new items.** Android 13 and later would need another permission for it, and nothing in the inbox is urgent. The main screen counts them.
+- **No notification for new items.** Nothing in the inbox is urgent, and the main screen counts them. The app holds `POST_NOTIFICATIONS` for [countdowns](#countdowns-in-the-notifications-2026-12-18) only.
 - **It is a beta** (owner, 2026-12-25): it is merged and in every build, with a **Beta** tag on the phone and in the book, since it is still being worked on. The tag also says that its format is not yet part of the promise to released phones ([Versions and compatibility](../protocol/compatibility.md#a-groups-own-server)). It loosens no invariant. What has to happen before the tag goes is in the [roadmap](roadmap.md#planned).
 - **The history names no group and nobody in it,** only the steps: the desktop programs and every partner can read it, and so can the next group.
 
@@ -135,6 +135,15 @@ Until now an app update was a loosening change: on an armed phone it waited out 
 ## Essential apps (2026-12-19)
 
 On the same phone, Galaxy Wearable and Samsung's Buds manager installed their plugins themselves, and the install policy suspended them, since neither is a trusted installer. The owner asked for a list of apps QuitLock never suspends. It passes the install policy only, never the blocklist or the browser rule, and goes by signing certificates, not names: a list of the two plugins with their certificate, and, also approved by the owner, any app signed with Samsung's certificate that another app signed with it installed, so the next watch's plugin is covered too ([Enforcement](../design/enforcement.md#app-rules)).
+
+## Countdowns in the notifications (2026-12-18)
+
+Owner decision. The app holds `POST_NOTIFICATIONS`, so that a running countdown can show in the notifications with a way to cancel it ([Phone app](../guide/phone-app.md#notifications)). Until now QuitLock asked for no notification permission, and on Android 13 and later its connection notice reached only the Task Manager.
+
+- **Asked once, after arming,** with a card on the main screen, because Android 13 and later only lets an app ask in a dialog. Settings opens the system's notification settings from then on, since Android does not say whether its dialog keeps showing after refusals ([platform facts](platform-facts.md), item 42). Rejected: granting the permission to itself as the device owner, which would show notifications nobody chose to see.
+- **The countdown never depends on it.** The delay engine tells the notification of every save through `WatchedPendingStore`, which drops whatever the notification code throws, so a countdown always starts, applies and can be cancelled ([Cancel always works](../design/invariants.md#cancel-always-works)).
+- **Cancel opens the main screen's confirmation** rather than cancelling from the notification, so a stray tap in the notification shade does not drop a change.
+- **It names nothing on the lock screen,** and its text names no app or site anywhere ([No monitoring](../design/invariants.md#no-monitoring)).
 
 ## The invariants regrouped and named (2026-12-18)
 

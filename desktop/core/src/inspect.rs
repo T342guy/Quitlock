@@ -147,6 +147,7 @@ fn describe_config(out: &mut String, config: &Config) {
         ("Adult sites", on_off(config.safe_sites)),
         ("Blocked URLs", list(&config.url_blocklist)),
         ("Allowed URLs", list(&config.url_allowlist)),
+        ("Wi-Fi", if config.wifi { "on" } else { "off" }.to_string()),
     ];
     for (label, value) in rows {
         let _ = writeln!(

@@ -1,5 +1,6 @@
 package org.quitlock
 
+import android.content.Context
 import org.quitlock.core.Rule
 import org.quitlock.core.Json
 import org.quitlock.core.PendingKind
@@ -190,18 +191,24 @@ class EventWords(private val host: QuitLockActivity) {
         }
     }
 
-    fun describe(kind: PendingKind, data: Json.Obj): String = when (kind) {
-        PendingKind.CONFIG -> getString(R.string.pending_config)
-        PendingKind.KEY_ADD -> getString(R.string.pending_key_add)
-        PendingKind.KEY_REMOVE -> getString(
-            if ((data["role"] as? Json.Str)?.value == "partner") R.string.pending_partner_remove else R.string.pending_key_remove
-        )
-        PendingKind.PARTNER_REMOVE -> getString(
-            if (data["public_key"] != null) R.string.pending_partner_remove_one else R.string.pending_partner_remove
-        )
-        PendingKind.RULE -> getString(R.string.pending_rule)
-        PendingKind.EXIT -> getString(R.string.pending_exit)
-        PendingKind.KEY_REPLACEMENT -> getString(R.string.pending_key_replacement)
-        PendingKind.UPDATE -> getString(R.string.pending_update, (data["version"] as? Json.Str)?.value ?: "?")
-    }
+    fun describe(kind: PendingKind, data: Json.Obj): String = describePending(host, kind, data)
+}
+
+/**
+ * A countdown in words, for the main screen and the countdown notification.
+ * It never names the user's apps or sites (docs/src/design/invariants.md, "No monitoring").
+ */
+fun describePending(context: Context, kind: PendingKind, data: Json.Obj): String = when (kind) {
+    PendingKind.CONFIG -> context.getString(R.string.pending_config)
+    PendingKind.KEY_ADD -> context.getString(R.string.pending_key_add)
+    PendingKind.KEY_REMOVE -> context.getString(
+        if ((data["role"] as? Json.Str)?.value == "partner") R.string.pending_partner_remove else R.string.pending_key_remove
+    )
+    PendingKind.PARTNER_REMOVE -> context.getString(
+        if (data["public_key"] != null) R.string.pending_partner_remove_one else R.string.pending_partner_remove
+    )
+    PendingKind.RULE -> context.getString(R.string.pending_rule)
+    PendingKind.EXIT -> context.getString(R.string.pending_exit)
+    PendingKind.KEY_REPLACEMENT -> context.getString(R.string.pending_key_replacement)
+    PendingKind.UPDATE -> context.getString(R.string.pending_update, (data["version"] as? Json.Str)?.value ?: "?")
 }

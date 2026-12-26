@@ -31,3 +31,11 @@ The fields of `device`:
 `vectors/keys.json` lists the public keys and key IDs of the test keys. See `vectors/README.md` for how the vectors are generated and how to regenerate them.
 
 Both test suites MUST run every vector and get the expected result. A vector is only ever changed together with this document.
+
+## Wi-Fi link
+
+`vectors/wifi.json` holds the [Wi-Fi link](wifi.md)'s vectors, generated with an implementation of Noise apart from the phone's:
+
+- `probe`: a probe for `device_id` with its `nonce`, the reply naming `port`, and `other_probe_hex`, a probe for another phone that must get no reply.
+- `handshake`: the fixed static and ephemeral private keys of both sides, the `prologue_hex`, the three handshake messages (`messages_hex`, without their length prefix), the certificate carried in message 3 (`payload_3_hex`), the `handshake_hash`, then `transport`: messages `from` the computer or the phone, each with its `plaintext_hex` and `message_hex`. The phone's side must produce message 2 and the phone's transport messages exactly, and decrypt the rest.
+- `link`: the phone's `device_id`, `now_ms`, `forget_ms`, `owner_keys` and `partner_keys`, then `cases`, each a `cert_hex`, the `remote_static` key the handshake proved, and `expect`: `ok`, or the code of the first [check](wifi.md#link-certificate) that fails.

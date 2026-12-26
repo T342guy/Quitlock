@@ -1,9 +1,9 @@
 ---
 title: "Connection protocol"
-description: "The connection protocol between the desktop programs and the phone over USB: transports, frames, requests and how a connection ends."
+description: "The connection protocol between the desktop programs and the phone, over USB or Wi-Fi: transports, frames, requests and how a connection ends."
 ---
 
-A connection carries bundles and read-only requests between a desktop program, called **the computer** on this page, and the app over USB: through the USB accessory, or through adb. It adds convenience, not trust: the app treats everything it receives as untrusted input and runs [Acceptance](verification.md#acceptance) on every bundle. Both transports carry the same [frames](#frames); only how a connection starts differs. Why it works this way is in [Connecting](../design/connecting.md), and how the protocol may change without leaving released phones behind is in [Versions and compatibility](compatibility.md).
+A connection carries bundles and read-only requests between a desktop program, called **the computer** on this page, and the app: over USB, through the USB accessory or through adb, or over the local network, through the [Wi-Fi link](wifi.md). It adds convenience, not trust: the app treats everything it receives as untrusted input and runs [Acceptance](verification.md#acceptance) on every bundle. Every transport carries the same [frames](#frames); only how a connection starts differs. Why it works this way is in [Connecting](../design/connecting.md), and how the protocol may change without leaving released phones behind is in [Versions and compatibility](compatibility.md).
 
 The app serves a connection only while the phone is unlocked. While it is locked it answers with a `BYE` whose reason is `locked`, in place of the hello or of the next answer ([Ending](#ending)).
 
@@ -26,6 +26,10 @@ The app serves a connection only while the phone is unlocked. While it is locked
 - The app checks the peer credentials of each connection and closes any whose UID is not the adb shell user (2000), without a hello. A dev build also accepts UID 0, because adbd runs as root on some emulator images.
 - Up to three connections at a time; a fourth gets a `BYE` with reason `busy`.
 - On an armed phone in a release build adb is on only during a debugging window ([Connecting](../design/connecting.md#the-debugging-window)).
+
+### Wi-Fi link
+
+Over the local network, with a probe to find the phone, a Noise handshake and a link certificate that identifies the computer before the phone answers anything. It has a page of its own: [Wi-Fi link](wifi.md).
 
 ## Frames
 
@@ -53,6 +57,7 @@ The computer ends a connection with an empty `BYE`, which the app does not answe
 | `locked` | The phone is locked. The computer asks the user to unlock it and tries again for up to a minute. |
 | `busy` | Too many connections are open. |
 | `error` | The app failed while answering. |
+| `not_linked` | Over the [Wi-Fi link](wifi.md#link-certificate) only, in place of the hello: the computer's link certificate does not admit it. The computer says to set up Wi-Fi on it again. |
 
 A reader treats any other reason as a plain end of the connection.
 
@@ -74,6 +79,7 @@ A reader treats any other reason as a plain end of the connection.
 | `pairing` | `true` while the phone waits for a re-pair enrolment; missing means `false`. |
 | `partner_ready` | `true` while the phone is ready for a partner key ([Who may do what](verification.md#who-may-do-what)). Missing means `false`. The status response says it too, and stays current on a long connection. |
 | `apps` | `true` when the app answers `apps` and `app_icons` ([The apps](#the-apps)). Missing means `false`, as from every version up to 1.0.0-rc4, and the computer then sends neither. |
+| `wifi_key` | The phone's Noise static public key for the [Wi-Fi link](wifi.md#handshake), 64 hex characters. A computer remembers it for the device ID, and offers the Wi-Fi setting only to a phone that sends it. Missing means the phone has no Wi-Fi link. |
 
 A phone that reports `pairing` accepts one enrolment, which must carry the device ID the phone already has. While armed, its config must be the one in force or tighter, so the computer sends the config it reads with `{"op":"config"}`.
 

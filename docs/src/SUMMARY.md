@@ -55,6 +55,7 @@
 - [Bundles](protocol/bundles.md)
 - [Verification](protocol/verification.md)
 - [Connection protocol](protocol/sessions.md)
+- [Wi-Fi link](protocol/wifi.md)
 - [Event log](protocol/event-log.md)
 - [Files](protocol/files.md)
 - [Group server](protocol/group-server.md)

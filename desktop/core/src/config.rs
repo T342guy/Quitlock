@@ -31,7 +31,7 @@ pub const TIERS: [(&str, &str); 4] = [
 /// The install policies, loosest first.
 pub const POLICIES: [&str; 3] = ["open", "trusted_installers", "approval_required"];
 
-const SECTIONS: [(&str, &[&str]); 4] = [
+const SECTIONS: [(&str, &[&str]); 5] = [
     ("dns", &["provider_host", "fallback_host"]),
     ("delay", &["tier"]),
     (
@@ -54,6 +54,8 @@ const SECTIONS: [(&str, &[&str]); 4] = [
             "url_allowlist",
         ],
     ),
+    // Optional: an absent section is all off.
+    ("connect", &["wifi"]),
 ];
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -80,6 +82,12 @@ pub struct Config {
     pub safe_sites: bool,
     pub url_blocklist: BTreeSet<String>,
     pub url_allowlist: BTreeSet<String>,
+    /// Whether a linked computer may connect over Wi-Fi while QuitLock is
+    /// open (docs/src/protocol/wifi.md). Optional on the wire, in its own
+    /// section `connect`: absent means off, and it is written only when on,
+    /// so a phone from before it existed sees it only when it is used, and
+    /// then treats the change as loosening.
+    pub wifi: bool,
     /// Keys this version does not know, as `section.key`. A config that has
     /// any is still valid on the wire, but every change involving it is loosening.
     pub unknown_keys: Vec<String>,
@@ -227,6 +235,7 @@ impl Config {
             safe_sites: true,
             url_blocklist: BTreeSet::new(),
             url_allowlist: BTreeSet::new(),
+            wifi: false,
             unknown_keys: Vec::new(),
         }
     }
@@ -271,7 +280,7 @@ impl Config {
         if let Some(fallback) = &self.dns_fallback {
             dns.push(("fallback_host", Value::string(fallback)));
         }
-        Value::object([
+        let mut sections = vec![
             ("schema", Value::Int(1)),
             ("dns", Value::object(dns)),
             (
@@ -289,7 +298,11 @@ impl Config {
                 ]),
             ),
             ("chrome", Value::object(chrome)),
-        ])
+        ];
+        if self.wifi {
+            sections.push(("connect", Value::object([("wifi", Value::Bool(true))])));
+        }
+        Value::object(sections)
     }
 
     /// Read the wire form. `Err` says why the config is invalid.
@@ -322,6 +335,10 @@ impl Config {
         let delay = section("delay")?;
         let apps = section("apps")?;
         let chrome = section("chrome")?;
+        let connect = match root.contains_key("connect") {
+            true => Some(section("connect")?),
+            false => None,
+        };
 
         let text = |map: &BTreeMap<String, Value>, at: &str| match map
             .get(at.rsplit('.').next().unwrap())
@@ -413,6 +430,11 @@ impl Config {
             },
             url_blocklist: list(chrome, "chrome.url_blocklist", url_ok, URL)?,
             url_allowlist: list(chrome, "chrome.url_allowlist", url_ok, URL)?,
+            // Optional: absent is off, but present must be true or false.
+            wifi: match connect {
+                Some(connect) if connect.contains_key("wifi") => flag(connect, "connect.wifi")?,
+                _ => false,
+            },
             unknown_keys,
         })
     }
@@ -510,7 +532,11 @@ impl Config {
              # These apply in Chrome and the other supported browsers. An allowlist entry cannot unblock a\n\
              # domain that the DNS provider blocks.\n\
              url_blocklist = {url_block}\n\
-             url_allowlist = {url_allow}\n",
+             url_allowlist = {url_allow}\n\n\
+             [connect]\n\
+             # Let a computer you set up for it connect over Wi-Fi while QuitLock is open on the phone.\n\
+             # Turning it on waits out the delay.\n\
+             wifi = {wifi}\n",
             host = toml::Value::String(self.dns_host.clone()),
             fallback = match &self.dns_fallback {
                 Some(f) => format!("fallback_host = {}\n", toml::Value::String(f.clone())),
@@ -527,6 +553,7 @@ impl Config {
             safe_sites = self.safe_sites,
             url_block = list(&self.url_blocklist),
             url_allow = list(&self.url_allowlist),
+            wifi = self.wifi,
         )
     }
 }
@@ -728,6 +755,16 @@ pub fn diff(current: &Config, proposed: &Config) -> Vec<Change> {
                 new,
             );
         }
+    }
+    // The other way round: letting computers in over Wi-Fi loosens.
+    if current.wifi != proposed.wifi {
+        push(
+            format!(
+                "connecting over Wi-Fi: turned {}",
+                if proposed.wifi { "on" } else { "off" }
+            ),
+            !proposed.wifi,
+        );
     }
     changes
 }

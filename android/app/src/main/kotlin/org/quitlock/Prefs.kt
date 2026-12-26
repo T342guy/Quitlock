@@ -45,12 +45,18 @@ class Prefs(context: Context) {
         get() = prefs.getBoolean(KEY_SCREEN_ON, true)
         set(value) = prefs.edit().putBoolean(KEY_SCREEN_ON, value).apply()
 
+    /** The main screen has asked once to show countdowns in the notifications; Settings offers it from then on. */
+    var countdownAsked: Boolean
+        get() = prefs.getBoolean(KEY_COUNTDOWN_ASKED, false)
+        set(value) = prefs.edit().putBoolean(KEY_COUNTDOWN_ASKED, value).apply()
+
     companion object {
         const val FILE = "quitlock_settings"
         private const val KEY_THEME = "theme"
         private const val KEY_HISTORY_ROWS = "history_rows"
         private const val KEY_CLOCK_24 = "clock_24"
         private const val KEY_SCREEN_ON = "keep_screen_on"
+        private const val KEY_COUNTDOWN_ASKED = "countdown_asked"
 
         val HISTORY_CHOICES = listOf(5, 10, 20)
     }

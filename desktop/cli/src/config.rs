@@ -117,6 +117,14 @@ pub(crate) fn config_rows(config: &quitlock_core::config::Config) -> Vec<String>
             config.url_allowlist.len()
         ),
     ));
+    rows.push(ui::row(
+        "Connect",
+        if config.wifi {
+            "over USB and Wi-Fi"
+        } else {
+            "over USB only"
+        },
+    ));
     rows
 }
 

@@ -15,6 +15,7 @@ Phones that run a release keep speaking the formats they shipped with until they
 | Event log | no version field; the kinds of [Event log](event-log.md) | [Event log](event-log.md) |
 | Key file | `QLK1` | [Key files](files.md) |
 | Partner invite | `quitlock_invite` = 1 | [Key files](files.md#partner-invite-and-reply-files) |
+| Wi-Fi link | probe `QLP1`, prologue `QuitLock wifi 1`, certificate `QLL1` with `v` = 1 | [Wi-Fi link](wifi.md) |
 | Group server (beta) | `v` = 1, envelope `QLC1` | [Group server](group-server.md) |
 
 ## Compatibility with released phones
@@ -44,7 +45,7 @@ These changes need no new version, because a released phone or an older desktop 
 - **A new value of an app's suspension `reason`**, in the status and the event log. A reader shows a reason it does not know as it is, and offers no **Allow** for it, as older desktop programs do with `standard_blocklist`.
 - **A new `via` in the event log's `bundle` entries.** Desktop programs up to 1.0.0-rc4 show one they do not know, such as `group`, as "from a file".
 - **A new event kind, or a new key in an entry's `data`.** The desktop programs show an entry of a kind they do not know as such, without failing, and the hash chain is checked the same way.
-- **A new optional config key.** A released phone accepts a config with a key it does not know, but counts every change involving it as loosening ([When unsure, it loosens](../design/invariants.md#when-unsure-it-loosens)). So a new key should have a default that keeps old phones as they are, and writers leave it out while it has that default, as `chrome.safe_sites` does. Where an old phone would get the key from the new defaults, the desktop programs leave it out for that phone by its version, as they do `dns.fallback_host` for 1.0.0-rc1 and rc2 (`Config::for_phone` in `desktop/core/src/config.rs`).
+- **A new optional config key.** A released phone accepts a config with a key it does not know, but counts every change involving it as loosening ([When unsure, it loosens](../design/invariants.md#when-unsure-it-loosens)). So a new key should have a default that keeps old phones as they are, and writers leave it out while it has that default, as `chrome.safe_sites` and `connect.wifi` do. Where an old phone would get the key from the new defaults, the desktop programs leave it out for that phone by its version, as they do `dns.fallback_host` for 1.0.0-rc1 and rc2 (`Config::for_phone` in `desktop/core/src/config.rs`).
 - **A stronger Argon2id setting in a key file.** The parameters are stored in each file, up to the limits a reader accepts ([Key files](files.md)).
 
 These need care, because a released phone ends the connection or refuses the bundle:
@@ -62,6 +63,7 @@ A change is breaking, marked with `!` in its commit and a `BREAKING CHANGE:` lin
 - a new bundle format version (`v`), a change to the envelope, canonical JSON or what a signature covers;
 - a new config `schema`, a key made required, or a change to a key's meaning or values;
 - a change to an existing event log line, or to the hash chain;
-- a new key file or invite format.
+- a new key file or invite format;
+- a change to the Wi-Fi link's probe, reply, port, handshake pattern, prologue or link certificate.
 
 A breaking change updates both sides and the shared vectors in the same change, and keeps a way to reach released phones as above ([Contributing](../dev/contributing.md#rules), rule 3).

@@ -1,7 +1,9 @@
 package org.quitlock
 
+import android.Manifest
 import android.content.Intent
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import android.os.SystemClock
 import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
@@ -33,6 +35,9 @@ class MainActivity : QuitLockActivity() {
 
     private lateinit var state: StateIsland
     private lateinit var countdown: CountdownIsland
+
+    /** Android 13 and later: asks to show countdowns in the notifications. */
+    private lateinit var notifyCard: LinearLayout
     private lateinit var people: PeopleViews
     private lateinit var rePairCard: LinearLayout
     private lateinit var stopRePairButton: Button
@@ -79,7 +84,10 @@ class MainActivity : QuitLockActivity() {
             toRescue()
             return
         }
-        orRescue(::build)
+        orRescue {
+            build()
+            confirmCancelIfAsked(intent)
+        }
     }
 
     /** Does [work]; if it fails, recovery takes over. */
@@ -90,6 +98,19 @@ class MainActivity : QuitLockActivity() {
             Crashes.contained("main-screen", t)
             toRescue()
         }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        if (!rescued) confirmCancelIfAsked(intent)
+    }
+
+    /** The countdown notification's Cancel: the same confirmation as the button here. */
+    private fun confirmCancelIfAsked(intent: Intent?) {
+        if (intent?.getBooleanExtra(EXTRA_CONFIRM_CANCEL, false) != true) return
+        intent.removeExtra(EXTRA_CONFIRM_CANCEL)
+        if (snap.pending != null) confirmCancel()
     }
 
     /** This screen failed: recovery takes over, with the ways out. */
@@ -119,6 +140,20 @@ class MainActivity : QuitLockActivity() {
         // The state: always at the top, and never hidden.
         state = StateIsland(this, column, ::confirmArm)
         countdown = CountdownIsland(this, column, ::confirmCancel)
+
+        // Countdowns in the notifications: asked once, and again from Settings.
+        notifyCard = card(column)
+        notifyCard.addView(sectionTitle(R.string.notify_ask_title))
+        notifyCard.addView(text(getString(R.string.notify_ask_detail), 14f, R.color.ink_soft))
+        button(notifyCard, R.string.notify_ask_allow, Style.RAISED) {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), NOTIFY_REQUEST)
+            }
+        }
+        button(notifyCard, R.string.notify_ask_later, Style.RAISED) {
+            prefs.countdownAsked = true
+            render()
+        }
 
         // A change waiting for approval, and how to approve it.
         people = PeopleViews(this, column, withWaiting = true, withPeople = false)
@@ -191,6 +226,15 @@ class MainActivity : QuitLockActivity() {
 
     override fun busyChanged() = render()
 
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode != NOTIFY_REQUEST) return
+        prefs.countdownAsked = true
+        // A save of the countdown posts it, if one is running.
+        if (Countdowns.allowed(this)) onWorker { core.engine.current() }
+        render()
+    }
+
     override fun afterWork() {
         render()
         tick()
@@ -225,6 +269,7 @@ class MainActivity : QuitLockActivity() {
         val s = snap
         state.render(s, busy, dueProblem)
         countdown.render(s, busy)
+        notifyCard.shown(s.lifecycle == Lifecycle.ARMED && !Countdowns.allowed(this) && !prefs.countdownAsked)
         people.render(s.lifecycle, busy)
         rePairCard.shown(s.enrolment.awaitingReEnrolment && s.lifecycle != Lifecycle.NOT_OWNER)
         stopRePairButton.usable(!busy)
@@ -343,5 +388,11 @@ class MainActivity : QuitLockActivity() {
 
         /** The largest envelope, plus the APK an update carries after it. */
         const val MAX_IMPORT = (1 shl 20) + 1024 + SessionServer.MAX_APK
+
+        /** Opens the confirmation to cancel the countdown, from its notification. */
+        const val EXTRA_CONFIRM_CANCEL = "org.quitlock.CONFIRM_CANCEL"
+
+        /** The request code for asking to post notifications. */
+        const val NOTIFY_REQUEST = 7
     }
 }

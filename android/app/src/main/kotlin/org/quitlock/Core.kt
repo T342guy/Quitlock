@@ -19,6 +19,7 @@ import org.quitlock.core.Json
 import org.quitlock.core.Meters
 import org.quitlock.core.Pending
 import org.quitlock.core.VersionChange
+import org.quitlock.core.WatchedPendingStore
 
 /** The developer log (docs/src/dev/debugging.md). */
 private val trace = logger("Core")
@@ -44,7 +45,8 @@ class Core internal constructor(
 ) {
     private val appContext = context.applicationContext
 
-    val engine = DelayEngine(enforcer.store, clock)
+    /** The delay engine. Each save also updates the countdown notification ([Countdowns]). */
+    val engine = DelayEngine(WatchedPendingStore(enforcer.store) { Countdowns.follow(appContext, it, clock.wallMs()) }, clock)
 
     val updater = Updater(context)
 

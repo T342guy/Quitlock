@@ -58,6 +58,24 @@ class SettingsActivity : QuitLockActivity() {
             }
         }
 
+        val countdowns = card(column)
+        countdowns.addView(sectionTitle(R.string.settings_countdowns))
+        linkRow(countdowns, R.string.settings_countdown_notice, R.string.settings_countdown_notice_detail) {
+            Countdowns.createChannel(this)
+            // Until notifications are allowed, the app's own notification
+            // settings, where they can be; then the channel's.
+            val intent = if (Countdowns.allowed(this)) {
+                Intent(Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_CHANNEL_ID, Countdowns.CHANNEL)
+            } else {
+                Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+            }.putExtra(Settings.EXTRA_APP_PACKAGE, packageName)
+            try {
+                startActivity(intent)
+            } catch (e: android.content.ActivityNotFoundException) {
+                message(getString(R.string.settings_notification_missing))
+            }
+        }
+
         val group = card(column)
         group.addView(LinearLayout(this).apply {
             gravity = Gravity.CENTER_VERTICAL

@@ -40,6 +40,7 @@ pub mod tally;
 pub mod udev;
 pub mod update;
 pub mod watch;
+pub mod wifi;
 
 /// The error the library's operations return: a message for a person,
 /// which says what to do where it can. Send, so a background thread can

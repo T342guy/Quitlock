@@ -28,6 +28,9 @@ disable_incognito = true
 safe_sites = true
 url_blocklist = []
 url_allowlist = []
+
+[connect]
+wifi = false
 ```
 
 The desktop app's Settings page edits it, and its **Open file…** and **Save as file…** read and write the same `quitlock.toml` files as the CLI. In the CLI, `quitlock config init` writes this file with comments, and `quitlock setup` can adjust it as it goes.
@@ -49,6 +52,7 @@ The desktop app's Settings page edits it, and its **Open file…** and **Save as
 | `chrome.safe_sites` | `true` or `false`; optional, off when absent. Chrome's own filter of adult sites, by Google's classification (`SafeSitesFilterBehavior`, Chrome 116 and later on Android). On in a new config; a config from before it existed has it off until it is turned on. Other browsers may ignore it | Turned on |
 | `chrome.url_blocklist` | Chromium URL patterns, blocked in supported browsers | An entry added |
 | `chrome.url_allowlist` | Chromium URL patterns, allowed in supported browsers | An entry removed |
+| `connect.wifi` | `true` or `false`; optional, off when absent, and so is the whole `[connect]` section. Whether a computer set up for it may connect over the [Wi-Fi link](../protocol/wifi.md) while QuitLock is open on the phone. Off in a new config | Turned off |
 
 - Package names have at least two dot-separated parts, each starting with a letter (`com.example.app`).
 - URL patterns follow Chrome's URLBlocklist format and contain no spaces. They apply inside supported browsers only (the `[chrome]` section keeps its name but covers every one; see [Browsers](../guide/browsers.md)), and an allowlist entry cannot unblock a domain the DNS provider blocks.

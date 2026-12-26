@@ -180,6 +180,31 @@ fn changes() -> Vec<(&'static str, Json, Json, bool)> {
             b(),
             T,
         ),
+        // connect.wifi is optional, in an optional section: absent is the same as false.
+        (
+            "wifi_turned_off",
+            with(&["connect"], json!({ "wifi": true })),
+            with(&["connect"], json!({ "wifi": false })),
+            T,
+        ),
+        (
+            "wifi_left_out_when_on",
+            with(&["connect"], json!({ "wifi": true })),
+            b(),
+            T,
+        ),
+        (
+            "wifi_false_left_out",
+            with(&["connect"], json!({ "wifi": false })),
+            b(),
+            T,
+        ),
+        (
+            "connect_section_empty",
+            b(),
+            with(&["connect"], json!({})),
+            T,
+        ),
         (
             "list_reordered_only",
             b(),
@@ -373,6 +398,31 @@ fn changes() -> Vec<(&'static str, Json, Json, bool)> {
             "safe_sites_left_out_when_on",
             with(&["chrome", "safe_sites"], json!(true)),
             b(),
+            L,
+        ),
+        // Letting computers in over Wi-Fi widens who can reach the phone.
+        (
+            "wifi_turned_on",
+            b(),
+            with(&["connect"], json!({ "wifi": true })),
+            L,
+        ),
+        (
+            "wifi_false_turned_on",
+            with(&["connect"], json!({ "wifi": false })),
+            with(&["connect"], json!({ "wifi": true })),
+            L,
+        ),
+        (
+            "wifi_turned_on_with_tightening",
+            with(&["chrome", "force_safesearch"], json!(false)),
+            with(&["connect"], json!({ "wifi": true })),
+            L,
+        ),
+        (
+            "connect_unknown_key",
+            b(),
+            with(&["connect"], json!({ "wifi": false, "other": true })),
             L,
         ),
         (
@@ -669,6 +719,32 @@ fn validity() -> Vec<(&'static str, Json, bool)> {
         (
             "safe_sites_as_number",
             with(&["chrome", "safe_sites"], json!(1)),
+            false,
+        ),
+        ("wifi_on", with(&["connect"], json!({ "wifi": true })), true),
+        (
+            "connect_empty_is_valid",
+            with(&["connect"], json!({})),
+            true,
+        ),
+        (
+            "connect_unknown_key_is_valid",
+            with(&["connect"], json!({ "other": true })),
+            true,
+        ),
+        (
+            "connect_not_a_section",
+            with(&["connect"], json!(true)),
+            false,
+        ),
+        (
+            "wifi_as_string",
+            with(&["connect"], json!({ "wifi": "true" })),
+            false,
+        ),
+        (
+            "wifi_as_number",
+            with(&["connect"], json!({ "wifi": 1 })),
             false,
         ),
         (

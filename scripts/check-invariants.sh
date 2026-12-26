@@ -15,7 +15,7 @@ fail=0
 #
 # (a) The permissions in every manifest, source or merged, are exactly the
 #     expected ones.
-allowed='android.permission.INTERNET android.permission.ACCESS_NETWORK_STATE android.permission.REQUEST_DELETE_PACKAGES android.permission.RECEIVE_BOOT_COMPLETED android.permission.QUERY_ALL_PACKAGES android.permission.FOREGROUND_SERVICE android.permission.FOREGROUND_SERVICE_SPECIAL_USE android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS'
+allowed='android.permission.INTERNET android.permission.ACCESS_NETWORK_STATE android.permission.REQUEST_DELETE_PACKAGES android.permission.RECEIVE_BOOT_COMPLETED android.permission.QUERY_ALL_PACKAGES android.permission.FOREGROUND_SERVICE android.permission.FOREGROUND_SERVICE_SPECIAL_USE android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS android.permission.POST_NOTIFICATIONS'
 while IFS= read -r manifest; do
     for permission in $(tr '\n' ' ' < "$manifest" | grep -o 'uses-permission[^>]*android:name="[^"]*"' | sed 's/.*android:name="//; s/"$//' | grep -v 'DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION$'); do
         case " $allowed " in

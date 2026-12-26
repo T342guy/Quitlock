@@ -31,7 +31,7 @@
     <string name="why_app_blocklist">you blocked it</string>
     <string name="why_app_standard">on QuitLock\'s own list of apps that get around the DNS filter</string>
     <string name="why_app_browser">a browser QuitLock cannot set up</string>
-    <string name="why_app_browser_known">%1$s %2$s. If you allow it, only the DNS filter covers it.</string>
+    <string name="why_app_browser_known">%1$s %2$s. If you allow it, none of QuitLock\'s browser settings apply to it.</string>
     <string name="why_app_source">not from a trusted app store</string>
     <string name="why_app_approval">new apps need your approval</string>
 

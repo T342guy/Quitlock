@@ -122,8 +122,8 @@ pub fn allowlist_warnings<'a>(allowlist: impl IntoIterator<Item = &'a String>) -
         let Some(browser) = of(package) else { continue };
         match browser.support {
             Support::Unsupported => warnings.push(format!(
-                "browser_allowlist names {} ({package}), which {}. Allowing it leaves browsing there \
-                 filtered by DNS only.",
+                "browser_allowlist names {} ({package}), which {}. If you allow it, none of QuitLock's \
+                 browser settings apply to it.",
                 browser.name,
                 browser.why.unwrap_or(NO_POLICY)
             )),

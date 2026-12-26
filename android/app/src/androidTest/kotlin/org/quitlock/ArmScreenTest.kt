@@ -95,6 +95,27 @@ class ArmScreenTest {
         assertTrue("$words", OnScreen.string(R.string.state_armed) in words && OnScreen.string(R.string.state_unarmed) !in words)
     }
 
+    /** Someone who needs one of them has to know before arming: getting it back afterwards waits out the delay. */
+    @Test
+    fun everyAppThatWillBeSuspendedIsNamed() {
+        val apps = mapOf("vpn" to "QuitLock test VPN", "tabs" to "QuitLock test tabs", "plain" to "QuitLock test app")
+        try {
+            for (app in apps.keys) Device.shell("pm install -t /data/local/tmp/quitlock-testapps/$app.apk").let { check("Success" in it) { it } }
+            enrol()
+            open().use { screen ->
+                OnScreen.waitFor(OnScreen.string(R.string.arm_enforced))
+                var words = ""
+                screen.onActivity { words = OnScreen.wordsIn(it).joinToString("\n") }
+                assertTrue(words, apps.getValue("vpn") in words)
+                assertFalse("an ordinary app is left alone: $words", apps.getValue("plain") in words)
+                // A plain dev build suspends no browser; tester mode and a release build do.
+                assertEquals(words, TesterMode.releaseLike(Device.context), apps.getValue("tabs") in words)
+            }
+        } finally {
+            for (app in apps.keys) Device.shell("pm uninstall org.quitlock.testapp.$app")
+        }
+    }
+
     @Test
     fun aWrongPhonePinDoesNotArm() {
         enrol(pin = PIN)

@@ -45,7 +45,9 @@
     <string name="arm_dns">The DNS filter is locked to %1$s for every app, which blocks adult sites. The phone must be online now, so this can be checked.</string>
     <string name="arm_settings">VPN, Private DNS, and date and time settings are locked. No new users or profiles can be added.</string>
     <string name="arm_browsers">Chrome and the other supported browsers follow your settings for incognito, SafeSearch and site lists. Every other browser is suspended, and so are apps with a VPN.</string>
-    <string name="arm_suspends_one">On this phone, %1$s is suspended.</string>
+    <string name="arm_suspends_one">On this phone, %1$s is suspended. If you need it, allow it before you arm: afterwards that waits out the delay.</string>
+    <!-- A list of names, such as "Firefox, Rethink, and Samsung Internet". -->
+    <string name="arm_suspends_more">On this phone, these apps are suspended: %1$s. If you need one of them, allow it before you arm: afterwards that waits out the delay.</string>
     <string name="arm_adb">USB debugging is off, except when you allow it here, for at most %1$s.</string>
     <string name="arm_adb_dev">USB debugging is not controlled, because this is a dev build outside tester mode.</string>
     <string name="arm_delay">Loosening any of this, or removing QuitLock, waits %1$s.</string>
@@ -567,10 +569,6 @@
     <plurals name="check_problems">
         <item quantity="one">%1$d problem found · tap for details</item>
         <item quantity="other">%1$d problems found · tap for details</item>
-    </plurals>
-    <plurals name="arm_suspends_more">
-        <item quantity="one">On this phone, %1$s and %2$d other app are suspended.</item>
-        <item quantity="other">On this phone, %1$s and %2$d other apps are suspended.</item>
     </plurals>
     <plurals name="review_changes">
         <item quantity="one">Review %1$d change</item>

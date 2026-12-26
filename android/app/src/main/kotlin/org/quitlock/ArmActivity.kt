@@ -1,6 +1,7 @@
 package org.quitlock
 
 import android.graphics.drawable.AnimatedVectorDrawable
+import android.icu.text.ListFormatter
 import android.os.Bundle
 import android.text.Editable
 import android.text.InputType
@@ -113,11 +114,14 @@ class ArmActivity : QuitLockActivity() {
         word = this
     }
 
-    /** "Samsung Internet and 2 other apps", or null when arming suspends none. */
+    /**
+     * The apps arming suspends, every one by name, since getting one back
+     * afterwards waits out the delay. Null when there are none.
+     */
     private fun suspendedLine(names: List<String>): String? = when (names.size) {
         0 -> null
         1 -> getString(R.string.arm_suspends_one, names[0])
-        else -> resources.getQuantityString(R.plurals.arm_suspends_more, names.size - 1, names[0], names.size - 1)
+        else -> getString(R.string.arm_suspends_more, ListFormatter.getInstance().format(names))
     }
 
     override fun busyChanged() {

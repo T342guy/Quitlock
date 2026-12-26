@@ -34,6 +34,7 @@ object Browsers {
     private const val NO_POLICY = "ignores Android managed settings, so site lists, SafeSearch and incognito settings do not apply"
     private const val PROXY = "has a built-in VPN (a proxy inside the browser) that no Android setting can turn off"
     private const val TOR = "sends all traffic through Tor, around the DNS filter"
+    private const val TOR_OR_OWN = "sends traffic through Tor or servers of its own, around the DNS filter"
 
     val KNOWN: List<Browser> = listOf(
         Browser("com.android.chrome", "Chrome", Support.VERIFIED),
@@ -58,6 +59,8 @@ object Browsers {
         Browser("org.mozilla.klar", "Firefox Klar", Support.UNSUPPORTED, NO_POLICY),
         Browser("org.torproject.torbrowser", "Tor Browser", Support.UNSUPPORTED, TOR),
         Browser("org.torproject.torbrowser_alpha", "Tor Browser Alpha", Support.UNSUPPORTED, TOR),
+        // Not the Tor Project's. On the Play Store as "Dark Web Browser : OrNET".
+        Browser("com.ornet.torbrowser", "OrNET", Support.UNSUPPORTED, TOR_OR_OWN),
         Browser("com.opera.browser", "Opera", Support.UNSUPPORTED, PROXY),
         Browser("com.opera.browser.beta", "Opera Beta", Support.UNSUPPORTED, PROXY),
         Browser("com.opera.gx", "Opera GX", Support.UNSUPPORTED, PROXY),

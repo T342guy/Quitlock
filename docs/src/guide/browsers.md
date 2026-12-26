@@ -36,6 +36,7 @@ QuitLock finds browsers by what they do: any app that opens links to any web sit
 | Samsung Internet | <span class="ql-tag no">Unsupported</span> | Its policies exist only on Windows |
 | Firefox (all channels), Focus, Klar | <span class="ql-tag no">Unsupported</span> | No managed configuration on Android |
 | Tor Browser (and Alpha) | <span class="ql-tag no">Unsupported</span> | All traffic goes through Tor, around the DNS filter |
+| OrNET | <span class="ql-tag no">Unsupported</span> | Its traffic goes through Tor or its own servers, around the DNS filter |
 | Opera (and Beta), Opera GX | <span class="ql-tag no">Unsupported</span> | Its free "VPN" is a proxy that goes around the DNS filter |
 | Opera Mini | <span class="ql-tag no">Unsupported</span> | No managed configuration |
 | DuckDuckGo | <span class="ql-tag no">Unsupported</span> | No managed configuration |
@@ -53,7 +54,7 @@ What a phone test found for each browser setting. "Untested" means no test yet.
 | Edge | untested | untested | untested | untested | untested | untested |
 | Vivaldi Snapshot | untested | untested | untested | untested | untested | untested |
 
-Unsupported browsers get none of the browser settings: only the DNS filter applies to them, and not even that to Tor Browser, Opera and Opera GX, which have their own way around it. Opera Mini's is untested; the others have none built in.
+Unsupported browsers get none of the browser settings: only the DNS filter applies to them, and not even that to Tor Browser, OrNET, Opera and Opera GX, which have their own way around it. Opera Mini's is untested; the others have none built in.
 
 ### Notes
 
@@ -64,6 +65,7 @@ Unsupported browsers get none of the browser settings: only the DNS filter appli
 - **Samsung Internet:** tested on a Galaxy S20 FE: blocked sites load.
 - **Firefox:** its own secure DNS can be turned on in its settings, and QuitLock cannot turn it off.
 - **Tor Browser:** found by its name, since it does not offer to open links. On the S20 FE it was left running until it was.
+- **OrNET** ("Dark Web Browser : OrNET" on the Play Store, not from the Tor Project): found by its name too, in versions after 1.0.0-rc4. It has not been tried on a phone with QuitLock yet. On an older version, add `com.ornet.torbrowser` to **Blocked apps**: that applies at once. Other apps offer Tor in the same way, and QuitLock knows only the ones it names or that open web links; [tell us](app-lists.md#tell-us-about-an-app) about one that runs.
 - **Opera and Opera GX:** the free "VPN" is a proxy inside the browser, so neither the VPN lock nor the DNS filter applies to it.
 
 ### Package names
@@ -81,6 +83,7 @@ For `browser_allowlist`, and for checking a phone with adb.
 | Samsung Internet | `com.sec.android.app.sbrowser` (and `.beta`) |
 | Firefox, Focus, Klar | `org.mozilla.firefox`, `org.mozilla.firefox_beta`, `org.mozilla.fenix`, `org.mozilla.focus`, `org.mozilla.klar` |
 | Tor Browser | `org.torproject.torbrowser` (and `_alpha`) |
+| OrNET | `com.ornet.torbrowser` |
 | Opera, Opera GX | `com.opera.browser` (and `.beta`), `com.opera.gx` |
 | Opera Mini | `com.opera.mini.native` |
 | DuckDuckGo | `com.duckduckgo.mobile.android` |

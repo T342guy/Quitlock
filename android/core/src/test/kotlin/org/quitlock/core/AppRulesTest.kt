@@ -231,10 +231,14 @@ class AppRulesTest {
     @Test
     fun aKnownBrowserIsABrowserWhateverLinksItOpens() {
         // Tor Browser does not offer to open links, so detection says "not a browser".
-        val tor = "org.torproject.torbrowser"
-        assertEquals(Reason.BROWSER, reason(tor, play, config(InstallPolicy.OPEN)))
-        assertEquals(Reason.BROWSER, AppRules.reason(tor, null, config(), self, managed, baselineBrowser = false))
-        assertNull(reason(tor, play, config(InstallPolicy.OPEN, browsers = setOf(tor))))
+        for (tor in listOf("org.torproject.torbrowser", "com.ornet.torbrowser")) {
+            assertEquals(Reason.BROWSER, reason(tor, play, config(InstallPolicy.OPEN)), tor)
+            // Installed before arming, or before QuitLock knew its name.
+            assertEquals(Reason.BROWSER, AppRules.reason(tor, null, config(), self, managed, baselineBrowser = false), tor)
+            // Allowed apps is not enough: it is a browser.
+            assertEquals(Reason.BROWSER, reason(tor, play, config(allowlist = setOf(tor))), tor)
+            assertNull(reason(tor, play, config(InstallPolicy.OPEN, browsers = setOf(tor))), tor)
+        }
         // A managed one named in the table still runs.
         assertNull(AppRules.reason(Browsers.CHROME, null, config(), self, managed, baselineBrowser = false))
     }

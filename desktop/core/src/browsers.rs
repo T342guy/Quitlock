@@ -29,6 +29,7 @@ const NO_POLICY: &str = "ignores Android managed settings, so site lists, SafeSe
 const PROXY: &str =
     "has a built-in VPN (a proxy inside the browser) that no Android setting can turn off";
 const TOR: &str = "sends all traffic through Tor, around the DNS filter";
+const TOR_OR_OWN: &str = "sends traffic through Tor or servers of its own, around the DNS filter";
 
 const fn b(package: &'static str, name: &'static str, support: Support) -> Browser {
     Browser {
@@ -99,6 +100,8 @@ pub const KNOWN: &[Browser] = &[
     unsupported("org.mozilla.klar", "Firefox Klar", NO_POLICY),
     unsupported("org.torproject.torbrowser", "Tor Browser", TOR),
     unsupported("org.torproject.torbrowser_alpha", "Tor Browser Alpha", TOR),
+    // Not the Tor Project's. On the Play Store as "Dark Web Browser : OrNET".
+    unsupported("com.ornet.torbrowser", "OrNET", TOR_OR_OWN),
     unsupported("com.opera.browser", "Opera", PROXY),
     unsupported("com.opera.browser.beta", "Opera Beta", PROXY),
     unsupported("com.opera.gx", "Opera GX", PROXY),

@@ -5,6 +5,10 @@ description: "What each milestone of QuitLock added, newest first, with links to
 
 QuitLock was built in milestones. Each entry says what it added; the reasons for choices along the way are in [Decisions](decisions.md), and what is still unchecked in [Open items](open-items.md). The full record is in the git history.
 
+## 45. OrNET is suspended (2026-12-26)
+
+- **OrNET,** a Tor browser on the Play Store, is in the browser table beside Tor Browser, so an armed phone suspends it, also when it was installed before ([Browsers](../guide/browsers.md)). The owner reported it: its traffic goes around the DNS filter, and it follows none of the browser settings. Not yet tried on a phone ([manual checks](manual-checks.md#app-rules)).
+
 ## 44. Connecting over Wi-Fi (2026-12-26)
 
 - **A computer can reach the phone without a cable,** once it was set up for it over one ([Without a cable](../guide/desktop-app.md#without-a-cable), [Connecting](../design/connecting.md#wi-fi)). It is off until the owner turns on **Also connect over Wi-Fi**. The phone answers only while QuitLock is open, and only a computer whose certificate one of its keys signed. It is meant to spare Windows USB debugging on an armed phone.

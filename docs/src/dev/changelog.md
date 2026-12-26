@@ -13,7 +13,7 @@ QuitLock was built in milestones. Each entry says what it added; the reasons for
 - **On the computer:** a Wi-Fi card on the desktop app's Phone page, the box in its Settings and in Set up, and `quitlock wifi` ([Command line](../guide/cli-reference.md#wi-fi)).
 - **The protocol gains the [Wi-Fi link](../protocol/wifi.md),** with shared vectors. Nothing else changes for released phones: the setting is offered only to a phone that says it has Wi-Fi.
 - **Countdowns show in the notifications,** with a way to cancel, if the user allows them ([Phone app](../guide/phone-app.md#notifications)).
-- Checked on emulators, with the real desktop programs over an emulator's network; not yet on a phone, on Windows or over a real Wi-Fi network ([manual checks](manual-checks.md#wi-fi-added-2026-12-26)).
+- Checked on emulators with Android 10, 16 and, for the first time, 17, and with the real desktop programs over an emulator's network; not yet on a phone, on Windows or over a real Wi-Fi network ([manual checks](manual-checks.md#wi-fi-added-2026-12-26)).
 
 ## 43. A new look, and choosing apps by name (2026-12-25)
 

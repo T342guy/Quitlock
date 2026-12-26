@@ -452,14 +452,20 @@ An app shows another icon by having two launcher entries, each an `activity-alia
 - **A home-screen icon keeps its place** on Android's own home screen (Launcher3, API 36): through the update that replaced the main screen's entry with the aliases, and when the icon is changed. Other home screens are a [manual check](manual-checks.md#the-main-screen).
 - **Android's settings show the application's icon,** which does not change.
 
-### 42. Notifications and their permission (read 2026-12-19)
+### 42. Notifications and their permission (read 2026-12-19, seen 2026-12-26)
 
 - **Asking.** From the [notification permission](https://developer.android.com/develop/ui/views/notifications/notification-permission) page: "Android 13 (API level 33) and higher supports a runtime permission for sending non-exempt" notifications, `POST_NOTIFICATIONS`. "If the user selects the don't allow option, your app can't send notifications unless it qualifies for an exemption." Swiping the dialog away leaves "the state of the notification permission" unchanged. The page does not say whether the dialog stops showing after two refusals, or whether turning notifications on in the app's settings grants the permission. So QuitLock's Settings row opens those settings rather than counting on the dialog ([Phone app](../guide/phone-app.md#notifications)).
 - **Foreground services.** "Apps don't need to request the POST_NOTIFICATIONS permission in order to launch a foreground service." Without it, the user sees the service's notice "in the Task Manager" but not "in the notification drawer". So the connection and debugging window notices need nothing new, and appear in the drawer once notifications are allowed.
 - **Ongoing notifications on Android 14.** From the [Android 14 behaviour changes](https://developer.android.com/about/versions/14/behavior-changes-all): users may now dismiss "non-dismissable foreground notifications", except "When the phone is locked" and "If the user selects a Clear all notification action". The use cases this does not apply to include "Device policy controller (DPC) and supporting packages for enterprise". The page does not say whether a device owner that is not an enterprise app counts as one, so the countdown notification may be dismissible. QuitLock does not rely on it either way: the main screen always shows the countdown ([No stealth](../design/invariants.md#no-stealth)).
 - **The countdown itself.** From the [`Notification.Builder`](https://developer.android.com/reference/android/app/Notification.Builder) reference: `setChronometerCountDown` (API 24) "Sets the Chronometer to count down instead of counting up", if `setUsesChronometer(true)` was set; `setTimeoutAfter` (API 26) gives "a duration in milliseconds after which this notification should be canceled". `setPublicVersion` supplies "a replacement Notification whose contents should be shown in insecure contexts (i.e. atop the secure lockscreen)". So the notification counts down by itself, with no update every second, and is gone at the deadline instead of counting on below zero.
 
-From the documentation only; **not yet seen on a phone** ([manual check](manual-checks.md#countdown-notification-added-2026-12-19)).
+**On the API 37 emulator** (dev build, armed, 2026-12-26):
+
+- **It works as read above.** Android's dialog came from **Allow notifications**, the notification counted down by itself, **Cancel this change** in it opened the main screen's confirmation, and cancelling there removed it.
+- **It cannot be swiped away there:** Android gave it the flag `NO_DISMISS`, which only the system sets. That fits the exemption for device policy controllers quoted above.
+- **While a computer is connected, Android puts it in one group with the connection notice,** by itself. The timer and **Cancel this change** then show after opening the group. Both are in the silent section, which is what Android groups by.
+
+**Not yet seen on a phone** ([manual check](manual-checks.md#countdown-notification-added-2026-12-19)).
 
 ### 43. Which network addresses are local (2026-12-26)
 
@@ -484,5 +490,5 @@ From [Local network permission](https://developer.android.com/privacy-and-securi
 
 - **`DISALLOW_ADD_MANAGED_PROFILE` is always in force on a device with a device owner,** armed or not, and clearing it as device owner has no effect (API 36 and API 29 emulators). The app still applies it at arm, which is harmless, and it goes away when device owner is cleared.
 - **`ACTION_DELETE` for the app's own package needs `REQUEST_DELETE_PACKAGES`.** Without it the system uninstaller refuses silently. The app declares it; the user still confirms in the system prompt.
-- **The API 37.0 AOSP emulator image (revision 6)** did not boot on 2026-11-17: `system_server` crashed in a loop in `AdvancedProtectionService`. On 2026-12-26 the same revision booted and ran QuitLock, with emulator 37.2.13. The device tests in CI still run on API 36 and API 29.
+- **The API 37.0 AOSP emulator image (revision 6)** did not boot on 2026-11-17: `system_server` crashed in a loop in `AdvancedProtectionService`. On 2026-12-26 the same revision booted with emulator 37.2.13, and every device test passed on it. The device tests in CI still run on API 36 and API 29.
 - **Android 17 does not force-stop a device owner from a shell:** `am force-stop` on QuitLock logs "Ignoring request to force stop protected package", and the app keeps running (API 37 emulator, not armed, 2026-12-26).

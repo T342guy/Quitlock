@@ -35,7 +35,7 @@ jobs:
       fail-fast: false
       matrix:
         # The oldest Android QuitLock supports, and the newest that boots
-        # (platform facts: API 37's AOSP image does not).
+        # here for certain (platform facts: API 37's AOSP image did not at first).
         api: [29, 36]
     steps:
       - uses: actions/checkout@v7

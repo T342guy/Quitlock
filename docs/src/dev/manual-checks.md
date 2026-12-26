@@ -190,7 +190,7 @@ None of these could be run on 2026-11-17: neither emulator image would boot on t
 
 ## Countdown notification (added 2026-12-19)
 
-From the documentation only ([platform facts](platform-facts.md), item 42). Any build, armed (tester mode for a dev build), on Android 13 or later unless noted.
+Seen on an emulator with Android 17, except the lock screen, the restart and allowing it later ([platform facts](platform-facts.md), item 42). Any build, armed (tester mode for a dev build), on Android 13 or later unless noted.
 
 - [ ] **The question.** After arming, the main screen shows **Show countdowns in your notifications?** **Allow notifications** opens Android's dialog. Either answer hides the card for good. On Android 12 or earlier the card never shows.
 - [ ] **The countdown.** With notifications allowed, send a loosening change. Expected: a notification at once, naming the change and counting down to the same time as the main screen, without being updated every second. It goes away when the countdown ends or is cancelled.

@@ -28,4 +28,7 @@ rootProject.name = "quitlock"
 include(":core", ":circle", ":app")
 
 // Code-free apps that the device tests install to exercise app rules. Never shipped.
-include(":testapps:browser", ":testapps:plain", ":testapps:hidden")
+include(
+    ":testapps:browser", ":testapps:plain", ":testapps:hidden",
+    ":testapps:vpn", ":testapps:tabs", ":testapps:torbrowser",
+)

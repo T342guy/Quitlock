@@ -4,12 +4,13 @@ package org.quitlock.core
  * App rules (docs/src/design/enforcement.md, "App rules"): which installed apps are suspended.
  *
  * Apps installed when QuitLock was armed form the baseline and are only
- * affected by the blocklists and, if they are browsers, the browser rule. An app that appears later is looked at once,
- * when first seen, and what was found ([PackageFacts]) is kept: an update
- * to an app does not change its facts ("updates to an already approved app
- * are not re-checked"). Whether it is suspended is then worked out from
- * those facts and the config in force, so a config change takes effect on
- * apps already installed, in both directions.
+ * affected by the blocklists, the browser rule and the VPN rule. Where an app
+ * that appears later came from is looked at once, when first seen, and kept
+ * ([PackageFacts]): an update does not change it. Whether an app is a browser
+ * or has a VPN is looked at every time ([AppSigns]), since an update can make
+ * it one. Whether it is suspended is then worked out from that and the config
+ * in force, so a config change takes effect on apps already installed, in
+ * both directions.
  */
 object AppRules {
 
@@ -20,6 +21,9 @@ object AppRules {
         /** On QuitLock's own list ([StandardBlocklist]), and not on the config's `allowlist`. */
         STANDARD_BLOCKLIST("standard_blocklist"),
         BROWSER("browser"),
+
+        /** Has a VPN service, and is not a browser: those are judged as browsers alone. */
+        VPN("vpn"),
         UNTRUSTED_SOURCE("untrusted_source"),
         NEEDS_APPROVAL("needs_approval"),
     }
@@ -34,10 +38,11 @@ object AppRules {
 
     /**
      * Why [packageName] must be suspended under [config], or null if it may
-     * run. [facts] is null for an app in the baseline; [baselineBrowser] says
-     * whether such an app is a browser. [managed] are the browsers QuitLock
-     * configures ([Browsers.managed]). [suspendBrowsers] is false only in a
-     * dev build outside tester mode, where every browser may run so that
+     * run. [facts] is null for an app in the baseline; [foundBrowser] says
+     * whether any app has been found to be a browser since, and [vpn] whether
+     * it has been found to have a VPN ([AppSigns.kinds]). [managed] are the
+     * browsers QuitLock configures ([Browsers.managed]). [suspendBrowsers] is
+     * false only in a dev build outside tester mode, where every browser may run so that
      * browsers can be tried out (docs/src/dev/building.md); the blocklist and
      * install policy still apply there. [self] is QuitLock's own package,
      * which is never suspended. [stores] are the installed apps found to be
@@ -56,7 +61,15 @@ object AppRules {
      * not offer to open links from other apps. The two exemption lists are separate, as the rules
      * are: browser detection runs whatever the install policy, so only
      * `browser_allowlist` exempts a browser, and `allowlist` approves an app
-     * for the install policy only.
+     * for the install policy and the VPN rule only.
+     *
+     * The VPN rule covers the baseline as well. The lock on VPN settings
+     * already keeps most VPNs from connecting, but not one approved before
+     * arming on Android 10 and 11, nor one approved through adb
+     * (docs/src/dev/platform-facts.md, item 7). A browser is judged by the
+     * browser rule alone, so that a managed one, or one on
+     * `browser_allowlist`, needs no second entry for a VPN of its own. The
+     * [essentials], parts of the phone maker's own apps, are left alone.
      */
     fun reason(
         packageName: String,
@@ -64,19 +77,21 @@ object AppRules {
         config: Config,
         self: String,
         managed: Set<String>,
-        baselineBrowser: Boolean = false,
+        foundBrowser: Boolean = false,
         stores: Set<String> = emptySet(),
         suspendBrowsers: Boolean = true,
         essentials: Set<String> = emptySet(),
         standard: Set<String> = StandardBlocklist.PACKAGES,
+        vpn: Boolean = false,
     ): Reason? {
         if (packageName == self) return null
         if (packageName in config.appBlocklist) return Reason.BLOCKLIST
         if (packageName in standard && packageName !in config.appAllowlist) return Reason.STANDARD_BLOCKLIST
-        val browser = (facts?.browser ?: baselineBrowser) || Browsers.isKnown(packageName)
+        val browser = facts?.browser == true || foundBrowser || Browsers.isKnown(packageName)
         if (browser && suspendBrowsers && packageName !in managed && packageName !in config.browserAllowlist) return Reason.BROWSER
-        if (facts == null) return null
-        if (packageName in config.appAllowlist || packageName in essentials) return null
+        val approved = packageName in config.appAllowlist || packageName in essentials
+        if (vpn && !browser && !approved) return Reason.VPN
+        if (facts == null || approved) return null
         return when (config.installPolicy) {
             InstallPolicy.OPEN -> null
             InstallPolicy.TRUSTED_INSTALLERS ->

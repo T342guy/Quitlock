@@ -16,8 +16,8 @@ class AppChoicesTest {
 
     private fun parsed(json: Json.Obj) = assertNotNull(Config.parse(json))
 
-    private fun reason(facts: PackageFacts?, name: String = app, browser: Boolean = false): (Config) -> Reason? =
-        { AppRules.reason(name, facts, it, self = "org.quitlock", managed = setOf("com.android.chrome"), baselineBrowser = browser) }
+    private fun reason(facts: PackageFacts?, name: String = app, browser: Boolean = false, vpn: Boolean = false): (Config) -> Reason? =
+        { AppRules.reason(name, facts, it, self = "org.quitlock", managed = setOf("com.android.chrome"), foundBrowser = browser, vpn = vpn) }
 
     private val fromAnywhere = PackageFacts(installer = null, duringSession = false, browser = false)
 
@@ -34,6 +34,9 @@ class AppChoicesTest {
             Triple("blocked, and from an unknown source", blocked, app to reason(fromAnywhere)),
             Triple("a browser from an unknown source", Config.DEFAULT, app to reason(fromAnywhere.copy(browser = true))),
             Triple("needs approval", Config.DEFAULT.copy(installPolicy = InstallPolicy.APPROVAL_REQUIRED), app to reason(fromAnywhere)),
+            Triple("with a VPN", Config.DEFAULT, app to reason(null, vpn = true)),
+            Triple("with a VPN, from an unknown source", Config.DEFAULT, app to reason(fromAnywhere, vpn = true)),
+            Triple("a browser with a VPN", Config.DEFAULT, app to reason(null, browser = true, vpn = true)),
             Triple("on the standard blocklist", Config.DEFAULT, standard to reason(null, standard)),
         )
         for ((what, config, about) in cases) {
@@ -51,6 +54,8 @@ class AppChoicesTest {
         assertEquals(emptySet(), AppChoices.needs(app, Config.DEFAULT.copy(appBlocklist = setOf(app)), reason(null)))
         assertEquals(setOf(AppList.BROWSERS), AppChoices.needs(app, Config.DEFAULT, reason(null, browser = true)))
         assertEquals(setOf(AppList.ALLOWED), AppChoices.needs(app, Config.DEFAULT, reason(fromAnywhere)))
+        assertEquals(setOf(AppList.ALLOWED), AppChoices.needs(app, Config.DEFAULT, reason(fromAnywhere, vpn = true)))
+        assertEquals(setOf(AppList.BROWSERS), AppChoices.needs(app, Config.DEFAULT, reason(null, browser = true, vpn = true)))
         assertEquals(AppList.entries.toSet(), AppChoices.needs(app, Config.DEFAULT, reason(fromAnywhere.copy(browser = true))))
     }
 

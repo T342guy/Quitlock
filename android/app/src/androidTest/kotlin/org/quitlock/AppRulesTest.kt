@@ -88,7 +88,7 @@ class AppRulesTest {
 
     @Test
     fun everyInstalledAppIsVisibleAndAdbInstallsAreFromTheShell() {
-        listOf("plain", "browser", "hidden").forEach(::install)
+        ALL.forEach { install(it.substringAfterLast('.')) }
         val pm = Device.context.packageManager
         for (pkg in ALL) {
             // Throws if package visibility hides it from QuitLock.
@@ -139,6 +139,47 @@ class AppRulesTest {
         assertFalse(suspended(BROWSER))
         useConfig(config())
         assertTrue(suspended(BROWSER))
+    }
+
+    /** The lock on VPN settings leaves gaps (platform facts, item 7), so an app with a VPN does not run at all. */
+    @Test
+    fun anAppWithAVpnIsSuspendedUnlessAllowed() {
+        install("vpn")
+        install("plain")
+        arm()
+        assertTrue("VPN app there at arming not suspended", suspended(VPN))
+        assertEquals(mapOf(VPN to Reason.VPN), suspendedTestApps())
+        // Still known to have one once suspended: it stays suspended.
+        enforcer.selfCheck()
+        assertTrue(suspended(VPN))
+
+        useConfig(config(allowlist = setOf(VPN)))
+        assertFalse("allowed VPN app still suspended", suspended(VPN))
+        useConfig(config())
+        assertTrue(suspended(VPN))
+
+        // Installed later, and wherever it came from.
+        uninstall(VPN)
+        useConfig(config(policy = "open"))
+        install("vpn")
+        enforcer.selfCheck()
+        assertEquals(mapOf(VPN to Reason.VPN), suspendedTestApps())
+    }
+
+    /** Tor Browser opens no web links, and apps like it have names QuitLock does not know. */
+    @Test
+    fun aBrowserThatOpensNoLinksIsFoundByItsOtherSigns() {
+        install("tabs")
+        arm()
+        install("torbrowser")
+        enforcer.selfCheck()
+        assertEquals(mapOf(TABS to Reason.BROWSER, TOR to Reason.BROWSER), suspendedTestApps())
+        assertTrue(suspended(TABS) && suspended(TOR))
+        // Its files are not read again, and the answer is the same.
+        enforcer.selfCheck()
+        assertTrue(suspended(TOR))
+        useConfig(config(policy = "open", browsers = setOf(TABS, TOR)))
+        assertFalse(suspended(TABS) || suspended(TOR))
     }
 
     @Test
@@ -277,6 +318,22 @@ class AppRulesTest {
         assertFalse(suspended(HIDDEN))
         assertFalse(suspended(BROWSER))
         assertEquals(emptyMap<String, Reason>(), enforcer.apps.suspendedApps())
+        assertEquals("what the apps are is kept after teardown", emptyMap<String, Any>(), storedKinds())
+    }
+
+    private fun storedKinds() = Device.context.createDeviceProtectedStorageContext()
+        .getSharedPreferences("quitlock_app_contents", android.content.Context.MODE_PRIVATE).all
+
+    /** Which apps are installed is not kept for a phone that is only being looked at. */
+    @Test
+    fun choosingAppsBeforeArmingStoresNothingAboutThem() {
+        install("torbrowser")
+        val config = org.quitlock.core.Config.parse(config())!!
+        val tor = enforcer.apps.describe(setOf(TOR), config).single()
+        assertEquals(Reason.BROWSER, tor.why)
+        assertEquals(emptyMap<String, Any>(), storedKinds())
+        arm()
+        assertTrue("not stored once armed", TOR in storedKinds())
     }
 
     private companion object {
@@ -284,6 +341,9 @@ class AppRulesTest {
         const val PLAIN = "org.quitlock.testapp.plain"
         const val BROWSER = "org.quitlock.testapp.browser"
         const val HIDDEN = "org.quitlock.testapp.hidden"
-        val ALL = listOf(PLAIN, BROWSER, HIDDEN)
+        const val VPN = "org.quitlock.testapp.vpn"
+        const val TABS = "org.quitlock.testapp.tabs"
+        const val TOR = "org.quitlock.testapp.torbrowser"
+        val ALL = listOf(PLAIN, BROWSER, HIDDEN, VPN, TABS, TOR)
     }
 }

@@ -34,7 +34,7 @@ const LISTS: [List; 6] = [
     },
     List {
         title: "Allowed apps",
-        explain: "With installs limited to the allowlist, only these can be installed.",
+        explain: "These run whatever the install setting says, and even if they have a VPN.",
         hint: "com.example.app",
         packages: true,
         field: |c| &mut c.app_allowlist,

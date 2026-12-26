@@ -63,6 +63,7 @@ jobs:
           ../scripts/retry-on-network-error.sh
           ./gradlew :app:assembleDebug :app:assembleDebugAndroidTest
           :testapps:browser:assembleDebug :testapps:plain:assembleDebug :testapps:hidden:assembleDebug
+          :testapps:vpn:assembleDebug :testapps:tabs:assembleDebug :testapps:torbrowser:assembleDebug
       # AOSP images without Google services, as the script needs: they have
       # no accounts, so the dev build can be made device owner directly.
       # The time limit ends the step, not the job, so the evidence below is

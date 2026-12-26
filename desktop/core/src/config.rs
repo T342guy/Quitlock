@@ -534,6 +534,7 @@ impl Config {
              trusted_installers = {trusted}\n\
              # Package names, for example \"com.example.app\".\n\
              blocklist = {blocklist}\n\
+             # Apps with a VPN are suspended unless listed here, whatever the install policy.\n\
              allowlist = {allowlist}\n\
              # Other browsers that may be used. Unsupported ones (Samsung Internet, Firefox, Opera)\n\
              # ignore the [chrome] settings below; see the Browsers page of the guide.\n\

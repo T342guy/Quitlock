@@ -131,14 +131,54 @@ class AppRulesTest {
         val samsung = "com.sec.android.app.sbrowser"
         for (policy in InstallPolicy.entries) {
             // Samsung Internet came with the phone: it is in the baseline, and still suspended.
-            assertEquals(Reason.BROWSER, AppRules.reason(samsung, null, config(policy), self, managed, baselineBrowser = true), policy.wire)
+            assertEquals(Reason.BROWSER, AppRules.reason(samsung, null, config(policy), self, managed, foundBrowser = true), policy.wire)
             // Unless listed in browser_allowlist.
-            assertNull(AppRules.reason(samsung, null, config(policy, browsers = setOf(samsung)), self, managed, baselineBrowser = true))
+            assertNull(AppRules.reason(samsung, null, config(policy, browsers = setOf(samsung)), self, managed, foundBrowser = true))
             // A managed browser in the baseline runs.
-            assertNull(AppRules.reason(Browsers.CHROME, null, config(policy), self, managed, baselineBrowser = true))
+            assertNull(AppRules.reason(Browsers.CHROME, null, config(policy), self, managed, foundBrowser = true))
             // A baseline app that is not a browser is still touched only by the blocklist.
-            assertNull(AppRules.reason("a.b", null, config(policy), self, managed, baselineBrowser = false))
+            assertNull(AppRules.reason("a.b", null, config(policy), self, managed, foundBrowser = false))
         }
+    }
+
+    /** An update can make a browser of an app that was none when first seen. */
+    @Test
+    fun anAppFoundToBeABrowserLaterIsJudgedAsOne() {
+        assertNull(reason("a.b", play, config()))
+        assertEquals(Reason.BROWSER, AppRules.reason("a.b", play, config(), self, managed, foundBrowser = true))
+        // Once a browser, always one: what was found first is not undone by a query that misses it.
+        assertEquals(Reason.BROWSER, AppRules.reason("a.b", play.copy(browser = true), config(), self, managed, foundBrowser = false))
+    }
+
+    /** A VPN app: the baseline too, whatever the policy, until the allowlist names it. */
+    @Test
+    fun anAppWithAVpnNeedsTheAllowlist() {
+        fun vpn(facts: PackageFacts?, config: Config, name: String = "a.vpn", essentials: Set<String> = emptySet()) =
+            AppRules.reason(name, facts, config, self, managed, essentials = essentials, vpn = true)
+        for (policy in InstallPolicy.entries) for (facts in listOf(null, play, sideloaded)) {
+            assertEquals(Reason.VPN, vpn(facts, config(policy)), "$policy $facts")
+            assertNull(vpn(facts, config(policy, allowlist = setOf("a.vpn"))), "$policy $facts")
+            // browser_allowlist is for browsers only.
+            assertEquals(Reason.VPN, vpn(facts, config(policy, browsers = setOf("a.vpn"))), "$policy $facts")
+        }
+        assertEquals(Reason.BLOCKLIST, vpn(play, config(blocklist = setOf("a.vpn"), allowlist = setOf("a.vpn"))))
+        assertNull(vpn(null, config(), name = self))
+        // A part of the phone maker's own apps is left alone.
+        assertNull(vpn(sideloaded, config(), essentials = setOf("a.vpn")))
+    }
+
+    /** Brave has a VPN of its own: a supported or allowed browser needs no second entry for it. */
+    @Test
+    fun aBrowserWithAVpnIsJudgedAsABrowserAlone() {
+        val browser = play.copy(browser = true)
+        fun r(name: String, config: Config, managed: Set<String> = this.managed, suspendBrowsers: Boolean = true) =
+            AppRules.reason(name, browser, config, self, managed, suspendBrowsers = suspendBrowsers, vpn = true)
+        assertNull(r("com.brave.browser", config(), managed = Browsers.managed(trustCandidates = true)))
+        assertEquals(Reason.BROWSER, r("a.b", config()))
+        assertEquals(Reason.BROWSER, r("a.b", config(allowlist = setOf("a.b"))))
+        assertNull(r("a.b", config(browsers = setOf("a.b"))))
+        // A dev build outside tester mode lets every browser run, with a VPN or without.
+        assertNull(r("a.b", config(), suspendBrowsers = false))
     }
 
     @Test
@@ -220,7 +260,7 @@ class AppRulesTest {
         val tor = "org.torproject.torbrowser"
         val browser = PackageFacts(installer = "com.android.vending", duringSession = false, browser = true)
         fun dev(name: String, facts: PackageFacts?, config: Config, baseline: Boolean = false) =
-            AppRules.reason(name, facts, config, self, managed, baselineBrowser = baseline, suspendBrowsers = false)
+            AppRules.reason(name, facts, config, self, managed, foundBrowser = baseline, suspendBrowsers = false)
         assertNull(dev(tor, null, config()))
         assertNull(dev("com.example.browser", browser, config(InstallPolicy.OPEN)))
         assertNull(dev("com.sec.android.app.sbrowser", null, config(), baseline = true))
@@ -234,13 +274,13 @@ class AppRulesTest {
         for (tor in listOf("org.torproject.torbrowser", "com.ornet.torbrowser")) {
             assertEquals(Reason.BROWSER, reason(tor, play, config(InstallPolicy.OPEN)), tor)
             // Installed before arming, or before QuitLock knew its name.
-            assertEquals(Reason.BROWSER, AppRules.reason(tor, null, config(), self, managed, baselineBrowser = false), tor)
+            assertEquals(Reason.BROWSER, AppRules.reason(tor, null, config(), self, managed, foundBrowser = false), tor)
             // Allowed apps is not enough: it is a browser.
             assertEquals(Reason.BROWSER, reason(tor, play, config(allowlist = setOf(tor))), tor)
             assertNull(reason(tor, play, config(InstallPolicy.OPEN, browsers = setOf(tor))), tor)
         }
         // A managed one named in the table still runs.
-        assertNull(AppRules.reason(Browsers.CHROME, null, config(), self, managed, baselineBrowser = false))
+        assertNull(AppRules.reason(Browsers.CHROME, null, config(), self, managed, foundBrowser = false))
     }
 
     @Test
@@ -286,8 +326,9 @@ class AppRulesTest {
         for (step in steps) {
             val next = step(current)
             assertTrue(Config.isTightening(current, next), "the step must be tightening")
-            for ((name, facts) in apps) {
-                if (reason(name, facts, current) != null) assertTrue(reason(name, facts, next) != null, name)
+            for ((name, facts) in apps) for (vpn in listOf(false, true)) {
+                fun suspended(under: Config) = AppRules.reason(name, facts, under, self, managed, vpn = vpn) != null
+                if (suspended(current)) assertTrue(suspended(next), name)
             }
             current = next
         }

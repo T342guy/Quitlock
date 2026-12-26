@@ -31,6 +31,7 @@
     <string name="why_app_blocklist">you blocked it</string>
     <string name="why_app_standard">on QuitLock\'s own list of apps that get around the DNS filter</string>
     <string name="why_app_browser">a browser QuitLock cannot set up</string>
+    <string name="why_app_vpn">has a VPN, which can get around the DNS filter</string>
     <string name="why_app_browser_known">%1$s %2$s. If you allow it, none of QuitLock\'s browser settings apply to it.</string>
     <string name="why_app_source">not from a trusted app store</string>
     <string name="why_app_approval">new apps need your approval</string>
@@ -43,7 +44,7 @@
     <string name="arm_enforced">Once armed</string>
     <string name="arm_dns">The DNS filter is locked to %1$s for every app, which blocks adult sites. The phone must be online now, so this can be checked.</string>
     <string name="arm_settings">VPN, Private DNS, and date and time settings are locked. No new users or profiles can be added.</string>
-    <string name="arm_browsers">Chrome and the other supported browsers follow your settings for incognito, SafeSearch and site lists. Every other browser is suspended.</string>
+    <string name="arm_browsers">Chrome and the other supported browsers follow your settings for incognito, SafeSearch and site lists. Every other browser is suspended, and so are apps with a VPN.</string>
     <string name="arm_suspends_one">On this phone, %1$s is suspended.</string>
     <string name="arm_adb">USB debugging is off, except when you allow it here, for at most %1$s.</string>
     <string name="arm_adb_dev">USB debugging is not controlled, because this is a dev build outside tester mode.</string>

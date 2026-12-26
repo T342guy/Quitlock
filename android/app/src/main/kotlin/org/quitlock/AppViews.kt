@@ -182,6 +182,7 @@ internal fun QuitLockActivity.why(reason: AppRules.Reason): String = getString(
         AppRules.Reason.BLOCKLIST -> R.string.why_app_blocklist
         AppRules.Reason.STANDARD_BLOCKLIST -> R.string.why_app_standard
         AppRules.Reason.BROWSER -> R.string.why_app_browser
+        AppRules.Reason.VPN -> R.string.why_app_vpn
         AppRules.Reason.UNTRUSTED_SOURCE -> R.string.why_app_source
         AppRules.Reason.NEEDS_APPROVAL -> R.string.why_app_approval
     }

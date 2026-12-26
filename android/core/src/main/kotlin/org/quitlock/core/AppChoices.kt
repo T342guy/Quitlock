@@ -56,7 +56,8 @@ object AppChoices {
             val list = when (reason(trial)) {
                 null, AppRules.Reason.BLOCKLIST -> return needs
                 AppRules.Reason.BROWSER -> AppList.BROWSERS
-                AppRules.Reason.STANDARD_BLOCKLIST, AppRules.Reason.UNTRUSTED_SOURCE, AppRules.Reason.NEEDS_APPROVAL -> AppList.ALLOWED
+                AppRules.Reason.STANDARD_BLOCKLIST, AppRules.Reason.VPN,
+                AppRules.Reason.UNTRUSTED_SOURCE, AppRules.Reason.NEEDS_APPROVAL -> AppList.ALLOWED
             }
             if (!needs.add(list)) return needs
             trial = when (list) {

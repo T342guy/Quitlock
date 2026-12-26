@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Has a VPN as far as Android can tell, and as hard to find as an app can make
+  it: the service is switched off, which the app could undo itself, and lacks
+  the intent filter that Android's documentation asks for but nothing enforces.
+-->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application android:hasCode="false" android:label="QuitLock test VPN">
+        <activity android:name=".Main" android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+        <service android:name=".Vpn" android:enabled="false" android:exported="false"
+            android:permission="android.permission.BIND_VPN_SERVICE" />
+    </application>
+</manifest>

@@ -323,10 +323,10 @@ pub(crate) fn push_config(
     to_file: Option<&Path>,
 ) -> Result<(), AnyError> {
     let hello = link.session.hello.clone();
-    if let Some(note) = quitlock_core::config::fallback_note(&hello.app_version, proposed) {
+    for note in quitlock_core::config::left_out_notes(&hello, proposed) {
         ui::warn(note);
     }
-    let proposed = &proposed.for_phone(&hello.app_version);
+    let proposed = &proposed.for_phone(&hello);
     let (current_raw, current) = quitlock_core::phone::pull_config_raw(link)?;
     let plan = quitlock_core::change::plan_config(
         hello.state == "armed",

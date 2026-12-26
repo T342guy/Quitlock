@@ -257,7 +257,7 @@ pub fn run(
     let over_adb = quitlock_core::link::Reach {
         adb: reach.adb.clone(),
         transport: quitlock_core::link::Transport::Adb,
-        file_fallback: false,
+        ..quitlock_core::link::Reach::default()
     };
     crate::enrol(
         &over_adb,

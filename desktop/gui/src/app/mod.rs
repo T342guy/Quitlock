@@ -10,10 +10,11 @@ use quitlock_core::config::Config;
 use quitlock_core::invite::Invite;
 use quitlock_core::keys::{self, Signer};
 use quitlock_core::keystore::{Entry, KeyStore};
-use quitlock_core::link::{Reach, Transport, Via};
+use quitlock_core::link::{Reach, Via};
 use quitlock_core::phrase;
 use quitlock_core::status::PhoneStatus;
 use quitlock_core::watch::{Snapshot, Update, Watch};
+use quitlock_core::wifi::links::Links;
 use zeroize::Zeroizing;
 
 use crate::dialogs::{FileAnswer, FilePicker, KeyAnswer, KeyDialog, PhoneHash};
@@ -28,6 +29,7 @@ pub use frame::{logo, protections};
 mod images;
 mod search;
 mod unlock;
+mod wifi;
 
 use images::egui_extras_install;
 
@@ -88,6 +90,8 @@ pub enum Then {
     ShowPhrase,
     /// Make the key's PIN or password this role's phone PIN or password.
     PhoneSecret(Role),
+    /// Set this computer up to reach the phone over Wi-Fi.
+    LinkWifi,
 }
 
 impl Then {
@@ -98,6 +102,7 @@ impl Then {
             Then::JoinInPerson { .. } => "Unlock and join",
             Then::JoinFromInvite(_) => "Unlock and write the reply",
             Then::PhoneSecret(_) => "Unlock and send",
+            Then::LinkWifi => "Unlock and set up",
             _ => "Unlock and sign",
         }
     }
@@ -106,6 +111,8 @@ impl Then {
 /// What a page asks the window to do.
 pub enum Intent {
     Connect,
+    /// Connect over Wi-Fi, to the phone at this address.
+    ConnectAt(std::net::SocketAddrV4),
     Disconnect,
     Refresh,
     Go(Page),
@@ -159,6 +166,10 @@ pub enum Intent {
     Allow(quitlock_core::status::SuspendedApp),
     /// Open Choose apps.
     ChooseApps,
+    /// Open Settings with Wi-Fi turned on, to review and send.
+    TurnOnWifi,
+    /// Forget the connected phone's Wi-Fi link on this computer.
+    ForgetWifi,
 }
 
 /// What an opened file is for.
@@ -194,6 +205,7 @@ pub struct Shared<'a> {
     pub busy: bool,
     /// Why the last search for the phone stopped by itself.
     pub stopped: Option<&'a str>,
+    pub wifi: crate::wifi::Seen,
 }
 
 impl Shared<'_> {
@@ -252,6 +264,7 @@ pub struct App {
     /// A made-up phone is on show (`--demo`): never connect to a real one.
     demo: bool,
     search: search::Search,
+    wifi: crate::wifi::Seen,
 }
 
 impl Page {
@@ -264,11 +277,11 @@ impl Page {
     }
 }
 
-pub fn reach() -> Reach {
+/// Any way there is, Wi-Fi included for the phones set up in `store`.
+pub fn reach(store: &KeyStore) -> Reach {
     Reach {
-        adb: None,
-        transport: Transport::Auto,
-        file_fallback: false,
+        links: Some(Links::beside(store)),
+        ..Reach::default()
     }
 }
 
@@ -324,7 +337,7 @@ impl App {
         let keys = store.list().unwrap_or_default();
         let banner = unreadable_keys(&store);
         App {
-            watch: Watch::start(reach(), false, move || wake.request_repaint()),
+            watch: Watch::start(reach(&store), false, move || wake.request_repaint()),
             conn: Conn::Idle,
             snap: None,
             page: start.unwrap_or(if keys.is_empty() {
@@ -348,6 +361,7 @@ impl App {
             closing: closing::Closing::No,
             demo: false,
             search: search::Search::default(),
+            wifi: crate::wifi::Seen::read(&Links::beside(&store), None),
             keys,
             store,
         }
@@ -360,6 +374,7 @@ impl App {
         self.settings.phone_read(&snap);
         self.approvals.phone_read(&snap);
         self.snap = Some(snap);
+        self.look_at_wifi();
     }
 
     /// Show a made-up phone and stay away from real ones (`--demo`).
@@ -395,6 +410,7 @@ impl App {
                     self.approvals.phone_read(&snap);
                     self.send_held(&snap);
                     self.snap = Some(snap);
+                    self.look_at_wifi();
                 }
                 Update::Lost { why, retrying } => {
                     self.conn = if retrying {
@@ -498,6 +514,7 @@ impl App {
                 })
             }
             Answer::Waiting(result) => self.approvals.waiting_read(result),
+            Answer::Linked(result) => self.wifi_linked(result),
             // `choosing_answer` takes these.
             Answer::Apps(_) | Answer::Icons(_) => {}
             Answer::File(Ok(out)) => {
@@ -537,7 +554,7 @@ impl App {
     fn handle(&mut self, ctx: &egui::Context, intent: Intent) {
         match intent {
             // Setup has the phone: connecting as well would use it twice at once.
-            Intent::Connect if self.held => {
+            Intent::Connect | Intent::ConnectAt(_) if self.held => {
                 self.banner = Some(Banner {
                     good: false,
                     text:
@@ -545,7 +562,7 @@ impl App {
                             .into(),
                 });
             }
-            Intent::Connect if self.demo => {
+            Intent::Connect | Intent::ConnectAt(_) if self.demo => {
                 self.banner = Some(Banner {
                     good: false,
                     text: "A made-up phone is on show (--demo), so the app does not connect."
@@ -556,6 +573,11 @@ impl App {
                 self.search.restart();
                 self.conn = Conn::Connecting(None);
                 self.watch.connect();
+            }
+            Intent::ConnectAt(address) => {
+                self.search.restart();
+                self.conn = Conn::Connecting(None);
+                self.watch.connect_at(Some(address));
             }
             Intent::Disconnect => self.watch.disconnect(),
             Intent::Refresh => self.watch.refresh(),
@@ -657,12 +679,22 @@ impl App {
             Intent::ChooseApps => self.choose_apps(),
             Intent::Allow(app) => {
                 let banner = self.settings.allow(&app);
-                if banner.good {
-                    self.page = Page::Settings;
-                }
-                self.banner = Some(banner);
+                self.review(banner);
             }
+            Intent::TurnOnWifi => {
+                let banner = self.settings.turn_on_wifi();
+                self.review(banner);
+            }
+            Intent::ForgetWifi => self.forget_wifi(),
         }
+    }
+
+    /// A change was put into Settings: open them to review and send it.
+    fn review(&mut self, banner: Banner) {
+        if banner.good {
+            self.page = Page::Settings;
+        }
+        self.banner = Some(banner);
     }
 
     fn shared(&self) -> Shared<'_> {
@@ -672,6 +704,7 @@ impl App {
             keys: &self.keys,
             busy: !self.jobs.is_empty(),
             stopped: self.search.stopped(),
+            wifi: self.wifi,
         }
     }
 
@@ -781,6 +814,7 @@ impl eframe::App for App {
                     keys: &self.keys,
                     busy: !self.jobs.is_empty(),
                     stopped: self.search.stopped(),
+                    wifi: self.wifi,
                 };
                 let page_intents = match self.page {
                     Page::Phone => self.phone.ui(ui, &shared),
@@ -837,3 +871,5 @@ mod choosing_tests;
 mod guide_tests;
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod wifi_tests;

@@ -9,6 +9,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use crate::cjson::Value;
+use crate::session::Hello;
 
 /// The default DNS filter, Cloudflare's for families: adult sites and
 /// malware blocked, and nothing else (docs/src/dev/platform-facts.md,
@@ -155,14 +156,22 @@ pub fn fallback_supported(app_version: &str) -> bool {
     !RELEASES_WITHOUT_FALLBACK.contains(&app_version)
 }
 
-/// What to tell the person when `proposed` names a fallback filter that the
-/// phone with app `app_version` does not know, so it is left out.
-pub fn fallback_note(app_version: &str, proposed: &Config) -> Option<String> {
-    (proposed.dns_fallback.is_some() && !fallback_supported(app_version)).then(|| {
-        format!(
+/// What to tell the person about settings in `proposed` that the phone with
+/// this `hello` does not know, so that they are left out ([`Config::for_phone`]).
+pub fn left_out_notes(hello: &Hello, proposed: &Config) -> Vec<String> {
+    let app_version = &hello.app_version;
+    let mut notes = Vec::new();
+    if proposed.dns_fallback.is_some() && !fallback_supported(app_version) {
+        notes.push(format!(
             "This phone's app ({app_version}) does not know a fallback DNS filter, so it is left out. Update the app to use one."
-        )
-    })
+        ));
+    }
+    if proposed.wifi && hello.wifi_key.is_none() {
+        notes.push(format!(
+            "This phone's app ({app_version}) cannot connect over Wi-Fi, so that is left out. Update the app to use it."
+        ));
+    }
+    notes
 }
 
 /// Whether `name` is a well-formed Android package name (`com.example.app`).
@@ -254,12 +263,17 @@ impl Config {
         }
     }
 
-    /// This config as the phone with app `app_version` can take it: without
-    /// a fallback for a release that does not know one ([`fallback_supported`]).
-    pub fn for_phone(&self, app_version: &str) -> Config {
+    /// This config as the phone with this `hello` can take it: without a
+    /// fallback for a release that does not know one ([`fallback_supported`]),
+    /// or Wi-Fi for an app without the Wi-Fi link. Such a phone would keep
+    /// them as unknown keys and count every later change as loosening.
+    pub fn for_phone(&self, hello: &Hello) -> Config {
         let mut config = self.clone();
-        if !fallback_supported(app_version) {
+        if !fallback_supported(&hello.app_version) {
             config.dns_fallback = None;
+        }
+        if hello.wifi_key.is_none() {
+            config.wifi = false;
         }
         config
     }

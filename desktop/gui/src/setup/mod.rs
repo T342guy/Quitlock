@@ -10,6 +10,7 @@ use quitlock_core::github;
 use quitlock_core::keys::{self, Signer};
 use quitlock_core::keystore::{Entry, KeyStore};
 use quitlock_core::provision;
+use quitlock_core::wifi::links::Links;
 
 use crate::app::{Intent, Opening, Page as Nav, Shared, Then};
 use crate::dialogs::PhoneHash;
@@ -112,7 +113,7 @@ impl Page {
             confirm_remove: None,
             browsers_saved: false,
             apk: ApkFrom::GitHub,
-            editor: Editor::new(Config::default_config()),
+            editor: Editor::new(Config::default_config()).offering_wifi(),
             run: None,
             lines: Vec::new(),
             outcome: None,
@@ -663,6 +664,9 @@ impl Page {
                     .unwrap_or_else(|| "none".into()),
             );
             theme::field(ui, "Delay", self.editor.draft.delay_text());
+            if self.editor.draft.wifi {
+                theme::field(ui, "Wi-Fi", "on, for this computer too");
+            }
             ui.add_space(6.0);
             theme::prose(
                 ui,
@@ -785,8 +789,9 @@ impl Page {
         let apk = self.apk.clone();
         self.lines.clear();
         self.outcome = None;
+        let links = Links::beside(&self.store);
         let task = Task::spawn(ctx, move || {
-            set_up(&reporter, signer, phone_secret, apk, config)
+            set_up(&reporter, signer, phone_secret, apk, config, &links)
         });
         self.run = Some((progress, task));
     }

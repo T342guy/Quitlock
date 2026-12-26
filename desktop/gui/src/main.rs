@@ -24,6 +24,7 @@ mod theme;
 mod update;
 #[cfg(target_os = "linux")]
 mod usb;
+mod wifi;
 
 use std::sync::Arc;
 

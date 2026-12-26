@@ -147,6 +147,8 @@ pub struct Editor {
     /// The fallback filter as typed; empty for none.
     fallback: String,
     fallback_dns: DnsCheck,
+    /// Offer connecting over Wi-Fi: the phone can, or may once set up.
+    offer_wifi: bool,
 }
 
 impl Editor {
@@ -157,7 +159,14 @@ impl Editor {
             inputs: Default::default(),
             dns: DnsCheck::default(),
             fallback_dns: DnsCheck::default(),
+            offer_wifi: false,
         }
+    }
+
+    /// Offer connecting over Wi-Fi ([`Self::offer_wifi`]).
+    pub fn offering_wifi(mut self) -> Editor {
+        self.offer_wifi = true;
+        self
     }
 
     /// Everything to edit, with `after_main` after the main settings. Returns
@@ -239,6 +248,16 @@ impl Editor {
             .on_hover_text("Google's classification of adult sites. Other browsers may ignore it.");
         });
         after_main(ui);
+        if self.offer_wifi || self.draft.wifi {
+            theme::island(ui, |ui| {
+                theme::title(ui, "Connecting");
+                theme::tick(ui, &mut self.draft.wifi, "Also connect over Wi-Fi");
+                theme::muted(
+                    ui,
+                    "Without the cable, while QuitLock is open on the phone. Only a computer set up with one of the phone's keys gets an answer, and every change still needs a key.",
+                );
+            });
+        }
         crate::services::ui(ui, &mut self.draft);
         for (i, list) in LISTS.iter().enumerate() {
             let input = &mut self.inputs[i];
@@ -427,6 +446,24 @@ impl Page {
         }
     }
 
+    /// Open the settings being edited (or the phone's) with Wi-Fi on, to
+    /// review and send.
+    pub fn turn_on_wifi(&mut self) -> Banner {
+        let Some(editor) = &mut self.editor else {
+            return Banner {
+                good: false,
+                text: "The phone's settings have not been read yet. Connect, then try again."
+                    .into(),
+            };
+        };
+        editor.draft.wifi = true;
+        self.dirty = true;
+        Banner {
+            good: true,
+            text: "Turned Wi-Fi on here. Review the change, then send it; on an armed phone it waits out the delay. Once it is on, set this computer up on the Phone page.".into(),
+        }
+    }
+
     /// What Choose apps starts from: the phone's settings, and those being
     /// edited.
     pub fn choosing(&self) -> Option<(Config, Config)> {
@@ -517,6 +554,9 @@ impl Page {
             return intents;
         }
 
+        if let Some(editor) = &mut self.editor {
+            editor.offer_wifi = shared.snap.is_some_and(|s| s.hello.wifi_key.is_some());
+        }
         let status = shared.snap.map(|s| s.status.clone()).unwrap_or_default();
         egui::Panel::right("review")
             .exact_size(330.0)
@@ -573,13 +613,15 @@ impl Page {
                 return;
             };
             // As the phone will take it: sending leaves out what it does not know.
-            let app_version = shared.snap.map_or("", |s| s.hello.app_version.as_str());
+            let hello = shared.snap.map(|s| &s.hello);
+            let as_taken =
+                hello.map_or_else(|| editor.draft.clone(), |h| editor.draft.for_phone(h));
             let plan: ConfigPlan = change::plan_config(
                 status.armed(),
                 status.partnered(),
                 base.to_value(),
                 base,
-                &editor.draft.for_phone(app_version),
+                &as_taken,
             )
             .under(status);
             if plan.is_empty() {
@@ -593,7 +635,7 @@ impl Page {
             theme::prose(ui, plan.outcome_text());
             let warnings = config::needed_warning(&editor.draft)
                 .into_iter()
-                .chain(config::fallback_note(app_version, &editor.draft))
+                .chain(hello.map_or_else(Vec::new, |h| config::left_out_notes(h, &editor.draft)))
                 .chain(config::browser_warnings(&editor.draft));
             for warning in warnings {
                 theme::notice(ui, p.waiting, |ui| {

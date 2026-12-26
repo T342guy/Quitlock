@@ -7,6 +7,7 @@ use ed25519_dalek::SigningKey;
 use crate::inspect::{KnownKey, fingerprint};
 use crate::keyfile::{self, KdfParams};
 use crate::keystore::{self, Entry, KeyStore};
+use crate::wifi::links::Links;
 use crate::{Error, phrase};
 
 /// How many times a mistyped PIN or password may be typed.
@@ -19,9 +20,16 @@ pub struct Signer {
     pub key: SigningKey,
 }
 
-/// Unlock the key `name` with its PIN or password.
+/// Unlock the key `name` with its PIN or password. A Wi-Fi certificate it
+/// signed that is about to run out is signed again while it is unlocked
+/// (docs/src/protocol/wifi.md, "Link certificate").
 pub fn unlock(store: &KeyStore, name: &str, secret: &[u8]) -> Result<SigningKey, keystore::Error> {
-    store.load(name, secret)
+    let key = store.load(name, secret)?;
+    let renewed = crate::files::now_ms().and_then(|now| Links::beside(store).renew(&key, now));
+    if let Err(e) = renewed {
+        tracing::warn!(error = %e, "could not look after the Wi-Fi certificates");
+    }
+    Ok(key)
 }
 
 /// Whether unlocking failed only because the PIN or password was wrong, so

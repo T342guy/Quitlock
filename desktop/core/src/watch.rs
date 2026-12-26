@@ -4,10 +4,11 @@
 //! `quitlock dash` and the desktop app both use it; the thread that draws
 //! only reads [`Update`]s.
 
+use std::net::SocketAddrV4;
 use std::panic::{AssertUnwindSafe, catch_unwind};
-use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{self, Receiver, RecvTimeoutError, Sender};
+use std::sync::{Arc, Mutex};
 use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
 
@@ -94,6 +95,9 @@ const INTERNAL: &str = "an internal error in this program stopped the connection
 pub const REFRESH: Duration = Duration::from_secs(5);
 /// After a failed connection, how long before trying again.
 pub const RETRY: Duration = Duration::from_secs(3);
+/// While no phone is there, how often to search the local network for one
+/// set up for Wi-Fi. Between searches only its last address is tried.
+const SEARCH_EVERY: Duration = Duration::from_secs(10);
 
 /// The log as read so far on this connection: entries are numbered and only
 /// ever added, so each refresh asks only for those after the last one.
@@ -140,6 +144,7 @@ pub struct Watch<T: Send + 'static> {
     quit: Arc<AtomicBool>,
     /// Stops a connection attempt under way.
     cancel: Arc<AtomicBool>,
+    address: Arc<Mutex<Option<SocketAddrV4>>>,
     handle: Option<JoinHandle<()>>,
     next_id: u64,
 }
@@ -153,12 +158,14 @@ impl<T: Send + 'static> Watch<T> {
         let (asks, asks_rx) = mpsc::channel();
         let quit = Arc::new(AtomicBool::new(false));
         let cancel = Arc::new(AtomicBool::new(false));
+        let address = Arc::new(Mutex::new(reach.address));
         let worker = Worker {
             reach,
             updates: updates_tx,
             asks: asks_rx,
             quit: quit.clone(),
             cancel: cancel.clone(),
+            address: address.clone(),
             wake: Box::new(wake),
         };
         let handle = std::thread::spawn(move || worker.run(connect_now));
@@ -167,6 +174,7 @@ impl<T: Send + 'static> Watch<T> {
             asks,
             quit,
             cancel,
+            address,
             handle: Some(handle),
             next_id: 0,
         }
@@ -178,6 +186,12 @@ impl<T: Send + 'static> Watch<T> {
     }
 
     pub fn connect(&self) {
+        self.connect_at(None);
+    }
+
+    /// Connect, looking on Wi-Fi only at `address`, if one is given.
+    pub fn connect_at(&self, address: Option<SocketAddrV4>) {
+        *self.address.lock().unwrap_or_else(|e| e.into_inner()) = address;
         self.cancel.store(false, Ordering::Relaxed);
         let _ = self.asks.send(Ask::Connect);
     }
@@ -231,6 +245,8 @@ struct Worker<T> {
     asks: Receiver<Ask<T>>,
     quit: Arc<AtomicBool>,
     cancel: Arc<AtomicBool>,
+    /// Where a person said the phone is on Wi-Fi ([`Watch::connect_at`]).
+    address: Arc<Mutex<Option<SocketAddrV4>>>,
     wake: Box<dyn Fn() + Send>,
 }
 
@@ -301,6 +317,8 @@ impl<T: Send + 'static> Worker<T> {
         // The last reason a connection failed, logged only when it changes:
         // retries come every few seconds.
         let mut last_why: Option<String> = None;
+        let mut reach = self.reach.clone();
+        let mut searched: Option<Instant> = None;
         loop {
             if !connecting {
                 self.send(Update::Idle);
@@ -311,18 +329,21 @@ impl<T: Send + 'static> Worker<T> {
             }
             // Not reset here (idle and Watch::connect do): a retry after a
             // pause would otherwise lose a Disconnect pressed just before.
+            reach.address = *self.address.lock().unwrap_or_else(|e| e.into_inner());
+            reach.no_search = searched.is_some_and(|at| at.elapsed() < SEARCH_EVERY);
+            if !reach.no_search {
+                searched = Some(Instant::now());
+            }
             let link = {
                 let mut told = |w: Waiting| self.send(Update::Waiting(w));
                 let stop = || self.quitting() || self.cancel.load(Ordering::Relaxed);
                 // A bug while connecting must not end this thread: the
                 // window would wait for it for ever.
-                catch_unwind(AssertUnwindSafe(|| {
-                    link::connect(&self.reach, &mut told, &stop)
-                }))
-                .unwrap_or_else(|_| {
-                    tracing::error!("a bug stopped a connection attempt");
-                    Err(INTERNAL.into())
-                })
+                catch_unwind(AssertUnwindSafe(|| link::connect(&reach, &mut told, &stop)))
+                    .unwrap_or_else(|_| {
+                        tracing::error!("a bug stopped a connection attempt");
+                        Err(INTERNAL.into())
+                    })
             };
             let mut link = match link {
                 Ok(link) => link,

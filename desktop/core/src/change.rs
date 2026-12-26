@@ -128,14 +128,14 @@ pub fn refusal(status: &PhoneStatus, plan: &ConfigPlan) -> Option<&'static str> 
 
 /// Plan `proposed` against the phone's settings and seal it, signed by `key`
 /// (none: a draft), without sending it. No bundle when nothing differs.
-/// Refuses what the phone would refuse now. A fallback DNS filter is left
-/// out for a phone that does not know one ([`Config::for_phone`]).
+/// Refuses what the phone would refuse now. What the phone's app does not
+/// know is left out ([`Config::for_phone`]).
 pub fn prepare_config(
     link: &mut Link,
     key: Option<&SigningKey>,
     proposed: &Config,
 ) -> Result<(ConfigPlan, Option<Sealed>), Error> {
-    let proposed = &proposed.for_phone(&link.session.hello.app_version);
+    let proposed = &proposed.for_phone(&link.session.hello);
     let (current_raw, current) = phone::pull_config_raw(link)?;
     let raw_status = link.session.request("status")?;
     let status = PhoneStatus::parse(&raw_status);
@@ -186,7 +186,7 @@ pub fn send_config(
     proposed: &Config,
 ) -> Result<ConfigSent, Error> {
     // As prepare_config sends it, so the read-back compares the same config.
-    let proposed = &proposed.for_phone(&link.session.hello.app_version);
+    let proposed = &proposed.for_phone(&link.session.hello);
     let (plan, sealed) = prepare_config(link, key, proposed)?;
     let Some(sealed) = sealed else {
         return Ok(ConfigSent {
@@ -272,6 +272,24 @@ mod tests {
         assert_eq!(plan.changes.len(), 1);
         assert!(plan.changes[0].text.contains("fallback DNS filter"));
         assert!(!plan.tightening && sealed.is_some());
+    }
+
+    /// The same for Wi-Fi, which a phone that sends no `wifi_key` lacks.
+    #[test]
+    fn wifi_is_left_out_for_an_app_that_does_not_know_it() {
+        let older = crate::fake_phone::parsed_hello();
+        let newer = crate::session::Hello {
+            wifi_key: Some([1; 32]),
+            ..older.clone()
+        };
+        let wanted = Config {
+            wifi: true,
+            ..Config::default_config()
+        };
+        assert!(!wanted.for_phone(&older).wifi);
+        assert!(wanted.for_phone(&newer).wifi);
+        assert_eq!(crate::config::left_out_notes(&older, &wanted).len(), 1);
+        assert!(crate::config::left_out_notes(&newer, &wanted).is_empty());
     }
 
     #[test]

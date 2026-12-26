@@ -38,6 +38,10 @@ snow = { version = "0.10.3", default-features = false, features = ["std", "use-c
 # Already in the build through ed25519-dalek; used directly for the Wi-Fi
 # link's X25519 public keys.
 curve25519-dalek = { version = "5.1.0", default-features = false }
+# The networks this computer is on, to look for the phone on each
+# (core/src/wifi/search.rs). The standard library cannot list them, and
+# doing it by hand takes unsafe code on Linux and more on Windows.
+if-addrs = "0.16.0"
 getrandom = "0.4.3"
 rpassword = "7.5.5"
 zeroize = "1.9.1"

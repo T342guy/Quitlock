@@ -3,7 +3,7 @@
 
 use std::path::PathBuf;
 
-use quitlock_core::config::Config;
+use quitlock_core::config::{Config, left_out_notes};
 use quitlock_core::github;
 use quitlock_core::keys::Signer;
 use quitlock_core::link::{self, Reach, Transport};
@@ -11,6 +11,7 @@ use quitlock_core::phone::{self, Enrolled};
 use quitlock_core::preflight::{self, Finding};
 use quitlock_core::provision::{self, Preflight};
 use quitlock_core::release::{self, Build};
+use quitlock_core::wifi::{self, links::Links};
 
 use crate::dialogs::PhoneHash;
 use crate::task::Reporter;
@@ -133,6 +134,7 @@ pub(super) fn set_up(
     phone_secret: Option<PhoneHash>,
     apk: ApkFrom,
     config: Config,
+    links: &Links,
 ) -> Result<String, String> {
     // Fixed sentences, so they can be logged as shown.
     let done = |t: &str| {
@@ -197,7 +199,7 @@ pub(super) fn set_up(
         let over_adb = Reach {
             adb: None,
             transport: Transport::Adb,
-            file_fallback: false,
+            ..Reach::default()
         };
         let mut link = link::connect(
             &over_adb,
@@ -215,9 +217,30 @@ pub(super) fn set_up(
             None => None,
         };
         doing("Sending your key and settings");
+        for note in left_out_notes(&link.session.hello, &config) {
+            say.send(Line::Warn(note));
+        }
+        let wants_wifi = config.wifi && link.session.hello.wifi_key.is_some();
         let enrolled = phone::enrol(&mut link, &signer, &[], None, &config, hashed.as_ref());
         link.finish();
-        Ok(match enrolled? {
+        let enrolled = enrolled?;
+        if wants_wifi {
+            // A connection of its own: a phone just enrolled has a new device ID.
+            let linked = link::connect(&over_adb, &mut |_| {}, &|| false)
+                .map_err(quitlock_core::Error::from)
+                .and_then(|mut link| {
+                    let linked = wifi::set_up(&mut link, links, &signer);
+                    link.finish();
+                    linked
+                });
+            match linked {
+                Ok(()) => done("This computer can connect over Wi-Fi too, while QuitLock is open on the phone."),
+                Err(e) => say.send(Line::Warn(format!(
+                    "This computer is not set up for Wi-Fi: {e}. Try again later from the Phone page."
+                ))),
+            }
+        }
+        Ok(match enrolled {
             Enrolled::Fresh { .. } => {
                 done("Your key and settings are on the phone, and read back the same.");
                 if hashed.is_some() {

@@ -128,6 +128,12 @@ fn text(value: &Value, key: &str) -> Result<String, Error> {
     }
 }
 
+fn key_from_hex(text: &str) -> Option<[u8; 32]> {
+    let mut key = [0; 32];
+    hex::decode_to_slice(text, &mut key).ok()?;
+    Some(key)
+}
+
 /// A list of strings, or empty when missing.
 pub fn strings(value: &Value, key: &str) -> Vec<String> {
     match value.get(key) {
@@ -173,6 +179,9 @@ pub struct Hello {
     /// It answers `apps` and `app_icons` ([`crate::apps`]). An older app
     /// does not say so, and would end the connection if asked.
     pub apps: bool,
+    /// The phone's static key on the Wi-Fi link (docs/src/protocol/wifi.md).
+    /// An older app has no such link and does not send it.
+    pub wifi_key: Option<[u8; 32]>,
 }
 
 /// The phone's answer to a bundle.
@@ -223,6 +232,10 @@ impl<S: Read + Write> Session<S> {
             pairing: matches!(value.get("pairing"), Some(Value::Bool(true))),
             partner_ready: matches!(value.get("partner_ready"), Some(Value::Bool(true))),
             apps: matches!(value.get("apps"), Some(Value::Bool(true))),
+            wifi_key: match value.get("wifi_key") {
+                Some(Value::String(key)) => key_from_hex(key),
+                _ => None,
+            },
         };
         // Not the device ID: it tells phones apart, and a log may be shared.
         tracing::info!(
@@ -232,6 +245,7 @@ impl<S: Read + Write> Session<S> {
             mode = %hello.mode,
             pairing = hello.pairing,
             apps = hello.apps,
+            wifi = hello.wifi_key.is_some(),
             "hello"
         );
         Ok(Session { stream, hello })

@@ -119,6 +119,14 @@ fn provider_is_the_registered_domain() {
     ));
 }
 
+/// The hello of a phone whose app is `version`.
+fn with_app(version: &str) -> crate::session::Hello {
+    crate::session::Hello {
+        app_version: version.into(),
+        ..crate::fake_phone::parsed_hello()
+    }
+}
+
 /// Phones on 1.0.0-rc1 and rc2 would keep a fallback as an unknown key and
 /// count every later change as loosening, so they never get one.
 #[test]
@@ -126,10 +134,10 @@ fn a_fallback_is_left_out_for_phones_that_do_not_know_it() {
     let mut config = Config::default_config();
     config.dns_fallback = Some("filter.example.net".into());
     for old in ["1.0.0-rc1", "1.0.0-rc2"] {
-        assert_eq!(config.for_phone(old).dns_fallback, None, "{old}");
+        assert_eq!(config.for_phone(&with_app(old)).dns_fallback, None, "{old}");
     }
     for new in ["1.0.0-rc3", "1.0.0", "1.1.0", "0.0.0", "dev"] {
-        assert_eq!(config.for_phone(new), config, "{new}");
+        assert_eq!(config.for_phone(&with_app(new)), config, "{new}");
     }
 }
 
@@ -165,18 +173,14 @@ fn fallback_problems_are_named() {
     }
 
     let set = with("adult-filter-dns.cleanbrowsing.org");
-    assert!(fallback_note("1.0.0-rc2", &set).is_some_and(|n| n.contains("1.0.0-rc2")));
-    assert_eq!(fallback_note("1.0.0", &set), None);
-    assert_eq!(
-        fallback_note(
-            "1.0.0-rc2",
-            &Config {
-                dns_fallback: None,
-                ..set
-            }
-        ),
-        None
-    );
+    let notes = left_out_notes(&with_app("1.0.0-rc2"), &set);
+    assert!(notes.len() == 1 && notes[0].contains("1.0.0-rc2"));
+    assert!(left_out_notes(&with_app("1.0.0"), &set).is_empty());
+    let none = Config {
+        dns_fallback: None,
+        ..set
+    };
+    assert!(left_out_notes(&with_app("1.0.0-rc2"), &none).is_empty());
 }
 
 /// Released phones do not know `connect.wifi`, so the whole section goes on

@@ -1,10 +1,10 @@
-//! Reaching the app over adb or the USB accessory (Linux), and reading the
-//! hello. The few bounded waits are reported through a callback, so both the
+//! Reaching the app over adb, the USB accessory (Linux) or Wi-Fi
+//! ([`crate::wifi`]), and reading the hello. The few bounded waits are reported through a callback, so both the
 //! plain commands and the dashboard can show them their own way.
 
 use std::fmt;
 use std::io::{Read, Write};
-use std::net::TcpStream;
+use std::net::{SocketAddrV4, TcpStream};
 use std::path::PathBuf;
 use std::time::{Duration, Instant};
 
@@ -14,6 +14,9 @@ use crate::aoa;
 use crate::session::{self, Session};
 #[cfg(target_os = "linux")]
 use crate::udev;
+use crate::wifi::dial::{self, Failed};
+use crate::wifi::links::Links;
+use crate::wifi::noise::NoiseStream;
 
 pub const RELEASE_SOCKET: &str = "org.quitlock.session";
 pub const DEV_SOCKET: &str = "org.quitlock.dev.session";
@@ -23,7 +26,7 @@ const DEV_PACKAGE: &str = "org.quitlock.dev";
 const WAKE_ACTION: &str = "org.quitlock.LISTEN";
 
 /// How long between attempts when nothing else paces the wait.
-const POLL: Duration = Duration::from_millis(700);
+pub(crate) const POLL: Duration = Duration::from_millis(700);
 /// How long one attempt may wait on the USB accessory for the phone's answer.
 #[cfg(target_os = "linux")]
 const USB_BUDGET: Duration = Duration::from_millis(500);
@@ -31,30 +34,39 @@ const USB_BUDGET: Duration = Duration::from_millis(500);
 /// Which way to reach the phone (`--transport`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum Transport {
-    /// adb when the phone has it on; otherwise the USB accessory (Linux).
+    /// adb when the phone has it on; otherwise the USB accessory (Linux);
+    /// otherwise Wi-Fi, when this computer is set up for it with a phone.
     #[default]
     Auto,
     /// Only the USB accessory: no adb needed, and adb stays off on an armed phone. Linux only.
     Usb,
     /// Only adb. On an armed phone, tap Allow USB debugging on it first.
     Adb,
+    /// Only Wi-Fi, to a phone this computer was set up for with a cable.
+    Wifi,
 }
 
 impl Transport {
     fn usb(self) -> bool {
-        cfg!(target_os = "linux") && self != Transport::Adb
+        cfg!(target_os = "linux") && matches!(self, Transport::Auto | Transport::Usb)
     }
 
     fn adb(self) -> bool {
-        self != Transport::Usb
+        matches!(self, Transport::Auto | Transport::Adb)
     }
 }
 
-/// Where to find the phone: the transport, and the adb program if one is used.
+/// Where to find the phone: the transport, and what each needs.
 #[derive(Debug, Clone, Default)]
 pub struct Reach {
     pub adb: Option<PathBuf>,
     pub transport: Transport,
+    /// The phones this computer may reach over Wi-Fi; without it, none.
+    pub links: Option<Links>,
+    /// Where the phone is on Wi-Fi, when a person typed its address.
+    pub address: Option<SocketAddrV4>,
+    /// Do not search the network this time; only try where a phone was last.
+    pub no_search: bool,
     /// The command can write its bundle to a file instead (`--to-file`), so
     /// a failed connection may suggest that.
     pub file_fallback: bool,
@@ -97,6 +109,7 @@ pub enum Stream {
     Tcp(TcpStream),
     #[cfg(target_os = "linux")]
     Usb(Box<aoa::UsbStream>),
+    Wifi(Box<NoiseStream<TcpStream>>),
 }
 
 impl Read for Stream {
@@ -105,6 +118,7 @@ impl Read for Stream {
             Stream::Tcp(s) => s.read(buf),
             #[cfg(target_os = "linux")]
             Stream::Usb(s) => s.read(buf),
+            Stream::Wifi(s) => s.read(buf),
         }
     }
 }
@@ -115,6 +129,7 @@ impl Write for Stream {
             Stream::Tcp(s) => s.write(buf),
             #[cfg(target_os = "linux")]
             Stream::Usb(s) => s.write(buf),
+            Stream::Wifi(s) => s.write(buf),
         }
     }
 
@@ -123,6 +138,7 @@ impl Write for Stream {
             Stream::Tcp(s) => s.flush(),
             #[cfg(target_os = "linux")]
             Stream::Usb(s) => s.flush(),
+            Stream::Wifi(s) => s.flush(),
         }
     }
 }
@@ -132,6 +148,7 @@ impl Write for Stream {
 pub enum Via {
     Usb,
     Adb,
+    Wifi,
 }
 
 impl fmt::Display for Via {
@@ -139,6 +156,7 @@ impl fmt::Display for Via {
         f.write_str(match self {
             Via::Usb => "USB",
             Via::Adb => "adb",
+            Via::Wifi => "Wi-Fi",
         })
     }
 }
@@ -172,7 +190,7 @@ impl Link {
 }
 
 /// How long a locked phone has to be unlocked.
-const UNLOCK_WAIT: Duration = Duration::from_secs(60);
+pub(crate) const UNLOCK_WAIT: Duration = Duration::from_secs(60);
 /// After the wake-up, how long the app has to start listening.
 const WAKE_WAIT: Duration = Duration::from_secs(6);
 /// How long the phone has to answer over the USB accessory, the app chooser included.
@@ -185,8 +203,10 @@ const ADB_SETTLE: Duration = Duration::from_secs(10);
 pub const IO_TIMEOUT: Duration = Duration::from_secs(30);
 
 /// Reach the app (docs/src/design/connecting.md). Over adb when the phone has
-/// it on; otherwise, on Linux, over the USB accessory. Nothing on the phone
-/// needs a tap: the app serves any computer while the phone is unlocked.
+/// it on; otherwise, on Linux, over the USB accessory; otherwise over Wi-Fi,
+/// if this computer is set up for it. Nothing on the phone needs a tap: with
+/// a cable the app serves any computer while the phone is unlocked, and over
+/// Wi-Fi one set up for it, while QuitLock is open.
 /// Fails at once with what to do, except for two bounded waits, each reported
 /// once through `told`: for the phone to be unlocked, and for Android's
 /// accessory app chooser. `stop` is checked while waiting.
@@ -200,7 +220,15 @@ pub fn connect(
     let result = connect_inner(reach, told, stop);
     let ms = started.elapsed().as_millis() as u64;
     match &result {
-        Ok(link) => tracing::info!(via = %link.via, ms, "connected"),
+        Ok(link) => {
+            tracing::info!(via = %link.via, ms, "connected");
+            // A cable proves which phone this is, so its key can be trusted.
+            if let (Some(links), false) = (&reach.links, link.via == Via::Wifi)
+                && let Err(e) = links.learn(&link.session.hello)
+            {
+                tracing::warn!(error = %e, "could not look after the phones on Wi-Fi");
+            }
+        }
         // Debug: the desktop app retries every few seconds, and logs a
         // change of reason itself (watch.rs).
         Err(e) => tracing::debug!(ms, error = %e, "not connected"),
@@ -223,13 +251,69 @@ fn connect_inner(
         return Err("the USB accessory transport works on Linux only; use --transport adb".into());
     }
     let mut said: Vec<Waiting> = Vec::new();
-    let mut tell = |w: Waiting| {
+    if reach.transport == Transport::Wifi {
+        return over_wifi(reach, &mut once(&mut said, told), stop).map_err(|e| match e {
+            Failed::Silent(why) | Failed::Answered(why) => why,
+        });
+    }
+    let by_cable = match over_cable(reach, &mut once(&mut said, told), stop) {
+        Ok(link) => return Ok(link),
+        Err(why) => why,
+    };
+    // A locked phone was found, and says the same on Wi-Fi.
+    let locked = said.contains(&Waiting::Unlock);
+    if reach.transport != Transport::Auto || locked || stop() || !has_links(reach) {
+        return Err(by_cable);
+    }
+    tracing::debug!(why = %by_cable, "no phone on a cable; trying Wi-Fi");
+    over_wifi(reach, &mut once(&mut said, told), stop).map_err(|e| match e {
+        Failed::Answered(why) => why,
+        Failed::Silent(why) => format!("{by_cable}\nOver Wi-Fi: {why}"),
+    })
+}
+
+/// `told`, for each wait only once.
+fn once<'a>(
+    said: &'a mut Vec<Waiting>,
+    told: &'a mut dyn FnMut(Waiting),
+) -> impl FnMut(Waiting) + 'a {
+    move |w| {
         if !said.contains(&w) {
             said.push(w);
             told(w);
         }
-    };
+    }
+}
 
+/// Whether a phone was set up here for Wi-Fi. A file that cannot be read
+/// counts, so that the attempt says what is wrong with it.
+fn has_links(reach: &Reach) -> bool {
+    let links = reach.links.as_ref();
+    links.is_some_and(|l| l.all().map_or(true, |phones| !phones.is_empty()))
+}
+
+fn over_wifi(
+    reach: &Reach,
+    tell: &mut dyn FnMut(Waiting),
+    stop: &dyn Fn() -> bool,
+) -> Result<Link, Failed> {
+    let Some(links) = &reach.links else {
+        return Err(Failed::Silent("Wi-Fi is not used here".into()));
+    };
+    let session = dial::connect(links, reach.address, !reach.no_search, tell, stop)?;
+    Ok(Link {
+        session,
+        via: Via::Wifi,
+        forward: None,
+    })
+}
+
+/// Over adb or the USB accessory, whichever `reach` allows.
+fn over_cable(
+    reach: &Reach,
+    mut tell: &mut dyn FnMut(Waiting),
+    stop: &dyn Fn() -> bool,
+) -> Result<Link, String> {
     // adb first: when it works it keeps the phone's file transfer as it is.
     let mut adb_problem: Option<PhoneProblem> = None;
     if reach.transport.adb() {

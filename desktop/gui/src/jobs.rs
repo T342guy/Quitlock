@@ -19,6 +19,7 @@ use quitlock_core::link::Link;
 use quitlock_core::phone::{self, DAY_MS, Effect, PARTNER_DAYS, device_id_of};
 use quitlock_core::phone_secret::Hashed;
 use quitlock_core::status::PhoneStatus;
+use quitlock_core::wifi::{self, links::Links};
 
 use crate::dialogs::PhoneHash;
 use crate::people::HeldSecret;
@@ -33,10 +34,17 @@ pub enum Answer {
     File(Result<FileOut, String>),
     /// A partner joined in person.
     Joined(Result<Joined, String>),
+    /// This computer was set up for the phone over Wi-Fi, or why not.
+    Linked(Result<(), String>),
     /// The apps on the phone, for Choose apps.
     Apps(Result<Vec<InstalledApp>, String>),
     /// Icons of apps, by package ID; an app with none to show is left out.
     Icons(HashMap<String, egui::ColorImage>),
+}
+
+/// Set this computer up to reach the phone over Wi-Fi.
+pub fn link_wifi(link: &mut Link, links: &Links, signer: &Signer) -> Answer {
+    Answer::Linked(wifi::set_up(link, links, signer).map_err(|e| e.to_string()))
 }
 
 /// The apps on the phone ([`crate::choose_apps`]).

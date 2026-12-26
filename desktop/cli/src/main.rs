@@ -18,6 +18,7 @@ use quitlock_core::phone::{
 };
 use quitlock_core::release::ApkSource;
 use quitlock_core::session::BundleResult;
+use quitlock_core::wifi::links::Links;
 use ui::{Paint, paint};
 
 mod args;
@@ -37,6 +38,7 @@ mod status;
 mod tui;
 mod ui;
 mod update;
+mod wifi;
 
 use args::{
     Cli, Command, ConfigCommand, ExitCommand, KeyCommand, LogCommand, PartnerCommand,
@@ -271,9 +273,13 @@ fn run(cli: Cli) -> Result<(), AnyError> {
         None => KeyStore::default_dir()?,
     });
     ASSUME_YES.store(cli.yes, std::sync::atomic::Ordering::Relaxed);
+    let (transport, address) = wifi::transport(cli.transport.into(), cli.address.as_deref())?;
     let reach = &Reach {
         adb: cli.adb.clone(),
-        transport: cli.transport.into(),
+        transport,
+        links: Some(Links::beside(&store)),
+        address,
+        no_search: false,
         file_fallback: cli.command.writes_files(),
     };
 
@@ -582,6 +588,7 @@ fn run(cli: Cli) -> Result<(), AnyError> {
                 .collect();
             show_log(&lines, None)?;
         }
+        Command::Wifi(command) => wifi::run(reach, &store, command)?,
         Command::Send { bundle } => {
             let bytes = std::fs::read(&bundle).map_err(|e| format!("{}: {e}", bundle.display()))?;
             // Check it here first, so a bad file fails before any waiting.

@@ -17,8 +17,9 @@ use crate::update::{fetch_from_github, fetch_matching};
     version,
     about = "Set up a QuitLock phone and authorise changes to it over USB.",
     long_about = "Set up a QuitLock phone and authorise changes to it over USB.\n\n\
-        Commands that reach the phone need it plugged in and unlocked; nothing needs\n\
-        a tap. On an armed phone with no USB accessory (Windows, --transport adb), tap\n\
+        Commands that reach the phone need it plugged in and unlocked, or on the same\n\
+        Wi-Fi once `quitlock wifi link` has set that up; nothing needs a tap.\n\
+        On an armed phone with no USB accessory (Windows, --transport adb), tap\n\
         Allow USB debugging in QuitLock first. `quitlock dash` shows the phone\n\
         interactively.\n\n\
         Colour is used on a terminal; set NO_COLOR=1 to turn it off.",
@@ -34,9 +35,15 @@ pub(crate) struct Cli {
     pub(crate) adb: Option<PathBuf>,
 
     /// How to reach the phone: auto uses adb when the phone has USB debugging
-    /// on, otherwise the USB accessory (Linux only)
+    /// on, otherwise the USB accessory (Linux only), otherwise Wi-Fi when this
+    /// computer is set up for it
     #[arg(long, global = true, value_enum, default_value_t = TransportArg::Auto)]
     pub(crate) transport: TransportArg,
+
+    /// Connect over Wi-Fi to the phone at this address, as QuitLock shows it
+    /// on the phone, instead of searching the network
+    #[arg(long, global = true, value_name = "IP[:PORT]")]
+    pub(crate) address: Option<String>,
 
     /// Do not ask "Send it?" before a loosening change; for scripts
     #[arg(long, short = 'y', global = true)]
@@ -49,12 +56,15 @@ pub(crate) struct Cli {
 /// `--transport`: [`Transport`] with the help text clap shows.
 #[derive(Clone, Copy, clap::ValueEnum)]
 pub(crate) enum TransportArg {
-    /// adb when the phone has it on; otherwise the USB accessory (Linux).
+    /// adb when the phone has it on; otherwise the USB accessory (Linux);
+    /// otherwise Wi-Fi, when this computer is set up for it.
     Auto,
     /// Only the USB accessory: no adb needed, and adb stays off on an armed phone. Linux only.
     Usb,
     /// Only adb. On an armed phone, tap Allow USB debugging on it first.
     Adb,
+    /// Only Wi-Fi. Set it up first, over a cable: `quitlock wifi link`.
+    Wifi,
 }
 
 impl From<TransportArg> for Transport {
@@ -63,6 +73,7 @@ impl From<TransportArg> for Transport {
             TransportArg::Auto => Transport::Auto,
             TransportArg::Usb => Transport::Usb,
             TransportArg::Adb => Transport::Adb,
+            TransportArg::Wifi => Transport::Wifi,
         }
     }
 }
@@ -163,6 +174,9 @@ pub(crate) enum Command {
     /// Make your key's PIN or password your phone PIN or password too
     #[command(subcommand)]
     PhoneSecret(PhoneSecretCommand),
+    /// Connect to the phone over Wi-Fi, without a cable
+    #[command(subcommand)]
+    Wifi(WifiCommand),
     /// Send an already signed bundle to the phone
     Send {
         /// Bundle file
@@ -215,6 +229,34 @@ impl Command {
             _ => false,
         }
     }
+}
+
+#[derive(Subcommand)]
+pub(crate) enum WifiCommand {
+    /// Set this computer up to reach the phone over Wi-Fi
+    ///
+    /// Plug the phone in and unlock it. This asks for your key's PIN or
+    /// password once, and offers to turn Wi-Fi on in the phone's settings if
+    /// it is off. From then on any command finds the phone by itself while
+    /// QuitLock is open on it, on the same network. Every change is still
+    /// signed with your key.
+    Link {
+        /// Name of your owner or partner key (default: your only key)
+        #[arg(long, value_name = "NAME")]
+        key: Option<String>,
+    },
+    /// List the phones this computer is set up to reach over Wi-Fi
+    Status,
+    /// Forget a phone on this computer
+    ///
+    /// To shut out a computer you no longer have, use Forget computers on
+    /// Wi-Fi in QuitLock's Settings on the phone.
+    Forget {
+        /// The phone's device ID, as `quitlock wifi status` shows it. Needed
+        /// when there is more than one.
+        #[arg(value_name = "HEX")]
+        device_id: Option<String>,
+    },
 }
 
 /// Where an APK comes from: a file, or a GitHub release.

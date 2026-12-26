@@ -25,14 +25,41 @@ pub fn write_new(path: &Path, bytes: &[u8]) -> Result<(), Error> {
 
 /// Replace `path` with `bytes` all at once: a crash leaves the old file or the new one.
 pub fn replace_file(path: &Path, bytes: &[u8]) -> Result<(), Error> {
+    replace(path, bytes, false)
+}
+
+/// The same for a file only its owner may read, in a folder made for that if
+/// it is not there. On Windows it keeps the folder's permissions, as key
+/// files do ([`crate::keystore`]).
+pub fn replace_private_file(path: &Path, bytes: &[u8]) -> Result<(), Error> {
+    if let Some(dir) = path.parent().filter(|dir| !dir.exists()) {
+        std::fs::create_dir_all(dir).map_err(|e| format!("{}: {e}", dir.display()))?;
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            std::fs::set_permissions(dir, std::fs::Permissions::from_mode(0o700))
+                .map_err(|e| format!("{}: {e}", dir.display()))?;
+        }
+    }
+    replace(path, bytes, true)
+}
+
+fn replace(path: &Path, bytes: &[u8], private: bool) -> Result<(), Error> {
     let mut temp = path.as_os_str().to_owned();
     temp.push(".partial");
     let temp = PathBuf::from(temp);
     // A .partial left by an earlier run that was cut short is only ever ours.
-    std::fs::OpenOptions::new()
-        .write(true)
-        .create(true)
-        .truncate(true)
+    let _ = std::fs::remove_file(&temp);
+    let mut options = std::fs::OpenOptions::new();
+    options.write(true).create(true).truncate(true);
+    #[cfg(unix)]
+    if private {
+        use std::os::unix::fs::OpenOptionsExt;
+        options.mode(0o600);
+    }
+    #[cfg(not(unix))]
+    let _ = private;
+    options
         .open(&temp)
         .and_then(|mut file| {
             std::io::Write::write_all(&mut file, bytes)?;

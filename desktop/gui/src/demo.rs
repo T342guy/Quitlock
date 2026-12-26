@@ -17,7 +17,7 @@ use quitlock_core::status::{Pending, PhoneStatus, SuspendedApp, Waiting};
 use quitlock_core::watch::Snapshot;
 
 /// The states `--demo` can show.
-pub const STATES: [&str; 4] = ["unarmed", "armed", "counting", "partners"];
+pub const STATES: [&str; 5] = ["unarmed", "armed", "counting", "partners", "wifi"];
 
 /// A phone as the watch would report it, changed by `edit`.
 pub fn phone_state(edit: impl FnOnce(&mut Hello, &mut PhoneStatus)) -> Box<Snapshot> {
@@ -31,6 +31,7 @@ pub fn phone_state(edit: impl FnOnce(&mut Hello, &mut PhoneStatus)) -> Box<Snaps
         pairing: false,
         partner_ready: false,
         apps: true,
+        wifi_key: Some([4; 32]),
     };
     let mut status = PhoneStatus {
         state: "unarmed".into(),
@@ -117,6 +118,15 @@ pub fn phone(state: &str) -> Option<Box<Snapshot>> {
     let mut snap = match state {
         "unarmed" => phone_state(|_, s| s.owner_keys = vec![[1; 32]]),
         "armed" => phone_state(|_, s| armed(s)),
+        // On, and no computer set up for it.
+        "wifi" => {
+            let mut snap = phone_state(|_, s| armed(s));
+            snap.config = Some(Config {
+                wifi: true,
+                ..Config::default_config()
+            });
+            snap
+        }
         "counting" => phone_state(|_, s| {
             armed(s);
             s.pending = Some(Pending {

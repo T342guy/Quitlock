@@ -22,6 +22,8 @@ pub struct Page {
     confirm_exit: Option<bool>,
     /// The app's version, and its updates.
     update: crate::update::Card,
+    /// A phone set up for Wi-Fi, by its address.
+    finder: crate::wifi::Finder,
     /// The udev rule, offered when a connection fails for want of it.
     #[cfg(target_os = "linux")]
     usb: crate::usb::Card,
@@ -45,12 +47,12 @@ impl Page {
             // Where the last islands end when the page is shorter than the window.
             let bottom = ui.max_rect().top() + height;
             let Some(snap) = shared.snap else {
-                connect_card(ui, shared, &mut intents);
+                connect_card(ui, shared, &mut self.finder, &mut intents);
                 self.usb_card(ui, shared);
                 return;
             };
             if !shared.connected() {
-                connect_card(ui, shared, &mut intents);
+                connect_card(ui, shared, &mut self.finder, &mut intents);
                 self.usb_card(ui, shared);
                 theme::muted(ui, "Last read from the phone:");
             }
@@ -102,6 +104,7 @@ impl Page {
         }
         if s.has_keys() {
             theme::island(ui, |ui| people(ui, shared, snap, intents));
+            crate::wifi::card(ui, shared, intents);
             self.update.ui(ui, shared, snap, bottom, intents);
         } else {
             theme::island_to(ui, bottom, |ui| {
@@ -253,17 +256,27 @@ impl Page {
 }
 
 /// How to connect, the logo beside it, and how connecting goes.
-fn connect_card(ui: &mut egui::Ui, shared: &Shared, intents: &mut Vec<Intent>) {
+fn connect_card(
+    ui: &mut egui::Ui,
+    shared: &Shared,
+    finder: &mut crate::wifi::Finder,
+    intents: &mut Vec<Intent>,
+) {
     theme::island(ui, |ui| {
         const LOGO: f32 = 168.0;
         theme::beside(ui, LOGO, |steps, right| {
-            connecting(steps, shared, intents);
+            connecting(steps, shared, finder, intents);
             logo(right, LOGO);
         });
     });
 }
 
-fn connecting(ui: &mut egui::Ui, shared: &Shared, intents: &mut Vec<Intent>) {
+fn connecting(
+    ui: &mut egui::Ui,
+    shared: &Shared,
+    finder: &mut crate::wifi::Finder,
+    intents: &mut Vec<Intent>,
+) {
     let p = theme::palette(ui.ctx());
     ui.label(RichText::new("Connect to your phone").display(28.0));
     ui.add_space(4.0);
@@ -276,6 +289,12 @@ fn connecting(ui: &mut egui::Ui, shared: &Shared, intents: &mut Vec<Intent>) {
         ui,
         "On an armed phone, a computer without the USB accessory (Windows) needs Allow USB debugging (5 min), tapped in QuitLock on the phone.",
     );
+    if shared.wifi.any {
+        theme::prose(
+            ui,
+            "Or without the cable: open QuitLock on the phone, on the same network as this computer.",
+        );
+    }
     ui.add_space(10.0);
     match shared.conn {
         Conn::Idle => {
@@ -345,6 +364,9 @@ fn connecting(ui: &mut egui::Ui, shared: &Shared, intents: &mut Vec<Intent>) {
             ui.label(RichText::new(format!("Connected over {via}.")).color(p.held.text));
         }
     }
+    if !shared.connected() {
+        finder.ui(ui, shared, intents);
+    }
 }
 
 /// "dev" → "Dev".
@@ -357,7 +379,7 @@ fn capitalised_word(word: &str) -> String {
 }
 
 /// "the phone is locked" → "The phone is locked."
-fn capitalised(text: &str) -> String {
+pub fn capitalised(text: &str) -> String {
     let mut chars = text.chars();
     let mut out: String = chars
         .next()

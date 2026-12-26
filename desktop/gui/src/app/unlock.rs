@@ -74,6 +74,10 @@ impl App {
                 }
                 None => {}
             },
+            Then::LinkWifi => {
+                let links = Links::beside(&self.store);
+                self.run(move |link| jobs::link_wifi(link, &links, &signer));
+            }
             Then::Deliver(deliver) => {
                 self.run(move |link| jobs::deliver(link, Some(signer), deliver));
             }

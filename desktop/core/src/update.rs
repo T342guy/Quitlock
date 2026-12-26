@@ -303,13 +303,8 @@ mod tests {
         Hello {
             app_version: version.into(),
             build: build.into(),
-            device_id: "00".repeat(16),
             state: "armed".into(),
-            mode: "solo".into(),
-            last_seq: 1,
-            pairing: false,
-            partner_ready: false,
-            apps: false,
+            ..crate::fake_phone::parsed_hello()
         }
     }
 

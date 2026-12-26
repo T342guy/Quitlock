@@ -30,7 +30,7 @@ The config may name a fallback host, run by another provider (`dns.fallback_host
 | Restriction | Purpose |
 |---|---|
 | `DISALLOW_CONFIG_PRIVATE_DNS` | Lock DNS |
-| `DISALLOW_CONFIG_VPN` | Stop a VPN bypass |
+| `DISALLOW_CONFIG_VPN` | Stop a VPN bypass, together with the [rule for apps with a VPN](#app-rules) |
 | `DISALLOW_DEBUGGING_FEATURES` | Keep adb off outside a debugging window ([Connecting](connecting.md)) |
 | `DISALLOW_NETWORK_RESET` | Stop a network settings reset |
 | `DISALLOW_ADD_USER` | Stop a clean secondary user |
@@ -75,19 +75,31 @@ Checked on every package install (while QuitLock's process runs), at boot and on
 | `install_policy = "approval_required"` | Every new app is suspended until allowed |
 | `trusted_installers` | Default: the Play Store and F-Droid |
 | `blocklist` | Always suspended |
-| `allowlist` | Allowed apps, and apps on the standard blocklist allowed after all |
+| `allowlist` | Allowed apps, and apps on the standard blocklist or with a VPN allowed after all |
 | `browser_allowlist` | Browsers exempt from automatic suspension |
 
-- **The standard blocklist:** QuitLock's own list of apps that get around the DNS filter (`StandardBlocklist.kt`, [Apps QuitLock allows and blocks](../guide/app-lists.md)). Like `blocklist`, it covers apps installed before arming, whatever the install policy, and only `blocklist` comes before it. Unlike `blocklist`, an app on it runs if the config's `allowlist` names it; adding it there loosens, so it waits out the delay. `browser_allowlist` does not exempt from it. The list changes only with a new version of QuitLock. So far it holds proxy and tunnel apps, whose VPN modes are locked but whose proxies are not, and two apps that use their own DNS over HTTPS.
-- **Browsers:** any app that can open `http` or `https` links as a browser is suspended unless it is a managed browser (see above) or on `browser_allowlist`, whatever the install policy. This includes browsers installed before arming, such as one that came with the phone. A browser found in the baseline is remembered, so it stays suspended even if, once suspended, it no longer answers the browser query.
+- **The standard blocklist:** QuitLock's own list of apps that get around the DNS filter (`StandardBlocklist.kt`, [Apps QuitLock allows and blocks](../guide/app-lists.md)). Like `blocklist`, it covers apps installed before arming, whatever the install policy, and only `blocklist` comes before it. Unlike `blocklist`, an app on it runs if the config's `allowlist` names it; adding it there loosens, so it waits out the delay. `browser_allowlist` does not exempt from it. The list changes only with a new version of QuitLock. So far it holds proxy and tunnel apps, and two apps that use their own DNS over HTTPS.
+- **Browsers:** a browser is suspended unless it is a managed browser (see above) or on `browser_allowlist`, whatever the install policy. This includes browsers installed before arming, such as one that came with the phone. An app is a browser if any of these holds (`AppSigns.kt`):
+  - it opens `http` or `https` links to any site;
+  - it is in the [browser table](../guide/browsers.md#at-a-glance), by name;
+  - it offers other apps its Custom Tabs, as Tor Browser does;
+  - its files contain Firefox's engine (`libxul.so`);
+  - its files contain Tor, and it calls itself a browser or a dark web app in its name or package name. Tor alone is not enough: wallets and messengers contain it too ([platform facts](../dev/platform-facts.md), item 45).
+
+  The last three do not count for an app that came with the phone.
+- **Apps with a VPN:** an app that declares a VPN service (one guarded by `BIND_VPN_SERVICE`) is suspended unless `allowlist` names it, whatever the install policy, also when it was installed before arming. Android starts a VPN only for an app that declares one, so none can hide it. The lock on VPN settings stops most of them already, but not one approved before arming on Android 10 and 11, nor one approved through adb ([platform facts](../dev/platform-facts.md), item 7). Three kinds of app are left alone:
+  - browsers, which the browser rule alone judges, so that a managed or allowed one needs no second entry for a VPN of its own;
+  - apps that came with the phone, since suspending the wrong one could break it ([The phone stays usable](invariants.md#the-phone-stays-usable));
+  - essential apps (below).
+- **What an app is, is looked at again at every check,** since an update can make a browser of it or give it a VPN. Once found it is remembered, so an app stays suspended even if it no longer answers the question. An app is looked into again only after an update, and only the names of the libraries in its files are read.
 - Apps installed through adb (possible only while USB debugging is allowed) count as coming from an untrusted source.
 - **A trusted store itself runs.** F-Droid has to be installed from its web site, so it would count as coming from an untrusted source and be suspended. A store in `trusted_installers` whose signing certificate matches the one QuitLock knows for it (`Stores.kt`; so far F-Droid, `org.fdroid.fdroid`) is allowed however it was installed. The name alone is not enough: a sideloaded app can take any free package name, and one that passed for a trusted store would have its own installs trusted. Another store must be added to `allowlist`.
 - **Essential apps run however they were installed.** Some apps arrive after arming as parts of an app already on the phone: on a Samsung phone, pairing a watch or earbuds makes Samsung's app for them install a plugin itself, and that app is not a trusted installer, so the install policy would suspend it and the watch or earbuds would stop working. Two kinds of app pass the install policy, whatever the policy is (`Essentials.kt`):
   - an app on the list there, signed with the certificate given for it, however it was installed;
   - an app signed with a phone maker's certificate on the list there (so far Samsung's), installed by another app signed with the same certificate: the maker's own app installed a part of itself. The installer must be one the system recorded, not the adb shell or an install that may have come through adb. This covers plugins for watches and earbuds not yet on the list.
 
-  Certificates decide, as with stores: a name alone is not enough. The blocklist and the browser rule still apply. Changing either list takes a new version of QuitLock.
-- Apps already installed when the phone is armed are left alone unless they are on either blocklist or are browsers.
+  Certificates decide, as with stores: a name alone is not enough. The blocklist and the browser rule still apply; the VPN rule does not. Changing either list takes a new version of QuitLock.
+- Other apps already installed when the phone is armed are left alone, unless they are on either blocklist.
 - Suspension uses `setPackagesSuspended`. Some system packages cannot be suspended; failures are logged and shown in the status. If Android refuses to unsuspend an app that is allowed again, QuitLock tries again at every check, and the self-check names the app.
 - **What the phone needs is never suspended,** whatever the config, so the phone can always be unlocked and QuitLock reached ([The phone stays usable](invariants.md#the-phone-stays-usable); `AppRules.kept`):
   - core system apps: Settings, the system UI, the phone, telecom and emergency apps, the permission controller and the package installer, matched only against system apps, since another phone's system app name can be taken by a sideloaded one;
@@ -95,7 +107,7 @@ Checked on every package install (while QuitLock's process runs), at boot and on
   - if every app in one of those roles would be suspended, the one in use, whatever it is.
 
   An app installed after arming gets no protection from filling a role while another remains, so a new browser cannot escape the browser rule by also being a keyboard. The self-check names every app kept this way.
-- Updates to an app already allowed are not checked again.
+- Where an app came from is not checked again when it is updated.
 - To allow a suspended app: tap **Allow** next to it on the phone and approve the change, or add it to `allowlist` (a browser to `browser_allowlist`) and send the config from a desktop program (**Allow…** on the desktop app's Phone page, or `quitlock config push`). Either way it is a loosening change.
 
 ## Self-check

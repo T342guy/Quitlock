@@ -53,7 +53,7 @@ Blocked sites work in Chrome and Vivaldi. Another app can still show a page from
 
 ## Apps that were suspended
 
-With the default settings, an app installed from anywhere but the Play Store or F-Droid is suspended, and so is any browser QuitLock cannot configure, even one that came with the phone ([Browsers](browsers.md)). The phone lists the suspended apps and why, under **Checks and apps**, and so does the desktop app's Phone page.
+With the default settings, an app installed from anywhere but the Play Store or F-Droid is suspended, and so is any browser QuitLock cannot configure, even one that came with the phone ([Browsers](browsers.md)), and any app with a VPN ([Apps with a VPN](app-lists.md#apps-with-a-vpn)). The phone lists the suspended apps and why, under **Checks and apps**, and so does the desktop app's Phone page.
 
 To allow one, tap **Allow** next to it on the phone and approve the change, or press **Allow…** in the desktop app and send the change. To allow several at once, use **Choose apps…** in either. Either way it is a loosening change, so it waits out the delay.
 

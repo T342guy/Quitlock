@@ -5,6 +5,14 @@ description: "What each milestone of QuitLock added, newest first, with links to
 
 QuitLock was built in milestones. Each entry says what it added; the reasons for choices along the way are in [Decisions](decisions.md), and what is still unchecked in [Open items](open-items.md). The full record is in the git history.
 
+## 46. Apps with a VPN are suspended (2026-12-26)
+
+- **An armed phone suspends every app with a VPN,** such as Cloudflare's 1.1.1.1, also one installed before arming, unless it is on **Allowed apps** ([Apps with a VPN](../guide/app-lists.md#apps-with-a-vpn), [Decisions](decisions.md#apps-with-a-vpn-and-browsers-that-hide-2026-12-26)). The lock on VPN settings alone left gaps ([platform facts](platform-facts.md), item 7). An armed phone suspends them at the first check after the update. Browsers have their own rule, and apps that came with the phone are left alone.
+- **Browsers are found by more signs:** offering Custom Tabs, containing Firefox's engine, or containing Tor and calling themselves a browser. Before, one that opened no web links had to be known by name.
+- **Eleven more browsers with Tor or a proxy, and InviZible Pro,** are suspended by name ([Browsers](../guide/browsers.md#at-a-glance), [the standard blocklist](../guide/app-lists.md#the-standard-blocklist)).
+- **The Arm screen names every app it will suspend,** not only the first, and says that allowing one is free until then.
+- Checked on emulators with Android 10, 16 and 17, with real apps from F-Droid and Tor Browser; not yet on a phone or with apps from the Play Store ([manual checks](manual-checks.md#app-rules)).
+
 ## 45. OrNET is suspended (2026-12-26)
 
 - **OrNET,** a Tor browser on the Play Store, is in the browser table beside Tor Browser, so an armed phone suspends it, also when it was installed before ([Browsers](../guide/browsers.md)). The owner reported it: its traffic goes around the DNS filter, and it follows none of the browser settings. Not yet tried on a phone ([manual checks](manual-checks.md#app-rules)).

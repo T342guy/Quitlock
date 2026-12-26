@@ -102,7 +102,7 @@ The answer to `{"op":"status"}`:
 | `phone_secrets` | `owner` and `partner`, each present only when set: `pin` or `password`. |
 | `waiting` | Present only while a change waits ([Waiting changes](verification.md#waiting-changes)): `type`, `approved` and `needs` (lists of roles), `expires` (Unix milliseconds), `approved_partners` (the partner public keys that signed it) and `partners_needed` (how many more partners must). |
 | `partner_ready` | As in the hello, but read with each status, so a computer that stays connected sees the owner tap **Add a partner**. When it is missing, a reader uses the hello's. |
-| `suspended` | Present only while armed: the apps QuitLock keeps suspended, sorted by package, each `{"package":…,"reason":…}` with the reason as in the [event log](event-log.md)'s `app` entries (`blocklist`, `standard_blocklist`, `browser`, `untrusted_source`, `needs_approval`). Each may also have a `label`, the app's name for itself; it is missing for an app that has none, and from every version up to 1.0.0-rc4. The history already names these apps; this is the list as it stands. A reader treats a missing key as no list. |
+| `suspended` | Present only while armed: the apps QuitLock keeps suspended, sorted by package, each `{"package":…,"reason":…}` with the reason as in the [event log](event-log.md)'s `app` entries (`blocklist`, `standard_blocklist`, `browser`, `vpn`, `untrusted_source`, `needs_approval`). Each may also have a `label`, the app's name for itself; it is missing for an app that has none, and from every version up to 1.0.0-rc4. The history already names these apps; this is the list as it stands. A reader treats a missing key as no list. |
 
 ## Waiting change
 

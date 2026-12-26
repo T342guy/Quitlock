@@ -12,8 +12,9 @@ Each limit, in plain words:
 - **Allow USB debugging** turns USB debugging on for at most 5 minutes. It is opened only on the phone, logged and followed by a self-check, but it is a window. On Linux the computer uses the USB accessory instead and USB debugging stays off. On Windows a cable needs USB debugging for now; [Wi-Fi](desktop-app.md#without-a-cable), which is new, does not.
 - **Content inside apps that are not suspended** (social and messaging apps) is not filtered by QuitLock. What has been seen so far, app by app, is in [Content inside apps](content-in-apps.md).
 - **The DNS filter knows only the sites on its provider's list.** Newer kinds of site can be missing from it: the default filter lets many AI role-play chat sites through ([Content inside apps](content-in-apps.md#ai-chat-sites)).
-- **Browser detection** finds apps that declare they open web links. An app that shows web pages without declaring that is not recognised as a browser.
-- **Apps already installed when you arm** are left alone unless you block them (**Blocked apps** in Settings), except browsers: an unsupported browser is suspended even if it came with the phone ([Browsers](browsers.md)).
+- **Browser detection** finds apps that open web links, show web pages inside other apps or contain a browser's engine ([Browsers](browsers.md)). An app that shows web pages and gives no sign of it is not recognised as a browser.
+- **Apps already installed when you arm** are left alone unless you block them (**Blocked apps** in Settings), with three exceptions: unsupported browsers, even one that came with the phone ([Browsers](browsers.md)), apps with a VPN, and the apps on QuitLock's own blocklist ([Apps QuitLock allows and blocks](app-lists.md)).
+- **A VPN app that came with the phone** is not suspended. On Android 12 and later it cannot connect; on Android 10 and 11 one you approved before arming still can.
 - **An unsupported browser you allow** (under **Allowed browsers** in Settings) is filtered by DNS only, and not at all if it has its own VPN or proxy, such as Opera's.
 - **An app installed while QuitLock's process is not running** may run for up to about 15 minutes before it is suspended.
 - **Domain lists apply only inside supported browsers** ([Browsers](browsers.md)), and an allowlist entry cannot unblock a domain the DNS provider blocks.

@@ -99,7 +99,7 @@ Yes. After setup, nothing is enforced until you tap **Arm**, and until then Quit
 
 ### Will my apps still work?
 
-Yes. Apps from the Play Store and F-Droid run as normal. With the recommended settings, apps installed from anywhere else are suspended, and so are browsers QuitLock cannot configure. A suspended app is paused, not deleted, and you can allow it; like any loosening change, that waits out the delay ([Everyday use](everyday.md#apps-that-were-suspended)).
+Yes. Apps from the Play Store and F-Droid run as normal. With the recommended settings, apps installed from anywhere else are suspended, and so are browsers QuitLock cannot configure and apps with a VPN, which includes some security apps and password managers ([Apps with a VPN](app-lists.md#apps-with-a-vpn)). A suspended app is paused, not deleted, and you can allow it; like any loosening change, that waits out the delay ([Everyday use](everyday.md#apps-that-were-suspended)).
 
 ### Which browsers can I use?
 

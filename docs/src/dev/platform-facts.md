@@ -74,10 +74,11 @@ Other browsers (2026-12-05, from vendor documentation, not tested): Microsoft do
 
 - **Being device owner gives no exemption from package visibility filtering** (API 30 and later). Without a `<queries>` entry, `getPackageInfo` for a test app threw `NameNotFoundException` and `getInstalledPackages` left it out, on the API 36 emulator, with the app as device owner.
 - The app now holds `QUERY_ALL_PACKAGES`. It must see every installed app to judge it, and a `<queries>` element cannot name packages not known in advance. Play restricts this permission to listed uses; QuitLock is not published on Play (it is a device-owner app installed by the CLI), so this is accepted. API 29 has no visibility filtering and the permission does nothing there.
-- **Browser detection** asks the package manager for activities that handle `ACTION_VIEW` + `CATEGORY_BROWSABLE` for `http://` and `https://` links to a host that cannot exist (`quitlock-browser-check.invalid`, RFC 2606). An app that opens links only for its own sites does not match. New installs are asked about one package at a time; at each check, one query without a package finds browsers in the arming baseline, which are then remembered. `MATCH_ALL` is needed; without it the system answers only with the default browser. Checked by test with a code-free test app that declares only that intent filter (`android/testapps/browser`), on both images.
+- **Browser detection** asks the package manager for activities that handle `ACTION_VIEW` + `CATEGORY_BROWSABLE` for `http://` and `https://` links to a host that cannot exist (`quitlock-browser-check.invalid`, RFC 2606). An app that opens links only for its own sites does not match. One query at each check finds them all, and what it found is remembered. `MATCH_ALL` is needed; without it the system answers only with the default browser. Checked by test with a code-free test app that declares only that intent filter (`android/testapps/browser`), on both images.
 - **From the computer,** setup asks the same with `cmd package query-activities --components`, once with `--query-flags 0x20000` (`MATCH_ALL`) and once without, and adds known browsers from `pm list packages -e`. Not checked: which Android versions take `--query-flags`, and whether a query without it names only the default browser (on the [manual checklist](manual-checks.md)).
 - **Known browsers are matched by name as well.** Tor Browser does not answer that query (it does not offer to open links from other apps): on a Galaxy S20 FE (Android 13, 2026-12-05) it was left running while Firefox, Opera, Opera Mini and DuckDuckGo were suspended. Every package in the browser table (`Browsers.kt`) therefore counts as a browser whatever it answers.
-- **Cannot be detected:** an app that shows web pages without declaring that it opens links (a "browser" inside another app). That is outside what the rules can see; see [Known limits](../guide/limits.md).
+- **Other signs of a browser,** for one that does not answer that query, are in item 45.
+- **Cannot be detected:** an app that shows web pages in Android's WebView and has none of those signs (a "browser" inside another app). That is outside what the rules can see; see [Known limits](../guide/limits.md).
 
 ### 5. Installer source (checked 2026-11-15)
 
@@ -494,6 +495,24 @@ From [Local network permission](https://developer.android.com/privacy-and-securi
 - **`NetworkInterface` still lists the phone's addresses without it,** so QuitLock can tell "not allowed" from "no network".
 - **A device owner could grant it to itself** with `setPermissionGrantState`. QuitLock does not ([No stealth](../design/invariants.md#no-stealth), [Decisions](decisions.md#wi-fi-2026-12-26)).
 - **On Android 16 and earlier** there is no such permission, and nothing is asked.
+
+### 45. What gives a browser or a VPN app away (2026-12-26)
+
+735 apps were looked at from the outside: each one's manifest and the names of the libraries in it, not its code. 727 are from F-Droid: 400 picked at random from those that use the internet, and every VPN app, browser, wallet, messenger, password manager and launcher there. Eight are Google's and Android's own, from the server GrapheneOS installs them from. The apps on the Play Store are not among them, so the shares there may differ.
+
+| Sign | Apps with it | What they are |
+|---|---|---|
+| A VPN service (guarded by `BIND_VPN_SERVICE`) | 79 | 77 are VPN, DNS or firewall apps by F-Droid's own categories. The others are the DuckDuckGo browser and a launcher |
+| Firefox's engine (`libxul.so`) | 4 | All browsers. Tor Browser, looked at apart from these, has it too |
+| Custom Tabs (a service for `android.support.customtabs.action.CustomTabsService`), without opening web links | 0 | Tor Browser is the one app found so |
+| Tor (`libtor.so` and the like) | 23 | One browser, four VPN apps, and 18 others, mostly wallets and messengers |
+| Handles web searches (`WEB_SEARCH`), without opening web links | 1 | A search launcher |
+
+- **So Tor counts only in an app that calls itself a browser or a dark web app,** and handling web searches does not count at all ([Decisions](decisions.md#apps-with-a-vpn-and-browsers-that-hide-2026-12-26)).
+- **Google Play services declares no VPN service** (version 264032035). That matters where it is an app like any other, as on GrapheneOS; elsewhere it came with the phone and is left alone.
+- **On the API 37 emulator,** armed with an older build and then updated: RethinkDNS, installed and running before, was suspended at the first check, and personalDNSfilter, on the allowlist, was not. Tor Browser 16.0.4 was found by its Custom Tabs. Briar and the BitBanana wallet, which contain Tor, were not taken for browsers.
+- **Looking into an app takes 5 to 14 ms** there, once per app and update. Not measured on a phone.
+- **An app cannot hide that it has a VPN, but it can leave out the action.** Android's code (`Vpn.java`, `establish`, read in AOSP's main branch) refuses a VPN from a service that is not guarded by `BIND_VPN_SERVICE`. It looks the service up by its class name, so the intent filter the documentation asks for may be missing. QuitLock therefore looks for the permission, not the action. All 79 apps had both. A service that is switched off is found with `MATCH_DISABLED_COMPONENTS` (device test, `android/testapps/vpn`, which has neither the filter nor the service on).
 
 ## Other findings
 

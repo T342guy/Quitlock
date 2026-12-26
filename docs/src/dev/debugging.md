@@ -27,7 +27,8 @@ Loggers are declared with `logger("core.BundleProcessor")` (or `logger<T>()`). N
 | `Countdowns` | The countdown notification shown, removed or not allowed |
 | `DebugWindow`, `TamperWatch`, `WindowAlarm` | Windows opened and closed with their reason, tampering found, a window left open by a process that died, the fallback alarm set, cancelled and fired |
 | `UpkeepJob`, `BootReceiver`, `ClockReceiver` | Periodic and boot runs, the job being stopped by the system, the wall clock being set (at most once a minute) |
-| `AppGuard` | New apps judged (with the facts the rules used), apps suspended, released, refused by the system or kept because the phone needs them; a system query that failed (browsers, app roles, a store's certificate) |
+| `AppGuard` | New apps judged (with the facts the rules used), apps suspended, released, refused by the system or kept because the phone needs them; a system query that failed (app roles, a store's certificate). `browser_by` says what gave a browser away; without it, the app was known by name or from an earlier check |
+| `AppGuard.Kinds` | Looking for browsers and apps with a VPN: how many were found and by which sign, apps that could not be read, a system query that failed. Counts only, never which app |
 | `AppIcon` | The app icon changed, and not exactly one being on, which is repaired |
 | `AppIcons` | An app's icon that could not be drawn, by the kind of error, never which app |
 | `Updater` | Why an update APK was refused, staging, the installer session and its result |

@@ -39,6 +39,17 @@ Android turns its backup service off on a phone with a device owner, and QuitLoc
 
 The CLI looks for a phone by its MTP, PTP or adb interface. A PTP camera matches too, and is then sent AOA request 51, which it should stall. Harmless as far as is known; narrowing the match would miss phones in PTP mode.
 
+## Apps with a VPN, and browsers that hide (2026-12-26)
+
+Settled by the owner: an armed phone suspends every app with a VPN, and finds browsers by more than the links they open ([Enforcement](../design/enforcement.md#app-rules)). A list of names is always behind the store, and the lock on VPN settings has gaps ([Platform facts](platform-facts.md), item 7).
+
+- **`allowlist` is the way out for an app with a VPN,** as for the standard blocklist, so allowing one waits out the delay. Some useful apps have a VPN beside what they are for, such as security apps and password managers. That is the price, so the Arm screen names every app it will suspend, while allowing one is still free.
+- **It covers armed phones at the update.** An app with a VPN is suspended at the first check after it, as with the standard blocklist.
+- **Browsers are judged by the browser rule alone.** A supported browser with a VPN of its own, such as Brave once it is verified, would otherwise need an entry on another list, and an allowed one two.
+- **Apps that came with the phone are left alone** by the VPN rule and by the new signs of a browser. What each maker's apps declare cannot be checked from here, and suspending the wrong one could break the phone ([The phone stays usable](../design/invariants.md#the-phone-stays-usable)). What is left is a maker's own VPN app on Android 10 and 11 ([Open items](open-items.md)).
+- **Tor alone does not make an app a browser.** That was the first idea. Of 23 apps found with Tor inside, 18 were neither browsers nor VPN apps, but mostly wallets and messengers ([Platform facts](platform-facts.md), item 45), and keeping someone from their money for days is worse than missing a browser. So the app must also call itself a browser or a dark web app. Handling web searches was dropped as a sign for the same reason.
+- **Twelve apps from the Play Store are named as well,** as a backup, approved by the owner the same day: eleven browsers with Tor or a proxy in the [browser table](../guide/browsers.md#at-a-glance), and InviZible Pro on the [standard blocklist](../guide/app-lists.md#the-standard-blocklist). Only their store pages were read.
+
 ## Wi-Fi (2026-12-26)
 
 The first peer connection: a computer that was set up can reach the phone over the local network ([Connecting](../design/connecting.md#wi-fi), [Wi-Fi link](../protocol/wifi.md)). The owner decided these on 2026-12-18 and 2026-12-19, and on 2026-12-26 to finish it:

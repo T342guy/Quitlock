@@ -16,6 +16,8 @@ How the computer reaches the phone depends on the phone's state and on your comp
 - **Armed, on Linux:** QuitLock keeps USB debugging off, so the computer uses the USB accessory instead. The first time, Android asks which app to open for the QuitLock CLI: choose QuitLock and tick **Always**. While the cable stays in, file transfer is off; unplug to get it back.
 - **Armed, on Windows:** Windows' own driver for the phone blocks the accessory, so the computer needs USB debugging. In QuitLock on the phone, tap **Allow USB debugging (5 min)** first; it turns off by itself after 5 minutes, or when you tap **Turn off USB debugging**.
 
+**Over Wi-Fi,** if you turned that on and set this computer up for it, no cable is needed: open QuitLock on the phone, on the same network as the computer. It is meant for an armed phone on Windows too, where a cable needs USB debugging ([Without a cable](desktop-app.md#without-a-cable)).
+
 If no connection works at all, a change can travel as a file instead ([From the command line](#from-the-command-line)).
 
 ## Looking
@@ -67,7 +69,7 @@ One exception: a phone still running version 1.0.0-rc1 treats an update as a loo
 
 Everything on this page can be done from a terminal too ([CLI reference](cli-reference.md)).
 
-**Reaching the phone.** Each command connects by itself and says what it is waiting for. A locked phone is asked to unlock, and the command waits a minute. `--transport usb` or `--transport adb` picks one way.
+**Reaching the phone.** Each command connects by itself and says what it is waiting for. A locked phone is asked to unlock, and the command waits a minute. `--transport usb`, `adb` or `wifi` picks one way.
 
 **No working connection?** `exit request`, `config push`, `update` and `enrol` take `--to-file <path> --device-id <ID>`, with the device ID QuitLock shows under **Leave or recover**, and write the signed file without connecting. Copy the file to the phone and tap **Import bundle from file**.
 

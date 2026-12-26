@@ -29,7 +29,7 @@ Helping someone else as their partner? Press **Be someone's partner…** on the 
 
    Then press **Look for the phone**. The app lists anything that stops setup. It can remove extra users and profiles for you, after asking. For accounts, it opens the accounts screen on the phone: remove each one there, then press **Look again**.
 3. **The app:** leave it on the latest release from GitHub.
-4. **Settings:** the recommended ones are a good start. You can change them later.
+4. **Settings:** the recommended ones are a good start. You can change them later. To connect without a cable from then on, tick **Also connect over Wi-Fi** ([Without a cable](desktop-app.md#without-a-cable)).
 5. **Set up:** the app installs QuitLock on the phone, makes it the device owner and sends your key and settings. Each step is listed as it happens.
 
 When it is done, see [Afterwards](#afterwards). If something goes wrong, [Troubleshooting](troubleshooting.md#setup-refuses-to-make-quitlock-the-device-owner) explains Android's messages.

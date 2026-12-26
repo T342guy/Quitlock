@@ -65,12 +65,25 @@ description: "Every quitlock command, from setting a phone up to keys, partners 
 | `quitlock partner remove [--partner <hex or name>]` | Owner: remove a partner (needs your partners as the rule says); name which when there are several |
 | `quitlock phone-secret send [--partner] [--key <name>]` | Make your key's PIN or password your phone PIN or password (the partner's with `--partner`). Enrolling sends the owner's by itself |
 
+## Wi-Fi
+
+A computer on the same network can reach the phone without a cable, while QuitLock is open on it ([Without a cable](desktop-app.md#without-a-cable)).
+
+| Command | What it does |
+|---|---|
+| `quitlock wifi link [--key <name>]` | Over a cable: set this computer up for the phone, with your owner or partner key. If Wi-Fi is off in the phone's settings, it offers to turn it on, for the owner |
+| `quitlock wifi status` | Which phones this computer is set up for, with which key, until when, and where each was last reached |
+| `quitlock wifi forget [<device ID>]` | Forget a phone on this computer; name which when there are several |
+
+Once set up, every command that reaches the phone tries Wi-Fi by itself when no cable does.
+
 ## Options most commands take
 
 | Option | Meaning |
 |---|---|
 | `--key <name>` | Which of your keys to use; the default is your only key, and a terminal offers a menu when there are several |
-| `--transport auto\|usb\|adb` | How to reach the phone; `auto` uses adb when the phone has it on, otherwise the USB accessory (Linux) |
+| `--transport auto\|usb\|adb\|wifi` | How to reach the phone; `auto` uses adb when the phone has it on, otherwise the USB accessory (Linux), and Wi-Fi when neither reaches a phone and this computer is set up for one |
+| `--address <IP[:PORT]>` | Over Wi-Fi: the phone's address, as QuitLock shows it on the phone, when it is not found by itself. Local addresses only |
 | `--adb <path>` | The adb program, if not on your path |
 | `--to-file <path>`, `--out <path>` | Write the signed bundle to a file instead of sending it. It still connects to read the phone's ID and state; when a partner must approve, it sends the bundle and also writes it, for them |
 | `--device-id <hex>` | With `--to-file`, for `enrol`, `exit request`, `config push` and `update`: write the file without connecting, for the phone with this ID (shown under **Leave or recover**). With `enrol`, it pairs a new key on a phone that already has one |

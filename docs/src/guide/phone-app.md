@@ -27,7 +27,7 @@ From the top:
   - **Checks and apps:** what the self-check found, a fix for battery optimization, and the apps QuitLock has suspended, each with why and **Allow**, which opens the review of that change. **Choose apps…** lists the others too.
   - **History:** recent changes from the event log. The desktop app's History page shows all of it.
   - **Leave or recover:** how to leave, Request exit, Pair a new key, and Remove now (when not armed, and in dev builds).
-- **Computer:** whether a computer is connected. On an armed phone, **Allow USB debugging (5 min)** for a computer that cannot use the USB accessory ([Everyday use](everyday.md#reaching-the-phone)); while it is on, the time left and **Turn off USB debugging**. **Import bundle from file** is here too.
+- **Computer:** whether a computer is connected. On an armed phone, **Allow USB debugging (5 min)** for a computer that cannot use the USB accessory ([Everyday use](everyday.md#reaching-the-phone)); while it is on, the time left and **Turn off USB debugging**. With Wi-Fi on, it says so and shows the phone's address, or what is in the way: no Wi-Fi network, or, on Android 17 and later, **Allow the local network** ([Without a cable](desktop-app.md#without-a-cable)). **Import bundle from file** is here too.
 
 The state and any countdown are always on the main screen, and cannot be hidden. The settings button at the top right opens Settings.
 
@@ -36,7 +36,7 @@ If the main screen will not open, or has crashed twice in 10 minutes, QuitLock o
 ## Settings
 
 - **Appearance:** the app icon and the theme ([below](#appearance)), how many entries History shows, and a 24-hour clock for them.
-- **Computer:** keep the screen on while a computer is connected or USB debugging is allowed (while QuitLock is showing), and the system settings for the notification shown meanwhile.
+- **Computer:** keep the screen on while a computer is connected or USB debugging is allowed (while QuitLock is showing), and the system settings for the notification shown meanwhile. With Wi-Fi on, **Forget computers on Wi-Fi** shuts out every computer set up for it, for example one you lost; each can be set up again over a cable.
 - **Countdowns:** the system settings for the countdown notification, or for QuitLock's notifications while they are not allowed ([Notifications](#notifications)).
 - **Your group** (beta): join a group's own server, or open the one you are in.
 - **Protection in force:** every setting of the config, in plain words, and **Propose a change**.
@@ -57,7 +57,7 @@ None of these can loosen protection.
 
 While a change that lowers protection counts down, QuitLock can show it in your notifications: what the change is, the time left counting down, and **Cancel this change**, which opens the main screen and asks you to confirm, as the button there does. The notification goes away when the countdown ends or is cancelled. On the lock screen it says only that a change is counting down.
 
-On Android 13 and later QuitLock must be allowed to show notifications. The main screen asks once, after arming; later, **Settings**, **Countdown notification** opens the place to allow them. Allowing them also shows the notice while a computer is connected or USB debugging is on. If you do not allow them, nothing else changes: the main screen always shows a countdown, and the countdown never depends on the notification.
+On Android 13 and later QuitLock must be allowed to show notifications. The main screen asks once, after arming; later, **Settings**, **Countdown notification** opens the place to allow them. Allowing them also shows the notice while a computer is connected or USB debugging is on, and for the 3 minutes a computer can still connect over Wi-Fi after you leave QuitLock. If you do not allow them, nothing else changes: the main screen always shows a countdown, and the countdown never depends on the notification.
 
 ## Changing a setting on the phone
 

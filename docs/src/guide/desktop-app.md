@@ -23,6 +23,23 @@ Plug the phone in, unlock it and press **Connect to phone**. While it connects, 
 
 Once connected it reads the phone every 5 seconds, and reconnects by itself if the cable comes out. **Disconnect** stops it and lets go of the phone, so a `quitlock` command can use it; only one program at a time can talk to the phone. An armed phone on a computer without the USB accessory (Windows) needs **Allow USB debugging (5 min)**, tapped in QuitLock on the phone, as for the CLI.
 
+### Without a cable
+
+The desktop app can also reach the phone over Wi-Fi, when both are on the same network. It is off until you turn it on, and every computer is set up for it once, over a cable:
+
+1. **Turn it on.** In **Settings**, tick **Also connect over Wi-Fi**, then review and send. On an armed phone this waits out the delay, since it lets more reach the phone. When you set up a new phone, the same box is on the **Settings** step, and setup then does step 2 as well.
+2. **Set this computer up.** With the phone plugged in, press **Set up this computer…** on the Phone page's **Wi-Fi** card, and enter your key's PIN or password. A partner can do the same on their computer, with their key.
+3. **Unplug the phone and open QuitLock on it.** The desktop app finds it and connects by itself.
+
+The phone answers only while QuitLock is open on it, and for 3 minutes after you leave it. On Android 17 and later, it first asks whether QuitLock may use the local network: allow it, or Wi-Fi does not work. Everything works as with a cable, and every change still needs your key. It is meant for an armed phone on Windows too, where a cable needs USB debugging.
+
+> [!NOTE]
+> This is new, and has been tried only with an emulator: not yet with a real phone, or on Windows. If it does not work for you, use the cable, and please [tell us](../advisories/compatibility-reports.md).
+
+**If it does not find the phone,** check that both are on the same network. Guest networks often keep devices apart. Then press **Not found on Wi-Fi? Type the phone's address** and type the address that QuitLock shows on the phone, under **Computer**.
+
+**To stop,** press **Forget on this computer** on the card. If you no longer have the computer, use **Forget computers on Wi-Fi** in QuitLock's settings on the phone: it shuts out every computer, at once. A computer stays set up for a year. In the last month of it, anything that asks for your key's PIN or password on that computer renews it for another.
+
 ## Phone
 
 The phone's state (not set up, almost set up, not armed, armed) in large type, with what it means, and its mode, delay and DNS filter (the fallback filter instead, while the phone uses it). Only armed is in colour. Dev builds are marked as not for real use. Below that:
@@ -46,6 +63,7 @@ The **Review** panel compares your edits with the phone's settings as you go: ea
 - When the change needs partners who are far away, the app offers to save a copy for them to approve ([Partners](partner.md)).
 - **Open file…** and **Save as file…** read and write the same `quitlock.toml` files as the CLI. With no phone connected, **Start from the recommended settings** makes one to edit and save.
 - **Start again** drops your edits.
+- **Also connect over Wi-Fi,** under **Connecting**, lets computers you set up reach the phone without a cable ([Without a cable](#without-a-cable)). It is shown for a phone that can do it.
 
 ### Choosing apps
 

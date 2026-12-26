@@ -24,6 +24,17 @@ The desktop app and the CLI say what is wrong. Besides the checks above:
 - The first time over the USB accessory, Android asks which app to open for the QuitLock CLI. Choose QuitLock and tick **Always**. If you dismissed it, unplug and plug in again.
 - **Windows,** or `--transport adb`, on an armed phone: in QuitLock, tap **Allow USB debugging (5 min)** first.
 
+## Wi-Fi does not find the phone
+
+[Connecting without a cable](desktop-app.md#without-a-cable) needs all of these:
+
+- **QuitLock is open on the phone, and the phone is unlocked.** It stops answering 3 minutes after you leave it. The main screen, under **Computer**, shows the phone's address while it can be reached, and says what is wrong otherwise.
+- **Both are on the same network.** Mobile data does not count, a VPN on the computer can get in the way, and guest networks and some public ones keep devices apart. If the computer still finds nothing, type the address from the phone's screen: **Not found on Wi-Fi? Type the phone's address** in the desktop app, or `--address` on the command line.
+- **Android 17 and later:** QuitLock may use the local network. If you refused, tap **Allow the local network** on the main screen.
+- **This computer is still set up.** "The phone no longer takes this computer" means that its key was removed, a year has passed, or **Forget computers on Wi-Fi** was used on the phone. Plug the phone in and set the computer up again.
+
+If none of that helps, a cable always works.
+
 ## adb lists no phone, though USB debugging is on
 
 The adb server on the computer can miss a phone that came back after switching USB modes (for example after the USB accessory was used). Restart it: `adb kill-server`, then `adb devices`. If the phone then shows as "unauthorized", see below.

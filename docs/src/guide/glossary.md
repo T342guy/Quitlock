@@ -32,6 +32,7 @@ The words you will meet in this guide, in plain language. Technical readers will
 - **adb** (Android Debug Bridge): A free tool from Google that lets a computer control an Android phone over USB. QuitLock uses it for setup. See [Installing](install.md).
 - **USB debugging**: The phone setting that lets adb work. It lives in Android's hidden **Developer options**, which you unlock by tapping **Build number** seven times in Settings, About phone. QuitLock turns it off while armed, so nobody can use adb to get around it.
 - **USB accessory**: On Linux, the way the computer talks to an armed phone without USB debugging. The first time, the phone asks which app to open: choose QuitLock and tick **Always**.
+- **Local network**: The devices joined to the same Wi-Fi or router as yours. QuitLock can connect a computer to the phone within it, without a cable and without the internet, if you turn that on ([Without a cable](desktop-app.md#without-a-cable)).
 - **DNS filter** (Private DNS): The phone looks up every web address through a DNS service. QuitLock points that lookup at a filter that refuses adult sites (Cloudflare's filter for families, unless you choose another), and locks the setting. A fallback filter, from another provider, takes over while the first does not answer.
 - **VPN and proxy**: Services that route your internet through somewhere else. They are the usual way around a filter, so QuitLock blocks them.
 - **Suspended app**: An app QuitLock has paused. Its icon is greyed out and it cannot open, but nothing is deleted. Browsers QuitLock cannot control, and apps from outside trusted stores, are suspended.
@@ -44,6 +45,6 @@ The words you will meet in this guide, in plain language. Technical readers will
 ## For terminal users
 
 - **CLI**: The command-line program `quitlock`, typed in a terminal. It does everything the desktop app does, and a little more ([CLI reference](cli-reference.md)).
-- **Bundle** (`.qlb` file): One signed change, such as new settings, an app update or an exit. Normally it is sent over the USB cable and you never see it; it can also be saved as a file and imported on the phone.
+- **Bundle** (`.qlb` file): One signed change, such as new settings, an app update or an exit. Normally it is sent over the USB cable or Wi-Fi and you never see it; it can also be saved as a file and imported on the phone.
 - **Config** (`quitlock.toml`): The settings file: the delay, the DNS filter, the app rules and the site lists ([Config](../design/config.md)).
 - **Dev build and tester mode**: A build of QuitLock for testing, marked DEV, that can be removed at once. Not for real protection ([Building](../dev/building.md#tester-mode)).

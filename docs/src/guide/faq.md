@@ -37,7 +37,7 @@ No, and it does not claim to be. It makes every way around it slow, visible and 
 
 ### Does QuitLock see what I do?
 
-No. It records nothing about what you browse or which apps you use. The phone keeps a history of changes to QuitLock itself, such as "armed" or "settings changed". An app appears in it only when QuitLock acts on it, for example when it suspends a browser. While the phone is unlocked and plugged into a computer, the desktop app there can read QuitLock's settings, that history and which apps are installed, so that you can choose apps by name. Nothing else leaves the phone unless you copy it out yourself, or choose to join [a group's own server](group.md#what-the-group-can-see), which is shown QuitLock's settings and that history.
+No. It records nothing about what you browse or which apps you use. The phone keeps a history of changes to QuitLock itself, such as "armed" or "settings changed". An app appears in it only when QuitLock acts on it, for example when it suspends a browser. While the phone is unlocked and connected to a computer, the desktop app there can read QuitLock's settings, that history and which apps are installed, so that you can choose apps by name. Nothing else leaves the phone unless you copy it out yourself, or choose to join [a group's own server](group.md#what-the-group-can-see), which is shown QuitLock's settings and that history.
 
 ## Phones and computers
 
@@ -61,9 +61,13 @@ Windows or Linux, on an ordinary 64-bit PC. There is no version for Mac. Setup f
 
 No. On a phone that is already in use, Android lets an app become device owner only from a computer, over USB, while the phone has no accounts; an app from the Play Store cannot do it for itself. So QuitLock is published on [GitHub](https://github.com/T342guy/Quitlock/releases), and setup installs it on the phone for you ([Installing](install.md)).
 
+### Can I connect without a cable?
+
+Yes, once the phone is set up. Turn on **Also connect over Wi-Fi** in the desktop app's Settings, set the computer up for it once over a cable, and from then on open QuitLock on the phone while both are on the same network. Nobody else on the network gets an answer from the phone, and nothing goes over the internet ([Without a cable](desktop-app.md#without-a-cable)).
+
 ### Do I need the computer after setup?
 
-Not day to day: QuitLock simply runs. To change a setting, you plug the phone in and use the desktop app, or propose the change on the phone and approve it with your phone PIN or password ([Everyday use](everyday.md)). Leaving never depends on the computer: an exit can be requested on the phone itself.
+Not day to day: QuitLock simply runs. To change a setting, you connect the phone and use the desktop app, or propose the change on the phone and approve it with your phone PIN or password ([Everyday use](everyday.md)). Leaving never depends on the computer: an exit can be requested on the phone itself.
 
 ## Setting it up
 

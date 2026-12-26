@@ -9,7 +9,7 @@ description: "What QuitLock does not stop, in plain words: a factory reset remov
 Each limit, in plain words:
 
 - **A factory reset**, from Settings or from recovery mode, removes QuitLock and wipes the phone.
-- **Allow USB debugging** turns USB debugging on for at most 5 minutes. It is opened only on the phone, logged and followed by a self-check, but it is a window. On Linux the computer uses the USB accessory instead and USB debugging stays off; on Windows, for now, USB debugging is needed.
+- **Allow USB debugging** turns USB debugging on for at most 5 minutes. It is opened only on the phone, logged and followed by a self-check, but it is a window. On Linux the computer uses the USB accessory instead and USB debugging stays off. On Windows a cable needs USB debugging for now; [Wi-Fi](desktop-app.md#without-a-cable), which is new, does not.
 - **Content inside apps that are not suspended** (social and messaging apps) is not filtered by QuitLock. What has been seen so far, app by app, is in [Content inside apps](content-in-apps.md).
 - **The DNS filter knows only the sites on its provider's list.** Newer kinds of site can be missing from it: the default filter lets many AI role-play chat sites through ([Content inside apps](content-in-apps.md#ai-chat-sites)).
 - **Browser detection** finds apps that declare they open web links. An app that shows web pages without declaring that is not recognised as a browser.

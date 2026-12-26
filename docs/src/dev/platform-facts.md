@@ -15,7 +15,7 @@ Each item is checked in the milestone that first depends on it. Details for chec
 | 4 | Package visibility for listing apps and resolving browser intents | 6 | **Needs `QUERY_ALL_PACKAGES`**, even as device owner; checked on API 36; see below |
 | 5 | Installer-source API per API level; Play and F-Droid package names; adb installs | 6 | **Confirmed** for adb installs on API 36 and API 29 emulators; Play and F-Droid names from documentation only; see below |
 | 6 | Device owner can install an APK without a user prompt | 9 (done early) | **Confirmed** on API 36 and API 29 emulators, with release-variant builds; dev builds cannot update themselves; see below |
-| 7 | `DISALLOW_CONFIG_VPN` stops installed VPN apps connecting | 4 | Documentation read; see below. Not yet tested |
+| 7 | `DISALLOW_CONFIG_VPN` stops installed VPN apps connecting | 4 | Yes on the API 37 emulator; on API 29 a VPN approved before stays usable, and the DNS filter still applies inside it. See below |
 | 8 | Automatic-time API at API 29 versus 30 and later | 4 | **Confirmed** from documentation and by test; see below |
 | 9 | API level of the Private Space restriction | 4 | **API 35**; see below |
 | 10 | Ed25519 verification library for Android API 29 and later | 2 | **Chosen: Bouncy Castle**; see below |
@@ -103,9 +103,18 @@ Pulled forward from milestone 9 at the project owner's request.
 
 Not checked: a real phone; a delayed update reaching a real install (needs a release build armed; on the emulator a stub app named `com.android.chrome` makes that possible, see item 13, but the update itself was not run); updates across an Android version upgrade.
 
-### 7. `DISALLOW_CONFIG_VPN` (documentation read 2026-11-14)
+### 7. `DISALLOW_CONFIG_VPN` (documentation read 2026-11-14, tested 2026-12-26)
 
-The [UserManager reference](https://developer.android.com/reference/android/os/UserManager#DISALLOW_CONFIG_VPN) says the restriction "also prevents VPNs from starting", and that from Android 12 (API 31) enforcing it "clears currently active VPN if it was configured by the user". So on API 29 and 30 a VPN that is already connected when QuitLock arms may stay up until it next restarts. To be tested with a real VPN app in milestone 4.
+The [UserManager reference](https://developer.android.com/reference/android/os/UserManager#DISALLOW_CONFIG_VPN) says the restriction "also prevents VPNs from starting", and that from Android 12 (API 31) enforcing it "clears currently active VPN if it was configured by the user". So on API 29 and 30 a VPN that is already connected when QuitLock arms may stay up until it next restarts.
+
+Tested on emulators with two DNS apps from F-Droid that work as a VPN, RethinkDNS and personalDNSfilter, each approved in Android's own dialog first. The filter was asked for Cloudflare's test name `nudity.testcategory.com`, which it answers with an address that leads nowhere:
+
+- **API 37, a dev build armed while RethinkDNS was connected:** Android disconnected it and took back the approval of both apps (`ACTIVATE_VPN` went from `allow` to `default`). Starting it again opened Android's dialog, which closed by itself, and no VPN came up. The test name, which RethinkDNS had let through, was refused again.
+- **An adb shell can still approve one** (`appops set <package> ACTIVATE_VPN allow`), also while armed, and the app then connects. So a debugging window could be used for it, and neither the tamper watch nor the self-check notices.
+- **The DNS filter still applies inside such a VPN.** Android uses the Private DNS host on a VPN's network too. With RethinkDNS connected that way the test name was still refused. With personalDNSfilter no name resolved at all.
+- **API 29, with the restriction and Private DNS set from a root shell, without QuitLock:** the VPN stayed connected, and connected again after the app was stopped and started. It kept its approval. No name resolved while it was up. API 30 was not tried.
+
+**A VPN app can be recognised.** The [VPN guide](https://developer.android.com/develop/connectivity/vpn) has such an app declare a service with the action `android.net.VpnService`, guarded by `BIND_VPN_SERVICE`. All six VPN and DNS apps looked at declare it (RethinkDNS, personalDNSfilter, NetGuard, AdAway, Orbot, InviZible Pro), and none of nine others do. `adb shell cmd package query-services --brief -a android.net.VpnService` lists them on a phone.
 
 ### 8. Automatic time (checked 2026-11-14)
 

@@ -8,10 +8,10 @@ package org.quitlock.core
  * a candidate allowed through `browser_allowlist` then gets what filtering it
  * honours. Only a managed browser ([managed]) is exempt from the browser rule.
  * Every other browser is suspended unless listed in `browser_allowlist`. A
- * browser is an app that opens any web link, or one named here ([isKnown]):
- * some (Tor Browser) do not offer to open links from other apps, so the
- * first test alone misses them. A browser missing from the table is simply
- * unsupported. The table adds the managed ones and names the reason for
+ * browser is an app that opens any web link, one that shows another sign of
+ * being one ([AppSigns]), or one named here ([isKnown]): some (Tor Browser)
+ * do not offer to open links from other apps, so the first test alone misses
+ * them. A browser missing from the table is simply unsupported. The table adds the managed ones and names the reason for
  * well-known unsupported ones.
  *
  * Kept in step with desktop/core/src/browsers.rs (scripts/check-invariants.sh).
@@ -35,6 +35,7 @@ object Browsers {
     private const val PROXY = "has a built-in VPN (a proxy inside the browser) that no Android setting can turn off"
     private const val TOR = "sends all traffic through Tor, around the DNS filter"
     private const val TOR_OR_OWN = "sends traffic through Tor or servers of its own, around the DNS filter"
+    private const val SAYS_TOR = "says it sends traffic through Tor or a proxy of its own, around the DNS filter"
 
     val KNOWN: List<Browser> = listOf(
         Browser("com.android.chrome", "Chrome", Support.VERIFIED),
@@ -61,6 +62,20 @@ object Browsers {
         Browser("org.torproject.torbrowser_alpha", "Tor Browser Alpha", Support.UNSUPPORTED, TOR),
         // Not the Tor Project's. On the Play Store as "Dark Web Browser : OrNET".
         Browser("com.ornet.torbrowser", "OrNET", Support.UNSUPPORTED, TOR_OR_OWN),
+        // More from the Play Store, with Tor or a proxy built in by what their
+        // pages there say; none was tried. Most should be found by their signs
+        // too ([AppSigns]). Added 2026-12-26 with the owner's approval.
+        Browser("com.deveem.private.browser", "Proxy Browser", Support.UNSUPPORTED, SAYS_TOR),
+        Browser("com.darkwebstudio.browser", "Dark Web Browser: Secure", Support.UNSUPPORTED, SAYS_TOR),
+        Browser("birapp.dark.web", "Dark Web", Support.UNSUPPORTED, SAYS_TOR),
+        Browser("birapp.dark.web.private", "Dark Web Private", Support.UNSUPPORTED, SAYS_TOR),
+        Browser("com.pentaloop.torbrowser", "VPN + TOR Browser", Support.UNSUPPORTED, SAYS_TOR),
+        Browser("com.torry", "Torry", Support.UNSUPPORTED, SAYS_TOR),
+        Browser("com.wnion.browser", "Wnion Browser", Support.UNSUPPORTED, SAYS_TOR),
+        Browser("cam.browser.privacy.web", "Darkweb for TOR Onion Browser", Support.UNSUPPORTED, SAYS_TOR),
+        Browser("dev.montzr.shadowbrowser", "Shadow Browser", Support.UNSUPPORTED, SAYS_TOR),
+        Browser("tor.private.web.browser.app", "Tor Private Web Browser", Support.UNSUPPORTED, SAYS_TOR),
+        Browser("com.staroweb.app", "Staro", Support.UNSUPPORTED, SAYS_TOR),
         Browser("com.opera.browser", "Opera", Support.UNSUPPORTED, PROXY),
         Browser("com.opera.browser.beta", "Opera Beta", Support.UNSUPPORTED, PROXY),
         Browser("com.opera.gx", "Opera GX", Support.UNSUPPORTED, PROXY),

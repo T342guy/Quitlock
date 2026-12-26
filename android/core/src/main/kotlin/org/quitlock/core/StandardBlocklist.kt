@@ -17,10 +17,10 @@ package org.quitlock.core
 object StandardBlocklist {
     /** Package names, each with a comment saying why it is here. */
     val PACKAGES: Set<String> = setOf(
-        // Proxy and tunnel apps, made to get around network filters. Their VPN
-        // modes cannot start on an armed phone (DISALLOW_CONFIG_VPN), but a
-        // proxy one runs on the phone can still carry other apps' traffic
-        // around the filter (docs/src/dev/open-items.md, "Not yet checked").
+        // Proxy and tunnel apps, made to get around network filters. The VPN
+        // rule suspends one with a VPN service whether it is named here or
+        // not. A proxy one runs on the phone can carry other apps' traffic
+        // around the filter as well (docs/src/dev/open-items.md, "Not yet checked").
         // Added 2026-12-20 with the owner's approval.
         "org.torproject.android", // Orbot: Tor, with a proxy and no VPN in its Power User Mode.
         "com.psiphon3", // Psiphon: a tunnel, with a browser of its own.
@@ -31,6 +31,7 @@ object StandardBlocklist {
         "io.nekohasekai.sfa", // sing-box: a proxy client.
         "app.hiddify.com", // Hiddify: a proxy client.
         "moe.nb4a", // NekoBox: a proxy client.
+        "pan.alexander.tordnscrypt.gp", // InviZible Pro, on the Play Store: Tor and I2P, with proxies. Added 2026-12-26.
 
         // Apps that look names up through their own DNS over HTTPS, which the
         // phone's Private DNS never sees, for a site that hosts adult content

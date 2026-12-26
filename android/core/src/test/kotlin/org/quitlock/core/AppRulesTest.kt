@@ -283,6 +283,15 @@ class AppRulesTest {
         assertNull(AppRules.reason(Browsers.CHROME, null, config(), self, managed, foundBrowser = false))
     }
 
+    /** Most of them would be found by their signs as well ([AppSigns]); the names are there in case one is not. */
+    @Test
+    fun theAppsWithTorOnThePlayStoreAreSuspendedByName() {
+        val named = listOf("com.deveem.private.browser", "birapp.dark.web", "com.torry", "com.staroweb.app", "dev.montzr.shadowbrowser")
+        for (name in named) assertEquals(Reason.BROWSER, reason(name, null, config(InstallPolicy.OPEN)), name)
+        // Not a browser, so it is on the standard blocklist instead.
+        assertEquals(Reason.STANDARD_BLOCKLIST, reason("pan.alexander.tordnscrypt.gp", null, config(InstallPolicy.OPEN)))
+    }
+
     @Test
     fun candidateBrowsersAreManagedOnlyWhenTrusted() {
         val brave = "com.brave.browser"

@@ -30,6 +30,8 @@ const PROXY: &str =
     "has a built-in VPN (a proxy inside the browser) that no Android setting can turn off";
 const TOR: &str = "sends all traffic through Tor, around the DNS filter";
 const TOR_OR_OWN: &str = "sends traffic through Tor or servers of its own, around the DNS filter";
+const SAYS_TOR: &str =
+    "says it sends traffic through Tor or a proxy of its own, around the DNS filter";
 
 const fn b(package: &'static str, name: &'static str, support: Support) -> Browser {
     Browser {
@@ -102,6 +104,30 @@ pub const KNOWN: &[Browser] = &[
     unsupported("org.torproject.torbrowser_alpha", "Tor Browser Alpha", TOR),
     // Not the Tor Project's. On the Play Store as "Dark Web Browser : OrNET".
     unsupported("com.ornet.torbrowser", "OrNET", TOR_OR_OWN),
+    // More from the Play Store, by what their pages there say; none was tried.
+    unsupported("com.deveem.private.browser", "Proxy Browser", SAYS_TOR),
+    unsupported(
+        "com.darkwebstudio.browser",
+        "Dark Web Browser: Secure",
+        SAYS_TOR,
+    ),
+    unsupported("birapp.dark.web", "Dark Web", SAYS_TOR),
+    unsupported("birapp.dark.web.private", "Dark Web Private", SAYS_TOR),
+    unsupported("com.pentaloop.torbrowser", "VPN + TOR Browser", SAYS_TOR),
+    unsupported("com.torry", "Torry", SAYS_TOR),
+    unsupported("com.wnion.browser", "Wnion Browser", SAYS_TOR),
+    unsupported(
+        "cam.browser.privacy.web",
+        "Darkweb for TOR Onion Browser",
+        SAYS_TOR,
+    ),
+    unsupported("dev.montzr.shadowbrowser", "Shadow Browser", SAYS_TOR),
+    unsupported(
+        "tor.private.web.browser.app",
+        "Tor Private Web Browser",
+        SAYS_TOR,
+    ),
+    unsupported("com.staroweb.app", "Staro", SAYS_TOR),
     unsupported("com.opera.browser", "Opera", PROXY),
     unsupported("com.opera.browser.beta", "Opera Beta", PROXY),
     unsupported("com.opera.gx", "Opera GX", PROXY),

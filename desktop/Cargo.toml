@@ -37,20 +37,20 @@ chacha20poly1305 = "0.11.0"
 snow = { version = "0.10.3", default-features = false, features = ["std", "use-chacha20poly1305", "use-sha2", "use-curve25519", "use-getrandom"] }
 # Already in the build through ed25519-dalek; used directly for the Wi-Fi
 # link's X25519 public keys.
-curve25519-dalek = { version = "5.1.0", default-features = false }
+curve25519-dalek = { version = "5.1.1", default-features = false }
 # The networks this computer is on, to look for the phone on each
 # (core/src/wifi/search.rs). The standard library cannot list them, and
 # doing it by hand takes unsafe code on Linux and more on Windows.
 if-addrs = "0.16.0"
 getrandom = "0.4.3"
-rpassword = "7.5.5"
+rpassword = "8.0.0"
 zeroize = "1.9.1"
 toml = "1.2.1"
 # Only for downloading a release from GitHub. rustls with ring and bundled
 # web roots: no system TLS library, and it builds on Windows without extra tools.
 # Not ureq's "rustls" feature, which since 3.6 brings aws-lc-rs (a C library
 # built with CMake): ring is handed to it in core/src/github.rs instead.
-ureq = { version = "3.6.0", default-features = false, features = ["rustls-no-provider", "rustls-webpki-roots"] }
+ureq = { version = "3.6.1", default-features = false, features = ["rustls-no-provider", "rustls-webpki-roots"] }
 serde_json = "1.0.154"
 # Both already come in through ureq, with the same features: used directly
 # to check a DNS filter host answers DNS over TLS (core/src/dnscheck.rs).
@@ -61,7 +61,7 @@ webpki-roots = "1.0.12"
 # ratatui::crossterm so the two always agree on a version.
 ratatui = { version = "0.30.2", default-features = false, features = ["crossterm"] }
 miniz_oxide = "0.9.1"
-bip39 = { version = "2.2.2", default-features = false, features = ["std"] }
+bip39 = { version = "3.0.0", default-features = false, features = ["std"] }
 nusb = "0.2.9"
 tempfile = "3.27.0"
 # The desktop app (gui/). glow (OpenGL) is the smallest renderer that

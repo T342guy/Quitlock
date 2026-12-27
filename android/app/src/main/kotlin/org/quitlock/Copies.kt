@@ -80,6 +80,7 @@ internal class Copies(private val host: QuitLockActivity) {
             appendLine()
             appendLine("Counting down: " + (pending?.let { "${it.kind.wire}, ${host.duration(it.countdown.remainingMs)} left" } ?: "nothing"))
             appendLine("Waiting for approval: " + (enrolment.waiting?.let { "yes" } ?: "nothing"))
+            appendLine("Connecting over Wi-Fi: ${if (Links.get(host).wifiOn) "on" else "off"}")
             appendLine("In a group: " + (Circle.get(host).state?.let { if (it.joined) "yes" else "asked to join" } ?: "no"))
             appendLine("Last update error: ${enforcer.store.lastUpdateError ?: "none"}")
             appendLine("Battery optimization: ${if (Battery.exempt(host)) "exempt" else "not exempt"}")

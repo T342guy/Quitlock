@@ -10,7 +10,7 @@ private val trace = logger("AppIcon")
 
 /**
  * The icon on the home screen, one of two (docs/src/guide/phone-app.md,
- * "Appearance"). Each is a launcher entry of its own in the manifest, an
+ * "App"). Each is a launcher entry of its own in the manifest, an
  * alias of the main screen, and exactly one is on: QuitLock is never without
  * one (docs/src/design/invariants.md, "No stealth"). Which one is on is kept
  * by Android alone, so there is no second record that could differ from it.

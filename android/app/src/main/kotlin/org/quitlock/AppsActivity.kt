@@ -29,7 +29,7 @@ private val trace = logger("Screens")
  * Choose apps (docs/src/guide/phone-app.md, "Choosing apps"): block or allow
  * the apps on this phone by name, instead of typing package IDs into the
  * lists. A tick only edits the draft ([ConfigDraft]); nothing changes until
- * it is reviewed and approved. Opened by the config editor, which gets the
+ * it is reviewed and approved. Opened by Settings, which gets the
  * draft back, or on its own from Checks and apps.
  */
 class AppsActivity : QuitLockActivity() {

@@ -56,7 +56,11 @@ class Core internal constructor(
         nowMs = clock::wallMs,
         engine = engine,
         effects = object : Effects {
-            override fun enforce() = enforcer.applyConfigChange()
+            override fun enforce(): Boolean {
+                // At each change, so that none passes unseen while nothing asks.
+                enforcer.storedConfig?.let { WifiStore(appContext).on(it.wifi) }
+                return enforcer.applyConfigChange()
+            }
             override fun exit() {
                 enforcer.exitAfterDelay()
             }

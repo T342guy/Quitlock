@@ -291,9 +291,21 @@ class Links private constructor(context: Context, private val core: Core) {
         WifiListener(appContext, { wifiOn }, wifiIdentity, backend, ::serve) { LinkService.update(appContext) }
     }
 
-    /** The config in force turns the Wi-Fi link on. Not before the phone has one, nor after a removal. */
+    /** The Wi-Fi link is turned on ([WifiStore.on]). Never before the phone has a config, nor after a removal. */
     val wifiOn: Boolean
-        get() = enforcer.storedConfig?.wifi == true && enforcer.isDeviceOwner
+        get() = enforcer.storedConfig?.let { wifiStore.on(it.wifi) } == true && enforcer.isDeviceOwner
+
+    /**
+     * The switch in Settings. It lowers no protection, so it needs no
+     * approval either way: only a computer one of the phone's keys vouched
+     * for is answered, and each change still needs its own signature
+     * (docs/src/design/connecting.md, "Wi-Fi").
+     */
+    fun turnWifi(on: Boolean) {
+        wifiStore.turn(on)
+        Events.get(appContext).record("wifi", mapOf("step" to Json.Str(if (on) "on" else "off")))
+        wifi.lookSoon()
+    }
 
     /** **Forget computers on Wi-Fi** in Settings: it only takes access away, so it needs no approval. */
     fun forgetWifiComputers() {
@@ -417,10 +429,11 @@ class Links private constructor(context: Context, private val core: Core) {
     /**
      * The enrolled config's headline settings; none before a config has
      * arrived, never the defaults. The fallback filter, and whether it is in
-     * use, only when the config has one.
+     * use, only when the config has one. `wifi` is the phone's own switch,
+     * which the config does not tell.
      */
     private fun configFields(): Map<String, Json> = enforcer.storedConfig?.let {
-        val fields = mapOf("dns_host" to Json.Str(it.dnsHost), "delay_tier" to Json.Str(it.delayTier.wire))
+        val fields = mapOf("dns_host" to Json.Str(it.dnsHost), "delay_tier" to Json.Str(it.delayTier.wire), "wifi" to Json.Bool(wifiOn))
         val fallback = it.dnsFallback ?: return@let fields
         fields + mapOf("dns_fallback" to Json.Str(fallback), "dns_fallback_in_use" to Json.Bool(enforcer.onDnsFallback))
     } ?: emptyMap()

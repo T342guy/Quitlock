@@ -13,7 +13,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * The two app icons (docs/src/guide/phone-app.md, "Appearance"): whatever
+ * The two app icons (docs/src/guide/phone-app.md, "App"): whatever
  * happens, exactly one is on the home screen
  * (docs/src/design/invariants.md, "No stealth"), and it opens QuitLock and
  * carries its Recovery shortcut.

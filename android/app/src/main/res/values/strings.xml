@@ -400,6 +400,8 @@
     <string name="ev_screen_lock_on">The screen lock can now approve for the owner</string>
     <string name="ev_screen_lock_off">The screen lock no longer approves for the owner</string>
     <string name="ev_screen_lock_removed">The phone\'s screen lock was removed, so it no longer approves for the owner</string>
+    <string name="ev_wifi_on">Connecting over Wi-Fi turned on</string>
+    <string name="ev_wifi_off">Connecting over Wi-Fi turned off</string>
     <string name="ev_secret_wrong">Wrong PIN or password for %1$s</string>
     <string name="ev_partner_ready">Ready for a partner key</string>
     <string name="ev_partner_ready_expired">Stopped waiting for a partner key (time up)</string>
@@ -470,6 +472,8 @@
     <string name="settings_screen_on_detail">While a computer is connected and QuitLock is open.</string>
     <string name="settings_notification">Connection with your computer</string>
     <string name="settings_notification_missing">This phone has no settings for that.</string>
+    <string name="wifi_detail">Without a cable, while QuitLock is open.</string>
+    <string name="wifi_detail_on">While QuitLock is open. Set each computer up for it once, over a cable.</string>
     <string name="settings_wifi_forget">Forget computers on Wi-Fi</string>
     <string name="wifi_forget_message">Every computer set up for Wi-Fi is disconnected and can no longer connect that way, for example one you lost. Nothing else changes: cables, keys and your settings stay as they are.</string>
     <string name="wifi_forget_action">Forget them</string>
@@ -479,7 +483,7 @@
     <string name="settings_update_reminder">Weekly update reminder</string>
     <string name="settings_update_reminder_detail">QuitLock does not look for updates itself.</string>
     <string name="settings_protection_none">No settings yet. Run “quitlock setup” on your computer.</string>
-    <string name="propose_change">Propose a change</string>
+    <string name="propose_change">Approve your changes</string>
     <string name="settings_apps">Apps</string>
     <string name="settings_sites">Sites and services</string>
     <string name="settings_export">Save a copy</string>

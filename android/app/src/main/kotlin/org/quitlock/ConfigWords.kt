@@ -95,7 +95,7 @@ class ConfigWords(private val host: QuitLockActivity) {
     /** The fallback DNS filter, or "None". */
     fun fallbackText(fallback: String?) = fallback ?: host.getString(R.string.dns_fallback_none)
 
-    /** Every setting of [config], as label and value, in the order the config file has them. */
+    /** What [config] protects with, as label and value, in the order the config file has it. Wi-Fi is a switch apart ([WifiStore]). */
     fun facts(config: Config): List<Pair<String, String>> {
         fun list(items: Set<String>) = if (items.isEmpty()) host.getString(R.string.list_empty) else items.sorted().joinToString("\n")
         return listOf(
@@ -112,7 +112,6 @@ class ConfigWords(private val host: QuitLockActivity) {
             settingName(Setting.SAFE_SITES) to onOff(config.safeSites),
             settingName(Setting.URL_BLOCKLIST) to list(config.urlBlocklist),
             settingName(Setting.URL_ALLOWLIST) to list(config.urlAllowlist),
-            settingName(Setting.WIFI) to onOff(config.wifi),
         )
     }
 }

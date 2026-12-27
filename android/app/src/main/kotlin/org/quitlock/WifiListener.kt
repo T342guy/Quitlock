@@ -42,7 +42,7 @@ private val trace = logger("WifiListener")
  * that may use sockets, and scripts/check-invariants.sh holds it to that: it
  * accepts connections and answers probes, and never opens a connection.
  *
- * It listens only while [wanted] (the config turns Wi-Fi on), and only while
+ * It listens only while [wanted] (Wi-Fi is turned on), and only while
  * a QuitLock screen shows, for [LINGER_MS] after the last one closes, or
  * while a computer is connected. Every few seconds it looks at the phone's
  * addresses again, since a phone changes networks.
@@ -61,7 +61,7 @@ class WifiListener(
 ) {
     /** What the phone's screens say about it. */
     sealed interface State {
-        /** Off in the config, or no QuitLock screen has shown for a while. */
+        /** Turned off, or no QuitLock screen has shown for a while. */
         data object Off : State
 
         /** Android 17 and later: the user has not allowed QuitLock to use the local network. */
@@ -140,7 +140,7 @@ class WifiListener(
         open.toList().forEach(::close)
     }
 
-    /** Bring the sockets in line with the config, the screens and the phone's addresses. Never throws. */
+    /** Bring the sockets in line with the switch, the screens and the phone's addresses. Never throws. */
     private fun look() {
         try {
             val on = wanted()

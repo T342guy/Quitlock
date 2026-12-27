@@ -11,7 +11,7 @@ import android.widget.LinearLayout
 import android.widget.RadioButton
 
 /**
- * Appearance (docs/src/guide/phone-app.md, "Appearance"): the app icon and
+ * Appearance (docs/src/guide/phone-app.md, "App"): the app icon and
  * the theme. Neither touches what QuitLock enforces, or whether it can be
  * seen: whichever icon is chosen, it is on the home screen as QuitLock.
  */

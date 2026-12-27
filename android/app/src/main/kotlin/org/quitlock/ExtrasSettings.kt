@@ -17,13 +17,15 @@ internal class ExtrasSettings(private val host: QuitLockActivity, column: Linear
     private var snap: SettingsSnapshot? = null
 
     private val island = host.settingsIsland(column)
-    private val screenLock = SettingRow(host, island, R.string.screen_lock_turn_on, SettingRow.End.SWITCH, onTap = ::toggleScreenLock)
+    private val wifi = SettingRow(host, island, R.string.setting_wifi, SettingRow.End.SWITCH, onTap = ::toggleWifi)
     private val forgetWifi = SettingRow(host, island, R.string.settings_wifi_forget, onTap = ::forgetWifiComputers)
+    private val screenLock = SettingRow(host, island, R.string.screen_lock_turn_on, SettingRow.End.SWITCH, onTap = ::toggleScreenLock)
     private val group = SettingRow(host, island, R.string.group_title, beta = true) { host.startActivity(Intent(host, GroupActivity::class.java)) }
 
     init {
-        screenLock.detail = host.getString(R.string.screen_lock_detail)
+        wifi.detail = host.getString(R.string.wifi_detail)
         forgetWifi.shown = false
+        screenLock.detail = host.getString(R.string.screen_lock_detail)
         host.switchRow(island, R.string.settings_update_reminder, R.string.settings_update_reminder_detail, host.prefs.updateReminder) {
             host.prefs.updateReminder = it
             if (!it) UpdateNotice.clear(host)
@@ -32,8 +34,10 @@ internal class ExtrasSettings(private val host: QuitLockActivity, column: Linear
 
     fun show(snap: SettingsSnapshot) {
         this.snap = snap
+        wifi.on = snap.wifi
+        wifi.detail = host.getString(if (snap.wifi) R.string.wifi_detail_on else R.string.wifi_detail)
+        forgetWifi.shown = snap.wifi
         screenLock.on = snap.enrolment.ownerScreenLock
-        forgetWifi.shown = snap.config?.wifi == true
         val link = snap.group
         group.detail = when {
             link == null -> host.getString(R.string.group_settings_detail)
@@ -47,6 +51,20 @@ internal class ExtrasSettings(private val host: QuitLockActivity, column: Linear
         if (snap?.ready == true) return true
         host.message(host.getString(R.string.settings_needs_setup))
         return false
+    }
+
+    /** Connecting over Wi-Fi ([Links.turnWifi]): at once, both ways. */
+    private fun toggleWifi() {
+        if (!setUp()) return
+        val on = snap?.wifi == false
+        host.background({ Links.get(host).turnWifi(on) }, markBusy = true) {
+            // Android 17 and later: asked here, where the reason is plain, and not again by itself on the main screen.
+            if (on && !WifiListener.allowed(host)) {
+                host.prefs.wifiAsked = true
+                host.requestPermissions(arrayOf(WifiListener.PERMISSION), WIFI_REQUEST)
+            }
+            reload()
+        }
     }
 
     /**
@@ -80,5 +98,9 @@ internal class ExtrasSettings(private val host: QuitLockActivity, column: Linear
         host.question(host.getString(R.string.settings_wifi_forget), host.getString(R.string.wifi_forget_message), R.string.wifi_forget_action) {
             host.background({ Links.get(host).forgetWifiComputers() }, markBusy = true) { host.message(host.getString(R.string.wifi_forget_done)) }
         }
+    }
+
+    private companion object {
+        const val WIFI_REQUEST = 1
     }
 }

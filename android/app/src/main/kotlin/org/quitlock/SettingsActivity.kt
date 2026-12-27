@@ -20,6 +20,8 @@ internal class SettingsSnapshot(
     val names: Map<String, String>,
     /** The group the phone is in or asked to join, or null. */
     val group: LinkState?,
+    /** Computers set up for it may connect over Wi-Fi. */
+    val wifi: Boolean,
 ) {
     /** The enrolled config; null until one has arrived. Never the defaults. */
     val config: Config? = enrolment.config?.let(Config::parse)
@@ -92,6 +94,12 @@ class SettingsActivity : QuitLockActivity() {
         load()
     }
 
+    /** Android's answer about the local network, which turning Wi-Fi on may have asked for. */
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        Links.get(this).wifi.lookSoon()
+    }
+
     private fun load() {
         val draft = protection.draft
         background({
@@ -100,7 +108,7 @@ class SettingsActivity : QuitLockActivity() {
             val enrolment = core.enforcer.store.load()
             SettingsSnapshot(
                 core.enforcer.lifecycle, enrolment, core.engine.current() != null,
-                ProtectionSettings.names(core, enrolment.config, draft), Circle.get(this).state,
+                ProtectionSettings.names(core, enrolment.config, draft), Circle.get(this).state, Links.get(this).wifiOn,
             )
         }) {
             app.show(it)

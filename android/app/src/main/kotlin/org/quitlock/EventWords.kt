@@ -167,6 +167,7 @@ class EventWords(private val host: QuitLockActivity) {
                     else -> R.string.ev_screen_lock_off
                 }
             )
+            "wifi" -> getString(if (str("step") == "on") R.string.ev_wifi_on else R.string.ev_wifi_off)
             "phone_secret_wrong" -> getString(
                 R.string.ev_secret_wrong,
                 getString(if (str("role") == "partner") R.string.role_partner else R.string.role_owner),

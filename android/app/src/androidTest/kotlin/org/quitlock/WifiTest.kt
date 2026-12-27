@@ -145,6 +145,51 @@ class WifiTest {
         assertTrue("$refused", refused.exceptionOrNull() is java.net.ConnectException)
     }
 
+    private fun statusSaysOn() = links.backend.request("status", Json.Obj(emptyMap()))!!["wifi"] == Json.Bool(true)
+
+    /** At once either way, with no key, no PIN and no delay, and the phone's config stays as it is. */
+    @Test
+    fun theSwitchInSettingsTurnsItOnAndOff() {
+        enrol(wifi = false)
+        val before = StateStore(Device.context).load().config
+        assertFalse(statusSaysOn())
+        ActivityScenario.launch<SettingsActivity>(Intent(Device.context, SettingsActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)).use {
+            OnScreen.openTab(R.string.settings_tab_extras)
+            // Read from the phone, and not only laid out.
+            OnScreen.waitFor(OnScreen.string(R.string.group_settings_detail))
+            val row = OnScreen.string(R.string.setting_wifi)
+            OnScreen.tapRow(row)
+            OnScreen.until("switched on") { OnScreen.switchedOn(row) }
+            assertTrue(statusSaysOn())
+            address()
+            OnScreen.waitFor(OnScreen.string(R.string.settings_wifi_forget))
+            OnScreen.tapRow(row)
+            OnScreen.until("switched off") { !OnScreen.switchedOn(row) }
+            OnScreen.until("off") { links.wifi.state == WifiListener.State.Off }
+            assertFalse(statusSaysOn())
+        }
+        assertEquals(before, StateStore(Device.context).load().config)
+    }
+
+    /**
+     * A phone on 1.0.0-rc5 keeps what its config said, and a computer of that
+     * version can still turn it on and off; any other change leaves the
+     * switch where the phone's holder put it.
+     */
+    @Test
+    fun aConfigMovesTheSwitchOnlyWhenItChangesWifiItself() {
+        assertTrue("on in the config a phone was updated with", links.wifiOn)
+        links.turnWifi(false)
+        assertFalse(links.wifiOn)
+        StateStore(Device.context).run { save(load().copy(config = Config.DEFAULT.copy(wifi = true, appBlocklist = setOf("com.example.app")).toJson())) }
+        assertFalse("another setting changed", links.wifiOn)
+        links.turnWifi(true)
+        enrol(wifi = false)
+        assertFalse("a computer turned it off", links.wifiOn)
+        enrol(wifi = true)
+        assertTrue("and on again", links.wifiOn)
+    }
+
     @Test
     fun itStopsAWhileAfterQuitLockIsLeft() {
         var on = true

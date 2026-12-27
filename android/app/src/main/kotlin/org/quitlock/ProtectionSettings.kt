@@ -21,9 +21,9 @@ import org.quitlock.core.Setting
 private val trace = logger("Screens")
 
 /**
- * The Protection tab of Settings (docs/src/guide/phone-app.md, "Changing a
- * setting on the phone"): the config in force, a row for each setting, and
- * where to change it. A tap edits a copy, here and in [AppsActivity], and
+ * The Protection tab of Settings (docs/src/guide/phone-app.md,
+ * "Changing a setting on the phone"): the config in force, a row for each
+ * setting, and where to change it. A tap edits a copy, here and in [AppsActivity], and
  * marks what differs; the [barView] at the bottom then leads to
  * [ReviewActivity], which sends it. Nothing changes before that.
  * [saved] is the copy from before Android closed the screen.
@@ -79,7 +79,6 @@ internal class ProtectionSettings(private val host: QuitLockActivity, column: Li
         flag(main, Setting.SAFESEARCH, "chrome", "force_safesearch", Config::forceSafeSearch)
         flag(main, Setting.NO_INCOGNITO, "chrome", "disable_incognito", Config::disableIncognito)
         flag(main, Setting.SAFE_SITES, "chrome", "safe_sites", Config::safeSites)
-        flag(main, Setting.WIFI, "connect", "wifi", Config::wifi)
 
         val apps = host.settingsIsland(body, R.string.settings_apps)
         SettingRow(host, apps, R.string.apps_choose_title) { chooseApps() }
@@ -173,7 +172,6 @@ internal class ProtectionSettings(private val host: QuitLockActivity, column: Li
         Setting.SAFESEARCH -> words.onOff(config.forceSafeSearch)
         Setting.NO_INCOGNITO -> words.onOff(config.disableIncognito)
         Setting.SAFE_SITES -> words.onOff(config.safeSites)
-        Setting.WIFI -> words.onOff(config.wifi)
         else -> lists.firstOrNull { it.setting == setting }?.let { few(entries(it)) }.orEmpty()
     }
 

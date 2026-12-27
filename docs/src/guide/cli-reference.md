@@ -71,7 +71,7 @@ A computer on the same network can reach the phone without a cable, while QuitLo
 
 | Command | What it does |
 |---|---|
-| `quitlock wifi link [--key <name>]` | Over a cable: set this computer up for the phone, with your owner or partner key. If Wi-Fi is off in the phone's settings, it offers to turn it on, for the owner |
+| `quitlock wifi link [--key <name>]` | Over a cable: set this computer up for the phone, with your owner or partner key. If Wi-Fi is off on the phone, it says where to turn it on; for a phone on 1.0.0-rc5, it offers the owner to change the setting |
 | `quitlock wifi status` | Which phones this computer is set up for, with which key, until when, and where each was last reached |
 | `quitlock wifi forget [<device ID>]` | Forget a phone on this computer; name which when there are several |
 

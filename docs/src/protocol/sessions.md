@@ -97,6 +97,7 @@ The answer to `{"op":"status"}`:
 | `rule` | The partners' rule in force ([The partners' rule](verification.md#the-partners-rule)); present only in partner mode. |
 | `dns_host`, `delay_tier` | From the enrolled config. Absent until a config has been enrolled; never defaults. |
 | `dns_fallback`, `dns_fallback_in_use` | The config's fallback DNS filter, and `true` while Private DNS is set to it ([Enforcement](../design/enforcement.md#the-fallback-filter)). Both absent when the config has no fallback, and from 1.0.0-rc1 and rc2, which have none. |
+| `wifi` | A boolean: whether the phone's own switch for [Wi-Fi](wifi.md) is on. Absent until a config has been enrolled, and from every version up to 1.0.0-rc5: there the config's `connect.wifi` says. |
 | `self_check` | A list of strings, one per problem the last self-check found while armed; empty if every policy was in place. Reading status runs no check. |
 | `pending` | Present only while an action is counting down: `kind` (`config`, `key_add`, `key_remove`, `partner_remove`, `rule`, `exit`, `key_replacement` or `update`), `remaining_ms`, and `deadline` (Unix milliseconds, an estimate). |
 | `phone_secrets` | `owner` and `partner`, each present only when set: `pin` or `password`. |

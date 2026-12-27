@@ -52,7 +52,7 @@ The desktop app's Settings page edits it, and its **Open file…** and **Save as
 | `chrome.safe_sites` | `true` or `false`; optional, off when absent. Chrome's own filter of adult sites, by Google's classification (`SafeSitesFilterBehavior`, Chrome 116 and later on Android). On in a new config; a config from before it existed has it off until it is turned on. Other browsers may ignore it | Turned on |
 | `chrome.url_blocklist` | Chromium URL patterns, blocked in supported browsers | An entry added |
 | `chrome.url_allowlist` | Chromium URL patterns, allowed in supported browsers | An entry removed |
-| `connect.wifi` | `true` or `false`; optional, off when absent, and so is the whole `[connect]` section. Whether a computer set up for it may connect over the [Wi-Fi link](../protocol/wifi.md) while QuitLock is open on the phone. Off in a new config | Turned off |
+| `connect.wifi` | `true` or `false`; optional, off when absent, and so is the whole `[connect]` section. Whether a computer set up for it may connect over the [Wi-Fi link](../protocol/wifi.md) while QuitLock is open on the phone. It moves the phone's own switch when it changes, and that switch decides ([Connecting](connecting.md#wi-fi)). Off in a new config | Turned off |
 
 - Package names have at least two dot-separated parts, each starting with a letter (`com.example.app`).
 - URL patterns follow Chrome's URLBlocklist format and contain no spaces. They apply inside supported browsers only (the `[chrome]` section keeps its name but covers every one; see [Browsers](../guide/browsers.md)), and an allowlist entry cannot unblock a domain the DNS provider blocks.

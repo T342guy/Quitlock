@@ -123,7 +123,7 @@ Value rules, schema 1:
 | `chrome.safe_sites` | A boolean, optional: absent means `false`. Writers leave it out when it is `false`, so an app from before it existed sees it only when it is turned on, and then reads it as an unknown key (valid, but every change counts as loosening). |
 | `chrome.url_blocklist`, `chrome.url_allowlist` | Lists of non-empty strings without whitespace. |
 | `connect` | An object, optional: absent means every key in it is absent. |
-| `connect.wifi` | A boolean, optional: absent means `false`. Writers leave the whole `connect` section out when it is `false`, for the same reason as `chrome.safe_sites`. |
+| `connect.wifi` | A boolean, optional: absent means `false`. A change of it moves the phone's own switch ([Connecting](../design/connecting.md#wi-fi)); until 1.0.0-rc5 it was the switch. Writers leave the whole `connect` section out when it is `false`, for the same reason as `chrome.safe_sites`. |
 
 A list holds at most 1000 entries, each at most 2048 bytes. The four sections `dns`, `delay`, `apps` and `chrome` and every key above except `dns.fallback_host`, `chrome.safe_sites`, `connect` and `connect.wifi` are required. An app from before an optional key existed reads it as an unknown key.
 

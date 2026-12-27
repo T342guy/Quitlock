@@ -28,6 +28,7 @@ The desktop app and the CLI say what is wrong. Besides the checks above:
 
 [Connecting without a cable](desktop-app.md#without-a-cable) needs all of these:
 
+- **It is turned on:** on the phone, **Settings**, **Extras**, **Connect over Wi-Fi**.
 - **QuitLock is open on the phone, and the phone is unlocked.** It stops answering 3 minutes after you leave it. The main screen, under **Computer**, shows the phone's address while it can be reached, and says what is wrong otherwise.
 - **Both are on the same network.** Mobile data does not count, a VPN on the computer can get in the way, and guest networks and some public ones keep devices apart. If the computer still finds nothing, type the address from the phone's screen: **Not found on Wi-Fi? Type the phone's address** in the desktop app, or `--address` on the command line.
 - **Android 17 and later:** QuitLock may use the local network. If you refused, tap **Allow the local network** on the main screen.

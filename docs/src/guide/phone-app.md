@@ -1,10 +1,10 @@
 ---
 title: "The phone app"
-description: "The phone app's screens: the main screen with its state and any countdown, Settings, the countdown notification, and proposing a change on the phone."
+description: "The phone app's screens: the main screen with its state and any countdown, the three tabs of Settings, the countdown notification, and changing a setting on the phone."
 ---
 
 > [!TIP]
-> **In short:** the main screen always shows whether QuitLock is armed, and any countdown, which anyone holding the phone can cancel. Settings shows the protection in force; a change to it goes through **Propose a change** and the same delay as any other.
+> **In short:** the main screen always shows whether QuitLock is armed, and any countdown, which anyone holding the phone can cancel. Settings shows the protection in force, under **Protection**; a change made there goes through the same delay as any other.
 
 ## The main screen
 
@@ -22,9 +22,9 @@ From the top:
 - **Waiting for approval:** a change that still needs someone, with what it changes, then an **approval bar**: how many approvals it has of how many it needs ("1 of 2 approvals"), and a circle for each person, with a check once they have approved. The owner is marked Owner, and each partner by the start of their key's fingerprint, as on the People screen. Then when it expires, the Approve buttons and Cancel. For a new partner's key, **Confirm the new partner** shows its fingerprint to check against their computer first. Whoever still has to approve but has no phone PIN or password here is told how to approve instead, on their computer or, for a leader of your group, on its website. TalkBack reads the bar as one sentence: who has approved and who still needs to.
 - **Time to look for an update:** once a week, which version you have and how to get a newer one ([Update reminder](#update-reminder)).
 - A short list of other screens:
-  - **People:** the change waiting for approval, as on the main screen, so a new partner's key can be confirmed right there; the owner and every partner (up to ten), their key fingerprints, whether each one's phone PIN or password is on the phone, and the partners' rule in words; **Approve with your screen lock** ([Keys, PINs and passwords](keys.md#approving-with-your-screen-lock)); **Add a partner** first among its buttons (filled while there is none), then **Add another partner**.
+  - **People:** the change waiting for approval, as on the main screen, so a new partner's key can be confirmed right there; the owner and every partner (up to ten), their key fingerprints, whether each one's phone PIN or password is on the phone, and the partners' rule in words; **Add a partner** first among its buttons (filled while there is none), then **Add another partner**.
   - **Add a partner**, once the phone is set up and until it has one: opens People with the two ways to add one, in person or far away ([Partners](partner.md#adding-a-partner)).
-  - **Your group** (beta): the group you joined, with how many things it sent that you have not answered; or **Join a group**, until you arm (later it is in Settings). It shows what the group sent, with **Accept** and **Decline**, when it last synced, the leaders and which of them are your partners, a sign-in code for the website, and **Leave the group** ([A group's own server](group.md)).
+  - **Your group** (beta): the group you joined, with how many things it sent that you have not answered; or **Join a group**, until you arm (later it is in Settings, under **Extras**). It shows what the group sent, with **Accept** and **Decline**, when it last synced, the leaders and which of them are your partners, a sign-in code for the website, and **Leave the group** ([A group's own server](group.md)).
   - **Checks and apps:** what the self-check found, a fix for battery optimization, and the apps QuitLock has suspended, each with why and **Allow**, which opens the review of that change. **Choose apps…** lists the others too.
   - **History:** recent changes from the event log. The desktop app's History page shows all of it.
   - **Leave or recover:** how to leave, Request exit, Pair a new key, and Remove now (when not armed, and in dev builds).
@@ -36,30 +36,37 @@ If the main screen will not open, or has crashed twice in 10 minutes, QuitLock o
 
 ## Settings
 
-- **Appearance:** the app icon and the theme ([below](#appearance)), how many entries History shows, and a 24-hour clock for them.
-- **Computer:** keep the screen on while a computer is connected or USB debugging is allowed (while QuitLock is showing), and the system settings for the notification shown meanwhile. With Wi-Fi on, **Forget computers on Wi-Fi** shuts out every computer set up for it, for example one you lost; each can be set up again over a cable.
-- **Countdowns:** the system settings for the countdown notification, or for QuitLock's notifications while they are not allowed ([Notifications](#notifications)).
-- **Updates:** the weekly [update reminder](#update-reminder), on or off.
-- **Your group** (beta): join a group's own server, or open the one you are in.
-- **Protection in force:** every setting of the config, in plain words, and **Propose a change**.
+Three tabs. Nothing in **App** or **Extras** can loosen protection, and a change made in **Protection** goes through the same rules and the same delay as any other.
+
+### App
+
+- **App icon and theme:** the padlock, or a stop sign with a keyhole; the system's theme, light or dark. A new icon shows on your home screen and at the top of QuitLock, while Android's own settings keep showing the padlock. Some home screens move a changed icon to a new place. Whichever you choose, it is there and it says QuitLock: there is no way to hide it.
+- **Entries in History** and **24-hour clock in History.**
+- **Keep the screen on** while a computer is connected or USB debugging is allowed, and QuitLock is showing.
+- **Notifications:** Android's own settings for the notification of a countdown ([Notifications](#notifications)), and for the one shown while a computer is connected.
+- **Save a copy:** the history as a file (`quitlock log verify <file>` checks it on a computer), a plain-text status report for someone helping you, or the app log. The app log says what QuitLock did and where it went wrong; attach it when you report a bug. It says which phone and Android version you have and names the apps QuitLock checked or suspended, but holds nothing about what you browse or how you use your apps. Android's own save dialog asks where; QuitLock needs no storage permission.
 - **About:** version and build, package, device ID, key fingerprints, licence.
-- **Save a copy:** save the history as a file (`quitlock log verify <file>` checks it on a computer), a plain-text status report for someone helping you, or the app log. The app log says what QuitLock did and where it went wrong; attach it when you report a bug. It says which phone and Android version you have and names the apps QuitLock checked or suspended, but holds nothing about what you browse or how you use your apps. Android's own save dialog asks where; QuitLock needs no storage permission.
 
-None of these can loosen protection.
+Animations follow your phone's own setting (on most phones, **Accessibility**, **Remove animations**).
 
-### Appearance
+### Protection
 
-**App icon and theme**, in Settings:
+Every setting in force, in plain words. Tap one to change it ([Changing a setting on the phone](#changing-a-setting-on-the-phone)).
 
-- **App icon:** the padlock, or a stop sign with a keyhole. It changes on your home screen and at the top of QuitLock; Android's own settings keep showing the padlock. Some home screens move a changed icon to a new place. Whichever you choose, it is there and it says QuitLock: there is no way to hide it.
-- **Theme:** the system's, light or dark.
-- **Animations** follow your phone's own setting (on most phones, **Accessibility**, **Remove animations**).
+### Extras
+
+What QuitLock can do besides, each off until you turn it on, except the reminder:
+
+- **Connect over Wi-Fi:** lets a computer that you set up for it connect without a cable, while QuitLock is open ([Without a cable](desktop-app.md#without-a-cable)). It is on or off at once. While it is on, **Forget computers on Wi-Fi** shuts out every computer set up for it, for example one you lost; each can be set up again over a cable.
+- **Approve with fingerprint or screen lock:** instead of typing your phone PIN or password ([Keys, PINs and passwords](keys.md#approving-with-your-screen-lock)).
+- **Your group** (beta): join a group's own server, or open the one you are in ([A group's own server](group.md)).
+- **Weekly update reminder** ([below](#update-reminder)).
 
 ## Notifications
 
 While a change that lowers protection counts down, QuitLock can show it in your notifications: what the change is, the time left counting down, and **Cancel this change**, which opens the main screen and asks you to confirm, as the button there does. The notification goes away when the countdown ends or is cancelled. On the lock screen it says only that a change is counting down.
 
-On Android 13 and later QuitLock must be allowed to show notifications. The main screen asks once, after arming; later, **Settings**, **Countdown notification** opens the place to allow them. Allowing them also shows the notice while a computer is connected or USB debugging is on, and for the 3 minutes a computer can still connect over Wi-Fi after you leave QuitLock. If you do not allow them, nothing else changes: the main screen always shows a countdown, and the countdown never depends on the notification.
+On Android 13 and later QuitLock must be allowed to show notifications. The main screen asks once, after arming; later, **Settings**, **App**, **Countdowns** opens the place to allow them. Allowing them also shows the notice while a computer is connected or USB debugging is on, and for the 3 minutes a computer can still connect over Wi-Fi after you leave QuitLock. If you do not allow them, nothing else changes: the main screen always shows a countdown, and the countdown never depends on the notification.
 
 ### Update reminder
 
@@ -68,11 +75,11 @@ QuitLock does not look for updates itself, so once a week it reminds you to. The
 - **On the main screen,** a card says which version you have and since when. **See the newest version** opens QuitLock's release page in your browser, where you can compare. **Remind me in a week** puts the card away. To install a newer version, use the desktop app ([Updating the app](everyday.md#updating-the-app)).
 - **In your notifications,** if they are allowed, silently and once a week until you answer the card. Android 12 and earlier allow them from the start.
 
-It shows on a phone that is set up, armed or not, and the week starts again after every update. To turn both off, use **Settings**, **Updates**.
+It shows on a phone that is set up, armed or not, and the week starts again after every update. To turn both off, use **Settings**, **Extras**, **Weekly update reminder**.
 
 ## Changing a setting on the phone
 
-**Propose a change** edits a copy of the config in force: the delay, the DNS filter and its fallback (from another provider, or none), which apps may run, SafeSearch, incognito, Chrome's filter of adult sites, and every list. Nothing changes while you edit. **Choose apps…** blocks or allows the apps on this phone by name ([below](#choosing-apps)), and **Block a service** adds a social media service's app and web sites to the blocked lists in one step ([Everyday use](everyday.md#blocking-a-service)).
+Open **Settings**, **Protection**, and tap what you want to change: the delay, the DNS filter and its fallback (from another provider, or none), SafeSearch, incognito, Chrome's filter of adult sites, which apps may run, or a list. What you edited says **Changed**. Nothing changes on the phone until you review and approve it. **Choose apps** blocks or allows the apps on this phone by name ([below](#choosing-apps)), and **Block a service** adds a social media service's app and web sites to the blocked lists in one step ([Everyday use](everyday.md#blocking-a-service)).
 
 Once something is changed, a bar at the bottom says when it would take effect, with **Review** beside it. The review shows:
 
@@ -84,14 +91,14 @@ Once something is changed, a bar at the bottom says when it would take effect, w
 
 ### Choosing apps
 
-**Choose apps…**, in **Propose a change** and in **Checks and apps**, lists the apps on the phone by name, with a search field:
+**Choose apps**, in **Settings**, **Protection** and in **Checks and apps**, lists the apps on the phone by name, with a search field:
 
 - **Block** has the apps that run now. Blocking one only tightens, so on its own it applies at once.
 - **Allow** has the apps QuitLock keeps from running, each with why. Allowing one loosens, so it waits out the delay.
 
 Tick the apps you want, then **Review**. Tick one again to leave it as it was.
 
-Under each name is where the app came from, such as the Play Store. An app picks its own name, so two can have the same one: then the package ID is shown as well. Apps the phone needs, such as its settings and its keyboard, are not offered for blocking, and neither is an app you cannot open, unless QuitLock has suspended it. For an app that is not on the phone yet, add its package ID to **Blocked apps** or **Allowed apps** in **Propose a change**.
+Under each name is where the app came from, such as the Play Store. An app picks its own name, so two can have the same one: then the package ID is shown as well. Apps the phone needs, such as its settings and its keyboard, are not offered for blocking, and neither is an app you cannot open, unless QuitLock has suspended it. For an app that is not on the phone yet, add its package ID to **Blocked apps** or **Allowed apps** in **Settings**, **Protection**.
 
 The list is read when you open the screen. QuitLock does not keep it or log it.
 

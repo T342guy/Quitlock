@@ -64,7 +64,7 @@ Each app on the list was checked and approved by the project owner before it was
 
 ## Allowing one anyway
 
-- **Before arming:** on the phone, open **Settings**, then **Propose a change** and **Choose apps…**, and tick the app under **Allow** ([Choosing apps](phone-app.md#choosing-apps)). Or use **Choose apps…** in the desktop app. It applies at once.
+- **Before arming:** on the phone, open **Settings**, **Protection**, **Choose apps**, and tick the app under **Allow** ([Choosing apps](phone-app.md#choosing-apps)). Or use **Choose apps…** in the desktop app. It applies at once.
 - **On an armed phone:** tap **Allow** next to the app under **Checks and apps**, or add it to **Allowed apps** in the desktop app's Settings. That counts as loosening, so it waits out the delay, and in partner mode needs your partners first ([Everyday use](everyday.md)).
 
 ## Apps that always run

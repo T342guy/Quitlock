@@ -32,7 +32,7 @@ Do it before you arm, if your leaders will be your partners. On an armed phone, 
 
 You need the server's address from your leader, a phone that is set up, and your phone PIN or password.
 
-1. On the phone, open QuitLock and tap **Join a group**. On an armed phone it is in **Settings**, under **Your group**.
+1. On the phone, open QuitLock and tap **Join a group**. On an armed phone it is in **Settings**, **Extras**, **Your group**.
 2. Type the address and a name. You sign in on the group's website with that name, and it need not be your real one. Read what the group will see, then tap **Ask to join**.
 3. The phone shows a code. Read it to your leader, in person or on a call. They accept your phone only if their screen shows the same code. Until then the group sees only the name you typed and which phone it is.
 4. When they accept, **Your group** opens on the phone, usually within a few seconds, and asks whether that leader may be **a new partner**. Ask them to read you their key's fingerprint, compare it with the one on your phone, and tap **Accept** only if it is the same.

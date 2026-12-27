@@ -159,7 +159,7 @@ Every build writes one:
 
 - **On a crash.** Tracemark's handler runs first, then the crash record (`Crashes`), then Android's own. The crash record and the Recovery screen behave as before.
 - **On a contained failure**, when a connection or task thread fails and only it ends (`Crashes.contained`). At most one a minute.
-- **When asked.** Settings, **Save a copy**, **Save the app log** saves a dump made then, followed by the crash and failure dumps already on the phone. Android's save dialog asks where.
+- **When asked.** Settings, **App**, **App log** saves a dump made then, followed by the crash and failure dumps already on the phone. Android's save dialog asks where.
 
 Crash and failure dumps go to the app's own folder, `Android/data/<package>/files/Documents/tracemark/`. They are removed with the app, and writing one deletes all but the newest 5. From a computer:
 
@@ -167,7 +167,7 @@ Crash and failure dumps go to the app's own folder, `Android/data/<package>/file
 adb pull /sdcard/Android/data/org.quitlock.dev/files/Documents/tracemark/   # org.quitlock for a release build
 ```
 
-Whether `adb pull` can read `Android/data` on every Android version is a [manual check](manual-checks.md). **Save the app log** works without it.
+Whether `adb pull` can read `Android/data` on every Android version is a [manual check](manual-checks.md). **App log** works without it.
 
 The developer tools screen has **Crash the app now**, which crashes the app on a background thread to test the crash dump. It isn't the main thread, so it doesn't count towards the main screen's crash loop.
 
@@ -181,7 +181,7 @@ A dev build can send its log to [tracemark-server](https://github.com/T342guy/tr
    tracemark-server --host 0.0.0.0 --token <token>
    ```
 
-2. On the phone, open Settings, **Developer tools**, **Live logs**. Enter the computer's address (`http://192.168.1.20:4318`) and the token, then tap **Start**. **Status** shows the batches sent, failed and dropped.
+2. On the phone, open Settings, **App**, **Open developer tools**, **Live logs**. Enter the computer's address (`http://192.168.1.20:4318`) and the token, then tap **Start**. **Status** shows the batches sent, failed and dropped.
 
 To stay off the network, use USB: run `adb reverse tcp:4318 tcp:4318` and enter `http://127.0.0.1:4318`.
 

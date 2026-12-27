@@ -31,7 +31,7 @@ A desktop program fails at once, and says what to do, when it cannot connect: no
 
 ## Wi-Fi
 
-A computer on the same network can reach the phone without a cable. It is a peer connection: the two talk directly, with no server or relay ([No third-party services](invariants.md#no-third-party-services)). It is **off** until the owner turns on `connect.wifi` ([Config](config.md)), which is a loosening change, and turning it off applies at once. The messages are in [Wi-Fi link](../protocol/wifi.md).
+A computer on the same network can reach the phone without a cable. It is a peer connection: the two talk directly, with no server or relay ([No third-party services](invariants.md#no-third-party-services)). It is **off** until someone holding the phone turns it on, in QuitLock's Settings, under **Extras**; on and off apply at once. The messages are in [Wi-Fi link](../protocol/wifi.md).
 
 **Setting a computer up** takes a cable and a key, once for each computer. The computer makes a link key of its own for that phone, and the person's owner or partner key signs a **link certificate** for it, good for a year. Nothing is sent to the phone for this. The computer also keeps the phone's own Wi-Fi key, which it read over the cable. From then on:
 
@@ -40,9 +40,13 @@ A computer on the same network can reach the phone without a cable. It is a peer
 - **Each proves itself before anything is said.** The phone shows its key first, and the computer hangs up on any other. Then the computer shows its certificate, and the phone answers `not_linked`, and nothing more, unless a key enrolled on it signed it. Everything is encrypted.
 - **The link opens the door and does no more.** A computer that is set up can read what any computer can read with a cable. Every change still needs its own signature, made with a key that has to be unlocked each time ([One way in](invariants.md#one-way-in)).
 
-**Taking it away:** **Forget computers on Wi-Fi**, in the phone's Settings, shuts out every computer set up before then, at once and with no approval, and cuts off one that is connected. Removing a key shuts out the computers it signed for. The phone checks the certificate again before every answer. Removing QuitLock wipes the phone's side with everything else ([Teardown](enforcement.md#teardown)).
+**Why the switch waits for nothing.** It lowers no protection: a stranger on the network gets no answer, a computer that was set up can only read, and every change still needs its signature and its delay. So it asks for no key, PIN or partner. The phone reports it in its status and writes each change of it to the history.
 
-**It is never needed.** Without Wi-Fi, a cable and a file work as before. On Android 17 and later the phone also needs the user's permission to use the local network. QuitLock asks for it with Android's own dialog the first time it is open with Wi-Fi on, and does not grant it to itself, though a device owner could ([No stealth](invariants.md#no-stealth)). If it is refused, the main screen says so and offers to ask again.
+**The config can still move it.** `connect.wifi` ([Config](config.md)) is how setup turns Wi-Fi on with the first settings, and how 1.0.0-rc5 kept it. When a config changes that value, the switch follows; when it does not, the switch stays where it was put (`WifiStore.on`). So a phone updated from 1.0.0-rc5 keeps Wi-Fi as it was, and a desktop program of that version can still turn it on and off. Such a change is classified as before: on loosens, off tightens.
+
+**Taking it away:** **Forget computers on Wi-Fi**, under that switch, shuts out every computer set up before then, at once and with no approval, and cuts off one that is connected. Removing a key shuts out the computers it signed for. The phone checks the certificate again before every answer. Removing QuitLock wipes the phone's side with everything else ([Teardown](enforcement.md#teardown)).
+
+**It is never needed.** Without Wi-Fi, a cable and a file work as before. On Android 17 and later the phone also needs the user's permission to use the local network. QuitLock asks for it with Android's own dialog when it is turned on, or the first time QuitLock is open with it on, and does not grant it to itself, though a device owner could ([No stealth](invariants.md#no-stealth)). If it is refused, the main screen says so and offers to ask again.
 
 On the phone only `WifiListener.kt` may use a network socket, and it can only accept connections, on one local address at a time. `scripts/check-invariants.sh` holds it to that. On the computer, the links are in `wifi.json`, beside the keys and readable only by their owner ([Key files](../protocol/files.md)).
 

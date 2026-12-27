@@ -454,7 +454,7 @@ The owner found explicit images loading on X, and an AI role-play chat site open
 
 ### 41. Two app icons to choose from (tested 2026-12-25)
 
-An app shows another icon by having two launcher entries, each an `activity-alias` of the main screen with an icon of its own, and turning one on and the other off with `setComponentEnabledSetting` ([Appearance](../guide/phone-app.md#appearance)). On the API 29 and API 36 emulators, where not said otherwise:
+An app shows another icon by having two launcher entries, each an `activity-alias` of the main screen with an icon of its own, and turning one on and the other off with `setComponentEnabledSetting` ([The phone app](../guide/phone-app.md#app)). On the API 29 and API 36 emulators, where not said otherwise:
 
 - **An app may turn its own entries on and off** with no permission, armed or not, and with `DONT_KILL_APP` it keeps running.
 - **`getLaunchIntentForPackage` names the entry that is on,** and the main screen can still be started by its own name, as setup does, with no launcher filter of its own.

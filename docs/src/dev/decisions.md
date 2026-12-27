@@ -39,6 +39,22 @@ Android turns its backup service off on a phone with a device owner, and QuitLoc
 
 The CLI looks for a phone by its MTP, PTP or adb interface. A PTP camera matches too, and is then sent AOA request 51, which it should stall. Harmless as far as is known; narrowing the match would miss phones in PTP mode.
 
+## Wi-Fi is a switch on the phone (2026-12-26)
+
+Owner decision. In 1.0.0-rc5 connecting over Wi-Fi was a setting of the config, so turning it on took a key or the phone PIN, and on an armed phone the whole delay. The reason given was that it lets more reach the phone. But the delay is there for changes that lower protection, and this lowers none: a stranger gets no answer, a computer that was set up only reads, and every change it sends still waits as it would over a cable.
+
+- **It is on or off at once, with nothing to approve,** in Settings, under **Extras**. The phone reports it, and each change is in the history.
+- **The switch is kept beside the config, not in it** (`WifiStore`). Writing it into the config in force would change what a waiting or counting change was made against, and make it fail.
+- **A config that changes `connect.wifi` still moves the switch,** so a phone keeps what it had on 1.0.0-rc5, setup can turn Wi-Fi on, and older desktop programs still work. The rules and the shared test vectors for that change stay as they were: on loosens.
+
+## Settings in three tabs (2026-12-26)
+
+Owner decision: Settings had become one long page with too much to read, and a feature such as approving with a fingerprint was hard to find in it. It has three tabs: **App**, **Protection** and **Extras**. The main screen stays as it is.
+
+- **Protection is where settings are seen and changed.** Before, a table showed them, and **Propose a change** showed them again on a screen of its own.
+- **On or off there is a word, not a switch.** A switch looks done as soon as it moves, and such a change waits for its review and approval. Switches are only for what takes effect at once.
+- **Every extra is listed, also one that cannot be turned on yet.** Tapping it says what is missing.
+
 ## Approving with the screen lock (2026-12-26)
 
 Settled by the owner: Android's own dialog, for a fingerprint, face, pattern or passcode, can stand in for the owner's phone PIN or password ([Authorisation](../design/authorisation.md#the-screen-lock)).
@@ -77,7 +93,7 @@ Settled by the owner: an armed phone suspends every app with a VPN, and finds br
 
 The first peer connection: a computer that was set up can reach the phone over the local network ([Connecting](../design/connecting.md#wi-fi), [Wi-Fi link](../protocol/wifi.md)). The owner decided these on 2026-12-18 and 2026-12-19, and on 2026-12-26 to finish it:
 
-- **Off by default,** as `connect.wifi` in the config, so turning it on is a loosening change and turning it off applies at once. Setup offers it, with the box not ticked.
+- **Off by default.** Setup offers it, with the box not ticked. In 1.0.0-rc5 it was only a setting of the config, `connect.wifi`; now the phone has [a switch](#wi-fi-is-a-switch-on-the-phone-2026-12-26).
 - **The phone listens only while QuitLock is open,** and for 3 minutes afterwards, so that someone at the computer has time to finish. A service listening all day would be more convenient and leave a port open all day.
 - **The phone is found by its device ID** and announces nothing. A service name on the network (mDNS) would tell every device there that this phone runs QuitLock.
 - **`ACCESS_LOCAL_NETWORK` is the one new permission.** Android 17 needs it to listen. The user is asked with Android's own dialog, once, when QuitLock is open with Wi-Fi on. A device owner could grant it to itself; that was rejected, as it would hide something the user should know ([No stealth](../design/invariants.md#no-stealth)). Refused, the phone says that Wi-Fi needs it, and a cable works as before.

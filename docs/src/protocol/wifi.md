@@ -11,7 +11,7 @@ More than the device in hand can reach a phone on a network, so the phone identi
 
 The phone listens only while all of these hold:
 
-- the config in force has `connect.wifi` set to `true` ([Config](../design/config.md)), which is off unless the owner turns it on;
+- Wi-Fi is turned on, by the phone's own switch or by a config that changed `connect.wifi` ([Connecting](../design/connecting.md#wi-fi)). It is off by default. The status says how it stands ([`wifi`](sessions.md#status-response));
 - the phone has a device ID, so it is enrolled;
 - a QuitLock screen is in front, or was less than 3 minutes ago, or a Wi-Fi connection is open.
 

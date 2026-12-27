@@ -27,7 +27,7 @@ Once connected it reads the phone every 5 seconds, and reconnects by itself if t
 
 The desktop app can also reach the phone over Wi-Fi, when both are on the same network. It is off until you turn it on, and every computer is set up for it once, over a cable:
 
-1. **Turn it on.** In **Settings**, tick **Also connect over Wi-Fi**, then review and send. On an armed phone this waits out the delay, since it lets more reach the phone. When you set up a new phone, the same box is on the **Settings** step, and setup then does step 2 as well.
+1. **Turn it on, on the phone:** in QuitLock, **Settings**, **Extras**, **Connect over Wi-Fi**. It is on at once. When you set up a new phone, you can tick **Also connect over Wi-Fi** on the **Settings** step instead, and setup then does step 2 as well.
 2. **Set this computer up.** With the phone plugged in, press **Set up this computer…** on the Phone page's **Wi-Fi** card, and enter your key's PIN or password. A partner can do the same on their computer, with their key.
 3. **Unplug the phone and open QuitLock on it.** The desktop app finds it and connects by itself.
 
@@ -38,7 +38,7 @@ The phone answers only while QuitLock is open on it, and for 3 minutes after you
 
 **If it does not find the phone,** check that both are on the same network. Guest networks often keep devices apart. Then press **Not found on Wi-Fi? Type the phone's address** and type the address that QuitLock shows on the phone, under **Computer**.
 
-**To stop,** press **Forget on this computer** on the card. If you no longer have the computer, use **Forget computers on Wi-Fi** in QuitLock's settings on the phone: it shuts out every computer, at once. A computer stays set up for a year. In the last month of it, anything that asks for your key's PIN or password on that computer renews it for another.
+**To stop,** press **Forget on this computer** on the card. If you no longer have the computer, use **Forget computers on Wi-Fi** on the phone, under the switch: it shuts out every computer, at once. Turning the switch off stops all of them too, until it is on again. A computer stays set up for a year. In the last month of it, anything that asks for your key's PIN or password on that computer renews it for another.
 
 ## Phone
 
@@ -54,7 +54,7 @@ The phone's state (not set up, almost set up, not armed, armed) in large type, w
 
 ## Settings
 
-The phone's settings, laid out as the phone's own Propose a change: the delay, the DNS filter (with **Check**, which tries it from this computer), the fallback DNS filter (optional, from another provider, with its own **Check**), which apps may be installed, SafeSearch, incognito, Chrome's filter of adult sites, and the six lists. Entries are checked as you type them. **Choose apps…** fills the lists of apps by name ([Choosing apps](#choosing-apps)). **Block a service** adds the app and the web sites of X, Bluesky, Reddit, Tumblr or Pixiv to the blocked lists in one step ([Everyday use](everyday.md#blocking-a-service)).
+The phone's settings, much as on the phone, under **Settings**, **Protection**: the delay, the DNS filter (with **Check**, which tries it from this computer), the fallback DNS filter (optional, from another provider, with its own **Check**), which apps may be installed, SafeSearch, incognito, Chrome's filter of adult sites, and the six lists. Entries are checked as you type them. **Choose apps…** fills the lists of apps by name ([Choosing apps](#choosing-apps)). **Block a service** adds the app and the web sites of X, Bluesky, Reddit, Tumblr or Pixiv to the blocked lists in one step ([Everyday use](everyday.md#blocking-a-service)).
 
 The **Review** panel compares your edits with the phone's settings as you go: each change marked as tightening or loosening, and what will happen when you send it (applies at once, waits out the delay, needs partners' approval). It also warns about a blocklisted app the phone needs, and says when the phone would refuse the change, for example while another change waits for approval, or a loosening change while a countdown runs.
 
@@ -63,7 +63,7 @@ The **Review** panel compares your edits with the phone's settings as you go: ea
 - When the change needs partners who are far away, the app offers to save a copy for them to approve ([Partners](partner.md)).
 - **Open file…** and **Save as file…** read and write the same `quitlock.toml` files as the CLI. With no phone connected, **Start from the recommended settings** makes one to edit and save.
 - **Start again** drops your edits.
-- **Also connect over Wi-Fi,** under **Connecting**, lets computers you set up reach the phone without a cable ([Without a cable](#without-a-cable)). It is shown for a phone that can do it.
+- **Also connect over Wi-Fi,** under **Connecting**, is only for a phone on 1.0.0-rc5, where it is a setting like the others: turning it on waits out the delay on an armed phone. A newer phone has a switch of its own ([Without a cable](#without-a-cable)).
 
 ### Choosing apps
 

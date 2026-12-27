@@ -22,15 +22,15 @@ If no connection works at all, a change can travel as a file instead ([From the 
 
 ## Looking
 
-In the desktop app, the **Phone** page shows the state, any countdown and the self-check, and **History** lists the changes made to QuitLock. On the phone, the main screen shows the state and any countdown; **History** lists recent changes, and Settings shows the protection in force.
+In the desktop app, the **Phone** page shows the state, any countdown and the self-check, and **History** lists the changes made to QuitLock. On the phone, the main screen shows the state and any countdown; **History** lists recent changes, and **Settings**, **Protection** shows the protection in force.
 
 ## Changing a setting
 
 In the desktop app, open **Settings**, make your changes, and read the **Review** panel: it says which changes tighten protection and which loosen it. Then press **Sign and send** and type your key's PIN or password ([The desktop app](desktop-app.md#settings)).
 
-To block or allow apps, press **Choose apps…** there: it lists the apps on the phone by name ([Choosing apps](desktop-app.md#choosing-apps)). The phone has the same list, in **Propose a change** and in **Checks and apps**.
+To block or allow apps, press **Choose apps…** there: it lists the apps on the phone by name ([Choosing apps](desktop-app.md#choosing-apps)). The phone has the same list, in **Settings**, **Protection** and in **Checks and apps**.
 
-On the phone: Settings, then **Propose a change**. Edit, review, then **Approve and send** with your phone PIN or password, the same as your key's.
+On the phone: **Settings**, **Protection**, and tap the setting. Then **Review**, and **Approve and send** with your phone PIN or password, the same as your key's.
 
 Either way, the same rules apply:
 
@@ -45,7 +45,7 @@ Either way, the same rules apply:
 The DNS filter cannot tell adult posts on a social media service from the others ([Content inside apps](content-in-apps.md)). If one is a problem for you, block all of it:
 
 - **In the desktop app:** **Settings**, **Block a service**, then the service. Look at the review and press **Sign and send**.
-- **On the phone:** **Settings**, **Propose a change**, **Block a service**, **Choose a service…**. Then approve it with your phone PIN or password.
+- **On the phone:** **Settings**, **Protection**, **Block a service**, then the service. Review it, and approve it with your phone PIN or password.
 
 This adds the service's app to **Blocked apps** and its web sites to **Blocked sites**, so it works on any phone with QuitLock, whatever its version. It only tightens, so it applies at once. To unblock the service, remove those entries: that waits out the delay.
 

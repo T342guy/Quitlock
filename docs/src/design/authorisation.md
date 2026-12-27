@@ -55,7 +55,7 @@ The full table, every action in each mode, is [Who may do what](../protocol/veri
 
 ## The screen lock
 
-The owner can let Android's own dialog, for a fingerprint, face, pattern or passcode, stand in for their phone secret: **Approve with your screen lock**, in People on the phone. It is another way to give that secret, and **worth exactly as much**, in solo and in partner mode. No rule about approvals or delays knows the difference.
+The owner can let Android's own dialog, for a fingerprint, face, pattern or passcode, stand in for their phone secret: **Approve with fingerprint or screen lock**, in the phone's Settings, under **Extras**. It is another way to give that secret, and **worth exactly as much**, in solo and in partner mode. No rule about approvals or delays knows the difference.
 
 - **It is off until the owner turns it on, which takes the phone secret itself.** So nobody who only holds the phone can choose how its owner approves. Turning it off takes nothing.
 - **Then Android's dialog opens wherever the owner's phone secret is asked for.** If it is cancelled or fails, QuitLock's own panel opens, so the phone secret always works.
@@ -87,7 +87,7 @@ The rules as the phone checks them, including how sequence numbers are handled, 
 The owner can start two kinds of change on the phone itself, each approved there with the owner phone secret (or [the screen lock](#the-screen-lock)):
 
 - **Request exit**.
-- **Propose a change** to the config (Settings, then Propose a change; or Allow next to a suspended app). The phone makes a config draft that names the config in force as the one it replaces.
+- **A change to the config** (Settings, under **Protection**; or Allow next to a suspended app). The phone makes a config draft that names the config in force as the one it replaces.
 
 Either is exactly the draft a desktop program would make (`--draft` in the CLI), approved on the phone, and it goes through the same acceptance steps. A tightening config applies at once. Anything else waits out the delay in solo mode, and in partner mode first waits for the partners. With no owner phone secret, the phone says to send one from the computer first, so that nobody else holding the phone can make changes.
 
@@ -155,6 +155,6 @@ A config change is tightening only if every difference from the current config i
 - the delay tier raised;
 - `install_policy` moved toward stricter (`open` < `trusted_installers` < `approval_required`);
 - a browser safety flag (`chrome.force_safesearch`, `chrome.disable_incognito`, `chrome.safe_sites`) turned on. An absent `chrome.safe_sites` counts as off;
-- `connect.wifi` turned off, since it decides who can reach the phone. An absent `connect.wifi` counts as off.
+- `connect.wifi` turned off. An absent `connect.wifi` counts as off. The phone's own [switch](connecting.md#wi-fi) for Wi-Fi is no config change, so nothing classifies it.
 
 Anything else, including a change to either DNS host (adding or removing the fallback among them) or an unrecognised field, makes the whole change loosening ([When unsure, it loosens](invariants.md#when-unsure-it-loosens)). The classifier is tested heavily against the shared vectors, since a bug there is a way around the delay.

@@ -13,7 +13,7 @@ use zeroize::Zeroizing;
 use crate::bundle::Role;
 use crate::cjson::Value;
 
-/// What the phone's keypad shows: digits, or its own keyboard.
+/// What the phone asks for: digits on a number pad, or text.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum SecretKind {
     Pin,
@@ -58,8 +58,8 @@ pub const MEMORY_KIB_RANGE: std::ops::RangeInclusive<u32> = 64 * 1024..=256 * 10
 pub const ITERATIONS_RANGE: std::ops::RangeInclusive<u32> = 3..=16;
 
 /// The kind of phone secret [secret] makes, or why the phone could not take
-/// it: its keypad types digits for a PIN, and for a password only the
-/// printable characters of a US keyboard (no letters with accents, no emoji).
+/// it: digits for a PIN, and for a password only the printable characters of
+/// a US keyboard, which any phone keyboard types (no accents, no emoji).
 /// The lower limits are the key file's, which are stricter than the phone's.
 pub fn kind_of(secret: &str) -> Result<SecretKind, String> {
     let chars = secret.chars().count();
@@ -78,7 +78,7 @@ pub fn kind_of(secret: &str) -> Result<SecretKind, String> {
     }
     if let Some(c) = secret.chars().find(|c| !(' '..='~').contains(c)) {
         return Err(format!(
-            "the phone's keyboard cannot type '{c}'. Use letters a to z, digits, spaces and the symbols on a US keyboard"
+            "'{c}' cannot be used, since not every phone keyboard has it. Use letters a to z, digits, spaces and the symbols on a US keyboard"
         ));
     }
     Ok(SecretKind::Password)
@@ -150,7 +150,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn the_kind_follows_the_phone_keypad() {
+    fn the_kind_follows_what_the_phone_takes() {
         assert_eq!(kind_of("12345678"), Ok(SecretKind::Pin));
         assert_eq!(kind_of("correct horse 42!"), Ok(SecretKind::Password));
         assert!(kind_of(&"1".repeat(33)).is_err());

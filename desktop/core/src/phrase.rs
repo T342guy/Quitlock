@@ -89,7 +89,7 @@ pub const PASSWORD_MIN: usize = 10;
 /// Check what was chosen to unlock a new key file: digits only make a PIN
 /// of at least 8 digits, anything else a password of at least 10
 /// characters. It is also the person's phone PIN or password, so it must be
-/// one the phone's keypad can type ([`crate::phone_secret::kind_of`]).
+/// one the phone takes ([`crate::phone_secret::kind_of`]).
 /// Existing key files are not checked.
 pub fn check_new(secret: &str) -> Result<Unlock, String> {
     crate::phone_secret::kind_of(secret)?;
@@ -168,7 +168,7 @@ mod tests {
         assert!(check_new("short pass").is_ok());
         assert!(check_new("shortpass").is_err());
         assert!(check_new("").is_err());
-        // Also the phone PIN or password: only what the phone's keypad types.
+        // Also the phone PIN or password: only what the phone takes.
         assert!(check_new("naïve password").is_err());
         assert!(check_new(&"1".repeat(33)).is_err());
     }

@@ -79,7 +79,7 @@ pub(crate) fn enrol(
     );
     // The PIN or password is kept: it becomes the owner's phone PIN or password.
     let (signing_key, secret) = unlock_with_secret(store, &owner.name)?;
-    // A key made before the phone's keypad rules may have one it cannot type.
+    // A key made before the phone's rules may have one it does not take.
     let phone_ok = quitlock_core::phone_secret::kind_of(&secret);
     if let Err(why) = &phone_ok {
         ui::warn(format!(

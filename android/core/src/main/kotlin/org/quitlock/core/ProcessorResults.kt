@@ -53,6 +53,18 @@ sealed interface SecretChange {
     data class Refused(val why: SecretCheck) : SecretChange
 }
 
+/** Why the screen lock stopped standing in for the owner's phone secret, for the event log. */
+enum class ScreenLockOff(val wire: String) {
+    /** Turned off on the phone. */
+    TURNED_OFF("turned_off"),
+
+    /** The owner's phone secret was replaced or removed. */
+    SECRET("secret"),
+
+    /** The phone's screen lock was removed, so whoever sets the next one may not be the owner. */
+    LOCK_REMOVED("lock_removed"),
+}
+
 /** The waiting change as the screen shows it. */
 class WaitingInfo(
     val payload: Payload,
@@ -87,6 +99,8 @@ data class People(
     val rule: Rule? = null,
     /** Whether another partner key may be added (fewer than ten, no partner phone secret). */
     val canAddPartnerKey: Boolean = true,
+    /** Whether the phone's screen lock stands in for the owner's phone secret ([Enrolment.ownerScreenLock]). */
+    val ownerScreenLock: Boolean = false,
 ) {
     val hasPartner: Boolean get() = partnerKeys.isNotEmpty() || partnerSecret != null
 }

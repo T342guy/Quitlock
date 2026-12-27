@@ -194,7 +194,8 @@ class BundleProcessor(
             Body.Exit -> PendingKind.EXIT to Json.Obj(emptyMap())
             is Body.PhoneSecret -> {
                 val had = base.secretOf(body.role) != null
-                store.save(base.withSecret(body.role, body.secret).copy(lastSeq = seq, lockouts = base.lockouts - body.role))
+                val after = base.withSecret(body.role, body.secret)
+                store.save(after.copy(lastSeq = seq, lockouts = base.lockouts - body.role))
                 emit(
                     "phone_secret",
                     mapOf(
@@ -202,6 +203,7 @@ class BundleProcessor(
                         "kind" to Json.Str(body.secret.kind.wire),
                     ),
                 )
+                if (base.ownerScreenLock && !after.ownerScreenLock) screenLockOff(ScreenLockOff.SECRET)
                 return BundleResult(ResultCode.OK)
             }
             is Body.Update -> return update(body, accepted, received, apk, base, seq, enrolment.waiting?.updateVersion)
@@ -527,6 +529,13 @@ class BundleProcessor(
         /** A PIN or password, checked here. */
         data class Secret(val secret: String) : Proof
 
+        /**
+         * The phone's screen lock, which Android has just confirmed. Another
+         * way to give the owner's phone secret, and worth exactly as much,
+         * once the owner has turned it on ([turnOnScreenLock]).
+         */
+        data object ScreenLock : Proof
+
         /** A tap: accepted only to confirm a new partner key while ready for one (5.1). */
         data object Tap : Proof
     }
@@ -534,7 +543,42 @@ class BundleProcessor(
     /** Check [proof] for [role]; null when it holds. */
     private fun prove(role: Role, proof: Proof): SecretCheck? = when (proof) {
         is Proof.Secret -> checkSecret(role, proof.secret).takeIf { it != SecretCheck.Right }
+        Proof.ScreenLock -> SecretCheck.NotSet.takeUnless { role == Role.OWNER && store.load().ownerScreenLock }
         Proof.Tap -> SecretCheck.NotSet
+    }
+
+    /** Whether [proof] is the owner's, for what needs no more than that: arming, and accepting from a group. */
+    @Synchronized
+    fun checkOwner(proof: Proof): SecretCheck = prove(Role.OWNER, proof) ?: SecretCheck.Right
+
+    /** Let the screen lock stand in for the owner's phone secret. It takes that [secret] itself: holding the phone is not enough. */
+    @Synchronized
+    fun turnOnScreenLock(secret: String): SecretCheck {
+        val check = checkSecret(Role.OWNER, secret)
+        if (check != SecretCheck.Right) return check
+        store.save(store.load().copy(ownerScreenLock = true))
+        emit("screen_lock", mapOf("step" to Json.Str("on")))
+        return check
+    }
+
+    /** Back to the phone secret only. Needs nothing: it only takes a way to approve away. */
+    @Synchronized
+    fun turnOffScreenLock(why: ScreenLockOff) {
+        val enrolment = store.load()
+        if (!enrolment.ownerScreenLock) return
+        store.save(enrolment.copy(ownerScreenLock = false))
+        screenLockOff(why)
+    }
+
+    private fun screenLockOff(why: ScreenLockOff) {
+        emit("screen_lock", mapOf("step" to Json.Str("off"), "why" to Json.Str(why.wire)))
+    }
+
+    /** An approval given on the phone, for the event log: [proof] says how, where that is not the usual way. */
+    private fun phoneApproval(type: String, role: Role, proof: Proof): Map<String, Json> {
+        val via = if (proof == Proof.Tap) PhoneApproval.TAP else PhoneApproval.SECRET
+        val fields = mapOf("step" to Json.Str("approved"), "type" to Json.Str(type), "role" to Json.Str(role.wire), "via" to Json.Str(via.wire))
+        return if (proof == Proof.ScreenLock) fields + ("with" to Json.Str("screen_lock")) else fields
     }
 
     /** What the waiting change is, who approved it and who still has to, or null. */
@@ -576,7 +620,7 @@ class BundleProcessor(
         lateinit var result: BundleResult
         val type = typeOfWaiting(waiting)
         val caused = buffered { result = accept(waiting.envelope.toByteArray(), null) }
-        log.record("waiting", mapOf("step" to Json.Str("approved"), "type" to Json.Str(type), "role" to Json.Str(role.wire), "via" to Json.Str(via.wire)))
+        log.record("waiting", phoneApproval(type, role, proof))
         caused.forEach { (kind, data) -> log.record(kind, data) }
         return Approval.Done(result)
     }
@@ -635,7 +679,7 @@ class BundleProcessor(
         lateinit var result: BundleResult
         val caused = buffered { result = accept(draft, null) }
         log.record("waiting", mapOf("step" to Json.Str("started"), "type" to Json.Str(type)))
-        log.record("waiting", mapOf("step" to Json.Str("approved"), "type" to Json.Str(type), "role" to Json.Str("owner"), "via" to Json.Str("phone")))
+        log.record("waiting", phoneApproval(type, Role.OWNER, proof))
         caused.forEach { (kind, data) -> log.record(kind, data) }
         if (result.code != ResultCode.OK && result.code != ResultCode.PENDING_ACTION_EXISTS) {
             // Never left half-made.
@@ -656,9 +700,11 @@ class BundleProcessor(
         if (enrolment.secretOf(role) == null) return SecretChange.Invalid
         if (role == Role.PARTNER && enrolment.partnerKeys.isEmpty()) return SecretChange.NeedsApproval
         prove(role, current)?.let { return SecretChange.Refused(it) }
-        val after = store.load()
-        store.save(after.withSecret(role, null).copy(lockouts = after.lockouts - role))
+        val before = store.load()
+        val after = before.withSecret(role, null)
+        store.save(after.copy(lockouts = before.lockouts - role))
         emit("phone_secret", mapOf("role" to Json.Str(role.wire), "step" to Json.Str("removed")))
+        if (before.ownerScreenLock && !after.ownerScreenLock) screenLockOff(ScreenLockOff.SECRET)
         return SecretChange.Done
     }
 
@@ -695,6 +741,7 @@ class BundleProcessor(
             partnerSecret = e.partnerSecret?.kind,
             rule = e.ruleInForce,
             canAddPartnerKey = canAddPartnerKey(e),
+            ownerScreenLock = e.ownerScreenLock,
             partnerReadyMs = remaining(e.partnerReady),
             lockedMs = e.lockouts.mapNotNull { (role, l) -> remaining(l.wait)?.let { role to it } }.toMap(),
         )

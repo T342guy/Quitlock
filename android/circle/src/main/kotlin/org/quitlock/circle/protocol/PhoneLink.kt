@@ -13,6 +13,7 @@ package org.quitlock.circle.protocol
 import dev.t342.tracemark.logger
 import org.quitlock.core.Approval
 import org.quitlock.core.Body
+import org.quitlock.core.BundleProcessor.Proof
 import org.quitlock.core.BundleResult
 import org.quitlock.core.Bytes
 import org.quitlock.core.Envelope
@@ -240,15 +241,16 @@ class PhoneLink(
     }
 
     /**
-     * Accept [item] as the owner, with their phone PIN or password. It must
+     * Accept [item] as the owner, who proves it with their phone PIN or
+     * password, or the phone's screen lock if they turned that on. It must
      * be the very item the holder was shown: a sync since may have brought
      * another one under the same ID. Slow on purpose: call it off the main thread.
      */
-    fun accept(item: Item, secret: String): Accepted = synchronized(accepting) {
+    fun accept(item: Item, proof: Proof): Accepted = synchronized(accepting) {
         val before = state
         if (before == null || item !in before.inbox) return Accepted.Gone
         // Checked first, so a wrong PIN leaves nothing waiting on the phone.
-        val check = phone.checkOwner(secret)
+        val check = phone.checkOwner(proof)
         if (check != SecretCheck.Right) return Accepted.NotApproved(check)
         if (item.kind == Item.Kind.LOG_REQUEST) {
             if (!sendLog()) return Accepted.NotSent
@@ -259,7 +261,7 @@ class PhoneLink(
         if (phone.waiting() != null) return Accepted.Busy
         val offered = phone.offer(checkNotNull(item.bundle).toByteArray())
         val result = if (offered.code == ResultCode.OK && offered.waiting && Role.OWNER in offered.needs) {
-            (phone.approveAsOwner(secret) as? Approval.Done)?.result ?: offered
+            (phone.approveAsOwner(proof) as? Approval.Done)?.result ?: offered
         } else offered
         val step = if (result.code == ResultCode.OK) Answer.Step.ACCEPTED else Answer.Step.FAILED
         answer(before.seed, item, Answer(item.id, step, if (step == Answer.Step.ACCEPTED) result.effect else result.code.wire))
@@ -267,6 +269,9 @@ class PhoneLink(
         phone.happened(LinkEvent.ACCEPTED, item.kind)
         Accepted.Done(result)
     }
+
+    /** [accept] with the owner's phone PIN or password. */
+    fun accept(item: Item, secret: String): Accepted = accept(item, Proof.Secret(secret))
 
     /** Decline [id]. Needs no PIN: it changes nothing. */
     fun decline(id: String) {

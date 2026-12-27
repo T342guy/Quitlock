@@ -16,6 +16,12 @@ data class Enrolment(
     val awaitingReEnrolment: Boolean = false,
     val ownerSecret: PhoneSecret? = null,
     val partnerSecret: PhoneSecret? = null,
+    /**
+     * Whether the phone's own screen lock (a fingerprint, pattern or passcode,
+     * asked for by Android) stands in for the owner's phone secret. The owner
+     * turns it on with that secret, so it never outlives it ([withSecret]).
+     */
+    val ownerScreenLock: Boolean = false,
     /** The change waiting for approvals (docs/src/protocol/verification.md, "Waiting changes"). */
     val waiting: Waiting? = null,
     /** While running, the phone is ready for a partner key (docs/src/design/authorisation.md). */
@@ -32,8 +38,10 @@ data class Enrolment(
     val rule: Rule? = null,
 ) {
     fun secretOf(role: Role): PhoneSecret? = if (role == Role.OWNER) ownerSecret else partnerSecret
+
+    /** A new owner secret, or none, also turns the screen lock off: whoever turned it on may have known only the old one. */
     fun withSecret(role: Role, secret: PhoneSecret?): Enrolment =
-        if (role == Role.OWNER) copy(ownerSecret = secret) else copy(partnerSecret = secret)
+        if (role == Role.OWNER) copy(ownerSecret = secret, ownerScreenLock = false) else copy(partnerSecret = secret)
 
     /** A partner exists while there is a partner key, a partner phone secret, or both. */
     val hasPartner: Boolean get() = partnerKeys.isNotEmpty() || partnerSecret != null

@@ -5,6 +5,7 @@
 package org.quitlock.circle.protocol
 
 import org.quitlock.core.Approval
+import org.quitlock.core.BundleProcessor.Proof
 import org.quitlock.core.BundleResult
 import org.quitlock.core.Bytes
 import org.quitlock.core.SecretCheck
@@ -36,11 +37,11 @@ interface PhoneSide {
     /** Offer a bundle to the one acceptance path (`BundleProcessor.process`). */
     fun offer(bundle: ByteArray): BundleResult
 
-    /** Check the owner's phone PIN or password, counting wrong tries. */
-    fun checkOwner(secret: String): SecretCheck
+    /** Check that [proof] is the owner's, counting wrong tries of their phone PIN or password. */
+    fun checkOwner(proof: Proof): SecretCheck
 
     /** Approve the waiting change as the owner. */
-    fun approveAsOwner(secret: String): Approval
+    fun approveAsOwner(proof: Proof): Approval
 
     /** The app log, a line at a time. */
     fun appLog(): List<String>

@@ -2,6 +2,7 @@ package org.quitlock.circle.protocol
 
 import org.bouncycastle.math.ec.rfc8032.Ed25519
 import org.quitlock.core.Approval
+import org.quitlock.core.BundleProcessor.Proof
 import org.quitlock.core.BundleResult
 import org.quitlock.core.Bytes
 import org.quitlock.core.Envelope
@@ -39,6 +40,9 @@ class FakePhone : PhoneSide {
     var lines = listOf<String>()
     var waitingChange: ByteArray? = null
     var answer = BundleResult(ResultCode.OK)
+
+    /** The owner let the phone's screen lock approve. */
+    var screenLock = false
     var onOverview: () -> Unit = {}
     val offered = mutableListOf<ByteArray>()
     val events = mutableListOf<LinkEvent>()
@@ -55,8 +59,12 @@ class FakePhone : PhoneSide {
         return answer
     }
 
-    override fun checkOwner(secret: String): SecretCheck = if (secret == PIN) SecretCheck.Right else SecretCheck.Wrong(0)
-    override fun approveAsOwner(secret: String): Approval = Approval.NothingWaiting
+    override fun checkOwner(proof: Proof): SecretCheck = when (proof) {
+        is Proof.Secret -> if (proof.secret == PIN) SecretCheck.Right else SecretCheck.Wrong(0)
+        Proof.ScreenLock -> if (screenLock) SecretCheck.Right else SecretCheck.NotSet
+        Proof.Tap -> SecretCheck.NotSet
+    }
+    override fun approveAsOwner(proof: Proof): Approval = Approval.NothingWaiting
     override fun appLog(): List<String> = listOf("a line")
     override fun happened(event: LinkEvent, item: Item.Kind?) {
         events += event

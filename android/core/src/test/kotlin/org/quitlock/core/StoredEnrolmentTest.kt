@@ -31,6 +31,18 @@ class StoredEnrolmentTest {
     }
 
     @Test
+    fun theScreenLockIsOffUnlessStoredBesideTheSecretItStandsInFor() {
+        // As a version from before it existed stored it.
+        assertFalse(decode(StoredEnrolment.encode(whole)).enrolment.ownerScreenLock)
+        assertTrue(decode(StoredEnrolment.encode(whole.copy(ownerScreenLock = true))).enrolment.ownerScreenLock)
+        assertFalse(decode(StoredEnrolment.encode(whole.copy(ownerScreenLock = true, ownerSecret = null))).enrolment.ownerScreenLock)
+        val people = """{"owner_screen_lock":"yes","owner_secret":${String(CanonicalJson.encode(PeopleCodec.secret(whole.ownerSecret!!)))}}"""
+        val odd = decode(StoredEnrolment.encode(whole) + (StoredEnrolment.PEOPLE to people)).enrolment
+        assertEquals(whole.ownerSecret, odd.ownerSecret)
+        assertFalse(odd.ownerScreenLock)
+    }
+
+    @Test
     fun aLeftoverSinglePartnerKeyIsDamageAndIsCleared() {
         // Stored by a development build that had one partner key, never released.
         val values = StoredEnrolment.encode(whole.copy(partnerKeys = emptyList(), rule = null)).toMutableMap()

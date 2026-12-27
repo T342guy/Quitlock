@@ -71,8 +71,8 @@ class Circle internal constructor(context: Context, transport: Transport) {
         override fun history(from: Long) = Events.get(appContext).page(from).lines
         override fun waiting() = enrolment.load().waiting?.envelope?.toByteArray()
         override fun offer(bundle: ByteArray): BundleResult = core.processor.process(bundle, via = BundleProcessor.Via.GROUP)
-        override fun checkOwner(secret: String): SecretCheck = core.processor.checkSecret(Role.OWNER, secret)
-        override fun approveAsOwner(secret: String): Approval = core.processor.approveWaiting(Role.OWNER, Proof.Secret(secret))
+        override fun checkOwner(proof: Proof): SecretCheck = core.processor.checkOwner(proof)
+        override fun approveAsOwner(proof: Proof): Approval = core.processor.approveWaiting(Role.OWNER, proof)
         override fun appLog() = Logs.report().lines()
         override fun happened(event: LinkEvent, item: Item.Kind?) = record(event, item)
     }

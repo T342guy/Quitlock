@@ -1005,12 +1005,14 @@ class SessionAndProcessorTest {
     fun aPhoneSecretFromTheComputerIsTheKeysPassword() {
         val v = vector("phone_secret_owner")
         val rig = Rig(v)
-        rig.store.value = rig.store.value.copy(lockouts = mapOf(Role.OWNER to Lockout(3)))
+        rig.store.value = rig.store.value.copy(lockouts = mapOf(Role.OWNER to Lockout(3)), ownerScreenLock = true)
         assertEquals(BundleResult(ResultCode.OK), rig.processor.process(v.bytes))
         val stored = assertNotNull(rig.store.value.ownerSecret)
         assertEquals(SecretKind.PASSWORD, stored.kind)
         assertEquals(64 * 1024, stored.memoryKib)
         assertTrue(rig.store.value.lockouts.isEmpty(), "a new secret starts with no wrong tries")
+        assertFalse(rig.store.value.ownerScreenLock, "it was turned on with the old secret")
+        assertTrue("screen_lock" to mapOf("step" to Json.Str("off"), "why" to Json.Str("secret")) in rig.events)
         // The real parameters, as the computer used them: Rust and Kotlin agree.
         assertTrue(SecretHasher().matches(stored, VECTOR_PASSWORD))
         assertEquals(SecretCheck.Right, rig.processor.checkSecret(Role.OWNER, VECTOR_PASSWORD))
@@ -1190,11 +1192,13 @@ class SessionAndProcessorTest {
         rig.giveOwnerPin()
         rig.store.value = rig.store.value.copy(
             partnerSecret = FAST_HASHER.create(SecretKind.PIN, PARTNER_PIN),
+            ownerScreenLock = true,
             waiting = Waiting(Bytes(vector("exit_partner_mode_owner_only").bytes)),
         )
         assertEquals(ResultCode.OK, rig.processor.process(v.bytes).code)
         assertNull(rig.store.value.ownerSecret)
         assertNull(rig.store.value.partnerSecret)
+        assertFalse(rig.store.value.ownerScreenLock)
         assertNull(rig.store.value.waiting)
         assertEquals("solo", rig.store.value.mode)
     }
@@ -1216,6 +1220,7 @@ class SessionAndProcessorTest {
         val e = Enrolment(
             ownerSecret = FAST_HASHER.create(SecretKind.PASSWORD, "a longer password"),
             partnerSecret = FAST_HASHER.create(SecretKind.PIN, PARTNER_PIN),
+            ownerScreenLock = true,
             waiting = Waiting(Bytes(vector("exit_partner_mode_owner_only").bytes), mapOf(Role.PARTNER to PhoneApproval.TAP), "0.2.0"),
             partnerReady = countdown,
             lockouts = mapOf(Role.PARTNER to Lockout(6, countdown)),

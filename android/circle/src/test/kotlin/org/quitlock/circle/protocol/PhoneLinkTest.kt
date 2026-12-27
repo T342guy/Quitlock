@@ -1,7 +1,9 @@
 package org.quitlock.circle.protocol
 
+import org.quitlock.core.BundleProcessor.Proof
 import org.quitlock.core.Bytes
 import org.quitlock.core.Envelope
+import org.quitlock.core.SecretCheck
 import java.io.IOException
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
@@ -200,6 +202,19 @@ class PhoneLinkTest {
         assertIs<Accepted.Done>(link.accept(request, FakePhone.PIN))
         assertEquals(listOf(Answer("i1", Answer.Step.ACCEPTED)), link.state?.answers)
         assertEquals(Accepted.Gone, link.accept(request, FakePhone.PIN))
+    }
+
+    @Test
+    fun theScreenLockAcceptsOnlyWhereTheOwnerLetIt() {
+        joined()
+        val request = Item("i1", Item.Kind.LOG_REQUEST, dana.id)
+        reply = { synced(items = listOf(request)) }
+        link.sync()
+        reply = { ServerReply.Done }
+        assertEquals(Accepted.NotApproved(SecretCheck.NotSet), link.accept(request, Proof.ScreenLock))
+        assertTrue(asks.none { it.ask is Ask.SendLog })
+        phone.screenLock = true
+        assertIs<Accepted.Done>(link.accept(request, Proof.ScreenLock))
     }
 
     @Test

@@ -193,6 +193,7 @@ object PeopleCodec {
         val f = linkedMapOf<String, Json>()
         e.ownerSecret?.let { f["owner_secret"] = secret(it) }
         e.partnerSecret?.let { f["partner_secret"] = secret(it) }
+        if (e.ownerScreenLock) f["owner_screen_lock"] = Json.Bool(true)
         e.waiting?.let { w ->
             val wf = linkedMapOf<String, Json>(
                 "envelope" to Json.Str(hex(w.envelope)),
@@ -223,9 +224,12 @@ object PeopleCodec {
                 (it["update_version"] as? Json.Str)?.value,
             )
         }
+        val ownerSecret = secret(j["owner_secret"])
         return base.copy(
-            ownerSecret = secret(j["owner_secret"]),
+            ownerSecret = ownerSecret,
             partnerSecret = secret(j["partner_secret"]),
+            // Off in a store from before it existed, and never without the secret it stands in for.
+            ownerScreenLock = ownerSecret != null && j["owner_screen_lock"] == Json.Bool(true),
             waiting = waiting,
             partnerReady = countdown(j["partner_ready"]),
             lockouts = byRole(j["lockouts"]) { l ->

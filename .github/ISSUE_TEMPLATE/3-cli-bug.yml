@@ -34,7 +34,7 @@ body:
     attributes:
       label: CLI version
       description: "`quitlock --version`"
-      placeholder: quitlock 1.0.0-rc5
+      placeholder: quitlock 1.0.0-rc6
     validations:
       required: true
   - type: input

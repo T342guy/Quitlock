@@ -33,7 +33,7 @@ The holder of the phone is never trapped: not by QuitLock, not by a partner, not
 
 ### Nothing is enforced until it is armed
 
-**Before the holder arms it on the phone, QuitLock enforces nothing, and removing it is instant.** Arming is a button on the phone, confirmed by typing `ARM` or with the owner's phone secret. No bundle and no computer can arm a phone.
+**Before the holder arms it on the phone, QuitLock enforces nothing, and removing it is instant.** Arming is a button on the phone, confirmed by typing `ARM` or with the owner's phone secret, or [the screen lock](authorisation.md#the-screen-lock) in its place. No bundle and no computer can arm a phone.
 
 - **Why:** setting up must be safe to try, and safe to abandon.
 - **Enforced by:** `Lifecycle` (NOT_OWNER, UNARMED, ARMED) and the Arm button. No bundle type arms a phone.

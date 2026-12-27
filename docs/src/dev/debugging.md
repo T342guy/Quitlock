@@ -35,6 +35,7 @@ Loggers are declared with `logger("core.BundleProcessor")` (or `logger<T>()`). N
 | `Updater` | Why an update APK was refused, staging, the installer session and its result |
 | `circle.PhoneLink` | The phone's side of a [group's own server](../design/connecting.md#a-groups-own-server): asking to join, each sync's reply with counts, items accepted and declined, partners' signatures added or ignored and why, leaving. Never a name, an address, a code or anything the server sent |
 | `Circle`, `CircleStore` | Why each sync ran and how it ended, the link being forgotten at removal, a stored link that was damaged |
+| `ScreenLock` | Android's dialog for the screen lock opened, and how it ended, with Android's error code; a marker key that could not be made or read; never what was typed or touched there |
 | `StateStore` | Damaged state, restores from the backup copy, failed writes |
 | `Events` | The history file failing to be read, written or trimmed, never an entry's contents |
 | `Screens` | Screens opened and closed and buttons tapped (Debug), messages shown to the user, work started from a screen that failed, the main screen's own checks failing, and a service added to a proposed change (how many apps and sites, not which) and an app chosen or not (never which) |

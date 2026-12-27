@@ -14,7 +14,7 @@ So the goal is not that QuitLock cannot be removed. It is that **every way out i
 Also considered, more briefly:
 
 - **A partner**, who can approve loosening changes but must never be able to trap the user. They cannot block an exit forever: re-pairing (with its 72-hour wait in partner mode) and a new key's signed exit always remain.
-- **Someone else holding the phone** (a thief, a curious friend). QuitLock is not anti-theft. It does not lock the phone, and Android's own screen lock is what protects it. What matters here is that such a person cannot approve changes in the user's name. That needs a key file and its passphrase, or that person's phone PIN typed on QuitLock's own screen.
+- **Someone else holding the phone** (a thief, a curious friend). QuitLock is not anti-theft. It does not lock the phone, and Android's own screen lock is what protects it. What matters here is that such a person cannot approve changes in the user's name. That needs a key file and its passphrase, or that person's phone PIN typed on QuitLock's own screen. If the owner lets [the phone's screen lock](authorisation.md#the-screen-lock) stand in for their PIN, anyone who can unlock the phone can approve as the owner too. That is off until the owner turns it on with their PIN, and the phone says so first.
 - **Software on the phone or computer**: keyboard apps, accessibility services, other apps, malware on the computer. See "Secrets" below.
 
 Out of scope: a state-level attacker, physical attacks on the phone's hardware, flashing the phone's firmware, and compromise of Android itself or of the DNS provider.
@@ -89,6 +89,8 @@ With [Wi-Fi](connecting.md#wi-fi) on, more than the cable can reach the phone, b
 | Release signing key | GitHub Actions secrets of the project, and offline backups on encrypted drives | Kept off developer machines ([Releasing](../dev/releasing.md)). The key in use was made on the development computer, by the owner's choice, and moved off it ([Decisions](../dev/decisions.md#the-release-key-2026-12-17)) |
 
 The phone stores public keys, and each phone secret only as an Argon2id hash. What leaves the computer is a bundle's signatures and, in a `phone_secret` bundle, that hash. No key, PIN, password or recovery phrase ever does.
+
+The phone's screen lock is not QuitLock's secret: Android keeps it, and tells QuitLock only whether it was right. When it [stands in for the owner's phone PIN](authorisation.md#the-screen-lock), removing the screen lock ends that, so a new one set on an unlocked phone approves nothing.
 
 Not covered: someone watching the screen while a phone PIN is typed; an accessibility service's own screenshot ([platform facts](../dev/platform-facts.md), item 18 is still open); malware on the computer that reads the key file while it is unlocked.
 

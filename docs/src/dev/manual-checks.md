@@ -139,6 +139,13 @@ For each app, the same five questions:
   - Turn on a downloaded keyboard (Gboard from the Play Store, say) in Settings, even without choosing it. Expected: the panel shows QuitLock's own keys and says why. Turn it off: the phone's keyboard is back.
   - Go home while the panel is open, then come back. Expected: the panel is gone.
   - With TalkBack on, open the panel and type. Expected: nothing typed is read out.
+- [ ] **Approving with the screen lock** (added 2026-12-26; [platform facts](platform-facts.md), item 47). The emulator had a made-up fingerprint sensor and only AOSP's dialog. On a real phone with a fingerprint and a pattern, turn on **Approve with your screen lock** in People, then approve a draft. Expected: the phone's own dialog, and the finger approves. Then:
+  - Choose the pattern or passcode in the dialog instead of the finger. Expected: it approves.
+  - Cancel the dialog. Expected: QuitLock's own panel opens, and takes the phone PIN or password.
+  - On One UI, the same. Note what its dialog looks like, and on any phone with face unlock whether a face is offered.
+  - Change the phone's pattern in Android's Settings. Expected: still on. Set the screen lock to None or Swipe, then set a new one. Expected: People shows it off, and the history says why.
+  - Restart the phone and unlock it. Expected: still on, and the finger approves.
+  - Repeat the first on a phone with Android 10.
 - [ ] **An accessibility service's screenshot** ([platform facts](platform-facts.md), item 18). With a test accessibility service using `takeScreenshot` (API 30 and later), capture the PIN screen. Expected: the keypad area is black.
 
 ## Changes over time (release build)

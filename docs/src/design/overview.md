@@ -48,7 +48,7 @@ The technical pages use these words with one meaning each. The guide's [Words ex
 - **The desktop programs:** the CLI and the desktop app together. "The CLI" or "the desktop app" means just that one.
 - **Owner and partner:** the two roles. The owner is the person whose phone it is. A partner is someone they trust, whose approval loosening changes also need. A phone has up to ten partners.
 - **Key:** an Ed25519 key in an encrypted file on a computer, with the role of owner or partner. The phone knows only its public half.
-- **Phone secret:** the PIN or password of a person's key, stored on the phone as a slow hash so that they can approve on the phone itself. The guide calls it the phone PIN or password. It is separate from the phone's own screen lock.
+- **Phone secret:** the PIN or password of a person's key, stored on the phone as a slow hash so that they can approve on the phone itself. The guide calls it the phone PIN or password. It is separate from the phone's own screen lock, which the owner can let [stand in for it](authorisation.md#the-screen-lock).
 - **Solo mode and partner mode:** partner mode while the phone has at least one partner, by key or by phone secret; solo mode otherwise.
 - **Lifecycle:** NOT_OWNER (installed), UNARMED (device owner, nothing enforced) and ARMED (enforcing). See [Lifecycle](lifecycle.md).
 - **Enrolment:** the `enrol` bundle that gives a phone its device ID, keys and first config.

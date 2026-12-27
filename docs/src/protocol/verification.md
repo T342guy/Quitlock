@@ -50,7 +50,7 @@ The time used in steps 5 and 6 is the phone's wall clock. While armed, the user 
 The phone keeps at most one **waiting change**: the envelope exactly as received (payload and the signatures that verified), the roles approved on the phone, and for an `update`, the APK. The result is `ok` with effect `waiting` ([Result](sessions.md#result)).
 
 - **More signatures.** A bundle whose payload bytes equal the waiting change's payload is checked by the steps above, with steps 6a and 6b skipped, and its verified signatures are added to the stored ones (at most 16 in all). If the approvals are then complete, the change is accepted; otherwise it stays waiting. Any other bundle that would wait while one is waiting is refused with `approval_pending`; a bundle that does not need to wait is handled as usual and leaves the waiting change alone.
-- **Phone approvals.** A person who still has to approve types their phone secret on the phone. A right answer adds their role. If the approvals are then complete, the phone runs the steps again on the stored envelope, with 6a and 6b skipped, and accepts or drops it.
+- **Phone approvals.** A person who still has to approve gives their phone secret on the phone. A right answer adds their role. If the approvals are then complete, the phone runs the steps again on the stored envelope, with 6a and 6b skipped, and accepts or drops it.
 - **A tap.** One case accepts a tap in place of an owner approval: a `key_add` with role `partner` that arrived while the phone was ready for a partner, when no owner phone secret is set. It adds a partner and so tightens protection.
 - **Dropped.** If a later check fails (for example `expired` or `config_changed`), the waiting change is dropped. `pending_action_exists` does not drop it; it stays waiting until the countdown is over or cancelled. It is also dropped when it expires, when it is cancelled on the phone, after an `enrol`, and at teardown.
 - **Drafts.** A draft has no signatures; every approval is given on the phone. The phone also makes drafts itself, for actions started on the phone (Request exit): a payload with its own device ID, `seq` set to now, and `expires` set to 7 days later.
@@ -62,7 +62,7 @@ The phone keeps at most one **waiting change**: the envelope exactly as received
 
 **Modes.** Solo mode has no partner. Partner mode has one to ten partners: partner keys, or one partner with a partner phone secret, or one partner with both.
 
-"Owner" below means a valid signature from any one enrolled owner key, or the owner phone secret typed on the phone for a waiting change. "D partners" means valid signatures from D different partner keys; the partner phone secret typed on the phone counts as one, and only on a phone with at most one partner key. D, N and T are the numbers in the phone's rule ([The partners' rule](#the-partners-rule)).
+"Owner" below means a valid signature from any one enrolled owner key, or the owner phone secret given on the phone for a waiting change. It is given by typing it or, once the owner has turned that on with it, by the phone's screen lock ([The screen lock](../design/authorisation.md#the-screen-lock)); the two count the same everywhere on this page. "D partners" means valid signatures from D different partner keys; the partner phone secret typed on the phone counts as one, and only on a phone with at most one partner key. D, N and T are the numbers in the phone's rule ([The partners' rule](#the-partners-rule)).
 
 | Action | Solo | Partner mode | Timing while ARMED |
 |---|---|---|---|
@@ -83,6 +83,8 @@ The phone keeps at most one **waiting change**: the envelope exactly as received
 | Cancel a countdown or a waiting change, *on the phone* | Nothing | Nothing | Immediate |
 | Allow USB debugging, *on the phone* | Nothing | Nothing | Immediate, for at most 5 minutes |
 | Remove a phone secret, *on the phone* | That person's current phone secret | Same; not for a partner who has no key | Immediate |
+| Let the screen lock stand in for the owner phone secret, *on the phone* | The owner phone secret, typed | Same | Immediate |
+| Stop that, *on the phone* | Nothing | Nothing | Immediate |
 
 Further rules:
 

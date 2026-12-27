@@ -86,7 +86,7 @@ Your **key** is a small file on your computer that proves a change really comes 
 > [!IMPORTANT]
 > **Keep the recovery phrase safe.** It can rebuild your key on any computer if this one is lost or broken. Anyone who has the words can act as you, so keep the paper somewhere private, as you would a spare house key.
 
-Your key's PIN or password is also your **phone PIN or password**: the one you type on the phone to approve things there, such as arming. There is only one to remember. It is separate from the phone's own screen lock.
+Your key's PIN or password is also your **phone PIN or password**: the one you type on the phone to approve things there, such as arming. There is only one to remember. It is separate from the phone's own screen lock. Later, you can [let your fingerprint or screen lock stand in for it](keys.md#approving-with-your-screen-lock).
 
 Already have a key from an earlier setup? Choose **Use a key on this computer**, or **Restore a key from its recovery phrase** if it is on another computer.
 

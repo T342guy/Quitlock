@@ -19,7 +19,7 @@ There are two roles, **owner** and **partner**. A person can approve in either o
 | Way | What it is | Where it is used |
 |---|---|---|
 | **Key** | An Ed25519 key, kept by the desktop programs on that person's own computer in a file unlocked by a PIN or password | Signs bundles on the computer |
-| **Phone secret** | The PIN or password of that person's key, sent from their computer and stored on the phone only as a slow hash | Typed on the phone to approve a change waiting there |
+| **Phone secret** | The PIN or password of that person's key, sent from their computer and stored on the phone only as a slow hash | Typed on the phone to approve a change waiting there. The owner can let [the phone's screen lock](#the-screen-lock) stand in for theirs |
 
 - The owner always has at least one owner key, since enrolment needs one. They have an owner phone secret once setup, or **Send** in the desktop app's People page, has sent it.
 - A partner phone secret exists only while there is at most one partner key, since with more it would not say whose it is.
@@ -53,6 +53,23 @@ The full table, every action in each mode, is [Who may do what](../protocol/veri
   - **Forgetting.** It closes, and forgets what was typed, as soon as its screen is left.
 - **A PIN gets a warning.** Choosing a PIN for a key shows a plain warning: anyone who copies the key file, or the phone's stored hash, can try every PIN offline, and a password resists that far better.
 
+## The screen lock
+
+The owner can let Android's own dialog, for a fingerprint, face, pattern or passcode, stand in for their phone secret: **Approve with your screen lock**, in People on the phone. It is another way to give that secret, and **worth exactly as much**, in solo and in partner mode. No rule about approvals or delays knows the difference.
+
+- **It is off until the owner turns it on, which takes the phone secret itself.** So nobody who only holds the phone can choose how its owner approves. Turning it off takes nothing.
+- **Then Android's dialog opens wherever the owner's phone secret is asked for.** If it is cancelled or fails, QuitLock's own panel opens, so the phone secret always works.
+- **Android tells QuitLock only whether it was right.** QuitLock never sees a fingerprint, a pattern or a passcode, and Android counts the wrong tries.
+- **It is for the owner only.** A partner's approval always takes the partner's own key or phone secret.
+- **Whoever can unlock the phone can then approve as the owner.** The phone says so before it is turned on. An owner whose partner knows the phone's pattern should leave it off.
+
+It turns itself off when what it rests on is gone:
+
+- the owner's phone secret is replaced or removed, or a new key is paired;
+- **the phone's screen lock is removed.** Whoever holds an unlocked phone could otherwise set a lock of their own and approve with that. QuitLock marks the lock there was with a key in Android's keystore, which Android destroys together with the lock. Changing a PIN or pattern takes the old one, so the key, and the setting, survive that ([Platform facts](../dev/platform-facts.md), item 47).
+
+Each step is in the event log, and so is each approval given this way.
+
 ## Waiting changes
 
 A change that still lacks an approval waits on the phone instead of being refused.
@@ -67,7 +84,7 @@ The rules as the phone checks them, including how sequence numbers are handled, 
 
 ## Changes made on the phone
 
-The owner can start two kinds of change on the phone itself, each approved there with the owner phone secret:
+The owner can start two kinds of change on the phone itself, each approved there with the owner phone secret (or [the screen lock](#the-screen-lock)):
 
 - **Request exit**.
 - **Propose a change** to the config (Settings, then Propose a change; or Allow next to a suspended app). The phone makes a config draft that names the config in force as the one it replaces.

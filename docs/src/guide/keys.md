@@ -40,6 +40,19 @@ With one, the owner can:
 - request an exit on the phone;
 - propose a config change on the phone.
 
+## Approving with your screen lock
+
+You can approve with what unlocks your phone, a fingerprint, face, pattern or passcode, instead of typing your phone PIN or password. On the phone, open **People** and tap **Approve with your screen lock**. It asks for your phone PIN or password once, to be sure that it is you.
+
+From then on, Android's own dialog opens wherever QuitLock would ask for your phone PIN or password. If you cancel it, or it does not work, you can type the PIN or password as before. Which of a fingerprint, face, pattern or passcode it offers is up to the phone.
+
+It changes only how you approve: a loosening change still waits out the delay, and still needs your partner if you have one. Your partner approves with their own PIN, password or computer.
+
+> [!WARNING]
+> Anyone who can unlock your phone can then approve as you. If your partner knows your pattern or passcode, or has a fingerprint on your phone, leave this off.
+
+**Stop approving with the screen lock**, in the same place, turns it off at once. It also turns itself off when your computer sends your phone PIN or password again or you remove it, when you pair a new key, and when the phone's screen lock is removed.
+
 ## Forgotten phone PIN or password
 
 It is the same as your key's, so it is forgotten for both. Rebuild the key from its recovery phrase under a new PIN or password (**Restore from a recovery phrase** in People, in the desktop app), then send the new one to the phone: in People, **Send the owner's…** (or **Send the partner's…**). Nothing else on the phone changes.

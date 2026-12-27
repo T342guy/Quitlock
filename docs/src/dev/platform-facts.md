@@ -254,7 +254,7 @@ A file pushed with `adb push <file> /sdcard/Download/` appears under Downloads i
 
 ### 20. Confirming the phone's screen lock (checked 2026-11-15)
 
-No longer used: since 2026-12-14 the owner approves with their key's PIN or password, not the screen lock ([Decisions](decisions.md)). Kept as a record.
+Not used from 2026-12-14 to 2026-12-26 ([Decisions](decisions.md#approving-with-the-screen-lock-2026-12-26)). Item 47 has the later and fuller check.
 
 API 29 emulator, with a PIN set by `locksettings set-pin`: once the phone had a screen lock, "This phone's screen lock" was offered for the owner. `KeyguardManager.createConfirmDeviceCredentialIntent` opened Android's `ConfirmLockPassword` from the device owner app. A wrong PIN kept that screen up; the right one returned `RESULT_OK` and the draft waiting for the owner was approved. Back returned without `RESULT_OK` and the change kept waiting. Not checked on API 36, or with a pattern or biometrics.
 
@@ -522,6 +522,24 @@ The code of 726 F-Droid apps was searched, not run: those among its 5184 whose n
 - **In the comic readers, the torrent search and the Pixiv app** on the [standard blocklist](../guide/app-lists.md#the-standard-blocklist) it is a setting for what the app loads, so names are looked up out of the sight of the phone's Private DNS. All but the Pixiv app also have a switch or a label for sources with 18+ content.
 - **17 hold `proot` or a PC emulator** (`libproot.so`, `libqemu-system-x86_64.so`), which run Linux without root. Code editors and AI helpers are among them, so this is no sign by itself either.
 - **What such a system does with DNS was not tried.** Linux programs there read their own settings, and a desktop browser has its own DNS over HTTPS, so the filter cannot be counted on.
+
+### 47. The screen lock as an approval (read and tested 2026-12-26)
+
+Read on developer.android.com, then tried with a small app as device owner on AOSP emulators with API 29, 36 and 37, with a PIN and a fingerprint set up through the shell.
+
+**The dialog**
+
+- `BiometricPrompt.authenticate` needs `USE_BIOMETRIC`, a normal permission. Allowing `BIOMETRIC_STRONG or DEVICE_CREDENTIAL` together works from API 30.
+- **API 36 and 37:** the right PIN and the right finger succeed. A wrong finger only shakes the dialog. After too many, Android moves on to the PIN by itself. Choosing the PIN instead of the finger works too. Back and Home both end with `BIOMETRIC_ERROR_USER_CANCELED`, and no screen lock with an error at once. The pattern screen opens; drawing one was not tried.
+- **API 29:** the matching call there, `setDeviceCredentialAllowed`, works without a fingerprint. With one set up, choosing the PIN, or being moved to it after wrong fingers, reports `BIOMETRIC_ERROR_CANCELED` before the PIN screen opens, and a right PIN is then never reported. So QuitLock uses `KeyguardManager.createConfirmDeviceCredentialIntent` there, which returned `RESULT_OK` for the finger, for the PIN chosen instead, and for the PIN after too many wrong fingers. It opens as a screen of its own, and its answer reaches the app's screen before that screen's `onStart`.
+
+**A key that ends with the lock**
+
+- A keystore key made with `setUserAuthenticationRequired(true)` can be made only while there is a screen lock: `InvalidAlgorithmParameterException` otherwise.
+- It survives changing the PIN with the old one. It is destroyed when the screen lock is removed, and stays so when a new one is set.
+- A destroyed key looks different: on API 36 and 37 its name is gone, while on API 29 the name is there and `getKey` throws `UnrecoverableKeyException`. One that is still good throws `UserNotAuthenticatedException` when used, unless the phone was just unlocked.
+
+Not checked: a real fingerprint sensor or face unlock, and other makers' dialogs ([Manual checks](manual-checks.md#secrets-and-screens)).
 
 ## Other findings
 

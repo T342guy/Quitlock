@@ -498,3 +498,18 @@ fn durations_read_naturally() {
     assert_eq!(duration(90 * 60_000), "1 h 30 min");
     assert_eq!(duration(1), "1 s");
 }
+
+#[test]
+fn the_phones_wifi_switch_is_described() {
+    let turned = |to: &str| Value::object([("step", Value::string(to))]);
+    let lines = chain(&[("wifi", turned("on")), ("wifi", turned("off"))], 0);
+    let entries: Vec<Entry> = lines.iter().map(|l| parse(l).unwrap()).collect();
+    let texts: Vec<String> = describe_all(&entries).into_iter().map(|d| d.text).collect();
+    assert_eq!(
+        texts,
+        [
+            "Connecting over Wi-Fi turned on on the phone",
+            "Connecting over Wi-Fi turned off on the phone"
+        ]
+    );
+}

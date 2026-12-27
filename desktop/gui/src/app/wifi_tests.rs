@@ -82,6 +82,28 @@ fn turning_it_on_goes_through_review() {
     assert!(shows(&h, "No changes yet"));
 }
 
+/// A phone after 1.0.0-rc5 has a switch of its own, whatever its config says.
+#[test]
+fn a_phone_with_a_switch_is_turned_on_there() {
+    let bench = Bench::new();
+    let phone = |on: bool| {
+        let mut snap = bench.phone(!on, |_| {});
+        snap.status.wifi = Some(on);
+        snap
+    };
+    let mut h = bench.window(Page::Phone);
+    connect_to(&mut h, phone(false));
+    assert!(shows(&h, "Turn it on from the phone: Settings, Extras"));
+    assert!(h.query_by_label("Turn it on in Settings…").is_none());
+    connect_to(&mut h, phone(true));
+    assert!(shows(&h, "Set up this computer…"));
+    for on in [false, true] {
+        let mut h = bench.window(Page::Settings);
+        connect_to(&mut h, phone(on));
+        assert!(!shows(&h, "Also connect over Wi-Fi"));
+    }
+}
+
 #[test]
 fn a_computer_is_set_up_with_a_key_and_forgotten() {
     let bench = Bench::new();

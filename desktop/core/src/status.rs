@@ -107,6 +107,9 @@ pub struct PhoneStatus {
     pub dns_fallback: Option<String>,
     /// Private DNS is set to the fallback, since the DNS filter did not answer.
     pub dns_fallback_in_use: bool,
+    /// The phone's own switch for connecting over Wi-Fi. None before settings
+    /// have reached it, or from 1.0.0-rc5 and older, where the config says.
+    pub wifi: Option<bool>,
     /// The last self-check's problems; None when not reported.
     pub self_check: Option<Vec<String>>,
     pub pending: Option<Pending>,
@@ -170,6 +173,10 @@ impl PhoneStatus {
                 status.get("dns_fallback_in_use"),
                 Some(Value::Bool(true))
             ),
+            wifi: match status.get("wifi") {
+                Some(Value::Bool(on)) => Some(*on),
+                _ => None,
+            },
             self_check: match status.get("self_check") {
                 Some(Value::Array(items)) => Some(
                     items
@@ -229,6 +236,13 @@ impl PhoneStatus {
     /// whose status does not say.
     pub fn partner_ready_or(&self, from_hello: bool) -> bool {
         self.partner_ready.unwrap_or(from_hello)
+    }
+
+    /// Whether connecting over Wi-Fi is on: the phone's switch, or `config`'s
+    /// word on a phone that has none.
+    pub fn wifi_on(&self, config: Option<&Config>) -> bool {
+        self.wifi
+            .unwrap_or_else(|| config.is_some_and(|config| config.wifi))
     }
 
     pub fn armed(&self) -> bool {
@@ -433,6 +447,24 @@ mod tests {
             "other.example, the fallback, while family.example does not answer"
         );
         assert_eq!(PhoneStatus::default().dns_text(), None);
+    }
+
+    /// The phone's switch wins over its config, which only says how it was
+    /// set up; a phone without the switch goes by the config.
+    #[test]
+    fn the_phones_wifi_switch_comes_before_its_config() {
+        let config = |wifi| Config {
+            wifi,
+            ..Config::default_config()
+        };
+        let switch = |on| PhoneStatus::parse(&obj(vec![("wifi", Value::Bool(on))]));
+        assert!(!switch(false).wifi_on(Some(&config(true))));
+        assert!(switch(true).wifi_on(Some(&config(false))));
+        let older = PhoneStatus::parse(&obj(vec![]));
+        assert_eq!(older.wifi, None);
+        assert!(older.wifi_on(Some(&config(true))));
+        assert!(!older.wifi_on(Some(&config(false))));
+        assert!(!older.wifi_on(None));
     }
 
     #[test]

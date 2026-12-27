@@ -550,7 +550,8 @@ impl Config {
              url_allowlist = {url_allow}\n\n\
              [connect]\n\
              # Let a computer you set up for it connect over Wi-Fi while QuitLock is open on the phone.\n\
-             # Turning it on waits out the delay.\n\
+             # The phone's own switch (Settings, Extras) decides after that: a change here moves it, and\n\
+             # turning it on this way waits out the delay.\n\
              wifi = {wifi}\n",
             host = toml::Value::String(self.dns_host.clone()),
             fallback = match &self.dns_fallback {
@@ -771,7 +772,9 @@ pub fn diff(current: &Config, proposed: &Config) -> Vec<Change> {
             );
         }
     }
-    // The other way round: letting computers in over Wi-Fi loosens.
+    // The other way round: letting computers in over Wi-Fi loosens, as every
+    // phone has classified it since 1.0.0-rc5. The switch on the phone is not
+    // a config change.
     if current.wifi != proposed.wifi {
         push(
             format!(

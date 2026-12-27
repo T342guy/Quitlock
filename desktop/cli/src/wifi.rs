@@ -9,6 +9,7 @@ use quitlock_core::inspect;
 use quitlock_core::keystore::KeyStore;
 use quitlock_core::link::{Link, Reach, Transport};
 use quitlock_core::phone::{enrolled_keys, pull_config};
+use quitlock_core::status::PhoneStatus;
 use quitlock_core::wifi::links::{Linked, Links};
 use quitlock_core::wifi::{self, dial, linkcert};
 
@@ -50,10 +51,18 @@ pub(crate) fn run(reach: &Reach, store: &KeyStore, command: WifiCommand) -> Resu
     }
 }
 
-/// Turn Wi-Fi on in the phone's settings, if the person wants and may.
+/// Say how to use it, or how to turn it on first: with the phone's own
+/// switch, or in the settings of an older phone, if the person wants and may.
 fn turn_on(link: &mut Link, signer: &quitlock_core::keys::Signer) -> Result<(), AnyError> {
+    let status = PhoneStatus::parse(&link.session.request("status")?);
     let config = pull_config(link)?;
-    if config.wifi {
+    if status.wifi_on(Some(&config)) {
+        how_to_use();
+        return Ok(());
+    }
+    if status.wifi.is_some() {
+        ui::warn("connecting over Wi-Fi is off on the phone, so it does not answer yet.");
+        println!("  Turn it on from the phone: Settings, Extras, Connect over Wi-Fi. Then:");
         how_to_use();
         return Ok(());
     }

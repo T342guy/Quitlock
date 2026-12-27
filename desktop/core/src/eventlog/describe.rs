@@ -523,6 +523,13 @@ fn people(
                 Tone::Notice,
             ),
         },
+        "wifi" => (
+            format!(
+                "Connecting over Wi-Fi turned {} on the phone",
+                if s("step") == "on" { "on" } else { "off" }
+            ),
+            Tone::Notice,
+        ),
         "phone_secret_wrong" => {
             let who = if s("role") == "partner" {
                 "the partner"

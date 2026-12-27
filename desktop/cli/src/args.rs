@@ -236,8 +236,8 @@ pub(crate) enum WifiCommand {
     /// Set this computer up to reach the phone over Wi-Fi
     ///
     /// Plug the phone in and unlock it. This asks for your key's PIN or
-    /// password once, and offers to turn Wi-Fi on in the phone's settings if
-    /// it is off. From then on any command finds the phone by itself while
+    /// password once. Turn Wi-Fi on from the phone too: Settings, Extras,
+    /// Connect over Wi-Fi. From then on any command finds the phone by itself while
     /// QuitLock is open on it, on the same network. Every change is still
     /// signed with your key.
     Link {

@@ -50,7 +50,7 @@ pub struct Links {
 pub enum Setup {
     /// The phone's app is older than the Wi-Fi link.
     Unsupported,
-    /// Connecting over Wi-Fi is off in the phone's settings.
+    /// Connecting over Wi-Fi is off on the phone.
     Off,
     /// It is on, and this computer is not set up for it.
     NotLinked,
@@ -177,7 +177,7 @@ impl Links {
         })
     }
 
-    /// Whether the connected phone, with `wifi` in its settings and the keys
+    /// Whether the connected phone, with Wi-Fi on or off (`wifi`) and the keys
     /// `enrolled` (owners and partners), would take this computer over Wi-Fi.
     pub fn setup(&self, hello: &Hello, wifi: bool, enrolled: &[[u8; 32]], now_ms: u64) -> Setup {
         let (Some(phone_key), Ok(device_id)) = (hello.wifi_key, device_id_of(hello)) else {

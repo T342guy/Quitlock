@@ -1,5 +1,5 @@
 //! The Settings page: the phone's settings to edit, laid out as the phone's
-//! own Propose a change, with a review of what tightens and what loosens.
+//! own Protection tab, with a review of what tightens and what loosens.
 
 use std::collections::BTreeSet;
 use std::path::Path;
@@ -248,7 +248,7 @@ impl Editor {
             .on_hover_text("Google's classification of adult sites. Other browsers may ignore it.");
         });
         after_main(ui);
-        if self.offer_wifi || self.draft.wifi {
+        if self.offer_wifi {
             theme::island(ui, |ui| {
                 theme::title(ui, "Connecting");
                 theme::tick(ui, &mut self.draft.wifi, "Also connect over Wi-Fi");
@@ -555,7 +555,14 @@ impl Page {
         }
 
         if let Some(editor) = &mut self.editor {
-            editor.offer_wifi = shared.snap.is_some_and(|s| s.hello.wifi_key.is_some());
+            editor.offer_wifi = match shared.snap {
+                // A phone with a switch of its own: only to undo a change that a file brought.
+                Some(s) if s.status.wifi.is_some() => {
+                    self.base.as_ref().map(|c| c.wifi) != Some(editor.draft.wifi)
+                }
+                Some(s) => s.hello.wifi_key.is_some() || editor.draft.wifi,
+                None => editor.draft.wifi,
+            };
         }
         let status = shared.snap.map(|s| s.status.clone()).unwrap_or_default();
         egui::Panel::right("review")

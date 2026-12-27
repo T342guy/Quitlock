@@ -27,8 +27,8 @@ impl Seen {
         // A file that cannot be read says so when connecting.
         let any = links.all().is_ok_and(|phones| !phones.is_empty());
         let setup = snap.map_or(Setup::Unsupported, |snap| {
-            let on = snap.config.as_ref().is_some_and(|c| c.wifi);
             let s = &snap.status;
+            let on = s.wifi_on(snap.config.as_ref());
             let enrolled = [s.owner_keys.as_slice(), s.partner_keys.as_slice()].concat();
             links.setup(&snap.hello, on, &enrolled, now_ms().unwrap_or(0))
         });
@@ -64,7 +64,12 @@ pub fn card(ui: &mut egui::Ui, shared: &Shared, intents: &mut Vec<Intent>) {
                     ui,
                     "This computer can also connect without the cable, while QuitLock is open on the phone. It is off.",
                 );
-                if shared.owner_keys_here().is_empty() {
+                if shared.snap.is_some_and(|s| s.status.wifi.is_some()) {
+                    theme::muted(
+                        ui,
+                        "Turn it on from the phone: Settings, Extras, Connect over Wi-Fi.",
+                    );
+                } else if shared.owner_keys_here().is_empty() {
                     theme::muted(ui, "The phone's owner can turn it on.");
                 } else if theme::secondary(ui, "Turn it on in Settings…", ready) {
                     intents.push(Intent::TurnOnWifi);

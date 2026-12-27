@@ -88,6 +88,9 @@ pub(crate) fn status(link: &mut Link, store: &KeyStore) -> Result<(), AnyError> 
                 "DNS filter",
                 status.dns_text().unwrap_or_else(|| host.clone()),
             );
+            if let Some(on) = status.wifi {
+                ui::field("Wi-Fi", if on { "on" } else { "off" });
+            }
         }
         None => ui::field(
             "Settings",

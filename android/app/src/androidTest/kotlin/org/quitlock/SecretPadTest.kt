@@ -24,7 +24,6 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
-import org.junit.Assume.assumeTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -34,8 +33,8 @@ import java.util.concurrent.CopyOnWriteArrayList
 /**
  * The phone PIN or password panel as an accessibility service sees it, when
  * that service asks to see views marked not important too
- * (docs/src/dev/platform-facts.md, item 19): no key labels, nothing typed, no
- * clicks. With the phone's keyboard and with QuitLock's own keys.
+ * (docs/src/dev/platform-facts.md, item 19): nothing typed, no clicks. With
+ * the keyboard that came with the phone, and with one that did not.
  */
 @RunWith(AndroidJUnit4::class)
 class SecretPadTest {
@@ -70,7 +69,7 @@ class SecretPadTest {
         assertTrue("typing reported: $seen", seen.none { typed in it || '●' in it })
         val windows = automation.windows
         val texts = windows.flatMap { textsIn(it.root) }
-        // The service does see the panel, so it would see the keys if they leaked.
+        // The service does see the panel, so it would see what is typed if that leaked.
         assertTrue("panel not seen: $texts", title in texts)
         // The phone's keyboard labels its own keys, as it does for any field,
         // and screen readers rely on that; QuitLock's windows must not.
@@ -154,30 +153,7 @@ class SecretPadTest {
     }
 
     @Test
-    fun ownKeysAndWhatIsTypedAreHiddenFromAccessibilityServices() {
-        ActivityScenario.launch<MainActivity>(main()).use { scenario ->
-            scenario.onActivity { SecretPad(it, ownKeysOnly = true).ask("Keypad test", null, SecretKind.PIN) {} }
-            settle()
-            val keys = shown<Button>().filter { it.text.length == 1 && it.text[0].isDigit() }
-            assertEquals("the keypad is showing", 10, keys.size)
-            // Either signal seeing a keyboard is enough to fail here.
-            val (opened, how) = waitForKeyboard(keys.first(), 1_000) { insets, accessibility -> insets == true || accessibility }
-            assertFalse("no keyboard app opened ($how)", opened)
-
-            events.clear()
-            instrumentation.runOnMainSync {
-                keys.first { it.text == "7" }.performClick()
-                keys.first { it.text == "3" }.performClick()
-            }
-            settle()
-            assertNothingLeaked("Keypad test", "73")
-        }
-    }
-
-    @Test
     fun thePhonesKeyboardFieldHidesWhatIsTypedAndBlocksCapture() {
-        // The AOSP images' keyboard came with them; a downloaded one would mean QuitLock's own keys.
-        assumeTrue("a downloaded keyboard is on", Keyboards.downloadedOn(Device.context) == 0)
         ActivityScenario.launch<MainActivity>(main()).use { scenario ->
             val field = phoneKeyboardField(scenario, SecretKind.PIN)
             assertEquals(
@@ -209,7 +185,6 @@ class SecretPadTest {
 
     @Test
     fun thePhonesKeyboardShowsAPasswordAsDots() {
-        assumeTrue("a downloaded keyboard is on", Keyboards.downloadedOn(Device.context) == 0)
         ActivityScenario.launch<MainActivity>(main()).use { scenario ->
             val field = phoneKeyboardField(scenario, SecretKind.PASSWORD)
             assertEquals(
@@ -221,5 +196,44 @@ class SecretPadTest {
             assertTypedShowsAsDots(field, "correct horse 42")
             assertNothingLeaked("Keyboard test", "correct horse 42")
         }
+    }
+
+    /**
+     * A keyboard from the Play Store, say, is used like any other
+     * (docs/src/dev/decisions.md, "The PIN panel uses the phone's keyboard (2026-12-26)").
+     * This one types 7319 by itself.
+     */
+    @Test
+    fun aDownloadedKeyboardTypesIntoThePanel() {
+        Device.shell("pm install -t /data/local/tmp/quitlock-testapps/keyboard.apk").let { assertTrue(it, "Success" in it) }
+        try {
+            // Android learns of a new keyboard a moment after the install.
+            val known = System.currentTimeMillis() + 10_000
+            while (KEYBOARD !in Device.shell("ime list -a -s") && System.currentTimeMillis() < known) Thread.sleep(100)
+            Device.shell("ime enable $KEYBOARD")
+            Device.shell("ime set $KEYBOARD").let { assertTrue(it, "selected" in it) }
+            ActivityScenario.launch<MainActivity>(main()).use { scenario ->
+                var entered: String? = null
+                scenario.onActivity { SecretPad(it).ask("Keyboard test", null, SecretKind.PIN) { typed -> entered = typed } }
+                settle()
+                val field = shown<EditText>().single()
+                val (opened, how) = waitForKeyboard(field, 5_000) { insets, accessibility -> insets ?: accessibility }
+                assertTrue("the downloaded keyboard opened by itself ($how)", opened)
+                val until = System.currentTimeMillis() + 5_000
+                while (field.text.isEmpty() && System.currentTimeMillis() < until) Thread.sleep(100)
+                settle()
+                assertNothingLeaked("Keyboard test", "7319")
+                val ok = Device.context.getString(android.R.string.ok)
+                instrumentation.runOnMainSync { shown<Button>().single { it.text.toString() == ok }.performClick() }
+                assertEquals("what the keyboard typed", "7319", entered)
+            }
+        } finally {
+            Device.shell("ime reset")
+            Device.shell("pm uninstall ${KEYBOARD.substringBefore('/')}")
+        }
+    }
+
+    private companion object {
+        const val KEYBOARD = "org.quitlock.testapp.keyboard/.Keyboard"
     }
 }

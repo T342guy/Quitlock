@@ -31,4 +31,5 @@ include(":core", ":circle", ":app")
 include(
     ":testapps:browser", ":testapps:plain", ":testapps:hidden",
     ":testapps:vpn", ":testapps:tabs", ":testapps:torbrowser",
+    ":testapps:keyboard",
 )

@@ -33,18 +33,15 @@ private val trace = logger("Screens")
  * (docs/src/design/authorisation.md, "Phone secrets"). Only to check one:
  * they are set from the person's key on their computer, never here.
  *
- * The phone's own keyboard opens at once when every keyboard turned on came
- * with the phone ([Keyboards]); otherwise QuitLock's own keys ([OwnKeyboard])
- * take its place, so a downloaded keyboard never sees a partner's secret.
- * Either way the panel blocks screenshots and recordings (and, as device
- * owner, every screen capture while it is open, since the keyboard is a
- * window of its own), hides what is typed from accessibility services and
- * autofill, ignores touches while another app draws over it, and closes,
- * forgetting what was typed, when the screen stops.
- *
- * [ownKeysOnly] forces QuitLock's own keys, for tests.
+ * The keyboard in use on the phone opens with it, whichever that is:
+ * docs/src/dev/decisions.md, "The PIN panel uses the phone's keyboard (2026-12-26)".
+ * The panel blocks screenshots and recordings (and, as device owner, every
+ * screen capture while it is open, since the keyboard is a window of its
+ * own), hides what is typed from accessibility services and autofill, ignores
+ * touches while another app draws over it, and closes, forgetting what was
+ * typed, when the screen stops.
  */
-class SecretPad(private val host: QuitLockActivity, private val ownKeysOnly: Boolean = false) {
+class SecretPad(private val host: QuitLockActivity) {
 
     private fun dp(value: Int) = host.dp(value)
 
@@ -53,13 +50,7 @@ class SecretPad(private val host: QuitLockActivity, private val ownKeysOnly: Boo
      * on the main thread; nothing is called on Cancel.
      */
     fun ask(title: String, message: String?, kind: SecretKind, onEntered: (String) -> Unit) {
-        val downloaded = if (ownKeysOnly) 0 else Keyboards.downloadedOn(host)
-        val phoneKeyboard = !ownKeysOnly && downloaded == 0
-        trace.info("secret asked", "kind" to kind.name, "keyboard" to if (phoneKeyboard) "phone" else "own", "downloaded_keyboards" to downloaded)
-        show(title, message, kind, phoneKeyboard, onEntered)
-    }
-
-    private fun show(title: String, message: String?, kind: SecretKind, phoneKeyboard: Boolean, done: (String) -> Unit) {
+        trace.info("secret asked", "kind" to kind.name)
         val sheet = LinearLayout(host).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(20), dp(20), dp(20), dp(16))
@@ -73,7 +64,7 @@ class SecretPad(private val host: QuitLockActivity, private val ownKeysOnly: Boo
         sheet.addView(host.display(title, 22f).apply { isAccessibilityHeading = true })
         if (message != null) sheet.addView(host.text(message, 15f, R.color.ink_soft).apply { setPadding(0, dp(4), 0, 0) })
 
-        // What is typed, and the keys when they are QuitLock's: out of accessibility.
+        // What is typed: out of accessibility.
         val secret = LinearLayout(host).apply {
             orientation = LinearLayout.VERTICAL
             importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
@@ -88,27 +79,12 @@ class SecretPad(private val host: QuitLockActivity, private val ownKeysOnly: Boo
 
         val note = host.text("", 13f, R.color.loosening_text).apply { visibility = View.GONE }
         val dialog = Dialog(host, R.style.Theme_QuitLock_Sheet)
-        val field: EditText?
-        val own: OwnKeyboard?
-        if (phoneKeyboard) {
-            field = secretField(kind) { note.visibility = View.GONE }
-            own = null
-            secret.addView(field, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
-        } else {
-            field = null
-            own = OwnKeyboard(host, kind) { note.visibility = View.GONE }
-            secret.addView(own.display, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
-            secret.addView(own.keys, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = dp(12) })
-        }
+        val field = secretField(kind) { note.visibility = View.GONE }
+        secret.addView(field, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
         sheet.addView(note, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = dp(6) })
-        if (!phoneKeyboard && !ownKeysOnly) {
-            sheet.addView(host.text(host.getString(R.string.secret_own_keys), 13f, R.color.ink_muted).apply { setPadding(0, dp(8), 0, 0) })
-        }
-
-        fun entered(): String = field?.text?.toString() ?: own?.value.orEmpty()
 
         fun submit() {
-            val value = entered()
+            val value = field.text.toString()
             if (value.isEmpty()) {
                 note.text = host.getString(if (kind == SecretKind.PIN) R.string.secret_empty_pin else R.string.secret_empty_password)
                 note.visibility = View.VISIBLE
@@ -118,9 +94,9 @@ class SecretPad(private val host: QuitLockActivity, private val ownKeysOnly: Boo
                 return
             }
             dialog.dismiss()
-            done(value)
+            onEntered(value)
         }
-        field?.setOnEditorActionListener { _, action, _ ->
+        field.setOnEditorActionListener { _, action, _ ->
             if (action == EditorInfo.IME_ACTION_DONE) submit()
             action == EditorInfo.IME_ACTION_DONE
         }
@@ -137,15 +113,13 @@ class SecretPad(private val host: QuitLockActivity, private val ownKeysOnly: Boo
             setFlags(WindowManager.LayoutParams.FLAG_SECURE, WindowManager.LayoutParams.FLAG_SECURE)
             // Sits on top of the keyboard, which opens with the panel.
             setSoftInputMode(
-                WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE or
-                    if (phoneKeyboard) WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE else WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN
+                WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE or WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE
             )
         }
         blockCapture(host, true)
-        dialog.setOnShowListener { if (field != null) host.openKeyboard(dialog.window, field) }
+        dialog.setOnShowListener { host.openKeyboard(dialog.window, field) }
         dialog.setOnDismissListener {
-            field?.text?.clear()
-            own?.clear()
+            field.text.clear()
             blockCapture(host, false)
             if (host.openSecret === dialog) host.openSecret = null
         }
@@ -153,7 +127,7 @@ class SecretPad(private val host: QuitLockActivity, private val ownKeysOnly: Boo
         dialog.show()
     }
 
-    /** The field for the phone's keyboard: a well of dots, a number pad for a PIN. */
+    /** The field to type in: a well of dots, and a number pad for a PIN. */
     private fun secretField(kind: SecretKind, changed: () -> Unit) = EditText(host).apply {
         inputType = if (kind == SecretKind.PIN) {
             InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_VARIATION_PASSWORD

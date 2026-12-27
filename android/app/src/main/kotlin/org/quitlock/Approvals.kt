@@ -10,7 +10,7 @@ import org.quitlock.core.SecretKind
 
 /**
  * Proving who is at the phone, for any screen: a phone PIN or password, the
- * same as that person's key's, on QuitLock's own keypad, or for an owner who
+ * same as that person's key's, in QuitLock's own panel, or for an owner who
  * turned it on, the phone's screen lock ([ScreenLock]). The PIN or password
  * itself is checked later, off the main thread, by whatever uses the proof
  * (the processor counts wrong tries).

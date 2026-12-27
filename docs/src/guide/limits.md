@@ -27,7 +27,7 @@ Each limit, in plain words:
 - **Arming needs a supported browser,** for now Chrome or Vivaldi, since every other browser is suspended.
 - **A remote partner cannot see the phone,** so they cannot be sure the key enrolled as "partner" is theirs until they check the phone in person once.
 - **If you join a group's own server** (beta), its leaders and whoever runs it can read QuitLock's settings, its history and the phone's model and condition. They never see what you browse or which apps you use ([What the group can see](group.md#what-the-group-can-see)).
-- **A phone PIN or password is only as private as the moment it is typed:** someone watching the screen learns it. The approval screen keeps keyboards, screenshots and accessibility services out, and hides its keys from screen readers too.
+- **A phone PIN or password is only as private as the moment it is typed:** someone watching the screen learns it, and so can the phone's keyboard app, if it is one made to record typing. A partner who would rather not type theirs on your phone can approve from their own computer ([Partners](partner.md#approving)). The approval screen keeps screenshots and accessibility services out, and hides what is typed from screen readers too.
 - **If you let your screen lock approve, anyone who can unlock the phone can approve as you** ([Approving with your screen lock](keys.md#approving-with-your-screen-lock)). It is off unless you turn it on.
 - **Anyone with a recovery phrase can sign as that person.** It belongs on paper or in a password manager, never in a photo or a chat.
 

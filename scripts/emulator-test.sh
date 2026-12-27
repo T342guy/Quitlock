@@ -51,11 +51,12 @@ adb uninstall "$APP" >/dev/null 2>&1 || true
 
 ./gradlew --quiet :app:assembleDebug :app:assembleDebugAndroidTest \
     :testapps:browser:assembleDebug :testapps:plain:assembleDebug :testapps:hidden:assembleDebug \
-    :testapps:vpn:assembleDebug :testapps:tabs:assembleDebug :testapps:torbrowser:assembleDebug
-# Code-free apps the app-rules tests install through the shell.
+    :testapps:vpn:assembleDebug :testapps:tabs:assembleDebug :testapps:torbrowser:assembleDebug \
+    :testapps:keyboard:assembleDebug
+# Small apps the tests install through the shell.
 adb shell rm -rf /data/local/tmp/quitlock-testapps
 adb shell mkdir -p /data/local/tmp/quitlock-testapps
-for app in browser plain hidden vpn tabs torbrowser; do
+for app in browser plain hidden vpn tabs torbrowser keyboard; do
     adb push "testapps/$app/build/outputs/apk/debug/$app-debug.apk" "/data/local/tmp/quitlock-testapps/$app.apk" >/dev/null
     adb uninstall "org.quitlock.testapp.$app" >/dev/null 2>&1 || true
 done

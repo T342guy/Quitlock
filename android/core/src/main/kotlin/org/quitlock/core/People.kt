@@ -81,8 +81,8 @@ object SecretRules {
     /** Whether [secret] is acceptable as a new secret of [kind]. */
     fun valid(kind: SecretKind, secret: String): Boolean = when (kind) {
         SecretKind.PIN -> secret.length in PIN_MIN..PIN_MAX && secret.all { it in '0'..'9' }
-        // Printable ASCII only: QuitLock's own keyboard types nothing else, and
-        // it leaves no question of Unicode normalisation.
+        // Printable ASCII only: any keyboard can type it, and it leaves no
+        // question of Unicode normalisation.
         SecretKind.PASSWORD -> secret.length in PASSWORD_MIN..PASSWORD_MAX && secret.all { it in ' '..'~' }
     }
 }

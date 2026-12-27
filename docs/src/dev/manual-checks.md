@@ -134,9 +134,9 @@ For each app, the same five questions:
 
 - [ ] **Argon2id timing** ([platform facts](platform-facts.md), item 21). On a low-end phone, check a phone PIN (approve a draft). Expected: a few seconds at most.
 - [ ] **The phone PIN or password comes from the key** (added 2026-12-14). Set up a phone with the desktop app and a new key. Expected: setup says the key's PIN or password is the phone's too; People on the phone shows it set; approving a draft on the phone takes the key's PIN or password and refuses another. On the phone, People offers no way to set one, only to remove it, and its button explains how to send one. Then in the desktop app, People, **Send the owner's…**: the phone says it changed. With a partner joined in person and the phone PIN box unticked, **Send the partner's…** on their computer: the partner can approve on the phone. Repeat setup with `quitlock setup` and with `quitlock phone-secret send`.
-- [ ] **The PIN and password panel** (added 2026-12-16; [platform facts](platform-facts.md), item 28). Approve a draft on the phone with a PIN, then with a password. Expected: a panel rises from the bottom with Samsung Keyboard already open, a number pad for the PIN; the panel sits on top of the keyboard, with Cancel and OK reachable; the keyboard's Done key is OK; dots show for every character as it is typed, never the character itself (on 2026-12-17 the password showed in clear here; [platform facts](platform-facts.md), item 30). Then:
+- [ ] **The PIN and password panel** (added 2026-12-16; [platform facts](platform-facts.md), item 28). Approve a draft on the phone with a PIN, then with a password. Expected: a panel rises from the bottom with the phone's keyboard already open, a number pad for the PIN; the panel sits on top of the keyboard, with Cancel and OK reachable; the keyboard's Done key is OK; dots show for every character as it is typed, never the character itself (on 2026-12-17 the password showed in clear here; [platform facts](platform-facts.md), item 30). Then:
   - Start a screen recording first and type. Expected: the recording shows nothing of the panel or of the keyboard while the panel is open, and screenshots are refused; both work again once it closes.
-  - Turn on a downloaded keyboard (Gboard from the Play Store, say) in Settings, even without choosing it. Expected: the panel shows QuitLock's own keys and says why. Turn it off: the phone's keyboard is back.
+  - Do it with Samsung Keyboard, then with Gboard from the Play Store chosen as the phone's keyboard (changed 2026-12-26). Expected: the panel opens with the one chosen, each time.
   - Go home while the panel is open, then come back. Expected: the panel is gone.
   - With TalkBack on, open the panel and type. Expected: nothing typed is read out.
 - [ ] **Approving with the screen lock** (added 2026-12-26; [platform facts](platform-facts.md), item 47). The emulator had a made-up fingerprint sensor and only AOSP's dialog. On a real phone with a fingerprint and a pattern, turn on **Approve with fingerprint or screen lock** in Settings, Extras, then approve a draft. Expected: the phone's own dialog, and the finger approves. Then:
@@ -146,7 +146,7 @@ For each app, the same five questions:
   - Change the phone's pattern in Android's Settings. Expected: still on. Set the screen lock to None or Swipe, then set a new one. Expected: People shows it off, and the history says why.
   - Restart the phone and unlock it. Expected: still on, and the finger approves.
   - Repeat the first on a phone with Android 10.
-- [ ] **An accessibility service's screenshot** ([platform facts](platform-facts.md), item 18). With a test accessibility service using `takeScreenshot` (API 30 and later), capture the PIN screen. Expected: the keypad area is black.
+- [ ] **An accessibility service's screenshot** ([platform facts](platform-facts.md), item 18). With a test accessibility service using `takeScreenshot` (API 30 and later), capture the PIN screen. Expected: the panel is black.
 
 ## Changes over time (release build)
 

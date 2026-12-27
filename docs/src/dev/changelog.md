@@ -9,6 +9,7 @@ QuitLock was built in milestones. Each entry says what it added; the reasons for
 
 - **Settings on the phone has three tabs:** App, Protection and Extras, with much less to read ([The phone app](../guide/phone-app.md#settings), [Decisions](decisions.md#settings-in-three-tabs-2026-12-26)). Protection shows every setting and is where to change it, in place of **Propose a change**. Extras has Wi-Fi, approving with a fingerprint or the screen lock (until now at the end of People), the group and the weekly reminder.
 - **Connecting over Wi-Fi is a switch on the phone,** on or off at once, with no approval and no delay ([Connecting](../design/connecting.md#wi-fi), [Decisions](decisions.md#wi-fi-is-a-switch-on-the-phone-2026-12-26)). A phone that had it on keeps it on. The desktop app and `quitlock status` show how it stands, and say where to turn it on. For a phone still on 1.0.0-rc5 they change the setting as before.
+- **The PIN and password panel opens the keyboard in use on the phone,** Gboard from the Play Store included ([Decisions](decisions.md#the-pin-panel-uses-the-phones-keyboard-2026-12-26)). QuitLock's own keys, shown until now while a downloaded keyboard was turned on, are gone. A keyboard app sees what is typed on it ([Known limits](../guide/limits.md)).
 - Checked on emulators, not yet on a phone.
 
 ## 46. Version 1.0.0-rc5: apps with a VPN are suspended (2026-12-26)

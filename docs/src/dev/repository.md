@@ -11,7 +11,7 @@ description: "What is where in the QuitLock repository: the phone app, the deskt
 | `android/app/src/debug/` | Dev builds only: instant removal and the developer tools |
 | `android/app/src/release/` | Null stubs for the debug-only hooks |
 | `android/app/src/androidTest/` | Device-owner tests, run on an emulator |
-| `android/testapps/` | Code-free apps the app-rules tests install |
+| `android/testapps/` | Small apps the device tests install, nearly all without code |
 | `desktop/` | The Rust workspace for computers, with one `Cargo.lock` and the dependency policy `deny.toml` |
 | `desktop/core/` | `quitlock-core`, the library: bundles, keys, config, reaching the phone (adb, the USB accessory, the connection protocol), the setup checks. No terminal or window code |
 | `desktop/cli/` | `quitlock`, the command line: `args.rs` the arguments, `main.rs` signing, sending and dispatch; one file per command or group (`setup.rs`, `provision.rs`, `enrol.rs`, `status.rs`, `config.rs`, `update.rs`, `exit.rs`, `key_files.rs`, `key_change.rs`, `partner.rs`, `phone_secret.rs`, `log.rs`, `offline.rs`); `ui.rs` and `prompt.rs` the terminal, `tui.rs` the dashboard |

@@ -7,6 +7,7 @@ import android.view.inspector.WindowInspector
 import android.widget.Button
 import android.widget.EditText
 import android.widget.ScrollView
+import android.widget.Switch
 import android.widget.TextView
 import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.Assert.assertTrue
@@ -60,6 +61,17 @@ object OnScreen {
         return enabled
     }
 
+    /** Whether the switch in the row that holds the words [label] is on. */
+    fun switchedOn(label: String): Boolean {
+        var on = false
+        instrumentation.runOnMainSync {
+            val words = views().filterIsInstance<TextView>().last { it !is Switch && it.text.toString() == label }
+            val row = generateSequence(words.parent as? View) { it.parent as? View }.first(View::isClickable)
+            on = viewsIn(row).filterIsInstance<Switch>().single().isChecked
+        }
+        return on
+    }
+
     /** Waits until the screen, often filled in from the background, shows [words]. */
     fun waitFor(vararg words: String) = until("on screen: ${words.toList()}") { has(*words) }
 
@@ -80,6 +92,9 @@ object OnScreen {
 
     /** Taps the row that holds the words [label]. */
     fun tapRow(label: String) = tap(label) { words -> generateSequence(words.parent as? View) { it.parent as? View }.firstOrNull(View::isClickable) }
+
+    /** Opens the tab [label] of Settings. */
+    fun openTab(label: Int) = tap(string(label)) { it.takeIf(View::isClickable) }
 
     /** Types into the newest field on screen. */
     fun type(words: String) = instrumentation.runOnMainSync {

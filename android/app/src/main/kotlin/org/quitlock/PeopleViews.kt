@@ -20,8 +20,6 @@ import org.quitlock.core.Lifecycle
 import org.quitlock.core.People
 import org.quitlock.core.ResultCode
 import org.quitlock.core.Role
-import org.quitlock.core.ScreenLockOff
-import org.quitlock.core.SecretCheck
 import org.quitlock.core.SecretKind
 import org.quitlock.core.WaitingInfo
 import org.quitlock.core.fingerprint
@@ -41,7 +39,6 @@ class PeopleViews(
     private val core get() = host.core
     private val processor get() = core.processor
     private val approvals = Approvals(host)
-    private val pad get() = approvals.pad
     private val words = ConfigWords(host)
     private val groupWords = GroupWords(host)
 
@@ -62,7 +59,6 @@ class PeopleViews(
     private val partnerRow: TextView
     private val readyText: TextView
     private val ownerSecretButton: Button
-    private val screenLockButton: Button
     private val addPartnerButton: Button
     private var addPartnerStyle = QuitLockActivity.Style.HELD
     private val partnerSecretButton: Button
@@ -107,7 +103,6 @@ class PeopleViews(
         readyText = host.text("", 14f, R.color.held_text).apply { setPadding(0, host.dp(8), 0, 0) }
         peopleCard.addView(readyText)
         ownerSecretButton = host.button(peopleCard, R.string.owner_secret_how, QuitLockActivity.Style.RAISED) { ownerSecret() }
-        screenLockButton = host.button(peopleCard, R.string.screen_lock_turn_on, QuitLockActivity.Style.RAISED) { screenLock() }
         partnerSecretButton = host.button(peopleCard, R.string.partner_secret_how, QuitLockActivity.Style.RAISED) { partnerSecret() }
         stopReadyButton = host.button(peopleCard, R.string.stop_partner_ready, QuitLockActivity.Style.RAISED) {
             work({ processor.stopPartnerReady() }) {}
@@ -174,9 +169,6 @@ class PeopleViews(
         stopReadyButton.shown(ready != null)
 
         ownerSecretButton.setText(if (p.ownerSecret == null) R.string.owner_secret_how else R.string.owner_secret_remove)
-        // It stands in for the phone PIN or password, so there has to be one.
-        screenLockButton.shown(p.ownerSecret != null)
-        screenLockButton.setText(if (p.ownerScreenLock) R.string.screen_lock_turn_off else R.string.screen_lock_turn_on)
         // Another partner may join while there is room and no partner phone PIN.
         addPartnerButton.shown((!p.hasPartner || p.canAddPartnerKey) && ready == null)
         addPartnerButton.setText(if (p.hasPartner) R.string.add_another_partner else R.string.add_partner)
@@ -187,7 +179,7 @@ class PeopleViews(
         partnerSecretButton.shown(p.partnerKeys.size == 1 || p.partnerSecret != null && p.partnerKeys.isNotEmpty())
         partnerSecretButton.setText(if (p.partnerSecret == null) R.string.partner_secret_how else R.string.partner_secret_remove)
         requestExitButton?.shown(p.ownerSecret != null && lifecycle == Lifecycle.ARMED)
-        listOfNotNull(ownerSecretButton, screenLockButton, addPartnerButton, partnerSecretButton, stopReadyButton, requestExitButton).forEach { it.usable(!busy) }
+        listOfNotNull(ownerSecretButton, addPartnerButton, partnerSecretButton, stopReadyButton, requestExitButton).forEach { it.usable(!busy) }
     }
 
     private fun secretName(kind: SecretKind?) = host.getString(
@@ -356,23 +348,6 @@ class PeopleViews(
     private fun ownerSecret() = secretOf(Role.OWNER)
 
     private fun partnerSecret() = secretOf(Role.PARTNER)
-
-    /** Turning it on takes the owner's phone PIN or password; turning it off takes nothing. */
-    private fun screenLock() {
-        val p = people ?: return
-        val kind = p.ownerSecret ?: return
-        if (p.ownerScreenLock) return work({ processor.turnOffScreenLock(ScreenLockOff.TURNED_OFF) }) {}
-        if (!ScreenLock.isSet(host)) return host.message(host.getString(R.string.screen_lock_none))
-        val title = host.getString(R.string.screen_lock_turn_on)
-        host.question(title, host.getString(R.string.screen_lock_message), R.string.screen_lock_action) {
-            pad.ask(title, host.getString(R.string.secret_prompt, roleName(Role.OWNER)), kind) { secret ->
-                work({ ScreenLock.turnOn(core, secret) }) { check ->
-                    if (check is SecretCheck && check != SecretCheck.Right) host.message(approvals.refused(check))
-                    else if (check == null) host.message(host.getString(R.string.screen_lock_failed))
-                }
-            }
-        }
-    }
 
     /** Offer the two ways to add a partner: in person, or far away. */
     fun addPartner() {

@@ -309,8 +309,8 @@
 
     <string name="owner_secret_how">Your phone PIN or password</string>
     <string name="owner_secret_remove">Remove your phone PIN or password</string>
-    <string name="screen_lock_turn_on">Approve with your screen lock</string>
-    <string name="screen_lock_turn_off">Stop approving with the screen lock</string>
+    <string name="screen_lock_turn_on">Approve with fingerprint or screen lock</string>
+    <string name="screen_lock_detail">Instead of typing your phone PIN or password.</string>
     <string name="screen_lock_message">Approve with what unlocks this phone, a fingerprint, face, pattern or passcode, instead of your phone PIN or password. Android asks for it, and tells QuitLock only whether it was right. If you cancel, you can still type your phone PIN or password.\n\nAnyone who can unlock this phone can then approve as you. If your partner can, leave this off.</string>
     <string name="screen_lock_action">Turn it on</string>
     <string name="screen_lock_none">This phone has no screen lock. Set a pattern, PIN or password in Android\'s Settings, then come back and turn this on.</string>
@@ -412,6 +412,9 @@
     <string name="on">on</string>
     <string name="off">off</string>
     <string name="list_empty">none</string>
+    <!-- The first entries of a list, then how many more there are. -->
+    <string name="list_more">%1$s and %2$d more</string>
+    <string name="done">Done</string>
     <string name="error_unexpected">Something went wrong: %1$s</string>
     <string name="no_file_picker">No app on this phone can pick a file.</string>
     <string name="duration_d_h">%1$d d %2$d h</string>
@@ -442,13 +445,17 @@
 
     <!-- Settings -->
     <string name="settings_title">Settings</string>
+    <string name="settings_tab_app">App</string>
+    <string name="settings_tab_protection">Protection</string>
+    <string name="settings_tab_extras">Extras</string>
+    <string name="setting_changed">Changed</string>
+    <string name="settings_needs_setup">Set this phone up from your computer first.</string>
     <string name="settings_look">Appearance</string>
     <string name="settings_theme">Theme</string>
     <string name="theme_system">System</string>
     <string name="theme_light">Light</string>
     <string name="theme_dark">Dark</string>
     <string name="look_open">App icon and theme</string>
-    <string name="look_open_detail">A padlock or a stop sign, light or dark.</string>
     <string name="look_icon">App icon</string>
     <string name="look_padlock">Padlock</string>
     <string name="look_padlock_detail">The usual one</string>
@@ -457,33 +464,30 @@
     <string name="look_icon_note">Changes the icon on your home screen and inside QuitLock. Some home screens move a changed icon to a new place. Android’s own settings keep showing the padlock.</string>
     <string name="look_motion">Animations</string>
     <string name="look_motion_detail">Follows your phone’s setting</string>
-    <string name="settings_history_rows">Entries shown in History</string>
-    <string name="settings_clock_24">24-hour clock in the history</string>
-    <string name="settings_screen_on">Keep the screen on while a computer is connected</string>
-    <string name="settings_screen_on_detail">Only while QuitLock is showing.</string>
-    <string name="settings_notification">Connection notification</string>
-    <string name="settings_notification_detail">Choose how Android shows it.</string>
+    <string name="settings_history_rows">Entries in History</string>
+    <string name="settings_clock_24">24-hour clock in History</string>
+    <string name="settings_screen_on">Keep the screen on</string>
+    <string name="settings_screen_on_detail">While a computer is connected and QuitLock is open.</string>
+    <string name="settings_notification">Connection with your computer</string>
     <string name="settings_notification_missing">This phone has no settings for that.</string>
     <string name="settings_wifi_forget">Forget computers on Wi-Fi</string>
-    <string name="settings_wifi_forget_detail">No computer can connect over Wi-Fi until it is set up again by cable.</string>
     <string name="wifi_forget_message">Every computer set up for Wi-Fi is disconnected and can no longer connect that way, for example one you lost. Nothing else changes: cables, keys and your settings stay as they are.</string>
     <string name="wifi_forget_action">Forget them</string>
     <string name="wifi_forget_done">Forgotten. To use Wi-Fi again, plug this phone into your computer and set Wi-Fi up there.</string>
-    <string name="settings_countdowns">Countdowns</string>
-    <string name="settings_countdown_notice">Countdown notification</string>
-    <string name="settings_countdown_notice_detail">Shows a change that lowers protection, and how long is left, while it counts down. Allow notifications for QuitLock to see it.</string>
-    <string name="settings_updates">Updates</string>
-    <string name="settings_update_reminder">Remind me every week to look for an update</string>
+    <string name="settings_notices">Notifications</string>
+    <string name="settings_countdown_notice">Countdowns</string>
+    <string name="settings_update_reminder">Weekly update reminder</string>
     <string name="settings_update_reminder_detail">QuitLock does not look for updates itself.</string>
-    <string name="settings_protection">Protection in force</string>
     <string name="settings_protection_none">No settings yet. Run “quitlock setup” on your computer.</string>
-    <string name="settings_protection_detail">To change it from your computer: “quitlock config edit”. Or propose a change here.</string>
     <string name="propose_change">Propose a change</string>
+    <string name="settings_apps">Apps</string>
+    <string name="settings_sites">Sites and services</string>
     <string name="settings_export">Save a copy</string>
-    <string name="settings_export_detail">For your records, or for someone helping you. “quitlock log verify” on your computer checks a saved history. The app log says what QuitLock did and where it failed, for a bug report. It holds your phone’s model, Android version, language, free space and battery level, and names the apps QuitLock checked or suspended. It holds nothing about what you browse or how you use your apps.</string>
-    <string name="settings_export_log">Save the history</string>
-    <string name="settings_export_status">Save a status report</string>
-    <string name="settings_export_dump">Save the app log</string>
+    <string name="settings_export_log">History</string>
+    <string name="settings_export_status">Status report</string>
+    <string name="settings_export_dump">App log</string>
+    <string name="settings_export_dump_detail">For a bug report: what QuitLock did, and where it failed. It holds your phone’s model, Android version, language, free space and battery level, and names the apps QuitLock checked or suspended. It holds nothing about what you browse or how you use your apps.</string>
+    <string name="settings_export_save">Save it</string>
     <string name="settings_export_done">Saved.</string>
     <string name="settings_export_failed">Could not save the file.</string>
     <string name="settings_about">About</string>
@@ -512,11 +516,10 @@
     <string name="dev_remove_message">QuitLock is disarmed if it is armed, and every setting is undone at once, without the delay. It stops being the device owner. A release build cannot do this.</string>
 
     <!-- Proposing a config change on the phone -->
-    <string name="propose_intro">Change a copy of the settings in force, then review it. Tightening applies at once. Loosening waits out the delay, and in partner mode needs your partner too.</string>
+    <string name="propose_intro">Tap a setting to change it. Nothing changes until you review and approve it.</string>
     <!-- Choose apps, and the review of a change. -->
     <string name="apps_choose_title">Choose apps</string>
     <string name="apps_choose">Choose apps…</string>
-    <string name="apps_choose_intro">Block or allow the apps on this phone, by name.</string>
     <string name="apps_block">Block</string>
     <string name="apps_allow">Allow</string>
     <string name="apps_search">Search apps</string>
@@ -545,11 +548,9 @@
     <string name="review_part_now_detail">Send it on its own. A change that only tightens applies at once.</string>
     <string name="review_asks">Asks for your phone PIN or password.</string>
     <string name="review_asks_screen_lock">Asks for your fingerprint or screen lock.</string>
-    <string name="config_main">Main settings</string>
     <string name="config_review">Review</string>
     <string name="block_service">Block a service</string>
-    <string name="block_service_intro">The DNS filter cannot tell adult posts on social media from the others, so a service is blocked as a whole. This adds its app to Blocked apps and its web sites to Blocked sites, which work in Chrome and Vivaldi. To unblock it, remove them there: on an armed phone, that waits out the delay.</string>
-    <string name="block_service_choose">Choose a service…</string>
+    <string name="block_service_intro">Adds its app to Blocked apps and its sites to Blocked sites. The DNS filter cannot tell its adult posts from the others, so it is blocked as a whole.</string>
     <string name="block_service_none_left">All of them are blocked: %1$s.</string>
     <string name="add_entry">Add…</string>
     <string name="remove_entry">Remove</string>

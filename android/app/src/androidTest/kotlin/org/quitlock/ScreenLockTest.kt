@@ -60,22 +60,35 @@ class ScreenLockTest {
 
     @Test
     fun turningItOnTakesThePhonePin() {
-        open(PeopleActivity::class.java).use {
+        openExtras().use {
             for ((pin, on) in listOf("111111" to false, OWNER_PIN to true)) {
-                OnScreen.until("ready") { OnScreen.usable(OnScreen.string(R.string.screen_lock_turn_on)) }
-                OnScreen.tapButton(OnScreen.string(R.string.screen_lock_turn_on))
+                OnScreen.tapRow(TURN_ON)
                 OnScreen.waitFor(OnScreen.string(R.string.screen_lock_message))
                 OnScreen.tapButton(OnScreen.string(R.string.screen_lock_action))
-                type(OnScreen.string(R.string.screen_lock_turn_on), pin)
-                if (on) OnScreen.waitFor(OnScreen.string(R.string.screen_lock_turn_off))
+                type(TURN_ON, pin)
+                if (on) OnScreen.until("on") { isOn }
                 else {
                     OnScreen.until("told that it is wrong") { OnScreen.hasStart(OnScreen.string(R.string.secret_wrong)) }
                     OnScreen.tapButton(OnScreen.string(android.R.string.ok))
+                    OnScreen.waitUntilGone(OnScreen.string(android.R.string.ok))
                 }
                 assertEquals(on, isOn)
             }
-            OnScreen.tapButton(OnScreen.string(R.string.screen_lock_turn_off))
-            OnScreen.waitFor(OnScreen.string(R.string.screen_lock_turn_on))
+            // The switch shows it once the phone has been read again; a tap before that would ask to turn it on.
+            OnScreen.until("the switch is on") { OnScreen.switchedOn(TURN_ON) }
+            OnScreen.tapRow(TURN_ON)
+            OnScreen.until("off") { !isOn }
+        }
+    }
+
+    /** Someone looking for it finds it, and is told what it needs. */
+    @Test
+    fun withoutAPhonePinItSaysWhereThatComesFrom() {
+        val store = core.enforcer.store
+        store.save(store.load().copy(ownerSecret = null))
+        openExtras().use {
+            OnScreen.tapRow(TURN_ON)
+            OnScreen.waitFor(OnScreen.string(R.string.owner_secret_how_message))
             assertFalse(isOn)
         }
     }
@@ -150,9 +163,8 @@ class ScreenLockTest {
         clearPhonePin()
         assertNull(ScreenLock.turnOn(core, OWNER_PIN))
         assertFalse(isOn)
-        open(PeopleActivity::class.java).use {
-            OnScreen.waitFor(OnScreen.string(R.string.screen_lock_turn_on))
-            OnScreen.tapButton(OnScreen.string(R.string.screen_lock_turn_on))
+        openExtras().use {
+            OnScreen.tapRow(TURN_ON)
             OnScreen.waitFor(OnScreen.string(R.string.screen_lock_none))
         }
     }
@@ -161,6 +173,12 @@ class ScreenLockTest {
 
     private fun <T : QuitLockActivity> open(screen: Class<T>) =
         ActivityScenario.launch<T>(Intent(Device.context, screen).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+
+    /** Settings, Extras, once it has read the phone. */
+    private fun openExtras() = open(SettingsActivity::class.java).also {
+        OnScreen.openTab(R.string.settings_tab_extras)
+        OnScreen.waitFor(TURN_ON, OnScreen.string(R.string.group_settings_detail))
+    }
 
     /** On QuitLock's own panel, headed [title]. */
     private fun type(title: String, pin: String) {
@@ -209,6 +227,7 @@ class ScreenLockTest {
     }
 
     private companion object {
+        val TURN_ON = OnScreen.string(R.string.screen_lock_turn_on)
         const val OWNER_PIN = "482915"
         const val FIRST = "1234"
         const val SECOND = "5678"

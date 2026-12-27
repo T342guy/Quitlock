@@ -6,28 +6,28 @@ import org.quitlock.core.DelayTier
 import org.quitlock.core.InstallPolicy
 import org.quitlock.core.Setting
 
-/** A config and its changes in plain words, for the waiting card, Settings and the config editor. */
+/** A config and its changes in plain words, for the waiting card, Settings and the review. */
 class ConfigWords(private val host: QuitLockActivity) {
 
-    fun settingName(setting: Setting): String = host.getString(
-        when (setting) {
-            Setting.DNS_HOST -> R.string.setting_dns
-            Setting.DNS_FALLBACK -> R.string.setting_dns_fallback
-            Setting.DELAY_TIER -> R.string.setting_delay
-            Setting.INSTALL_POLICY -> R.string.setting_installs
-            Setting.TRUSTED_INSTALLERS -> R.string.setting_trusted
-            Setting.APP_BLOCKLIST -> R.string.setting_app_blocklist
-            Setting.APP_ALLOWLIST -> R.string.setting_app_allowlist
-            Setting.BROWSER_ALLOWLIST -> R.string.setting_browsers
-            Setting.SAFESEARCH -> R.string.setting_safesearch
-            Setting.NO_INCOGNITO -> R.string.setting_incognito
-            Setting.SAFE_SITES -> R.string.setting_safe_sites
-            Setting.WIFI -> R.string.setting_wifi
-            Setting.URL_BLOCKLIST -> R.string.setting_url_blocklist
-            Setting.URL_ALLOWLIST -> R.string.setting_url_allowlist
-            Setting.UNKNOWN -> R.string.setting_unknown
-        }
-    )
+    fun settingName(setting: Setting): String = host.getString(settingTitle(setting))
+
+    fun settingTitle(setting: Setting): Int = when (setting) {
+        Setting.DNS_HOST -> R.string.setting_dns
+        Setting.DNS_FALLBACK -> R.string.setting_dns_fallback
+        Setting.DELAY_TIER -> R.string.setting_delay
+        Setting.INSTALL_POLICY -> R.string.setting_installs
+        Setting.TRUSTED_INSTALLERS -> R.string.setting_trusted
+        Setting.APP_BLOCKLIST -> R.string.setting_app_blocklist
+        Setting.APP_ALLOWLIST -> R.string.setting_app_allowlist
+        Setting.BROWSER_ALLOWLIST -> R.string.setting_browsers
+        Setting.SAFESEARCH -> R.string.setting_safesearch
+        Setting.NO_INCOGNITO -> R.string.setting_incognito
+        Setting.SAFE_SITES -> R.string.setting_safe_sites
+        Setting.WIFI -> R.string.setting_wifi
+        Setting.URL_BLOCKLIST -> R.string.setting_url_blocklist
+        Setting.URL_ALLOWLIST -> R.string.setting_url_allowlist
+        Setting.UNKNOWN -> R.string.setting_unknown
+    }
 
     fun policyName(policy: InstallPolicy): String = host.getString(
         when (policy) {

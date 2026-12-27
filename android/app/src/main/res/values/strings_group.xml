@@ -3,8 +3,7 @@
 <resources>
     <string name="group_title">Your group</string>
     <string name="group_join">Join a group</string>
-    <string name="group_open">Join or open your group</string>
-    <string name="group_settings_detail">Leaders far away can follow this phone and approve changes, through a server your group runs itself.</string>
+    <string name="group_settings_detail">Leaders far away can help, through your group’s own server.</string>
     <string name="group_needs_setup">Set this phone up from your computer first. Then it can join a group.</string>
 
     <!-- Still being worked on: the tag, and what it means, said before joining. -->

@@ -331,6 +331,8 @@ fn change(entry: &Entry) -> Option<Words> {
                 ),
                 "approved" => {
                     let how = match s("via") {
+                        // Android's own dialog, in place of the phone PIN or password.
+                        "phone" if s("with") == "screen_lock" => "with the phone's screen lock",
                         "phone" => "with their phone PIN or password",
                         "tap" => "with a tap on the phone",
                         _ => "with their signature",
@@ -506,6 +508,21 @@ fn people(
             };
             (text, Tone::Notice)
         }
+        "screen_lock" => match (s("step"), s("why")) {
+            ("on", _) => (
+                "The phone's screen lock can now approve for the owner".to_string(),
+                Tone::Notice,
+            ),
+            (_, "lock_removed") => (
+                "The phone's screen lock was removed, so it no longer approves for the owner"
+                    .to_string(),
+                Tone::Notice,
+            ),
+            _ => (
+                "The phone's screen lock no longer approves for the owner".to_string(),
+                Tone::Notice,
+            ),
+        },
         "phone_secret_wrong" => {
             let who = if s("role") == "partner" {
                 "the partner"

@@ -216,6 +216,51 @@ fn approvals_and_phone_secrets_are_described() {
 }
 
 #[test]
+fn approvals_with_the_screen_lock_are_described() {
+    let obj = |fields: &[(&str, &str)]| {
+        Value::object(
+            fields
+                .iter()
+                .map(|(key, value)| (*key, Value::string(*value))),
+        )
+    };
+    let approved = [
+        ("step", "approved"),
+        ("type", "exit"),
+        ("role", "owner"),
+        ("via", "phone"),
+        ("with", "screen_lock"),
+    ];
+    let lines = chain(
+        &[
+            ("screen_lock", obj(&[("step", "on")])),
+            ("waiting", obj(&approved)),
+            (
+                "screen_lock",
+                obj(&[("step", "off"), ("why", "turned_off")]),
+            ),
+            (
+                "screen_lock",
+                obj(&[("step", "off"), ("why", "lock_removed")]),
+            ),
+        ],
+        0,
+    );
+    let entries: Vec<Entry> = lines.iter().map(|l| parse(l).unwrap()).collect();
+    let described = describe_all(&entries);
+    let texts: Vec<&str> = described.iter().map(|d| d.text.as_str()).collect();
+    assert_eq!(
+        texts,
+        [
+            "The phone's screen lock can now approve for the owner",
+            "Exit request approved by the owner with the phone's screen lock",
+            "The phone's screen lock no longer approves for the owner",
+            "The phone's screen lock was removed, so it no longer approves for the owner",
+        ]
+    );
+}
+
+#[test]
 fn sessions_with_usb_debugging_stand_out() {
     let lines = chain(
         &[

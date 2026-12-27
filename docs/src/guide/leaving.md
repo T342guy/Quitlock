@@ -13,7 +13,7 @@ How to remove QuitLock depends on its state, which the phone's status screen alw
 | Not the device owner (setup never finished) | Uninstall it like any app | None |
 | **Not armed** | In QuitLock, under **Leave or recover**, tap **Remove now**, then confirm the uninstall prompt | None |
 | **Armed** | Request an exit, wait out the delay, then confirm the uninstall prompt | The delay tier in your config |
-| Armed, key lost | Pair a new key first, then request an exit | As above; in partner mode at least 72 hours more first |
+| Armed, key lost | Pair a new key first, then request an exit | As above. With a partner, pairing the new key takes at least 72 hours first |
 
 Removal always ends the same way: QuitLock undoes everything it set (see the last section), stops being the device owner, and only then opens Android's uninstall prompt. If that prompt is dismissed, uninstall QuitLock later from Settings like any app.
 
@@ -37,7 +37,7 @@ Only one change can be counting down at a time. If another one is already pendin
 ## Armed, and the key is lost
 
 - **If you have the key's recovery phrase** (24 words), restore the key on any computer: in the desktop app, **People**, **Restore from a recovery phrase**. Then request the exit as above.
-- **Otherwise**, tap **Pair a new key** on the phone (under **Leave or recover**). Then, with the phone plugged in, open the desktop app's **Set up** page and choose **Make a new key**: setup pairs it with the phone. The new key replaces every key on the phone. In solo mode this is immediate. In partner mode the phone first waits the longer of the delay tier and 72 hours, so a partner cannot be dropped at once; **Stop waiting**, on the main screen, cancels it. Then request the exit with the new key. Protection stays on throughout, and the exit still waits out the delay.
+- **Otherwise**, tap **Pair a new key** on the phone (under **Leave or recover**). Then, with the phone plugged in, open the desktop app's **Set up** page and choose **Make a new key**: setup pairs it with the phone. The new key replaces every key on the phone. In solo mode this is immediate. With a partner, this one step waits at least 72 hours (your delay, if that is longer), so a partner cannot be dropped at once; **Stop waiting**, on the main screen, cancels it. Then request the exit with the new key. Protection stays on throughout, and the exit still waits out the delay.
 
 If the computer cannot reach the phone at all, the new key can be paired from a file instead ([From the command line](#from-the-command-line)).
 

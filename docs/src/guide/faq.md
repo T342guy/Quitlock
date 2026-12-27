@@ -157,7 +157,7 @@ Yes, in two ways: with a file you send each other ([Partners](partner.md#approvi
 
 ### What if my partner is no longer around?
 
-You are never stuck. With more than one partner and the default rule, another partner can approve removing the one who is gone ([Partners](partner.md#removing-a-partner)). Otherwise, on the phone, **Leave or recover**, then **Pair a new key**, replaces every key on the phone with a new one of yours. With a partner, the phone first waits the longer of your delay and 72 hours, so a partner cannot be dropped on impulse either ([Leaving](leaving.md#armed-and-the-key-is-lost)).
+You are never stuck. With more than one partner and the default rule, another partner can approve removing the one who is gone ([Partners](partner.md#removing-a-partner)). Otherwise, on the phone, **Leave or recover**, then **Pair a new key**, replaces every key on the phone with a new one of yours. With a partner, this one step waits at least 72 hours (your delay, if that is longer), so a partner cannot be dropped on impulse either ([Leaving](leaving.md#armed-and-the-key-is-lost)).
 
 ## Getting out
 

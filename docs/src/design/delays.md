@@ -19,7 +19,7 @@ A loosening change waits out the delay tier in the config ([Loosening waits, tig
 - **A countdown can always be cancelled** on the phone, at once and with nothing ([Cancel always works](invariants.md#cancel-always-works)).
 - **The countdown logic sits behind a clock interface,** so tests drive it with a fake clock.
 
-**The re-pair delay** applies in partner mode only: the longer of the config's tier and 72 hours, before a key paired on the phone can be enrolled ([Lost keys and forgotten secrets](authorisation.md#lost-keys-and-forgotten-secrets)).
+**Partner mode has the same delays.** A change waits the tier in the config, with a partner or without. One action alone waits longer with a partner: **Pair a new key**, for the longer of the tier and 72 hours, since it replaces the partners' keys as well. In solo mode it does not wait ([Lost keys and forgotten secrets](authorisation.md#lost-keys-and-forgotten-secrets)).
 
 Phone-secret lockouts are measured by the same rules, so changing the clock does not shorten them ([Phone secrets](authorisation.md#phone-secrets)).
 

@@ -64,7 +64,7 @@ Go through [Troubleshooting](troubleshooting.md) first. If the phone still canno
 ### Your computer or your key is lost
 
 - **With the recovery phrase:** rebuild the key on any computer. In the desktop app, **People**, then **Restore from a recovery phrase**. Nothing on the phone needs to change.
-- **Without it:** on the phone, under **Leave or recover**, tap **Pair a new key**. Then plug the phone into a computer, open the desktop app's **Set up** page and choose **Make a new key**. In solo mode the new key is paired at once. In partner mode the phone first waits the longer of your delay and 72 hours. Protection stays on throughout ([Lost key](keys.md#lost-key)).
+- **Without it:** on the phone, under **Leave or recover**, tap **Pair a new key**. Then plug the phone into a computer, open the desktop app's **Set up** page and choose **Make a new key**. In solo mode the new key is paired at once. With a partner, this one step waits at least 72 hours (your delay, if that is longer). Protection stays on throughout ([Lost key](keys.md#lost-key)).
 
 ### You forgot your PIN or password
 
@@ -83,7 +83,7 @@ QuitLock does not block calls, text messages or any app you allowed. A suspended
 
 ### Your partner cannot be reached
 
-With more than one partner, another can approve, or approve removing the one who cannot be reached ([Partners](partner.md#removing-a-partner)). With only one, **Pair a new key** replaces every key on the phone with a new one of yours, after waiting the longer of your delay and 72 hours ([Lost key](keys.md#lost-key)).
+With more than one partner, another can approve, or approve removing the one who cannot be reached ([Partners](partner.md#removing-a-partner)). With only one, **Pair a new key** replaces every key on the phone with a new one of yours. That one step waits at least 72 hours (your delay, if that is longer) ([Lost key](keys.md#lost-key)).
 
 ### QuitLock does not finish removing itself
 

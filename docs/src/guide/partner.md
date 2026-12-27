@@ -55,6 +55,8 @@ There are four ways:
 
 The phone holds one waiting change at a time, and it expires after 7 days. Approval does not shorten the delay, unless the phone's rule lets enough partners make it apply at once (off unless you turn it on): once everyone needed has approved, a loosening change still waits it out and can still be cancelled. A config change names the config it replaces, so what your partner is shown is exactly what the phone will change; if the phone's config has moved on since, the change is dropped.
 
+**The delay is the one you chose,** the same as without a partner. Only **Pair a new key** waits longer with one, at least 72 hours, because it replaces your partner's key too ([Lost key](keys.md#lost-key)).
+
 ## Several partners
 
 To add another partner, do as for the first: in person (the phone offers **Add another partner**) or with an invite. The partners you have already approve the new one too, and it waits out the delay. With more than one partner, partners approve with their keys only. If your one partner has a phone PIN or password, they remove it first, on the phone (People).

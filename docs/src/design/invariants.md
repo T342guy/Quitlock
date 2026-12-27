@@ -41,7 +41,7 @@ The holder of the phone is never trapped: not by QuitLock, not by a partner, not
 
 ### Always a way out
 
-**The holder of the phone can always get out.** **Pair a new key** exists in every mode, partner mode included, and needs no key and no secret. A key paired that way can always send a signed exit, which waits out the delay. In partner mode, re-pairing first waits the longer of the delay and 72 hours. Nothing may remove either step.
+**The holder of the phone can always get out.** **Pair a new key** exists in every mode, partner mode included, and needs no key and no secret. A key paired that way can always send a signed exit, which waits out the delay. In partner mode, re-pairing, and nothing else, first waits the longer of the delay and 72 hours. Nothing may remove either step.
 
 - **Why:** a tool that can trap its user is a tool nobody should install. Losing a key must cost time, never the phone.
 - **Enforced by:** `BundleProcessor.requestRePair`, which asks for no key and no secret (in partner mode it only waits). The re-pair tests in `SessionAndProcessorTest` and `StoredEnrolmentTest`. The Recovery screen offers it even when the main screen cannot open.

@@ -66,7 +66,7 @@ If you have its recovery phrase, **Restore from a recovery phrase** brings it ba
 1. On the phone, under **Leave or recover**, tap **Pair a new key**.
 2. On the computer, with the phone plugged in and unlocked, open the desktop app's **Set up** page and choose **Make a new key**: setup pairs it with the phone.
 
-The new key replaces every key on the phone and clears both phone PINs. In solo mode this is immediate. In partner mode the phone first waits the longer of the delay and 72 hours, so a partner cannot be dropped at once; **Stop waiting** cancels it. The phone stays armed and keeps its config, so the new key can loosen nothing without waiting out the delay.
+The new key replaces every key on the phone and clears both phone PINs. In solo mode this is immediate. With a partner, this one step waits at least 72 hours (your delay, if that is longer), so a partner cannot be dropped at once; **Stop waiting** cancels it. The phone stays armed and keeps its config, so the new key can loosen nothing without waiting out the delay.
 
 ## From the command line
 

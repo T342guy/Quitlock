@@ -131,7 +131,7 @@ Both computer ways show the same summary as `quitlock inspect` and ask the partn
 **Pair a new key** exists for a lost key, or to move to a new one ([Always a way out](invariants.md#always-a-way-out)).
 
 - In solo mode it is immediate.
-- In partner mode it is a countdown of its own: the longer of the delay tier and 72 hours. Without that wait, the owner could drop the partners at once.
+- In partner mode it is a countdown of its own: the longer of the delay tier and 72 hours. No other change waits more than the tier because there is a partner. Without that wait, the owner could drop the partners at once.
 
 When it is over, the phone accepts one new enrolment, which replaces every key and clears both phone secrets. The old keys keep working until it arrives, and the user can stop waiting at any time. Policies stay enforced throughout. While armed, that enrolment must carry the config in force or a tightening of it, so a new key gains nothing a lost one did not have: everything loosening it signs still waits out the delay.
 

@@ -10,8 +10,10 @@ import org.quitlock.core.SecretKind
 
 /**
  * Proving who is at the phone, for any screen: a phone PIN or password, the
- * same as that person's key's, on QuitLock's own keypad. The PIN or password itself is checked later, off the main thread, by whatever
- * uses the proof (the processor counts wrong tries).
+ * same as that person's key's, on QuitLock's own keypad, or for an owner who
+ * turned it on, the phone's screen lock ([ScreenLock]). The PIN or password
+ * itself is checked later, off the main thread, by whatever uses the proof
+ * (the processor counts wrong tries).
  */
 class Approvals(private val host: QuitLockActivity) {
     val pad = SecretPad(host)
@@ -19,17 +21,30 @@ class Approvals(private val host: QuitLockActivity) {
     /**
      * Ask [role], whose secret is [kind], to prove they are here, then hand
      * the proof to [then] on the main thread. Nothing happens on Cancel.
+     * [screenLock]: the owner may use the phone's screen lock, which is then
+     * asked for first; cancelled or failed, their secret is asked for as ever.
      */
-    fun prove(role: Role, kind: SecretKind?, title: String, then: (Proof) -> Unit) {
-        if (kind == null) host.message(host.getString(R.string.secret_not_set))
-        else pad.ask(title, host.getString(R.string.secret_prompt, roleName(role)), kind) { then(Proof.Secret(it)) }
+    fun prove(role: Role, kind: SecretKind?, title: String, screenLock: Boolean = false, then: (Proof) -> Unit) {
+        if (kind == null) {
+            host.message(host.getString(R.string.secret_not_set))
+            return
+        }
+        val detail = host.getString(R.string.secret_prompt, roleName(role))
+        fun type() = pad.ask(title, detail, kind) { then(Proof.Secret(it)) }
+        if (!screenLock || role != Role.OWNER) return type()
+        host.background({ ScreenLock.on(host.core) }, markBusy = true) { on ->
+            if (!on) type()
+            else ScreenLock.ask(host, title, detail) { right ->
+                if (right) then(Proof.ScreenLock) else type()
+            }
+        }
     }
 
-    /** Ask the owner for their secret, of [kind], and go on to [then] only if it is right. */
-    fun proveOwner(kind: SecretKind, title: String, then: () -> Unit) {
-        pad.ask(title, host.getString(R.string.secret_prompt, roleName(Role.OWNER)), kind) { secret ->
+    /** Ask the owner to prove they are here, as [prove] does, and go on to [then] only if they are. */
+    fun proveOwner(kind: SecretKind, title: String, screenLock: Boolean, then: () -> Unit) {
+        prove(Role.OWNER, kind, title, screenLock) { proof ->
             with(host) {
-                background({ core.processor.checkSecret(Role.OWNER, secret) }, markBusy = true) { result ->
+                background({ core.processor.checkOwner(proof) }, markBusy = true) { result ->
                     if (result == SecretCheck.Right) then() else message(refused(result))
                 }
             }
@@ -58,5 +73,10 @@ class Approvals(private val host: QuitLockActivity) {
         is SecretCheck.Locked -> host.getString(R.string.secret_locked, host.duration(why.waitMs))
         SecretCheck.NotSet -> host.getString(R.string.secret_not_set)
         SecretCheck.Right -> ""
+    }
+
+    companion object {
+        /** What a button that asks the owner to prove they are here says beside it. */
+        fun asks(screenLock: Boolean): Int = if (screenLock) R.string.review_asks_screen_lock else R.string.review_asks
     }
 }

@@ -365,6 +365,7 @@ class SettingsActivity : QuitLockActivity() {
             enrolment.partnerKeys.forEach { appendLine("Partner key: ${fingerprint(it)}") }
             enrolment.ruleInForce?.let { appendLine("Partners' rule: delayed ${it.delayed}, at once ${it.atOnce}, tighten ${it.tighten}") }
             appendLine("Owner phone secret: ${enrolment.ownerSecret?.kind?.wire ?: "none"}; partner phone secret: ${enrolment.partnerSecret?.kind?.wire ?: "none"}")
+            appendLine("Owner approves with the screen lock: ${if (enrolment.ownerScreenLock) "yes" else "no"}")
             appendLine()
             appendLine("Config in force:")
             words.facts(config).forEach { (label, value) -> appendLine("  $label: ${value.replace("\n", ", ")}") }

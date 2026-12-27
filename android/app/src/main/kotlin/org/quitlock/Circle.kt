@@ -110,8 +110,8 @@ class Circle internal constructor(context: Context, transport: Transport) {
     /** Ask to join. Null if the server could not be reached, or did not answer as one of these. */
     fun join(server: ServerAddress, alias: String): ServerReply? = link.join(server, alias)
 
-    /** Accept what the holder was shown, with the owner's phone PIN or password. */
-    fun accept(item: Item, secret: String): Accepted = link.accept(item, secret).also { syncSoon("an answer") }
+    /** Accept what the holder was shown, with the owner's [proof] that they are here. */
+    fun accept(item: Item, proof: Proof): Accepted = link.accept(item, proof).also { syncSoon("an answer") }
 
     /** Needs no PIN: it changes nothing on the phone. */
     fun decline(item: String) {

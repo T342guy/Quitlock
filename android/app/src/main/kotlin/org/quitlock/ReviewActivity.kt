@@ -25,7 +25,8 @@ import org.quitlock.core.Setting
  * The review of a change proposed on the phone (docs/src/guide/phone-app.md,
  * "Changing a setting on the phone"): each difference from the config in
  * force, whether it loosens or tightens, and when it takes effect. The owner
- * approves it here with their phone PIN or password. From there it is
+ * approves it here with their phone PIN or password, or the screen lock in
+ * its place. From there it is
  * handled exactly like a change from the computer: tightening applies at
  * once; loosening waits out the delay, and in partner mode needs the partner
  * too.
@@ -111,7 +112,7 @@ class ReviewActivity : QuitLockActivity() {
         column.addView(Space(this), LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f))
         button(column, R.string.propose_send, Style.HELD) { propose(shown) }.usable(!busy && kind != null && !shown.refused)
         if (kind != null) {
-            column.addView(text(getString(R.string.review_asks), 13f, R.color.ink_muted).apply {
+            column.addView(text(getString(Approvals.asks(shown.enrolment.ownerScreenLock)), 13f, R.color.ink_muted).apply {
                 gravity = Gravity.CENTER
                 setPadding(0, dp(10), 0, dp(4))
             })
@@ -180,7 +181,7 @@ class ReviewActivity : QuitLockActivity() {
 
     private fun propose(shown: Loaded) {
         val kind: SecretKind = shown.enrolment.ownerSecret?.kind ?: return
-        approvals.prove(Role.OWNER, kind, getString(R.string.propose_change)) { proof ->
+        approvals.prove(Role.OWNER, kind, getString(R.string.propose_change), shown.enrolment.ownerScreenLock) { proof ->
             background({ core.processor.proposeConfigOnPhone(shown.draft, proof) }, markBusy = true) { result ->
                 when {
                     result is Approval.Done && result.result.code == ResultCode.OK -> {

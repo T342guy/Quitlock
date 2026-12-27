@@ -9,6 +9,7 @@ import org.quitlock.circle.protocol.Accepted
 import org.quitlock.circle.protocol.Item
 import org.quitlock.circle.protocol.ServerAddress
 import org.quitlock.circle.protocol.ServerReply
+import org.quitlock.core.Role
 import org.quitlock.core.SecretKind
 
 /** The developer log (docs/src/dev/debugging.md): work on this screen that failed. */
@@ -188,16 +189,17 @@ class GroupActivity : QuitLockActivity() {
     // --- What the group sent ------------------------------------------------
 
     internal fun accept(item: Item) {
-        val kind: SecretKind = now?.enrolment?.ownerSecret?.kind ?: run {
+        val owner = now?.enrolment
+        val kind: SecretKind = owner?.ownerSecret?.kind ?: run {
             message(getString(R.string.propose_needs_secret))
             return
         }
-        approvals.pad.ask(words.title(item.kind), getString(R.string.secret_prompt, getString(R.string.role_owner)), kind) { secret ->
+        approvals.prove(Role.OWNER, kind, words.title(item.kind), owner.ownerScreenLock) { proof ->
             // Only the log waits for the server.
             if (item.kind == Item.Kind.LOG_REQUEST) {
-                online({ circle.accept(item, secret) }) { report(it, sentLog = true) }
+                online({ circle.accept(item, proof) }) { report(it, sentLog = true) }
             } else {
-                background({ circle.accept(item, secret) }, markBusy = true) {
+                background({ circle.accept(item, proof) }, markBusy = true) {
                     report(it, sentLog = false)
                     load()
                 }

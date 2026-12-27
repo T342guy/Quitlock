@@ -309,6 +309,13 @@
 
     <string name="owner_secret_how">Your phone PIN or password</string>
     <string name="owner_secret_remove">Remove your phone PIN or password</string>
+    <string name="screen_lock_turn_on">Approve with your screen lock</string>
+    <string name="screen_lock_turn_off">Stop approving with the screen lock</string>
+    <string name="screen_lock_message">Approve with what unlocks this phone, a fingerprint, face, pattern or passcode, instead of your phone PIN or password. Android asks for it, and tells QuitLock only whether it was right. If you cancel, you can still type your phone PIN or password.\n\nAnyone who can unlock this phone can then approve as you. If your partner can, leave this off.</string>
+    <string name="screen_lock_action">Turn it on</string>
+    <string name="screen_lock_none">This phone has no screen lock. Set a pattern, PIN or password in Android\'s Settings, then come back and turn this on.</string>
+    <string name="screen_lock_failed">This phone could not turn it on. Your phone PIN or password still works.</string>
+    <string name="people_screen_lock">Also approves with this phone\'s screen lock</string>
     <string name="partner_secret_how">Partner: phone PIN or password</string>
     <string name="partner_secret_remove">Remove the partner\'s phone PIN or password</string>
     <string name="owner_secret_how_message">Your phone PIN or password is the one on your key, and it comes from your computer. Setting the phone up sends it.\n\nTo send it again (after rebuilding your key under a new one): in the QuitLock desktop app, open People and tap Send the owner\'s (or run: quitlock phone-secret send).</string>
@@ -380,6 +387,7 @@
     <string name="ev_keys_partner_removed">Partner removed: solo mode</string>
     <string name="ev_waiting_started">A change is waiting for approval</string>
     <string name="ev_waiting_approved">Approved by %1$s</string>
+    <string name="ev_waiting_approved_screen_lock">Approved by %1$s, with the screen lock</string>
     <string name="ev_waiting_completed">Every approval given</string>
     <string name="ev_waiting_cancelled">Waiting change cancelled</string>
     <string name="ev_waiting_expired">Waiting change expired</string>
@@ -389,6 +397,9 @@
     <string name="ev_secret_changed">Phone PIN or password changed for %1$s</string>
     <string name="ev_secret_removed">Phone PIN or password removed for %1$s</string>
     <string name="ev_secret_cleared">Phone PIN or password cleared for %1$s</string>
+    <string name="ev_screen_lock_on">The screen lock can now approve for the owner</string>
+    <string name="ev_screen_lock_off">The screen lock no longer approves for the owner</string>
+    <string name="ev_screen_lock_removed">The phone\'s screen lock was removed, so it no longer approves for the owner</string>
     <string name="ev_secret_wrong">Wrong PIN or password for %1$s</string>
     <string name="ev_partner_ready">Ready for a partner key</string>
     <string name="ev_partner_ready_expired">Stopped waiting for a partner key (time up)</string>
@@ -533,6 +544,7 @@
     <string name="review_part_now">Want the stricter part now?</string>
     <string name="review_part_now_detail">Send it on its own. A change that only tightens applies at once.</string>
     <string name="review_asks">Asks for your phone PIN or password.</string>
+    <string name="review_asks_screen_lock">Asks for your fingerprint or screen lock.</string>
     <string name="config_main">Main settings</string>
     <string name="config_review">Review</string>
     <string name="block_service">Block a service</string>

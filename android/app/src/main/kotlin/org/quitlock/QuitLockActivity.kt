@@ -140,10 +140,18 @@ abstract class QuitLockActivity : Activity() {
         if (canRebuild()) recreate() else rebuildWanted = true
     }
 
-    private fun canRebuild() = results.isEmpty() && !busy && !answeredThisTime
+    /** Closes Android's dialog for the screen lock, while one is open over this screen ([ScreenLock]). */
+    internal var screenLockDialog: android.os.CancellationSignal? = null
+
+    private fun canRebuild() = results.isEmpty() && !busy && !answeredThisTime && screenLockDialog == null
+
+    /** Between onStart and onStop: a panel opened later would wait here for whoever opens QuitLock next. */
+    internal var onScreen = false
+        private set
 
     override fun onStart() {
         super.onStart()
+        onScreen = true
         tellWifi { screenShown() }
     }
 
@@ -173,6 +181,7 @@ abstract class QuitLockActivity : Activity() {
     internal var openSecret: android.app.Dialog? = null
 
     override fun onStop() {
+        onScreen = false
         // Leaving the screen closes it and forgets what was typed: turning on
         // another keyboard, for one, means leaving for Settings.
         openSecret?.dismiss()
@@ -182,6 +191,7 @@ abstract class QuitLockActivity : Activity() {
 
     override fun onDestroy() {
         trace.debug("screen closed", "screen" to javaClass.simpleName, "finishing" to isFinishing)
+        screenLockDialog?.cancel()
         worker.shutdown()
         main.removeCallbacksAndMessages(null)
         super.onDestroy()

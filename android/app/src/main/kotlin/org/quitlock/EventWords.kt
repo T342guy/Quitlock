@@ -121,7 +121,7 @@ class EventWords(private val host: QuitLockActivity) {
                 val role = getString(if (str("role") == "partner") R.string.role_partner else R.string.role_owner)
                 when (str("step")) {
                     "started" -> getString(R.string.ev_waiting_started)
-                    "approved" -> getString(R.string.ev_waiting_approved, role)
+                    "approved" -> getString(if (str("with") == "screen_lock") R.string.ev_waiting_approved_screen_lock else R.string.ev_waiting_approved, role)
                     "completed" -> getString(R.string.ev_waiting_completed)
                     "cancelled" -> getString(R.string.ev_waiting_cancelled)
                     "expired" -> getString(R.string.ev_waiting_expired)
@@ -160,6 +160,13 @@ class EventWords(private val host: QuitLockActivity) {
                     role,
                 )
             }
+            "screen_lock" -> getString(
+                when {
+                    str("step") == "on" -> R.string.ev_screen_lock_on
+                    str("why") == "lock_removed" -> R.string.ev_screen_lock_removed
+                    else -> R.string.ev_screen_lock_off
+                }
+            )
             "phone_secret_wrong" -> getString(
                 R.string.ev_secret_wrong,
                 getString(if (str("role") == "partner") R.string.role_partner else R.string.role_owner),

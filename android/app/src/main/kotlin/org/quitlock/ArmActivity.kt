@@ -22,11 +22,18 @@ import org.quitlock.core.SecretKind
 /**
  * Arm (docs/src/guide/getting-started.md, "Step 7: Arm QuitLock"): what will be
  * enforced, and the confirmation, by typing ARM or with the owner's phone PIN
- * or password. The padlock is open until arming has succeeded, and closes
- * only then; if arming fails it stays open, and the screen says why.
+ * or password, or the screen lock in its place. The padlock is open until
+ * arming has succeeded, and closes only then; if arming fails it stays open,
+ * and the screen says why.
  */
 class ArmActivity : QuitLockActivity() {
-    private class Loaded(val config: Config, val secret: SecretKind?, val partner: Boolean, val suspended: List<String>)
+    private class Loaded(
+        val config: Config,
+        val secret: SecretKind?,
+        val screenLock: Boolean,
+        val partner: Boolean,
+        val suspended: List<String>,
+    )
 
     private lateinit var padlock: ImageView
     private lateinit var state: LinearLayout
@@ -46,7 +53,7 @@ class ArmActivity : QuitLockActivity() {
             // A dev build may arm with nothing enrolled; it then enforces the defaults.
             val config = enrolment.config?.let(Config::parse) ?: Config.DEFAULT
             val suspended = enforcer.apps.choosable(config).filter { it.why != null && it.blockable }.map { it.name }.sorted()
-            Loaded(config, enrolment.ownerSecret?.kind, enrolment.hasPartner, suspended)
+            Loaded(config, enrolment.ownerSecret?.kind, enrolment.ownerScreenLock, enrolment.hasPartner, suspended)
         }) {
             if (it == null) finish() else {
                 loaded = it
@@ -94,8 +101,8 @@ class ArmActivity : QuitLockActivity() {
         val last = card(column)
         last.addView(text(getString(R.string.arm_warning), 16f, R.color.ink).apply { typeface = Fonts.semibold(this@ArmActivity) })
         if (shown.secret == null) last.addView(wordField(typed), LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = dp(14) })
-        else last.addView(text(getString(R.string.review_asks), 14f, R.color.ink_muted).apply { setPadding(0, dp(6), 0, 0) })
-        confirm = button(last, R.string.button_arm, Style.HELD) { prove(shown.secret) }
+        else last.addView(text(getString(Approvals.asks(shown.screenLock)), 14f, R.color.ink_muted).apply { setPadding(0, dp(6), 0, 0) })
+        confirm = button(last, R.string.button_arm, Style.HELD) { prove(shown) }
         busyChanged()
     }
 
@@ -132,8 +139,8 @@ class ArmActivity : QuitLockActivity() {
     }
 
     /** The owner's phone PIN or password stands in for typing ARM. */
-    private fun prove(kind: SecretKind?) {
-        if (kind == null) arm() else Approvals(this).proveOwner(kind, getString(R.string.arm_heading), ::arm)
+    private fun prove(shown: Loaded) {
+        if (shown.secret == null) arm() else Approvals(this).proveOwner(shown.secret, getString(R.string.arm_heading), shown.screenLock, ::arm)
     }
 
     private fun arm() {

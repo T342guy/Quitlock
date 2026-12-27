@@ -16,6 +16,7 @@ import org.quitlock.circle.protocol.Ask
 import org.quitlock.circle.protocol.Item
 import org.quitlock.circle.protocol.LinkState
 import org.quitlock.circle.protocol.ServerReply
+import org.quitlock.core.BundleProcessor.Proof
 import org.quitlock.core.Bytes
 import org.quitlock.core.CanonicalJson
 import org.quitlock.core.Config
@@ -193,11 +194,11 @@ class GroupTest {
         assertNull("it must not wait for approval yet", store.load().waiting)
         assertFalse(safeSearch)
 
-        assertTrue(circle.accept(item, "000000") is Accepted.NotApproved)
+        assertTrue(circle.accept(item, Proof.Secret("000000")) is Accepted.NotApproved)
         assertNull(store.load().waiting)
         assertFalse(safeSearch)
 
-        val done = circle.accept(item, PIN)
+        val done = circle.accept(item, Proof.Secret(PIN))
         assertEquals("immediate", (done as Accepted.Done).result.effect)
         assertTrue(safeSearch)
         assertTrue(circle.state!!.inbox.isEmpty())

@@ -5,11 +5,6 @@ description: "What each milestone of QuitLock added, newest first, with links to
 
 QuitLock was built in milestones. Each entry says what it added; the reasons for choices along the way are in [Decisions](decisions.md), and what is still unchecked in [Open items](open-items.md). The full record is in the git history.
 
-## 47. Approving with the screen lock (2026-12-26)
-
-- **The owner can approve with a fingerprint, face, pattern or passcode,** in Android's own dialog, wherever the phone asks for their phone PIN or password ([Keys, PINs and passwords](../guide/keys.md#approving-with-your-screen-lock), [Decisions](decisions.md#approving-with-the-screen-lock-2026-12-26)). It is off until the owner turns it on with that PIN or password, and is worth exactly as much. It turns itself off when that changes, or when the phone's screen lock is removed.
-- **One new permission,** `USE_BIOMETRIC`, which Android grants without asking.
-
 ## 46. Version 1.0.0-rc5: apps with a VPN are suspended (2026-12-26)
 
 - **Version 1.0.0-rc5,** the fifth release candidate, with the changes below and those of the six entries before this one. Phones running 1.0.0-rc2 or later install it at once with the owner's approval; phones still on 1.0.0-rc1 make it wait out their delay. **To keep using an app with a VPN, add it to Allowed apps and let the delay run out before updating.**
@@ -19,7 +14,8 @@ QuitLock was built in milestones. Each entry says what it added; the reasons for
 - **Nineteen more apps are on the standard blocklist:** comic readers and others with a secure DNS of their own, proxies without a VPN, and Linux desktops and a second Android inside an app ([the list](../guide/app-lists.md#the-standard-blocklist), [Decisions](decisions.md#the-standard-blocklist-2026-12-20)). Someone who uses one of the Linux apps for work should allow it before updating.
 - **The Arm screen names every app it will suspend,** not only the first, and says that allowing one is free until then.
 - **A weekly reminder to look for an update,** on the main screen and in the notifications, which can be turned off ([Phone app](../guide/phone-app.md#update-reminder), [Decisions](decisions.md#a-weekly-update-reminder-2026-12-26)). QuitLock still looks for none itself.
-- Checked on emulators with Android 10, 16 and 17, with real apps from F-Droid and Tor Browser; not yet on a phone or with apps from the Play Store ([manual checks](manual-checks.md#app-rules)).
+- **The owner can approve with a fingerprint, face, pattern or passcode,** in Android's own dialog, wherever the phone asks for their phone PIN or password ([Keys, PINs and passwords](../guide/keys.md#approving-with-your-screen-lock), [Decisions](decisions.md#approving-with-the-screen-lock-2026-12-26)). It is off until the owner turns it on with that PIN or password, and is worth exactly as much. It turns itself off when that changes, or when the phone's screen lock is removed. It needs one new permission, `USE_BIOMETRIC`, which Android grants without asking.
+- The app rules were checked on emulators with Android 10, 16 and 17, with real apps from F-Droid and Tor Browser; not yet on a phone or with apps from the Play Store ([manual checks](manual-checks.md#app-rules)).
 
 ## 45. OrNET is suspended (2026-12-26)
 

@@ -11,7 +11,7 @@ permissions:
 env:
   # The release workflow's toolchain (release.yml), so a new stable lint
   # cannot break an unchanged commit, and the release toolchain is tested.
-  RUST_VERSION: "1.100.0"
+  RUST_VERSION: "1.101.0"
 
 concurrency:
   group: ci-${{ github.ref }}

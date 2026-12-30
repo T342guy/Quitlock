@@ -202,6 +202,49 @@ impl BundleResult {
     }
 }
 
+/// Why the phone refused a bundle, in plain words.
+pub fn explain(code: &str) -> &'static str {
+    match code {
+        "malformed" => "the phone could not read it as a QuitLock bundle",
+        "unsupported_version" | "unsupported_type" => {
+            "it was made for a different version of QuitLock"
+        }
+        "missing_signature" => "it carries no signature",
+        "unknown_key" => "it is signed by a key this phone does not have enrolled",
+        "bad_signature" => "a signature on it is not valid",
+        "wrong_device" => "it was made for a different phone",
+        "expired" => "it has expired; create it again",
+        "stale_sequence" => {
+            "it is not newer than the last change this phone accepted: something else was sent after it was made. Make it again (and, in partner mode, have it approved again)"
+        }
+        "sequence_in_future" => {
+            "its date is more than a day ahead of the phone's clock; check this computer's clock"
+        }
+        "wrong_state" => "the phone is not in a state where this is possible",
+        "not_permitted" => {
+            "this is not allowed in the phone's current mode (a re-pair while armed cannot loosen the config)"
+        }
+        "insufficient_signatures" => {
+            "it lacks a signature it must carry: a partner key being added signs itself, and an enrolment is signed by an owner key it lists"
+        }
+        "approval_pending" => {
+            "another change is already waiting on the phone for approval. Approve it or cancel it on the phone first"
+        }
+        "config_changed" => {
+            "the phone's config has changed since this bundle was made; make it again (and, in partner mode, have it approved again)"
+        }
+        "invalid_config" => "the config in it is not valid",
+        "pending_action_exists" => {
+            "another change is already counting down on the phone; cancel it or wait"
+        }
+        "apk_mismatch" => "the APK does not match the signed update; it was damaged on the way",
+        "apk_rejected" => {
+            "the phone will not install this APK: it is signed by someone else, is a different app, or is an older version"
+        }
+        _ => "the phone gave a reason this tool does not know; update the tool",
+    }
+}
+
 pub struct Session<S: Read + Write> {
     stream: S,
     pub hello: Hello,

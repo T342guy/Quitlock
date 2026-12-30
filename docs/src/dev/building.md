@@ -79,7 +79,7 @@ After changing one of those libraries' versions, or Gradle, the Android plugin o
 ```sh
 cd android
 ./gradlew --write-verification-metadata sha256 --refresh-dependencies \
-    :core:test :circle:test :app:assembleDebug :app:assembleRelease :app:assembleDebugAndroidTest
+    :core:test :circle:test :simphone:test :app:assembleDebug :app:assembleRelease :app:assembleDebugAndroidTest
 ```
 
 Gradle adds entries only for the pinned libraries and keeps the trust rules. Look at the diff before committing it: an entry that changed for a version you did not change means a library was swapped.
@@ -94,7 +94,7 @@ The phone app is kept on the newest stable Kotlin and Java, not only the long-te
 - **No phone runs Java class files.** D8, part of the Android plugin, turns them into the APK's dex. So the number has nothing to do with which Android versions QuitLock runs on, only with what D8 can read. Android's documentation does not say how new that may be, so a move is tried first: the build, then the device tests on API 29 and 36.
 - **A newer JDK offers methods that older phones lack,** and compiling `android/core` against it gives no warning. The device tests on API 29 are what would find one.
 
-To move to a new Java, change every `27` in the `build.gradle.kts` of `android/app`, `android/core` and `android/circle`, `java-version` in the workflows (but see CodeQL's below), and this page. QuitLock Circle builds `android/core` and `android/circle` from this source, so its `java` version moves at the same time.
+To move to a new Java, change every `27` in the `build.gradle.kts` of `android/app`, `android/core`, `android/circle` and `android/simphone`, `java-version` in the workflows (but see CodeQL's below), and this page.
 
 #### CodeQL's Kotlin and Java
 
@@ -102,6 +102,18 @@ GitHub's code scanning builds the app to read it, and refuses a Kotlin newer tha
 
 - **The source must compile with both.** A feature only the newest Kotlin has would fail the scan, not the build.
 - **When CodeQL catches up,** raise the two versions there, or remove the step once it reads the project's own.
+
+## The simulated phone
+
+`android/simphone` is a phone without a phone, for trying a [group's own server](../design/connecting.md#a-groups-own-server) at a command line: QuitLock's real acceptance path, delay engine, event log and group link, with storage in memory and a clock that can be moved. It shows nothing that Android does, such as suspending apps. QuitLock Circle's own tests drive it too.
+
+```sh
+cd android
+./gradlew :simphone:installDist
+simphone/build/install/simphone/bin/simphone http://localhost:8080 Sam
+```
+
+Its keys come from public labels. It is never shipped, and nothing it makes belongs on a real phone.
 
 ## The desktop app
 

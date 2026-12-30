@@ -27,6 +27,10 @@ rootProject.name = "quitlock"
 // messages and the phone's side of them. :app is the Android application.
 include(":core", ":circle", ":app")
 
+// A phone with QuitLock's real rules and no Android, for trying a group's
+// server out and for that server's tests. Never shipped.
+include(":simphone")
+
 // Code-free apps that the device tests install to exercise app rules. Never shipped.
 include(
     ":testapps:browser", ":testapps:plain", ":testapps:hidden",

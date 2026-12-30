@@ -89,7 +89,7 @@ From the repository's root:
 
 ```
 (cd desktop && cargo fmt --all --check && cargo clippy --workspace --all-targets --locked -- -D warnings && cargo test --workspace --locked && cargo deny check)
-(cd android && ./gradlew :core:test :circle:test :app:assembleDebug :app:assembleRelease)
+(cd android && ./gradlew :core:test :circle:test :simphone:test :app:assembleDebug :app:assembleRelease)
 scripts/check-invariants.sh
 (cd docs && npm ci) && scripts/check-docs.sh
 ```

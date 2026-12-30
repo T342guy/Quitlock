@@ -54,10 +54,10 @@ jobs:
           JAVA: "25"
         run: |
           sed -i -E "s/(kotlin\.jvm\"\) version )\"[^\"]+\"/\1\"$KOTLIN\"/" build.gradle.kts
-          sed -i -E "s/(VERSION_|JVM_|jvmToolchain\(|JavaLanguageVersion\.of\()[0-9]+/\1$JAVA/" app/build.gradle.kts core/build.gradle.kts circle/build.gradle.kts
+          sed -i -E "s/(VERSION_|JVM_|jvmToolchain\(|JavaLanguageVersion\.of\()[0-9]+/\1$JAVA/" app/build.gradle.kts core/build.gradle.kts circle/build.gradle.kts simphone/build.gradle.kts
           git diff
-          # Each of the four must have changed, or the lines above have gone stale.
-          test "$(git diff --name-only | wc -l)" -eq 4
+          # Each of the five must have changed, or the lines above have gone stale.
+          test "$(git diff --name-only | wc -l)" -eq 5
       - uses: github/codeql-action/init@v4
         with:
           languages: ${{ matrix.language }}

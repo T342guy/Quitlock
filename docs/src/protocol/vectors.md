@@ -32,6 +32,18 @@ The fields of `device`:
 
 Both test suites MUST run every vector and get the expected result. A vector is only ever changed together with this document.
 
+## Group server
+
+`vectors/circle.json` holds the vectors of the messages between a phone and a [group's own server](group-server.md). The server's half writes them, and the phone's half reads them:
+
+- `link_seed_label`, `link_key` and `join_code`: the phone's link key, whose seed is the SHA-256 of the label, and the code it shows when joining.
+- `requests`: each `op` with its `payload`, and `message_hex`, the payload signed with that key. A phone must write both exactly.
+- `refused`: messages that count for nothing, each with a `name` saying why. Both sides must refuse them.
+- `replies`: one of each kind, as sent. Read and written again by the phone, each must come out the same.
+- `names`: what a typed nickname or title `becomes` (null when it is refused), the `key` by which two names count as one, and the `full` name shown.
+- `addresses`: what is `typed`, and the `url` and `name` it means, both null when it is no address.
+- `bundles`: for a `device_id`, a `leader_key` and the time `now_ms`, the payload that adds that leader as a partner, and the one that changes the `current` config into the `proposed` one.
+
 ## Wi-Fi link
 
 `vectors/wifi.json` holds the [Wi-Fi link](wifi.md)'s vectors, generated with an implementation of Noise apart from the phone's:

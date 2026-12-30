@@ -39,6 +39,15 @@ Android turns its backup service off on a phone with a device owner, and QuitLoc
 
 The CLI looks for a phone by its MTP, PTP or adb interface. A PTP camera matches too, and is then sent AOA request 51, which it should stall. Harmless as far as is known; narrowing the match would miss phones in PTP mode.
 
+## The library on crates.io (2026-12-30)
+
+Owner decision: `quitlock-core` is [published on crates.io](releasing.md#the-library-on-cratesio). QuitLock Circle is now written in Rust and installs with `cargo install`, and crates.io takes no crate that depends on one kept elsewhere.
+
+- **The server's half of the group messages is in Rust,** in `desktop/core/src/circle`. Until then QuitLock Circle built `android/circle` and `android/core` from this repository, so that both sides had one source. With two, the [shared vectors](../protocol/vectors.md#group-server) hold them together, as they do for bundles.
+- **Two features.** `desktop`, on by default, is everything that reaches a phone, a key file or the network. A server turns it off, so none of that is in it. `circle` is the group messages, off by default, so that the desktop programs do not carry them.
+- **Two small crates came with `circle`:** `unicode-normalization` and `unicode-general-category`. Java has both built in, and names have to come out the same on the phone and the server.
+- **The simulated phone moved here,** to `android/simphone`. It is made of `android/core` and `android/circle`, and changes with them.
+
 ## The PIN panel uses the phone's keyboard (2026-12-26)
 
 Owner decision: a phone PIN or password is typed on the keyboard in use on the phone, Gboard from the Play Store included. Since 2026-12-16 the panel had used QuitLock's own keys while any keyboard that did not come with the phone was turned on, so that a keyboard app could not record a partner's PIN or password. On a phone with a downloaded Gboard that meant always, and those keys were hard to type on.
@@ -138,7 +147,7 @@ The rule was written against depending on a controlling or paid service, run by 
 
 The server is a project of its own, QuitLock Circle. The app's side was built the same day ([Connecting](../design/connecting.md#a-groups-own-server)), with these choices:
 
-- **The shared code lives in this repository,** in `android/circle`, and the server's project builds it from here (owner decision). The app must build from its own source alone, and a format kept in two places drifts apart.
+- **The shared code lives in this repository** (owner decision). The app must build from its own source alone, and a format kept in two places drifts apart. Since 2026-12-30 the server's half is in Rust, and shared vectors keep the two alike ([The library on crates.io](#the-library-on-cratesio-2026-12-30)).
 - **One file may use the network,** `CircleTransport.kt`, and `scripts/check-invariants.sh` names it. It uses Android's own `HttpURLConnection`: an HTTP library would be the app's largest dependency, for one kind of request.
 - **No new permission.** So a server only on the home network should not work on Android 17, which wants `ACCESS_LOCAL_NETWORK` for that. (Since 2026-12-26 QuitLock asks for it for [Wi-Fi](#wi-fi-2026-12-26), so there it depends on the user's answer.) A group's server needs a public address anyway for leaders who are far away.
 - **No notification for new items.** Nothing in the inbox is urgent, and the main screen counts them. The app holds `POST_NOTIFICATIONS` for [countdowns](#countdowns-in-the-notifications-2026-12-18) only.

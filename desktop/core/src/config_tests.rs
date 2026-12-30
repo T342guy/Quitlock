@@ -123,7 +123,15 @@ fn provider_is_the_registered_domain() {
 fn with_app(version: &str) -> crate::session::Hello {
     crate::session::Hello {
         app_version: version.into(),
-        ..crate::fake_phone::parsed_hello()
+        build: "release".into(),
+        device_id: String::new(),
+        state: "armed".into(),
+        mode: "solo".into(),
+        last_seq: 0,
+        pairing: false,
+        partner_ready: false,
+        apps: true,
+        wifi_key: None,
     }
 }
 

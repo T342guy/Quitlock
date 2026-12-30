@@ -13,9 +13,10 @@ An open-source commitment tool that gets in the way of adult content and stays o
 | Path | What | Language |
 |---|---|---|
 | `android/core/` | Rules with no Android dependency: bundle verification, the tightening classifier, the delay engine, the event log, the connection protocol | Kotlin |
-| `android/circle/` | What a phone and a group's own server say to each other, and the phone's side of it. No networking. QuitLock Circle builds it too | Kotlin |
+| `android/circle/` | What a phone and a group's own server say to each other, and the phone's side of it. No networking | Kotlin |
+| `android/simphone/` | A simulated phone for trying a group's server: the real rules, no Android. Never shipped | Kotlin |
 | `android/app/` | The phone app: enforcement, connecting, storage, screens. `src/debug` holds dev-only code, `src/release` its null stubs | Kotlin |
-| `desktop/core/` | `quitlock-core`, the library both desktop programs use. No terminal or window code | Rust |
+| `desktop/core/` | `quitlock-core`, the library both desktop programs use, and QuitLock Circle from crates.io. No terminal or window code. `src/circle/` is the server's half of the group messages | Rust |
 | `desktop/cli/`, `desktop/gui/` | `quitlock` (CLI) and `quitlock-gui` (egui desktop app) | Rust |
 | `protocol/vectors/` | Test vectors that the Rust and Kotlin code must both pass, byte for byte | JSON |
 | `docs/src/` | The book (Starlight). `SUMMARY.md` is the sidebar | Markdown |
@@ -91,8 +92,9 @@ Run what covers your change, from the repository root:
 
 ```sh
 (cd desktop && cargo fmt --all --check && cargo clippy --workspace --all-targets --locked -- -D warnings && cargo test --workspace --locked)
+(cd desktop && cargo test -p quitlock-core --no-default-features --features circle --locked)   # after changing desktop/core
 (cd desktop && cargo deny check)                              # after dependency changes
-(cd android && ./gradlew :core:test :circle:test :app:assembleDebug :app:assembleRelease)
+(cd android && ./gradlew :core:test :circle:test :simphone:test :app:assembleDebug :app:assembleRelease)
 scripts/check-invariants.sh
 (cd docs && npm ci) && scripts/check-docs.sh                  # Node.js from docs/.node-version
 ```

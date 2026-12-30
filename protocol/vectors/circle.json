@@ -1,0 +1,311 @@
+{
+  "addresses": [
+    {
+      "name": "quitting.group.com",
+      "typed": "quitting.group.com",
+      "url": "https://quitting.group.com"
+    },
+    {
+      "name": "quitting.group.com",
+      "typed": " https://Quitting.Group.com/ ",
+      "url": "https://quitting.group.com"
+    },
+    {
+      "name": "quitting.group.com",
+      "typed": "HTTPS://quitting.group.com:443",
+      "url": "https://quitting.group.com"
+    },
+    {
+      "name": "quitting.group.com:8443",
+      "typed": "quitting.group.com:8443",
+      "url": "https://quitting.group.com:8443"
+    },
+    {
+      "name": "localhost:8080",
+      "typed": "http://localhost:8080",
+      "url": "http://localhost:8080"
+    },
+    {
+      "name": "127.0.0.1",
+      "typed": "http://127.0.0.1:80",
+      "url": "http://127.0.0.1"
+    },
+    {
+      "name": "[2001:db8::1]:8443",
+      "typed": "https://[2001:db8::1]:8443",
+      "url": "https://[2001:db8::1]:8443"
+    },
+    {
+      "name": null,
+      "typed": "",
+      "url": null
+    },
+    {
+      "name": null,
+      "typed": "http://quitting.group.com",
+      "url": null
+    },
+    {
+      "name": null,
+      "typed": "ftp://quitting.group.com",
+      "url": null
+    },
+    {
+      "name": null,
+      "typed": "https://quitting.group.com/path",
+      "url": null
+    },
+    {
+      "name": null,
+      "typed": "https://quitting.group.com?x=1",
+      "url": null
+    },
+    {
+      "name": null,
+      "typed": "https://quitting.group.com#x",
+      "url": null
+    },
+    {
+      "name": null,
+      "typed": "https://user@quitting.group.com",
+      "url": null
+    },
+    {
+      "name": null,
+      "typed": "two words.com",
+      "url": null
+    },
+    {
+      "name": null,
+      "typed": "quitting_group.com",
+      "url": null
+    }
+  ],
+  "bundles": {
+    "add_partner": "{\"body\":{\"public_key\":\"c91aefb03a273fe43b245dbd1614b4e52df61ca2654c24674e9d8208bb6cabe1\",\"role\":\"partner\"},\"device_id\":\"07070707070707070707070707070707\",\"expires\":1800604800000,\"seq\":1800000000000,\"type\":\"key_add\",\"v\":1}",
+    "change_config": "{\"body\":{\"config\":{\"apps\":{\"allowlist\":[],\"blocklist\":[\"com.example.bad\"],\"browser_allowlist\":[],\"install_policy\":\"trusted_installers\",\"trusted_installers\":[\"com.android.vending\",\"org.fdroid.fdroid\"]},\"chrome\":{\"disable_incognito\":true,\"force_safesearch\":true,\"safe_sites\":true,\"url_allowlist\":[],\"url_blocklist\":[]},\"delay\":{\"tier\":\"long\"},\"dns\":{\"fallback_host\":\"adult-filter-dns.cleanbrowsing.org\",\"provider_host\":\"family.cloudflare-dns.com\"},\"schema\":1},\"replaces\":{\"apps\":{\"allowlist\":[],\"blocklist\":[],\"browser_allowlist\":[],\"install_policy\":\"trusted_installers\",\"trusted_installers\":[\"com.android.vending\",\"org.fdroid.fdroid\"]},\"chrome\":{\"disable_incognito\":true,\"force_safesearch\":true,\"safe_sites\":true,\"url_allowlist\":[],\"url_blocklist\":[]},\"delay\":{\"tier\":\"long\"},\"dns\":{\"fallback_host\":\"adult-filter-dns.cleanbrowsing.org\",\"provider_host\":\"family.cloudflare-dns.com\"},\"schema\":1}},\"device_id\":\"07070707070707070707070707070707\",\"expires\":1800604800000,\"seq\":1800000000000,\"type\":\"config\",\"v\":1}",
+    "current": "{\"apps\":{\"allowlist\":[],\"blocklist\":[],\"browser_allowlist\":[],\"install_policy\":\"trusted_installers\",\"trusted_installers\":[\"com.android.vending\",\"org.fdroid.fdroid\"]},\"chrome\":{\"disable_incognito\":true,\"force_safesearch\":true,\"safe_sites\":true,\"url_allowlist\":[],\"url_blocklist\":[]},\"delay\":{\"tier\":\"long\"},\"dns\":{\"fallback_host\":\"adult-filter-dns.cleanbrowsing.org\",\"provider_host\":\"family.cloudflare-dns.com\"},\"schema\":1}",
+    "device_id": "07070707070707070707070707070707",
+    "leader_key": "c91aefb03a273fe43b245dbd1614b4e52df61ca2654c24674e9d8208bb6cabe1",
+    "now_ms": 1800000000000,
+    "proposed": "{\"apps\":{\"allowlist\":[],\"blocklist\":[\"com.example.bad\"],\"browser_allowlist\":[],\"install_policy\":\"trusted_installers\",\"trusted_installers\":[\"com.android.vending\",\"org.fdroid.fdroid\"]},\"chrome\":{\"disable_incognito\":true,\"force_safesearch\":true,\"safe_sites\":true,\"url_allowlist\":[],\"url_blocklist\":[]},\"delay\":{\"tier\":\"long\"},\"dns\":{\"fallback_host\":\"adult-filter-dns.cleanbrowsing.org\",\"provider_host\":\"family.cloudflare-dns.com\"},\"schema\":1}"
+  },
+  "join_code": "31C0 5328 A86F E658",
+  "link_key": "2e61d50e903117b029350e68805a9454cb47d87646a8aa519b864cdf3eed395e",
+  "link_seed_label": "quitlock test vector key: circle link",
+  "names": {
+    "full": [
+      {
+        "full": "Dana · Youth pastor (Leader)",
+        "nickname": "Dana",
+        "role": "leader",
+        "title": "Youth pastor"
+      },
+      {
+        "full": "Dana · Leader",
+        "nickname": "Dana",
+        "role": "leader",
+        "title": "leader"
+      },
+      {
+        "full": "Dana · Admin (Leader)",
+        "nickname": "Dana",
+        "role": "leader",
+        "title": "Admin"
+      },
+      {
+        "full": "Sam · Member",
+        "nickname": "Sam",
+        "role": "member",
+        "title": "Member"
+      }
+    ],
+    "keys": [
+      {
+        "key": "dana",
+        "name": "Dana"
+      },
+      {
+        "key": "danalee",
+        "name": "Dana Lee"
+      },
+      {
+        "key": "dana",
+        "name": "Ｄana"
+      },
+      {
+        "key": "élodie",
+        "name": "ÉLODIE"
+      },
+      {
+        "key": "νικος",
+        "name": "ΝΙΚΟΣ"
+      }
+    ],
+    "nicknames": [
+      {
+        "becomes": "Dana",
+        "typed": "Dana"
+      },
+      {
+        "becomes": "Dana Lee",
+        "typed": "  Dana \n Lee "
+      },
+      {
+        "becomes": "Dana",
+        "typed": " Dana "
+      },
+      {
+        "becomes": "Zoë",
+        "typed": "Zoë"
+      },
+      {
+        "becomes": "明子",
+        "typed": "明子"
+      },
+      {
+        "becomes": "7",
+        "typed": "7"
+      },
+      {
+        "becomes": "😀 Sam",
+        "typed": "😀 Sam"
+      },
+      {
+        "becomes": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+        "typed": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      },
+      {
+        "becomes": null,
+        "typed": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      },
+      {
+        "becomes": null,
+        "typed": ""
+      },
+      {
+        "becomes": null,
+        "typed": "   "
+      },
+      {
+        "becomes": null,
+        "typed": "..."
+      },
+      {
+        "becomes": null,
+        "typed": "😀"
+      },
+      {
+        "becomes": null,
+        "typed": "Dana‮nimda"
+      },
+      {
+        "becomes": null,
+        "typed": "Da​na"
+      },
+      {
+        "becomes": null,
+        "typed": "Dana"
+      },
+      {
+        "becomes": null,
+        "typed": "Da\u0007na"
+      },
+      {
+        "becomes": null,
+        "typed": "Da na"
+      }
+    ],
+    "titles": [
+      {
+        "becomes": "Youth pastor",
+        "typed": "Youth pastor"
+      },
+      {
+        "becomes": null,
+        "typed": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      }
+    ]
+  },
+  "refused": [
+    {
+      "message_hex": "514c4331c91aefb03a273fe43b245dbd1614b4e52df61ca2654c24674e9d8208bb6cabe1e1d64f91592df721c638c27a0ed6d049e61193d181bd514f06d7b26cac209ec5beea18569c295e5ae22fc1b4a2e1145d470242ea6acabcf30a5d568ecc032e0d7b22626f6479223a7b7d2c226465766963655f6964223a223037303730373037303730373037303730373037303730373037303730373037222c226f70223a226c65617665222c22736571223a313830303030303030303030302c22736572766572223a227175697474696e672e67726f75702e636f6d222c2276223a317d",
+      "name": "signed by another key"
+    },
+    {
+      "message_hex": "514c43312e61d50e903117b029350e68805a9454cb47d87646a8aa519b864cdf3eed395ee1d64f91592df721c638c27a0ed6d049e61193d181bd514f06d7b26cac209ec5beea18569c295e5ae22fc1b4a2e1145d470242ea6acabcf30a5d568ecc032e0d7b22626f6479223a7b7d2c226465766963655f6964223a223037303730373037303730373037303730373037303730373037303730373037222c226f70223a226c65617665222c22736571223a313830303030303030303030302c22736572766572223a227175697474696e672e67726f75702e636f6d222c2276223a3120",
+      "name": "a changed payload"
+    },
+    {
+      "message_hex": "514c43312e61d50e903117b029350e68805a9454cb47d87646a8aa519b864cdf3eed395ea92374104f368e4c6abc6896e842f303f7a2f7f46b9154395bf2a25094b7e15ef32d881170cb8b342c17947a46bc48cda4c1bf4662e1256840492267853712037b22626f6479223a7b7d2c226465766963655f6964223a223037303730373037303730373037303730373037303730373037303730373037222c226f70223a226c65617665222c22736571223a313830303030303030303030302c22736572766572223a227175697474696e672e67726f75702e636f6d222c2276223a317d",
+      "name": "a signature over a bundle"
+    },
+    {
+      "message_hex": "514c43312e61d50e903117b029350e68805a9454cb47d87646a8aa519b864cdf3eed395ee1d64f91592df721c638c27a0ed6d049e61193d181bd514f06d7b26cac209ec5beea18569c295e5ae22fc1b4a2e1145d470242ea6acabcf30a5d568ecc032e0d",
+      "name": "no payload"
+    },
+    {
+      "message_hex": "514c42312e61d50e903117b029350e68805a9454cb47d87646a8aa519b864cdf3eed395ee1d64f91592df721c638c27a0ed6d049e61193d181bd514f06d7b26cac209ec5beea18569c295e5ae22fc1b4a2e1145d470242ea6acabcf30a5d568ecc032e0d7b22626f6479223a7b7d2c226465766963655f6964223a223037303730373037303730373037303730373037303730373037303730373037222c226f70223a226c65617665222c22736571223a313830303030303030303030302c22736572766572223a227175697474696e672e67726f75702e636f6d222c2276223a317d",
+      "name": "another magic"
+    },
+    {
+      "message_hex": "514c43312e61d50e903117b029350e68805a9454cb47d87646a8aa519b864cdf3eed395e9b90d098c810781bc75b4a139e22a4f96845710117c5b72675edae3aa081e5abf000b977a4f367bc7b7a9b6656487ea74a78a9b40ee40615bb0e5335d12ba8087b22626f6479223a7b7d2c226465766963655f6964223a223037303730373037303730373037303730373037303730373037303730373037222c226f70223a226c65617665222c22736571223a313830303030303030303030302c22736572766572223a227175697474696e672e67726f75702e636f6d222c2276223a327d",
+      "name": "a later version"
+    },
+    {
+      "message_hex": "514c43312e61d50e903117b029350e68805a9454cb47d87646a8aa519b864cdf3eed395ee559dff54ec54a0cf45eece5b9be2bc63ae717794a25d7bc71c51b5aef9eae1947cb80c93b0d58476d37a7d0c3e071fa008b37c3cccb15cad66c2b1cd4e9ce097b22626f6479223a7b7d2c226465766963655f6964223a223037303730373037303730373037303730373037303730373037303730373037222c226f70223a2261726d222c22736571223a313830303030303030303030302c22736572766572223a227175697474696e672e67726f75702e636f6d222c2276223a317d",
+      "name": "an unknown request"
+    },
+    {
+      "message_hex": "514c43312e61d50e903117b029350e68805a9454cb47d87646a8aa519b864cdf3eed395e1dc93fec7fb380c3e800f9565bb6fb1ce5ffb4d4399deb8af7c35d83f7115b80375449a98adfc5dfc7200c34ad74333ef4140059dbf38fcb146b2584b5e6dd0e7b207d",
+      "name": "not canonical JSON"
+    }
+  ],
+  "replies": [
+    "{\"reply\":\"refused\",\"v\":1,\"why\":\"unknown_phone\"}",
+    "{\"reply\":\"refused\",\"v\":1,\"why\":\"alias_taken\"}",
+    "{\"reply\":\"refused\",\"v\":1,\"why\":\"alias_invalid\"}",
+    "{\"reply\":\"refused\",\"v\":1,\"why\":\"closed\"}",
+    "{\"reply\":\"refused\",\"v\":1,\"why\":\"too_many\"}",
+    "{\"reply\":\"refused\",\"v\":1,\"why\":\"stale\"}",
+    "{\"reply\":\"refused\",\"v\":1,\"why\":\"wrong_server\"}",
+    "{\"group\":\"Tuesday group\",\"reply\":\"asked\",\"v\":1}",
+    "{\"alias\":\"Sam\",\"group\":\"Tuesday group\",\"history_from\":12,\"items\":[{\"bundle\":\"514c4231000000dd7b22626f6479223a7b227075626c69635f6b6579223a2263393161656662303361323733666534336232343564626431363134623465353264663631636132363534633234363734653964383230386262366361626531222c22726f6c65223a22706172746e6572227d2c226465766963655f6964223a223037303730373037303730373037303730373037303730373037303730373037222c2265787069726573223a313830303630343830303030302c22736571223a313830303030303030303030302c2274797065223a226b65795f616464222c2276223a317d01142759afc98ac061ab303edaf02f897ec8ec54a64793dc4a3cc7cafb2753ea2e9d0079060ea40faac4de7ef0dca8f9c7cf748ab1b6cc03aea4bfbe8def0b1aa61582f027de62ef9e90e4cce3077dfd1dfbeff391b7f151c1ec7b984b6b58280c\",\"from\":\"p1\",\"id\":\"i1\",\"kind\":\"add_leader\",\"note\":\"\"},{\"bundle\":\"514c4231000000dd7b22626f6479223a7b227075626c69635f6b6579223a2263393161656662303361323733666534336232343564626431363134623465353264663631636132363534633234363734653964383230386262366361626531222c22726f6c65223a22706172746e6572227d2c226465766963655f6964223a223037303730373037303730373037303730373037303730373037303730373037222c2265787069726573223a313830303630343830303030302c22736571223a313830303030303030303030302c2274797065223a226b65795f616464222c2276223a317d01142759afc98ac061ab303edaf02f897ec8ec54a64793dc4a3cc7cafb2753ea2e9d0079060ea40faac4de7ef0dca8f9c7cf748ab1b6cc03aea4bfbe8def0b1aa61582f027de62ef9e90e4cce3077dfd1dfbeff391b7f151c1ec7b984b6b58280c\",\"id\":\"i2\",\"kind\":\"suggestion\",\"note\":\"as we said\"},{\"from\":\"p2\",\"id\":\"i3\",\"kind\":\"log_request\",\"note\":\"please\"}],\"leaders\":[{\"id\":\"p1\",\"nickname\":\"Dana\",\"public_key\":\"c91aefb03a273fe43b245dbd1614b4e52df61ca2654c24674e9d8208bb6cabe1\",\"role\":\"leader\",\"title\":\"Youth pastor\"},{\"id\":\"p2\",\"nickname\":\"Zoë\",\"role\":\"admin\",\"title\":\"Admin\"}],\"reply\":\"synced\",\"signatures\":\"514c4231000000dd7b22626f6479223a7b227075626c69635f6b6579223a2263393161656662303361323733666534336232343564626431363134623465353264663631636132363534633234363734653964383230386262366361626531222c22726f6c65223a22706172746e6572227d2c226465766963655f6964223a223037303730373037303730373037303730373037303730373037303730373037222c2265787069726573223a313830303630343830303030302c22736571223a313830303030303030303030302c2274797065223a226b65795f616464222c2276223a317d01142759afc98ac061ab303edaf02f897ec8ec54a64793dc4a3cc7cafb2753ea2e9d0079060ea40faac4de7ef0dca8f9c7cf748ab1b6cc03aea4bfbe8def0b1aa61582f027de62ef9e90e4cce3077dfd1dfbeff391b7f151c1ec7b984b6b58280c\",\"v\":1}",
+    "{\"alias\":\"Sam\",\"group\":\"Tuesday group\",\"history_from\":0,\"items\":[],\"leaders\":[],\"reply\":\"synced\",\"v\":1}",
+    "{\"alias\":\"Sam\",\"code\":\"ABCD-1234\",\"expires\":1800000000000,\"reply\":\"sign_in_code\",\"v\":1}",
+    "{\"reply\":\"done\",\"v\":1}"
+  ],
+  "requests": [
+    {
+      "message_hex": "514c43312e61d50e903117b029350e68805a9454cb47d87646a8aa519b864cdf3eed395e2a06c2dfc1e4e621becc5d57529c7d912c713ded32e5a3c88728dc71e7af92a0c4ec3da0b1f390f008876b3ef9c0ea2c13287cd338a159b58e27a840ebd562087b22626f6479223a7b22616c696173223a2253616d222c22646576696365223a7b2264657461696c73223a5b7b226e616d65223a2262617474657279222c2276616c7565223a2238302025227d5d2c226d616b6572223a2273616d73756e67222c226d6f64656c223a22534d2d5339333857222c2273797374656d223a22416e64726f6964203137202841504920333729227d7d2c226465766963655f6964223a223037303730373037303730373037303730373037303730373037303730373037222c226f70223a226a6f696e222c22736571223a313830303030303030303030302c22736572766572223a227175697474696e672e67726f75702e636f6d222c2276223a317d",
+      "op": "join",
+      "payload": "{\"body\":{\"alias\":\"Sam\",\"device\":{\"details\":[{\"name\":\"battery\",\"value\":\"80 %\"}],\"maker\":\"samsung\",\"model\":\"SM-S938W\",\"system\":\"Android 17 (API 37)\"}},\"device_id\":\"07070707070707070707070707070707\",\"op\":\"join\",\"seq\":1800000000000,\"server\":\"quitting.group.com\",\"v\":1}"
+    },
+    {
+      "message_hex": "514c43312e61d50e903117b029350e68805a9454cb47d87646a8aa519b864cdf3eed395ede62acbca04f5c083dc62935a107167b40cd3c2d25eded10ffef867fa4466183f595d690e310882b9310fba47463493161938a11a32e86cdc8d439521aff9c0d7b22626f6479223a7b22616e7377657273223a5b7b22636f6465223a2264656c61796564222c226974656d223a226131222c2273746570223a226163636570746564227d5d2c22686973746f7279223a5b227b5c22695c223a307d222c2274776f205c2271756f7465645c22205c5c20776f7264732c20616e64205a6fc3ab20e6988ee5ad90225d2c226e6f77223a313830303030303030303030352c226f76657276696577223a7b226170705f76657273696f6e223a22312e302e30222c226275696c64223a2272656c65617365222c22636f6e666967223a7b2261707073223a7b22616c6c6f776c697374223a5b5d2c22626c6f636b6c697374223a5b5d2c2262726f777365725f616c6c6f776c697374223a5b5d2c22696e7374616c6c5f706f6c696379223a22747275737465645f696e7374616c6c657273222c22747275737465645f696e7374616c6c657273223a5b22636f6d2e616e64726f69642e76656e64696e67222c226f72672e6664726f69642e6664726f6964225d7d2c226368726f6d65223a7b2264697361626c655f696e636f676e69746f223a747275652c22666f7263655f73616665736561726368223a747275652c22736166655f7369746573223a747275652c2275726c5f616c6c6f776c697374223a5b5d2c2275726c5f626c6f636b6c697374223a5b5d7d2c2264656c6179223a7b2274696572223a226c6f6e67227d2c22646e73223a7b2266616c6c6261636b5f686f7374223a226164756c742d66696c7465722d646e732e636c65616e62726f7773696e672e6f7267222c2270726f76696465725f686f7374223a2266616d696c792e636c6f7564666c6172652d646e732e636f6d227d2c22736368656d61223a317d2c22646576696365223a7b2264657461696c73223a5b7b226e616d65223a2262617474657279222c2276616c7565223a2238302025227d5d2c226d616b6572223a2273616d73756e67222c226d6f64656c223a22534d2d5339333857222c2273797374656d223a22416e64726f6964203137202841504920333729227d2c226c6173745f6572726f72223a227468652073657276657220636f756c64206e6f742062652072656163686564222c22737461747573223a7b227374617465223a2261726d6564227d7d2c2277616974696e67223a2235313463343233313030303030306464376232323632366636343739323233613762323237303735363236633639363335663662363537393232336132323633333933313631363536363632333033333631333233373333363636353334333336323332333433353634363236343331333633313334363233343635333533323634363633363331363336313332333633353334363333323334333633373334363533393634333833323330333836323632333636333631363236353331323232633232373236663663363532323361323237303631373237343665363537323232376432633232363436353736363936333635356636393634323233613232333033373330333733303337333033373330333733303337333033373330333733303337333033373330333733303337333033373330333733303337333033373232326332323635373837303639373236353733323233613331333833303330333633303334333833303330333033303330326332323733363537313232336133313338333033303330333033303330333033303330333033303263323237343739373036353232336132323662363537393566363136343634323232633232373632323361333137643031313432373539616663393861633036316162333033656461663032663839376563386563353461363437393364633461336363376361666232373533656132653964303037393036306561343066616163346465376566306463613866396337636637343861623162366363303361656134626662653864656630623161613631353832663032376465363265663965393065346363653330373764666431646662656666333931623766313531633165633762393834623662353832383063227d2c226465766963655f6964223a223037303730373037303730373037303730373037303730373037303730373037222c226f70223a2273796e63222c22736571223a313830303030303030303030302c22736572766572223a227175697474696e672e67726f75702e636f6d222c2276223a317d",
+      "op": "sync",
+      "payload": "{\"body\":{\"answers\":[{\"code\":\"delayed\",\"item\":\"a1\",\"step\":\"accepted\"}],\"history\":[\"{\\\"i\\\":0}\",\"two \\\"quoted\\\" \\\\ words, and Zoë 明子\"],\"now\":1800000000005,\"overview\":{\"app_version\":\"1.0.0\",\"build\":\"release\",\"config\":{\"apps\":{\"allowlist\":[],\"blocklist\":[],\"browser_allowlist\":[],\"install_policy\":\"trusted_installers\",\"trusted_installers\":[\"com.android.vending\",\"org.fdroid.fdroid\"]},\"chrome\":{\"disable_incognito\":true,\"force_safesearch\":true,\"safe_sites\":true,\"url_allowlist\":[],\"url_blocklist\":[]},\"delay\":{\"tier\":\"long\"},\"dns\":{\"fallback_host\":\"adult-filter-dns.cleanbrowsing.org\",\"provider_host\":\"family.cloudflare-dns.com\"},\"schema\":1},\"device\":{\"details\":[{\"name\":\"battery\",\"value\":\"80 %\"}],\"maker\":\"samsung\",\"model\":\"SM-S938W\",\"system\":\"Android 17 (API 37)\"},\"last_error\":\"the server could not be reached\",\"status\":{\"state\":\"armed\"}},\"waiting\":\"514c4231000000dd7b22626f6479223a7b227075626c69635f6b6579223a2263393161656662303361323733666534336232343564626431363134623465353264663631636132363534633234363734653964383230386262366361626531222c22726f6c65223a22706172746e6572227d2c226465766963655f6964223a223037303730373037303730373037303730373037303730373037303730373037222c2265787069726573223a313830303630343830303030302c22736571223a313830303030303030303030302c2274797065223a226b65795f616464222c2276223a317d01142759afc98ac061ab303edaf02f897ec8ec54a64793dc4a3cc7cafb2753ea2e9d0079060ea40faac4de7ef0dca8f9c7cf748ab1b6cc03aea4bfbe8def0b1aa61582f027de62ef9e90e4cce3077dfd1dfbeff391b7f151c1ec7b984b6b58280c\"},\"device_id\":\"07070707070707070707070707070707\",\"op\":\"sync\",\"seq\":1800000000000,\"server\":\"quitting.group.com\",\"v\":1}"
+    },
+    {
+      "message_hex": "514c43312e61d50e903117b029350e68805a9454cb47d87646a8aa519b864cdf3eed395e62a6d3c153c180e5c99c7584fb1c8e25d2749dac359a5330e7065cd0f35344e128d2791b27f24325a96d026ffef5aabe2933f36c1b7825d1ef2f8fad4feeb4037b22626f6479223a7b22616e7377657273223a5b5d2c22686973746f7279223a5b5d2c226e6f77223a352c226f76657276696577223a7b226170705f76657273696f6e223a22312e302e30222c226275696c64223a2272656c65617365222c22646576696365223a7b2264657461696c73223a5b7b226e616d65223a2262617474657279222c2276616c7565223a2238302025227d5d2c226d616b6572223a2273616d73756e67222c226d6f64656c223a22534d2d5339333857222c2273797374656d223a22416e64726f6964203137202841504920333729227d2c22737461747573223a7b227374617465223a2261726d6564227d7d7d2c226465766963655f6964223a223037303730373037303730373037303730373037303730373037303730373037222c226f70223a2273796e63222c22736571223a313830303030303030303030302c22736572766572223a227175697474696e672e67726f75702e636f6d222c2276223a317d",
+      "op": "sync",
+      "payload": "{\"body\":{\"answers\":[],\"history\":[],\"now\":5,\"overview\":{\"app_version\":\"1.0.0\",\"build\":\"release\",\"device\":{\"details\":[{\"name\":\"battery\",\"value\":\"80 %\"}],\"maker\":\"samsung\",\"model\":\"SM-S938W\",\"system\":\"Android 17 (API 37)\"},\"status\":{\"state\":\"armed\"}}},\"device_id\":\"07070707070707070707070707070707\",\"op\":\"sync\",\"seq\":1800000000000,\"server\":\"quitting.group.com\",\"v\":1}"
+    },
+    {
+      "message_hex": "514c43312e61d50e903117b029350e68805a9454cb47d87646a8aa519b864cdf3eed395e6bd85069a9dd0b40824818dc2a12c773690c2e983a393545bb2dc59a7a4ac7750be81d3e0ba32aade5eb4040793171de07f30dafc73e5ae510da3ed7eaeac20b7b22626f6479223a7b226c696e6573223a5b226f6e65222c2274776f225d7d2c226465766963655f6964223a223037303730373037303730373037303730373037303730373037303730373037222c226f70223a2273656e645f6c6f67222c22736571223a313830303030303030303030302c22736572766572223a227175697474696e672e67726f75702e636f6d222c2276223a317d",
+      "op": "send_log",
+      "payload": "{\"body\":{\"lines\":[\"one\",\"two\"]},\"device_id\":\"07070707070707070707070707070707\",\"op\":\"send_log\",\"seq\":1800000000000,\"server\":\"quitting.group.com\",\"v\":1}"
+    },
+    {
+      "message_hex": "514c43312e61d50e903117b029350e68805a9454cb47d87646a8aa519b864cdf3eed395ee68f5af969f03fd065795765b6592a14fa9390d93d771a5e1c6841b5b15b7b6bc9fb7d25ec3b4b36a8c51f954754557853b686174f11d72eec8c01f4a2cc99027b22626f6479223a7b7d2c226465766963655f6964223a223037303730373037303730373037303730373037303730373037303730373037222c226f70223a227369676e5f696e5f636f6465222c22736571223a313830303030303030303030302c22736572766572223a227175697474696e672e67726f75702e636f6d222c2276223a317d",
+      "op": "sign_in_code",
+      "payload": "{\"body\":{},\"device_id\":\"07070707070707070707070707070707\",\"op\":\"sign_in_code\",\"seq\":1800000000000,\"server\":\"quitting.group.com\",\"v\":1}"
+    },
+    {
+      "message_hex": "514c43312e61d50e903117b029350e68805a9454cb47d87646a8aa519b864cdf3eed395ee1d64f91592df721c638c27a0ed6d049e61193d181bd514f06d7b26cac209ec5beea18569c295e5ae22fc1b4a2e1145d470242ea6acabcf30a5d568ecc032e0d7b22626f6479223a7b7d2c226465766963655f6964223a223037303730373037303730373037303730373037303730373037303730373037222c226f70223a226c65617665222c22736571223a313830303030303030303030302c22736572766572223a227175697474696e672e67726f75702e636f6d222c2276223a317d",
+      "op": "leave",
+      "payload": "{\"body\":{},\"device_id\":\"07070707070707070707070707070707\",\"op\":\"leave\",\"seq\":1800000000000,\"server\":\"quitting.group.com\",\"v\":1}"
+    }
+  ],
+  "vector_format": 1
+}

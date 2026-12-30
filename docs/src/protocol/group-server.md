@@ -3,7 +3,7 @@ title: "Group server"
 description: "What a phone and a group's own server say to each other: signed messages from the phone, the server's replies, and the rules the phone keeps."
 ---
 
-A group may run a [server of its own](../design/connecting.md#a-groups-own-server), QuitLock Circle, which the holder of a phone can join. This page is the format the two speak. The code is `android/circle`, which the app and the server's project both build, so they cannot read it differently.
+A group may run a [server of its own](../design/connecting.md#a-groups-own-server), QuitLock Circle, which the holder of a phone can join. This page is the format the two speak. The phone's half is `android/circle` and the server's is `desktop/core/src/circle`. [Shared vectors](vectors.md#group-server) keep the two from reading it differently.
 
 > [!NOTE]
 > This is a **beta**: the format may change, also in ways that break it, until the feature leaves beta ([Versions and compatibility](compatibility.md#a-groups-own-server)).

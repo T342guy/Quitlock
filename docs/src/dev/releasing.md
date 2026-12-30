@@ -124,7 +124,7 @@ From 2027 Android refuses to install or update apps whose developer is not regis
 1. **Bring `main` up to date.** Work happens on `dev`; merge it into `main` and check that `main` is green in CI. Its run's summary shows the release notes so far and the next version the commits call for: a `fix` raises the patch number, a `feat` the minor one, and a breaking change the major one (the minor one while the version is 0.x).
 2. **Set the version.** It is `MAJOR.MINOR.PATCH` (MAJOR from 0 to 20, the others from 0 to 999), or `MAJOR.MINOR.PATCH-rcN` for a release candidate (N from 1 to 98): a build of that release for testing, which comes before it. The app's `versionCode` follows from it, with two more digits for the stage, the candidate's number or 99 for the release itself: 1.2.3-rc4 becomes 100200304, and 1.2.3 becomes 100200399. Android refuses to update to a lower one, so a phone goes from a candidate to a later candidate or to the release, never back. The desktop programs show their own version (`quitlock --version`, the desktop app's side bar, the Windows file details), so `version` under `[workspace.package]` in `desktop/Cargo.toml` must match the tag; the workflow refuses a tag that does not. On `main`:
    ```
-   # edit desktop/Cargo.toml: version = "1.0.0"
+   # edit desktop/Cargo.toml: version = "1.0.0", and "=1.0.0" for quitlock-core below it
    (cd desktop && cargo update --workspace)   # Cargo.lock follows
    git commit -am "chore(release): 1.0.0"
    ```
@@ -146,3 +146,19 @@ From 2027 Android refuses to install or update apps whose developer is not regis
 6. **Publish it as a full release, never a pre-release.** Setup in both programs fetches the release of its own version (tag `v` and the version), so a phone is set up with an app that speaks the same protocol as the program; with no such release it falls back to GitHub's latest. Updates (`quitlock update --github`, the desktop app's Update from GitHub) take the latest. GitHub's latest skips pre-releases, so a release marked as one would not be found. To say a release is experimental, say so in its notes. A release candidate is published the same way; its version already says what it is. Only once it is published do the programs see it.
 
 A tag that is not `vMAJOR.MINOR.PATCH` or `vMAJOR.MINOR.PATCH-rcN`, one that does not match `desktop/Cargo.toml`, or a repository without the certificate variable fails in the first job, before anything is built. Missing signing secrets stop the signing job, before anything is published.
+
+## The library on crates.io
+
+`desktop/core` is published as [`quitlock-core`](https://crates.io/crates/quitlock-core), because QuitLock Circle is on crates.io, which takes no crate that depends on something kept elsewhere ([Decisions](decisions.md#the-library-on-cratesio-2026-12-30)). The programs are not: they come from the releases, signed.
+
+Once a release is published, from its tag:
+
+```sh
+cd desktop
+cargo publish -p quitlock-core --dry-run --locked
+cargo publish -p quitlock-core --locked
+```
+
+- **A version stays for good.** It can be yanked, which stops new projects from choosing it, and never deleted or replaced. So publish only what has been released.
+- **Its version is QuitLock's.** The programs ask for exactly that one, so a program and its library never come from different releases.
+- **It holds no test vectors and no tests,** since those read `protocol/vectors`, outside the package.

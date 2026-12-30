@@ -317,6 +317,7 @@ pub fn carry(from: &Config, to: &Config, onto: &mut Config) {
     }
 }
 
-#[cfg(test)]
+// They talk to the fake phone, which is part of the desktop feature.
+#[cfg(all(test, feature = "desktop"))]
 #[path = "apps_tests.rs"]
 mod tests;

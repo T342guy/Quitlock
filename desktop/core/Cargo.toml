@@ -1,12 +1,38 @@
 [package]
 name = "quitlock-core"
-description = "QuitLock desktop library: keys, bundles, config, reaching the phone and setting it up"
+description = "QuitLock's rules in Rust: bundles, configs, rules and the event log, and for its desktop programs, reaching the phone and setting it up"
+readme = "README.md"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
-publish.workspace = true
+# Published, unlike the programs: QuitLock Circle is on crates.io, which only
+# takes a crate whose dependencies are there too (docs/src/dev/releasing.md,
+# "The library on crates.io").
+publish = true
+# Its tests read protocol/vectors, which is outside what a crate can hold.
+exclude = ["tests"]
+
+[features]
+default = ["desktop"]
+# Everything that reaches a phone, a file of keys or the network. What is left
+# without it only reads and judges: bundles, configs, rules, the event log.
+desktop = [
+    "dep:bip39",
+    "dep:chacha20poly1305",
+    "dep:curve25519-dalek",
+    "dep:if-addrs",
+    "dep:nusb",
+    "dep:rustls",
+    "dep:serde_json",
+    "dep:snow",
+    "dep:tracing-subscriber",
+    "dep:ureq",
+    "dep:webpki-roots",
+]
+# What a phone and a group's own server say to each other (src/circle).
+circle = ["dep:unicode-general-category", "dep:unicode-normalization"]
 
 # No terminal or window libraries here (scripts/check-invariants.sh): the
 # programs in ../cli and ../gui ask the questions and show the answers.
@@ -15,26 +41,38 @@ ed25519-dalek.workspace = true
 sha2.workspace = true
 hex.workspace = true
 argon2.workspace = true
-chacha20poly1305.workspace = true
-snow.workspace = true
-curve25519-dalek.workspace = true
-if-addrs.workspace = true
+chacha20poly1305 = { workspace = true, optional = true }
+snow = { workspace = true, optional = true }
+curve25519-dalek = { workspace = true, optional = true }
+if-addrs = { workspace = true, optional = true }
 getrandom.workspace = true
 zeroize.workspace = true
 toml.workspace = true
-ureq.workspace = true
-serde_json.workspace = true
-rustls.workspace = true
-webpki-roots.workspace = true
+ureq = { workspace = true, optional = true }
+serde_json = { workspace = true, optional = true }
+rustls = { workspace = true, optional = true }
+webpki-roots = { workspace = true, optional = true }
 miniz_oxide.workspace = true
-bip39.workspace = true
+bip39 = { workspace = true, optional = true }
 tracing.workspace = true
-tracing-subscriber.workspace = true
+tracing-subscriber = { workspace = true, optional = true }
+unicode-general-category = { workspace = true, optional = true }
+unicode-normalization = { workspace = true, optional = true }
 
 # The USB accessory transport (src/aoa.rs), Linux only: pure Rust, through
 # the kernel's usbfs, so the static musl build needs no C library.
 [target.'cfg(target_os = "linux")'.dependencies]
-nusb.workspace = true
+nusb = { workspace = true, optional = true }
 
 [dev-dependencies]
+serde_json.workspace = true
 tempfile.workspace = true
+tracing-subscriber.workspace = true
+
+[[test]]
+name = "wifi_vectors"
+required-features = ["desktop"]
+
+[[test]]
+name = "circle_vectors"
+required-features = ["circle"]

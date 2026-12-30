@@ -2,8 +2,9 @@ import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 // What a phone and a group's own server (QuitLock Circle) say to each other,
 // and the phone's side of it (docs/src/protocol/group-server.md). Plain
-// Kotlin, no Android and no networking: :app sends the messages, and the
-// server's project builds this module from here, so both read one format.
+// Kotlin, no Android and no networking: :app sends the messages. The server
+// reads them with desktop/core/src/circle, and shared vectors hold the two to
+// one format (docs/src/protocol/vectors.md, "Group server").
 plugins {
     id("org.jetbrains.kotlin.jvm")
 }
@@ -29,8 +30,13 @@ dependencies {
     implementation("com.github.T342guy.tracemark:tracemark:0.3.0")
 
     testImplementation(kotlin("test"))
+    testImplementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.13.0")
 }
 
 tasks.test {
     useJUnitPlatform()
+    // The shared vectors live outside the Gradle project.
+    val vectors = rootProject.layout.projectDirectory.dir("../protocol/vectors")
+    inputs.dir(vectors).withPropertyName("vectors")
+    systemProperty("quitlock.vectors", vectors.asFile.absolutePath)
 }

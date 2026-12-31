@@ -6,6 +6,7 @@ import android.os.Bundle
 import dev.t342.tracemark.logger
 import org.quitlock.core.Browsers
 import org.quitlock.core.Config
+import org.quitlock.core.StandardSites
 
 /** The developer log (docs/src/dev/debugging.md). Under `Enforcer`, so a rule for that covers it. */
 private val trace = logger("Enforcer.Browsers")
@@ -41,7 +42,8 @@ internal class BrowserPolicy(
             // at each boot, would carry the browser around the DNS filter
             // (docs/src/dev/platform-facts.md, item 2 and item 16).
             putString("ProxyMode", "direct")
-            putStringArray("URLBlocklist", config.urlBlocklist.sorted().toTypedArray())
+            // QuitLock's own sites, then the user's.
+            putStringArray("URLBlocklist", StandardSites.forBrowsers(config).toTypedArray())
             putStringArray("URLAllowlist", config.urlAllowlist.sorted().toTypedArray())
         }
     }

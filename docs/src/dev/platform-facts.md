@@ -542,6 +542,30 @@ Read on developer.android.com, then tried with a small app as device owner on AO
 
 Not checked: a real fingerprint sensor or face unlock, and other makers' dialogs ([Manual checks](manual-checks.md#secrets-and-screens)).
 
+### 48. Search engines and copies of pages (2026-12-31)
+
+**What the DNS filters do.** Asked from a computer, over plain DNS to each filter's address:
+
+| Asked for | Cloudflare for families | CleanBrowsing Adult |
+|---|---|---|
+| Google, Bing, DuckDuckGo (`duckduckgo.com` and `www.`) | Safe results | Safe results |
+| DuckDuckGo's `html.`, `lite.`, `start.` and `noai.` addresses | **Not locked** | Safe results |
+| Yandex: `yandex.com`, `yandex.ru`, `ya.ru` and six country sites | The address of Yandex's family search | The same |
+| Yandex: `yandex.kz`, `yandex.com.tr`, `yandex.com.ge` | **Not locked** | The address of Yandex's family search |
+| Brave Search, Ecosia | **Not locked** | Safe results |
+| Every other search engine [on the list](../guide/browsers.md#search-engines) | **Not locked** | Not locked; `4get.ca` is refused |
+| Whole-page translators, web archives and web proxies [on the list](../guide/browsers.md#web-proxies-and-copies-of-pages) | Open, but for six of archive.today's seven addresses, which it refuses | Open |
+
+- "Not locked" means the filter gives the engine's ordinary address. The owner saw adult results on Brave Search and others, with every filter of QuitLock's on (issue #46).
+- `bing.com` without `www.`, and Yandex's sites for some other countries, only send the browser on to an address that is locked.
+- **Left off the list:** Swisscows, which says it has no unfiltered results; search engines made for one country or language; and AI answer sites.
+
+**Chromium's lists** (source, branch `main`, read 2026-12-31):
+
+- **It reads at most 1500 entries** of `URLBlocklist` (`kMaxUrlFiltersPerPolicy`, 1000 until December 2024) and ignores the rest. A config's list may hold 1000, so QuitLock puts its own first.
+- An entry with a path (`yandex.kz/search`) covers every page whose path starts that way, on subdomains too. Seen in WebView 133 on emulators with API 29 and 36.
+- **A policy overrules an extension.** `chrome.proxy` settings that an extension makes give way to `ProxyMode` ([Chrome's documentation](https://developer.chrome.com/docs/extensions/reference/api/types)).
+
 ## Other findings
 
 - **`DISALLOW_ADD_MANAGED_PROFILE` is always in force on a device with a device owner,** armed or not, and clearing it as device owner has no effect (API 36 and API 29 emulators). The app still applies it at arm, which is harmless, and it goes away when device owner is cleared.

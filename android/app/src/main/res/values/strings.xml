@@ -44,7 +44,7 @@
     <string name="arm_enforced">Once armed</string>
     <string name="arm_dns">The DNS filter is locked to %1$s for every app, which blocks adult sites. The phone must be online now, so this can be checked.</string>
     <string name="arm_settings">VPN, Private DNS, and date and time settings are locked. No new users or profiles can be added.</string>
-    <string name="arm_browsers">Chrome and the other supported browsers follow your settings for incognito, SafeSearch and site lists. Every other browser is suspended, and so are apps with a VPN.</string>
+    <string name="arm_browsers">Chrome and the other supported browsers follow your settings for incognito, SafeSearch and site lists. In them, search engines SafeSearch cannot lock and sites that show copies of other pages are blocked. Every other browser is suspended, and so are apps with a VPN.</string>
     <string name="arm_suspends_one">On this phone, %1$s is suspended. If you need it, allow it before you arm: afterwards that waits out the delay.</string>
     <!-- A list of names, such as "Firefox, Rethink, and Samsung Internet". -->
     <string name="arm_suspends_more">On this phone, these apps are suspended: %1$s. If you need one of them, allow it before you arm: afterwards that waits out the delay.</string>
@@ -360,6 +360,7 @@
     <string name="setting_app_allowlist">Allowed apps</string>
     <string name="setting_browsers">Allowed browsers</string>
     <string name="setting_safesearch">SafeSearch</string>
+    <string name="safesearch_on">On. Search engines it cannot lock are blocked.</string>
     <string name="setting_incognito">No incognito</string>
     <string name="setting_safe_sites">Block adult sites in Chrome</string>
     <string name="setting_url_blocklist">Blocked sites</string>

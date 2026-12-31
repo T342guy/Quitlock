@@ -5,6 +5,12 @@ description: "What each milestone of QuitLock added, newest first, with links to
 
 QuitLock was built in milestones. Each entry says what it added; the reasons for choices along the way are in [Decisions](decisions.md), and what is still unchecked in [Open items](open-items.md). The full record is in the git history.
 
+## 48. Search engines and copies of pages are blocked (2026-12-31)
+
+- **Search engines that cannot be held to SafeSearch are blocked** in Chrome and Vivaldi while SafeSearch is on, Brave Search, Yahoo, Ecosia and Startpage among them ([Sites QuitLock blocks](../guide/browsers.md#sites-quitlock-blocks), [Decisions](decisions.md#sites-quitlock-blocks-2026-12-31), issue #46). Google, Bing, DuckDuckGo and Yandex's main sites stay open. **If your browser searches with one that is blocked, choose another in its settings.**
+- **So are well-known web proxies, web archives and whole-page translators,** which show any site under their own address.
+- **Allowed sites opens any of them,** after the delay. Someone who needs one should allow it before updating.
+
 ## 47. Version 1.0.0-rc6: Settings in three tabs, and the phone's own keyboard (2026-12-26)
 
 - **Version 1.0.0-rc6,** the sixth release candidate. Phones running 1.0.0-rc2 or later install it at once with the owner's approval; phones still on 1.0.0-rc1 make it wait out their delay. Nothing an armed phone enforces changes from 1.0.0-rc5.

@@ -540,12 +540,14 @@ impl Config {
              # ignore the [chrome] settings below; see the Browsers page of the guide.\n\
              browser_allowlist = {browsers}\n\n\
              [chrome]\n\
+             # Also blocks the search engines that nothing holds to SafeSearch.\n\
              force_safesearch = {safesearch}\n\
              disable_incognito = {incognito}\n\
              # Chrome's own filter of adult sites, by Google's classification. Other browsers may ignore it.\n\
              safe_sites = {safe_sites}\n\
-             # These apply in Chrome and the other supported browsers. An allowlist entry cannot unblock a\n\
-             # domain that the DNS provider blocks.\n\
+             # These apply in Chrome and the other supported browsers, beside a list of QuitLock's own (the\n\
+             # Browsers page of the guide names each site). An allowlist entry that names one of those\n\
+             # opens it. It cannot unblock a domain that the DNS provider blocks.\n\
              url_blocklist = {url_block}\n\
              url_allowlist = {url_allow}\n\n\
              [connect]\n\

@@ -4,7 +4,7 @@ description: "How QuitLock filters browsing: the DNS filter covers every app, Ch
 ---
 
 > [!TIP]
-> **In short:** the DNS filter covers every app. Chrome and Vivaldi are also configured: SafeSearch on, private browsing off, your site lists applied. Other browsers are suspended, since they cannot be configured and some go around the filter. Save their bookmarks and passwords before you arm.
+> **In short:** the DNS filter covers every app. Chrome and Vivaldi are also configured: SafeSearch on, private browsing off, your site lists applied, and [search engines that cannot be held to SafeSearch](#sites-quitlock-blocks) blocked. Other browsers are suspended, since they cannot be configured and some go around the filter. Save their bookmarks and passwords before you arm.
 
 QuitLock filters browsing in two layers:
 
@@ -117,6 +117,47 @@ Browsers get around the DNS filter in three ways. Android stops only the first:
 - **A VPN app** (Mozilla VPN, the Opera VPN app, any app using Android's VPN service, or a browser's own such as Brave VPN): stopped. QuitLock locks VPN settings (`DISALLOW_CONFIG_VPN`) and suspends [apps with a VPN](app-lists.md#apps-with-a-vpn). A supported browser with a VPN of its own runs, and the lock keeps that VPN off.
 - **The browser's own secure DNS** (DNS over HTTPS): turned off by the `DnsOverHttpsMode` setting, but only in a browser that reads it. Firefox does not, which is one reason it is unsupported.
 - **A proxy or VPN built into the browser** (Opera's and Opera GX's free VPN, Tor): Android cannot see it, so no Android setting stops it. Such a browser can be supported only if a managed setting turns the feature off.
+
+## Sites QuitLock blocks
+
+The DNS filter goes by a site's address. Two kinds of site show adult content at an address of their own that has nothing adult about it, so the filter lets them through. From the version after 1.0.0-rc6, QuitLock blocks the well-known ones itself in every supported browser, beside your own **Blocked sites**.
+
+It is a list of what is well known, not of everything ([Known limits](limits.md)). Each entry was checked, and approved by the project owner, before it was added.
+
+### Search engines
+
+A search engine shows its results, pictures included, from its own address. The default DNS filter holds Google, Bing, DuckDuckGo and Yandex's main sites to their safe results, so those stay open. Nothing does that for the ones below, so they are blocked **while SafeSearch is on**:
+
+| Search engine | Blocked |
+|---|---|
+| Brave Search | `search.brave.com` |
+| Yahoo, AOL | `search.yahoo.com`, `search.yahoo.co.jp`, `search.aol.com` |
+| Ecosia, Startpage, Qwant, Mojeek, Kagi, Presearch, Gibiru | `ecosia.org`, `startpage.com`, `qwant.com`, `mojeek.com`, `kagi.com`, `presearch.com`, `gibiru.com` |
+| MetaGer, Dogpile, WebCrawler, Info.com, Disconnect Search, Lukol, Oscobo, eTools | `metager.org`, `metager.de`, `dogpile.com`, `webcrawler.com`, `info.com`, `search.disconnect.me`, `lukol.com`, `oscobo.com`, `etools.ch` |
+| Stract, Yep, Andi, Lilo, ZapMeta, Entireweb, Search.com, 4get | `stract.com`, `yep.com`, `andisearch.com`, `lilo.org`, `zapmeta.com`, `entireweb.com`, `search.com`, `4get.ca` |
+| The directory of public SearXNG servers | `searx.space` |
+| DuckDuckGo's other addresses, which the filter does not lock | `html.duckduckgo.com`, `lite.duckduckgo.com`, `start.duckduckgo.com`, `noai.duckduckgo.com` |
+| Yandex in Kazakhstan, Turkey and Georgia: the search, image and video pages | `yandex.kz/search`, `yandex.kz/images`, `yandex.kz/video`, `yandex.com.tr/search`, `yandex.com.tr/images`, `yandex.com.tr/gorsel`, `yandex.com.tr/video`, `yandex.com.ge/search`, `yandex.com.ge/images`, `yandex.com.ge/video` |
+
+If your browser searches with one of these, choose another search engine in the browser's settings, such as Google, Bing or DuckDuckGo.
+
+### Web proxies and copies of pages
+
+These show any other site's pages under their own address, so the filter never sees which site it is. They are blocked whatever your settings:
+
+| Kind | Blocked |
+|---|---|
+| Whole pages translated by Google or Yandex. Translating text still works, and so does the browser's own translation of a page | `translate.goog`, `translated.turbopages.org` |
+| Web archives. The rest of the Internet Archive stays open | `web.archive.org`, `ghostarchive.org`, `archive.today`, `archive.ph`, `archive.is`, `archive.li`, `archive.md`, `archive.vn`, `archive.fo` |
+| Web proxies: CroxyProxy, BlockAway, Proxyium, ProxySite | `croxyproxy.com`, `croxyproxy.net`, `croxyproxy.rocks`, `blockaway.net`, `proxyium.com`, `proxysite.com` |
+
+### Allowing one anyway
+
+Add the entry to **Allowed sites**, spelled as in the tables above, for example `web.archive.org`. That opens this one and no other. It counts as loosening, so on an armed phone it waits out the delay, and in partner mode it needs your partners first. Before arming it applies at once.
+
+To suggest a site for the list, use the [A way around a block](https://github.com/T342guy/Quitlock/issues/new?template=4-way-around.yml) form.
+
+The list is in the phone app's code: `StandardSites.kt`, in `android/core`. A change adds the entry there, with a comment, and to the table here, in the same commit.
 
 ## Testing a browser
 

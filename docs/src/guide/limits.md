@@ -18,6 +18,7 @@ Each limit, in plain words:
 - **A VPN app that came with the phone** is not suspended. On Android 12 and later it cannot connect; on Android 10 and 11 one you approved before arming still can.
 - **An unsupported browser you allow** (under **Allowed browsers** in Settings) is filtered by DNS only, and not at all if it has its own VPN or proxy, such as Opera's.
 - **An app installed while QuitLock's process is not running** may run for up to about 15 minutes before it is suspended.
+- **QuitLock's list of search engines, web proxies and web archives is not complete.** It names the well-known ones ([Sites QuitLock blocks](browsers.md#sites-quitlock-blocks)). Small, new and private ones still open, and some search engines are programs that anyone can run on a server of their own.
 - **Domain lists apply only inside supported browsers** ([Browsers](browsers.md)), and an allowlist entry cannot unblock a domain the DNS provider blocks.
 - **Other devices** are unaffected.
 - **Becoming device owner** requires temporarily removing accounts, and permanently removing extra users and profiles such as Samsung Secure Folder.

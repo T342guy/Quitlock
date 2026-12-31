@@ -97,13 +97,17 @@ Yes. After setup, nothing is enforced until you tap **Arm**, and until then Quit
 
 ## Living with it
 
+### Why is my search engine blocked?
+
+Because nothing can hold it to its safe results. QuitLock can lock SafeSearch on Google, and the DNS filter does so for Google, Bing and DuckDuckGo. Most other search engines can show adult pictures from their own address, where the filter cannot tell them apart, so Chrome and Vivaldi refuse them while SafeSearch is on. Choose another search engine in the browser's settings, or allow this one, after the delay ([Sites QuitLock blocks](browsers.md#sites-quitlock-blocks)).
+
 ### Will my apps still work?
 
 Yes. Apps from the Play Store and F-Droid run as normal. With the recommended settings, apps installed from anywhere else are suspended, and so are browsers QuitLock cannot configure and apps with a VPN, which includes some security apps and password managers ([Apps with a VPN](app-lists.md#apps-with-a-vpn)). A suspended app is paused, not deleted, and you can allow it; like any loosening change, that waits out the delay ([Everyday use](everyday.md#apps-that-were-suspended)).
 
 ### Which browsers can I use?
 
-Chrome and Vivaldi. QuitLock keeps SafeSearch on and private browsing off in them, and applies your lists of sites. Other browsers, including Samsung Internet and Firefox, are suspended, because they cannot be configured and some go around the filter ([Browsers](browsers.md)).
+Chrome and Vivaldi. QuitLock keeps SafeSearch on and private browsing off in them, blocks [search engines that cannot be held to SafeSearch](browsers.md#sites-quitlock-blocks), and applies your lists of sites. Other browsers, including Samsung Internet and Firefox, are suspended, because they cannot be configured and some go around the filter ([Browsers](browsers.md)).
 
 ### Does it filter social media and video apps?
 

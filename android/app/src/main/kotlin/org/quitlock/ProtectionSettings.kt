@@ -169,7 +169,7 @@ internal class ProtectionSettings(private val host: QuitLockActivity, column: Li
         Setting.DNS_HOST -> config.dnsHost
         Setting.DNS_FALLBACK -> words.fallbackText(config.dnsFallback)
         Setting.INSTALL_POLICY -> words.policyName(config.installPolicy)
-        Setting.SAFESEARCH -> words.onOff(config.forceSafeSearch)
+        Setting.SAFESEARCH -> if (config.forceSafeSearch) host.getString(R.string.safesearch_on) else words.onOff(false)
         Setting.NO_INCOGNITO -> words.onOff(config.disableIncognito)
         Setting.SAFE_SITES -> words.onOff(config.safeSites)
         else -> lists.firstOrNull { it.setting == setting }?.let { few(entries(it)) }.orEmpty()

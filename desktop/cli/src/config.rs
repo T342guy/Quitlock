@@ -136,7 +136,7 @@ pub(crate) fn show_config(config: &quitlock_core::config::Config) {
         "{}",
         paint(
             Paint::Dim,
-            "Domain lists apply inside supported browsers only, and an allowlist entry cannot\nunblock a domain that the DNS provider blocks."
+            "Domain lists apply inside supported browsers only, and an allowlist entry cannot\nunblock a domain that the DNS provider blocks. QuitLock's own list of search engines,\nweb proxies and archives is blocked there too: https://quitlock.org/guide/browsers"
         )
     );
 }

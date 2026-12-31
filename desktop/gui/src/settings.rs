@@ -238,7 +238,8 @@ impl Editor {
             }
             ui.add_space(8.0);
             ui.label(RichText::new("Chrome").semibold());
-            theme::tick(ui, &mut self.draft.force_safesearch, "SafeSearch always on");
+            theme::tick(ui, &mut self.draft.force_safesearch, "SafeSearch always on")
+                .on_hover_text("Also blocks the search engines it cannot lock, in Chrome and the other supported browsers. To use one of them, add its address to the allowed sites.");
             theme::tick(ui, &mut self.draft.disable_incognito, "No incognito tabs");
             theme::tick(
                 ui,

@@ -59,10 +59,19 @@ The browsers QuitLock can configure are listed in `Browsers.kt`: verified ones, 
 - the browser's own DNS over HTTPS off, so it uses the system's DNS
 - no proxy (`ProxyMode` set to `direct`), so a system proxy cannot carry the browser around the DNS filter
 - the URL blocklist and allowlist from the config's `[chrome]` section, which keeps its name but applies to every configured browser
+- on the same blocklist, before the config's entries, QuitLock's own list of sites (below)
 
 Verified browsers are exempt from the browser rule below. Candidates are exempt only in dev builds, tester mode included (`BuildConfig.TRUST_CANDIDATE_BROWSERS`) until a phone test marks them verified. A release build, or a dev build in tester mode, refuses to arm unless an exempt browser is installed, since every other browser is suspended.
 
 Domain lists apply only inside browsers that honour the configuration, and an allowlist entry cannot unblock a domain the DNS provider blocks.
+
+**The standard sites:** QuitLock's own list of blocked sites (`StandardSites.kt`, [Sites QuitLock blocks](../guide/browsers.md#sites-quitlock-blocks)), the counterpart of the standard blocklist for apps. The DNS filter sees only a site's address, and these show adult content at an address that has nothing adult about it.
+
+- **Search engines that nothing holds to SafeSearch,** while `chrome.force_safesearch` is on. The default DNS filter locks Google, Bing, DuckDuckGo and Yandex's main sites, which stay open ([platform facts](../dev/platform-facts.md), item 48).
+- **Sites that show other sites' pages:** web proxies, web archives and whole-page translators, whatever the config says.
+- **`chrome.url_allowlist` overrides it:** an entry spelled the same is left out. Adding one is loosening like any other, so the classifier knows nothing of this list, and no tightening change can ever open a site on it (`StandardSitesTest`).
+- **QuitLock's entries come first,** since Chromium reads only the first 1500 and the config's list may hold 1000.
+- The list changes only with a new version of QuitLock, and then applies to armed phones too.
 
 ## App rules
 

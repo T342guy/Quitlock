@@ -14,8 +14,10 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.quitlock.core.Browsers
 import org.quitlock.core.CanonicalJson
+import org.quitlock.core.Config
 import org.quitlock.core.Enrolment
 import org.quitlock.core.Json
+import org.quitlock.core.StandardSites
 
 /** Restrictions, Chrome configuration and config changes (docs/src/design/enforcement.md). */
 @RunWith(AndroidJUnit4::class)
@@ -29,6 +31,11 @@ class PolicyTest {
     private val liftable = Enforcer.RESTRICTIONS - android.os.UserManager.DISALLOW_ADD_MANAGED_PROFILE
 
     private val chrome: Bundle get() = Device.dpm.getApplicationRestrictions(Device.admin, Enforcer.CHROME)
+
+    private val blockedSites: List<String> get() = chrome.getStringArray("URLBlocklist")!!.toList()
+
+    /** QuitLock's own blocked sites, as they are given to a browser. */
+    private val searchAndCopies = (StandardSites.SEARCH_ENGINES + StandardSites.PAGE_COPIES).sorted()
 
     private fun config(urlBlocklist: String = "", safeSearch: Boolean = true): Json.Obj {
         val text = """{"apps":{"allowlist":[],"blocklist":[],"browser_allowlist":[],"install_policy":"trusted_installers",""" +
@@ -90,7 +97,8 @@ class PolicyTest {
         assertTrue(chrome.getBoolean("ForceGoogleSafeSearch"))
         assertEquals("off", chrome.getString("DnsOverHttpsMode"))
         assertEquals("direct", chrome.getString("ProxyMode"))
-        assertArrayEquals(emptyArray<String>(), chrome.getStringArray("URLBlocklist"))
+        // QuitLock's own sites, and none of the user's.
+        assertEquals(searchAndCopies, blockedSites)
         assertArrayEquals(emptyArray<String>(), chrome.getStringArray("URLAllowlist"))
         assertEquals(emptyList<String>(), enforcer.selfCheck())
     }
@@ -119,7 +127,8 @@ class PolicyTest {
         enforcer.store.save(Enrolment(config = config(urlBlocklist = "\"b.example\",\"a.example\"", safeSearch = false)))
         assertEquals(Enforcer.Result.Ok, Device.arm(enforcer))
         assertFalse(chrome.getBoolean("ForceGoogleSafeSearch"))
-        assertArrayEquals(arrayOf("a.example", "b.example"), chrome.getStringArray("URLBlocklist"))
+        // Without SafeSearch the search engines are open. QuitLock's entries come first.
+        assertEquals(StandardSites.PAGE_COPIES.sorted() + listOf("a.example", "b.example"), blockedSites)
         assertArrayEquals(arrayOf("good.example"), chrome.getStringArray("URLAllowlist"))
     }
 
@@ -171,12 +180,18 @@ class PolicyTest {
     fun aConfigChangeWhileArmedReachesChrome() {
         enforcer.store.save(Enrolment(config = config()))
         assertEquals(Enforcer.Result.Ok, Device.arm(enforcer))
-        assertArrayEquals(emptyArray<String>(), chrome.getStringArray("URLBlocklist"))
+        assertEquals(searchAndCopies, blockedSites)
 
         enforcer.store.save(Enrolment(config = config(urlBlocklist = "\"new.example\"")))
         assertTrue(enforcer.applyConfigChange())
-        assertArrayEquals(arrayOf("new.example"), chrome.getStringArray("URLBlocklist"))
+        assertEquals(searchAndCopies + "new.example", blockedSites)
         assertEquals(emptyList<String>(), enforcer.selfCheck())
+
+        // Allowing one of QuitLock's sites opens that one alone.
+        enforcer.store.save(Enrolment(config = Config.DEFAULT.copy(urlAllowlist = setOf("startpage.com")).toJson()))
+        assertTrue(enforcer.applyConfigChange())
+        assertEquals(searchAndCopies - "startpage.com", blockedSites)
+        assertArrayEquals(arrayOf("startpage.com"), chrome.getStringArray("URLAllowlist"))
     }
 
     @Test

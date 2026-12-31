@@ -21,7 +21,7 @@ Out of scope: a state-level attacker, physical attacks on the phone's hardware, 
 
 ## What it protects
 
-1. **The filter**: Private DNS set to a filtering resolver and locked; managed settings for Chrome and other supported browsers (no incognito, SafeSearch, the browser's own DNS-over-HTTPS off, site lists); app rules that suspend browsers QuitLock cannot configure and apps from untrusted sources.
+1. **The filter**: Private DNS set to a filtering resolver and locked; managed settings for Chrome and other supported browsers (no incognito, SafeSearch, the browser's own DNS-over-HTTPS off, site lists, and QuitLock's own list of search engines, web proxies and web archives); app rules that suspend browsers QuitLock cannot configure and apps from untrusted sources.
 2. **The locks that keep the filter in place**: the user restrictions applied at arming (VPN, Private DNS, debugging, network reset, new users and profiles, date and time), the uninstall block on QuitLock, and device owner status itself.
 3. **The delay**: any loosening change, an exit, a shorter delay or a key change waits out the delay tier on the phone, measured so that changing the clock or rebooting earns nothing.
 4. **The record**: a hash-chained event log on the phone of every change to QuitLock, every debugging window and everything that ended one early.

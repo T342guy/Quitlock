@@ -55,6 +55,17 @@ Owner decision. In 1.0.0-rc5 connecting over Wi-Fi was a setting of the config, 
 - **The switch is kept beside the config, not in it** (`WifiStore`). Writing it into the config in force would change what a waiting or counting change was made against, and make it fail.
 - **A config that changes `connect.wifi` still moves the switch,** so a phone keeps what it had on 1.0.0-rc5, setup can turn Wi-Fi on, and older desktop programs still work. The rules and the shared test vectors for that change stay as they were: on loosens.
 
+## Sites QuitLock blocks (2026-12-31)
+
+The owner found adult content on Brave Search and other search engines with every filter on ([issue #46](https://github.com/T342guy/Quitlock/issues/46)). Settled by the owner: QuitLock keeps its own list of sites that supported browsers refuse ([Sites QuitLock blocks](../guide/browsers.md#sites-quitlock-blocks)), which changes [No list of sites in QuitLock](#ai-chat-sites-and-x-2026-12-25) for two kinds of site.
+
+- **Why these and not adult sites.** Which sites are adult is for the DNS providers to say, and their lists are long and always changing. Here the provider cannot help: the address is a search engine's or an archive's, and blocking it is not a judgement about the site. There are few well-known ones, so the upkeep is small.
+- **Every search engine found that nothing locks,** not only the best-known, since the next one is a search away. Those the default filter locks stay open: Google, Bing, DuckDuckGo and Yandex's main sites. Swisscows stays open too, since it says it has no unfiltered results.
+- **They follow SafeSearch.** Someone who turns SafeSearch off has said that unfiltered results are fine, so the engines open with it. It needs no new config key, so nothing changes for released desktop programs, and the update brings the list to armed phones.
+- **Web proxies, web archives and whole-page translators are always blocked.** They show any site, whatever it is, out of the DNS filter's sight. The Wayback Machine and Google's page translation are useful for much else, which the owner accepted; Chrome's own translation of a page still works.
+- **`url_allowlist` overrides an entry,** as `allowlist` does for [the standard blocklist](#the-standard-blocklist-2026-12-20), and for the same reasons.
+- **Each entry is approved by the owner,** and was checked against both default filters on the day it was added ([Platform facts](platform-facts.md), item 48).
+
 ## Settings in three tabs (2026-12-26)
 
 Owner decision: Settings had become one long page with too much to read, and a feature such as approving with a fingerprint was hard to find in it. It has three tabs: **App**, **Protection** and **Extras**. The main screen stays as it is.
@@ -165,7 +176,7 @@ The owner signed up the same day; Google's identity check is pending, and `org.q
 The owner found that an AI role-play chat site gets past the default DNS filter, and that X shows explicit images ([Content inside apps](../guide/content-in-apps.md)). Settled by the owner:
 
 - **The default DNS filters stay as they are,** and the sites Cloudflare misses are reported to Cloudflare. The owner did so the same day: Cloudflare had them as "Adult themes", and the owner asked for "Pornography". CleanBrowsing's adult filter first, with Cloudflare as the fallback, would refuse most of these sites today and is about as fast, but it also refuses a sex education site ([Platform facts](platform-facts.md), item 40). Until Cloudflare acts, the guide says how to block such a site and how to change the filter.
-- **No list of sites in QuitLock.** It would work only in supported browsers and would need constant upkeep, and the classification stays the providers' job, as with Chrome's adult-site filter.
+- **No list of adult sites in QuitLock.** It would work only in supported browsers and would need constant upkeep, and the classification stays the providers' job, as with Chrome's adult-site filter. Until 2026-12-31 this said no list of sites at all; [search engines and copies of pages](#sites-quitlock-blocks-2026-12-31) are now the exception.
 - **Block a service** in Settings, on the phone and in the desktop app, adds a service's app and web sites to the config's own blocked lists in one step. X, Bluesky, Reddit, Tumblr and Pixiv are offered, each approved by the owner. It is a shortcut, not a rule: nothing is blocked until someone chooses it. It needs no new config key, so it works with every released phone.
 - **X is not on the [standard blocklist](#the-standard-blocklist-2026-12-20).** Having adult content among other things is still not a reason by itself to suspend an app on every phone.
 

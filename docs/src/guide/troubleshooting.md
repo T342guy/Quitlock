@@ -86,6 +86,10 @@ The phone's history says why. "Something was changed over USB" means the tamper 
 - **QuitLock is restricted in the background** (only adb can set that; Settings cannot lift it): while USB debugging is allowed, `adb shell cmd appops set org.quitlock RUN_ANY_IN_BACKGROUND allow`.
 - **Battery optimization:** tap the self-check line on the main screen, then **Leave QuitLock out of battery optimization**, and allow it.
 
+## A search engine or an archive does not open
+
+Chrome or Vivaldi says the page is blocked by your organization or administrator, for a site that is not adult and not on your **Blocked sites**. QuitLock blocks some sites itself: search engines that cannot be held to SafeSearch, web proxies, web archives and pages translated by Google ([Sites QuitLock blocks](browsers.md#sites-quitlock-blocks)). If searching from the address bar fails, choose another search engine in the browser's settings, such as Google, Bing or DuckDuckGo. To open one of these sites anyway, add it to **Allowed sites**, spelled as on that page.
+
 ## "The key file is damaged" or "wrong PIN or password"
 
 Three tries are given. If the PIN or password is truly lost, restore the key from its recovery phrase (in the desktop app, People, **Restore from a recovery phrase**, or `quitlock key restore`), or see [Lost key](keys.md#lost-key).

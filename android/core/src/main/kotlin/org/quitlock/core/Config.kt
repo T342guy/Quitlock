@@ -116,7 +116,8 @@ data class Config(
             hasUnknownKeys = false,
         )
 
-        private const val MAX_LIST = 1000
+        /** The most entries a list may have. */
+        internal const val MAX_LIST = 1000
         private const val MAX_ENTRY = 2048
         private val PACKAGE = Regex("[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z][A-Za-z0-9_]*)+")
 

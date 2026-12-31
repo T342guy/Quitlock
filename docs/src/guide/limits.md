@@ -19,7 +19,7 @@ Each limit, in plain words:
 - **An unsupported browser you allow** (under **Allowed browsers** in Settings) is filtered by DNS only, and not at all if it has its own VPN or proxy, such as one with Tor.
 - **An app installed while QuitLock's process is not running** may run for up to about 15 minutes before it is suspended.
 - **QuitLock's list of search engines, web proxies and web archives is not complete.** It names the well-known ones ([Sites QuitLock blocks](browsers.md#sites-quitlock-blocks)). Small, new and private ones still open, and some search engines are programs that anyone can run on a server of their own.
-- **Domain lists apply only inside supported browsers** ([Browsers](browsers.md)), and an allowlist entry cannot unblock a domain the DNS provider blocks.
+- **Your own Blocked sites apply only inside supported browsers** ([Browsers](browsers.md)), not to web pages that open inside other apps, where only the DNS filter and QuitLock's own list apply. An **Allowed sites** entry cannot unblock a domain the DNS provider blocks.
 - **Other devices** are unaffected.
 - **Becoming device owner** requires temporarily removing accounts, and permanently removing extra users and profiles such as Samsung Secure Folder.
 - **DNS filtering fails closed:** on a network that blocks DNS over TLS, the phone has no internet until it leaves that network. Arming checks that the DNS host works, so the phone must be online to arm.

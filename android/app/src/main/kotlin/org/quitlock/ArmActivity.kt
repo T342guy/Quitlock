@@ -88,6 +88,7 @@ class ArmActivity : QuitLockActivity() {
             getString(R.string.arm_dns, shown.config.dnsHost),
             getString(R.string.arm_settings),
             getString(R.string.arm_browsers),
+            getString(if (shown.config.forceSafeSearch) R.string.arm_sites else R.string.arm_sites_no_safesearch),
             suspendedLine(shown.suspended),
             getString(R.string.arm_adb, duration(DebugWindow.LIMIT_MS)).takeIf { TesterMode.releaseLike(this) },
             getString(if (shown.partner) R.string.arm_delay_partner else R.string.arm_delay, hours),

@@ -27,9 +27,10 @@ rootProject.name = "quitlock"
 // messages and the phone's side of them. :app is the Android application.
 include(":core", ":circle", ":app")
 
-// Code-free apps that the device tests install to exercise app rules. Never shipped.
+// Small apps that the device tests install to exercise app rules. Code-free
+// but for :pages, which shows a web page. Never shipped.
 include(
     ":testapps:browser", ":testapps:plain", ":testapps:hidden",
     ":testapps:vpn", ":testapps:tabs", ":testapps:torbrowser",
-    ":testapps:keyboard",
+    ":testapps:keyboard", ":testapps:pages",
 )

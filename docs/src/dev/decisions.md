@@ -64,6 +64,7 @@ The owner found adult content on Brave Search and other search engines with ever
 - **They follow SafeSearch.** Someone who turns SafeSearch off has said that unfiltered results are fine, so the engines open with it. It needs no new config key, so nothing changes for released desktop programs, and the update brings the list to armed phones.
 - **Web proxies, web archives and whole-page translators are always blocked.** They show any site, whatever it is, out of the DNS filter's sight. The Wayback Machine and Google's page translation are useful for much else, which the owner accepted; Chrome's own translation of a page still works.
 - **`url_allowlist` overrides an entry,** as `allowlist` does for [the standard blocklist](#the-standard-blocklist-2026-12-20), and for the same reasons.
+- **Pages inside other apps are covered too,** by the same list ([Enforcement](../design/enforcement.md#pages-inside-other-apps)). The user's own blocked sites are not: every app could read them there. The owner chose this over covering more.
 - **Each entry is approved by the owner,** and was checked against both default filters on the day it was added ([Platform facts](platform-facts.md), item 48).
 
 ## Opera is a candidate (2026-12-31)

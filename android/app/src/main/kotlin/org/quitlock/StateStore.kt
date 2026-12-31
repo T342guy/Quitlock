@@ -68,6 +68,18 @@ class StateStore(context: Context) : EnrolmentStore, PendingStore {
             if (value != browsersSetBy) prefs.edit().putLong(KEY_BROWSERS_SET_BY, value ?: 0).commit()
         }
 
+    /**
+     * The apps given QuitLock's site list for the pages they show
+     * ([AppPagePolicy]), so that a teardown can take it back from one
+     * uninstalled since, whose setting Android keeps.
+     */
+    var pageListApps: Set<String>
+        get() = prefs.getStringSet(KEY_PAGE_LIST_APPS, null)?.toSet().orEmpty()
+        set(value) {
+            if (value == pageListApps) return
+            check(prefs.edit().putStringSet(KEY_PAGE_LIST_APPS, value).commit()) { "could not save state" }
+        }
+
     /** What the last background upkeep could not do, or null. Shown on the status screen. */
     var upkeepError: String?
         get() = prefs.getString(KEY_UPKEEP_ERROR, null)
@@ -312,6 +324,7 @@ class StateStore(context: Context) : EnrolmentStore, PendingStore {
         const val KEY_REMOVED = "removed"
         const val KEY_REMOVED_DNS = "removed_dns_host"
         const val KEY_BROWSERS_SET_BY = "browsers_set_by"
+        const val KEY_PAGE_LIST_APPS = "page_list_apps"
         const val KEY_UPDATE_ERROR = "last_update_error"
         const val KEY_UPDATE_SESSION = "update_session"
         const val KEY_VERSION = "last_version_code"

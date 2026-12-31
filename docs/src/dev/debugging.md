@@ -21,6 +21,7 @@ Loggers are declared with `logger("core.BundleProcessor")` (or `logger<T>()`). N
 | `Enforcer` | Arm (the inputs, each refusal and its reason, a rollback), config changes, moves to and from the fallback DNS filter, the self-check (drift found and whether it was repaired, steps that threw), teardown step by step, adb on and off |
 | `Enforcer.PrivateDns` | Setting and releasing Private DNS: the resolver test, a direct write, the result |
 | `Enforcer.Browsers` | The browsers' configuration applied (Debug, policy names only) |
+| `Enforcer.AppPages` | QuitLock's site list for pages inside other apps: how many apps got it or lost it, and an app that could not be given it |
 | `Links`, `LinkReceiver`, `AccessoryActivity`, `LinkService` | adb wake-ups and listening, connections accepted, refused and ended, the USB accessory opening and closing, the foreground service |
 | `core.WifiLink` | Over Wi-Fi: a handshake that failed, and a computer refused, or cut off, with the check of its link certificate that failed |
 | `WifiListener`, `WifiStore` | When the phone listens on Wi-Fi and why it stopped, connections turned away, computers forgotten; never an address or a key |

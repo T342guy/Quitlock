@@ -124,9 +124,11 @@ Browsers can get around the DNS filter in four ways. Android itself stops only t
 
 ## Sites QuitLock blocks
 
-The DNS filter goes by a site's address. Two kinds of site show adult content at an address of their own that has nothing adult about it, so the filter lets them through. From the version after 1.0.0-rc6, QuitLock blocks the well-known ones itself in every supported browser, beside your own **Blocked sites**.
+The DNS filter goes by a site's address. Two kinds of site show adult content at an address of their own that has nothing adult about it, so the filter lets them through. From the version after 1.0.0-rc6, QuitLock blocks the well-known ones itself: in every supported browser, beside your own **Blocked sites**, and in web pages that open inside other apps.
 
 It is a list of what is well known, not of everything ([Known limits](limits.md)). Each entry was checked, and approved by the project owner, before it was added.
+
+**Inside other apps** only this list applies, not your own **Blocked sites**. Any app could read what it is given there, and which sites you block is nobody else's business. It works in apps that show pages with Android's own web view, which most do.
 
 ### Search engines
 

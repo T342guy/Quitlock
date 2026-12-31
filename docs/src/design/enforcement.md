@@ -73,6 +73,15 @@ Domain lists apply only inside browsers that honour the configuration, and an al
 - **QuitLock's entries come first,** since Chromium reads only the first 1500 and the config's list may hold 1000.
 - The list changes only with a new version of QuitLock, and then applies to armed phones too.
 
+## Pages inside other apps
+
+Many apps show web pages themselves, without a browser. The pages come from Android's own part for that (WebView), which is Chromium too and reads a blocklist from the managed configuration of the app that shows the page ([platform facts](../dev/platform-facts.md), item 49). So QuitLock gives **the standard sites** (above) to every app that can use the network, but itself and the browsers it configures, which have their own (`AppPagePolicy.kt`).
+
+- **Only QuitLock's own list.** An app can read its managed configuration, so the config's blocked and allowed sites are never given to one: they would tell every app what the holder of the phone blocks. An entry that `chrome.url_allowlist` names is left out for apps too, and nothing says why.
+- **A new app gets it** at the next check after its install, like the app rules, and that is not reported as a problem.
+- **Android keeps the setting of an app that is uninstalled.** QuitLock remembers which apps it gave the list to (`StateStore.pageListApps`), and takes it back at the next check, or at teardown.
+- **What it does not cover:** an app that brings a browser engine of its own, an app that fetches pages by itself, and a phone whose WebView is older than version 86.
+
 ## App rules
 
 Checked on every package install (while QuitLock's process runs), at boot and on a periodic job (at most every 15 minutes).
@@ -135,7 +144,7 @@ The policies above stay in force whatever happens to the app; only the app can l
 
 ## Teardown
 
-In order: unsuspend everything QuitLock suspended, clear the browsers' managed configuration, return Private DNS to automatic, clear every user restriction, lift the uninstall block, clear the name and message Android shows, forget the [group](connecting.md#a-groups-own-server) if the phone is in one, then clear device owner. Only then does the app offer to uninstall itself. Teardown is safe to re-run if it was interrupted.
+In order: unsuspend everything QuitLock suspended, clear the browsers' managed configuration and the site list given to other apps, return Private DNS to automatic, clear every user restriction, lift the uninstall block, clear the name and message Android shows, forget the [group](connecting.md#a-groups-own-server) if the phone is in one, then clear device owner. Only then does the app offer to uninstall itself. Teardown is safe to re-run if it was interrupted.
 
 Nothing may hold a removal up for good ([Teardown is complete](invariants.md#teardown-is-complete)):
 

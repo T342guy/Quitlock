@@ -68,7 +68,7 @@ The holder of the phone is never trapped: not by QuitLock, not by a partner, not
 **A removal undoes everything QuitLock set before it gives up device owner, and nothing can hold a removal up for good.** Every step is tried, whatever happened to the steps before it. A removal left half-done is finished at the next boot, periodic check or app start. Teardown is safe to run again.
 
 - **Why:** a half-removed QuitLock would leave a locked-down phone with nothing to unlock it.
-- **Enforced by:** `Enforcer.teardown`, in a fixed order. `RemovalTest`, `ExitTest` and `InterruptedRemovalTest` on the emulator.
+- **Enforced by:** `Enforcer.teardown`, in a fixed order. `RemovalTest`, `ExitTest` and `InterruptedRemovalTest` on the emulator, and `AppPagesTest` for apps uninstalled since.
 - **See:** [Enforcement](enforcement.md#teardown).
 
 ### Released phones stay reachable

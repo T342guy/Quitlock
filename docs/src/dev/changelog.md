@@ -13,7 +13,10 @@ QuitLock was built in milestones. Each entry says what it added; the reasons for
 
 - **Search engines that cannot be held to SafeSearch are blocked** in Chrome and Vivaldi while SafeSearch is on, Brave Search, Yahoo, Ecosia and Startpage among them ([Sites QuitLock blocks](../guide/browsers.md#sites-quitlock-blocks), [Decisions](decisions.md#sites-quitlock-blocks-2026-12-31), issue #46). Google, Bing, DuckDuckGo and Yandex's main sites stay open. **If your browser searches with one that is blocked, choose another in its settings.**
 - **So are well-known web proxies, web archives and whole-page translators,** which show any site under their own address.
+- **The same list applies to web pages inside other apps,** where nothing but the DNS filter did before ([Enforcement](../design/enforcement.md#pages-inside-other-apps)). Apps are never given your own blocked sites, which they could read.
 - **Allowed sites opens any of them,** after the delay. Someone who needs one should allow it before updating.
+- **The history no longer says that a browser's configuration had changed** when a new version of QuitLock only asks more of the browsers.
+- Checked on emulators with Android 10, 16 and 17; not yet in Chrome or Vivaldi, or on a phone ([manual checks](manual-checks.md#filtering)).
 
 ## 47. Version 1.0.0-rc6: Settings in three tabs, and the phone's own keyboard (2026-12-26)
 

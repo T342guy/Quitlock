@@ -88,7 +88,7 @@ The phone's history says why. "Something was changed over USB" means the tamper 
 
 ## A search engine or an archive does not open
 
-Chrome or Vivaldi says the page is blocked by your organization or administrator, for a site that is not adult and not on your **Blocked sites**. QuitLock blocks some sites itself: search engines that cannot be held to SafeSearch, web proxies, web archives and pages translated by Google ([Sites QuitLock blocks](browsers.md#sites-quitlock-blocks)). If searching from the address bar fails, choose another search engine in the browser's settings, such as Google, Bing or DuckDuckGo. To open one of these sites anyway, add it to **Allowed sites**, spelled as on that page.
+Chrome or Vivaldi, or an app that shows web pages, says the page is blocked by your organization or administrator, for a site that is not adult and not on your **Blocked sites**. QuitLock blocks some sites itself: search engines that cannot be held to SafeSearch, web proxies, web archives and pages translated by Google ([Sites QuitLock blocks](browsers.md#sites-quitlock-blocks)). If searching from the address bar fails, choose another search engine in the browser's settings, such as Google, Bing or DuckDuckGo. To open one of these sites anyway, add it to **Allowed sites**, spelled as on that page.
 
 ## "The key file is damaged" or "wrong PIN or password"
 

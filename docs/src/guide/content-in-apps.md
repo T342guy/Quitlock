@@ -10,7 +10,7 @@ description: "What social media, AI chat sites and other apps still show on a ph
 
 QuitLock's DNS filter works by address: it stops the phone from reaching sites known for adult content. A social media app keeps all its posts, adult or not, at the same few addresses. The filter can block all of them or none of them, and blocking them all would block the app.
 
-The browser settings that catch more, such as SafeSearch and your own site lists, apply only inside [supported browsers](browsers.md), not in other apps.
+The browser settings that catch more, such as SafeSearch and your own site lists, apply only inside [supported browsers](browsers.md), not in other apps. One thing does reach web pages that open inside other apps: QuitLock's list of [search engines, web proxies and web archives](browsers.md#sites-quitlock-blocks).
 
 So what an app shows depends mostly on the app itself: whether it marks adult content, whether it hides what it marks, and whether that setting can be switched back on.
 

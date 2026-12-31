@@ -52,11 +52,11 @@ adb uninstall "$APP" >/dev/null 2>&1 || true
 ./gradlew --quiet :app:assembleDebug :app:assembleDebugAndroidTest \
     :testapps:browser:assembleDebug :testapps:plain:assembleDebug :testapps:hidden:assembleDebug \
     :testapps:vpn:assembleDebug :testapps:tabs:assembleDebug :testapps:torbrowser:assembleDebug \
-    :testapps:keyboard:assembleDebug
+    :testapps:keyboard:assembleDebug :testapps:pages:assembleDebug
 # Small apps the tests install through the shell.
 adb shell rm -rf /data/local/tmp/quitlock-testapps
 adb shell mkdir -p /data/local/tmp/quitlock-testapps
-for app in browser plain hidden vpn tabs torbrowser keyboard; do
+for app in browser plain hidden vpn tabs torbrowser keyboard pages; do
     adb push "testapps/$app/build/outputs/apk/debug/$app-debug.apk" "/data/local/tmp/quitlock-testapps/$app.apk" >/dev/null
     adb uninstall "org.quitlock.testapp.$app" >/dev/null 2>&1 || true
 done
@@ -76,7 +76,7 @@ fi
 
 status=0
 for class in ArmTest ArmScreenTest PolicyTest PendingTest PartnersTest LinksTest UpdateTest \
-    AppRulesTest SecretPadTest BlockServiceTest ChooseAppsTest HomeScreenTest TamperTest StateStoreTest LogsTest AppIconTest UpdateReminderTest GroupTest WifiTest ScreenLockTest; do
+    AppRulesTest AppPagesTest SecretPadTest BlockServiceTest ChooseAppsTest HomeScreenTest TamperTest StateStoreTest LogsTest AppIconTest UpdateReminderTest GroupTest WifiTest ScreenLockTest; do
     run_class "org.quitlock.$class" || status=1
 done
 run_class org.quitlock.AdbLockTest 2 try_detached || status=1

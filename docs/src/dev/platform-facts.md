@@ -450,7 +450,7 @@ The owner found explicit images loading on X, and an AI role-play chat site open
 - **Cloudflare already knew the reported sites,** as "Adult themes" (owner, 2026-12-25, when reporting them). So its filter for families lets at least some sites in that category through.
 - **Chrome's adult-site filter missed the site too.** It was on, on that phone (owner, 2026-12-25), so Google's classification does not count the site as an adult one.
 - **Cloudflare takes reports** of sites that are wrongly blocked or allowed, anonymously, at `radar.cloudflare.com/categorization-feedback/` ([1.1.1.1 setup](https://developers.cloudflare.com/1.1.1.1/setup/)). How long a review takes is not said.
-- **How Chrome matches a blocked site** ([URL blocklist filter format](https://support.google.com/chrome/a/answer/9942583)): an entry that is only a host covers its subdomains too, and a dot in front turns that off. The most specific entry decides, and between a blocked and an allowed one that are equally specific, the allowed one wins. So **Block a service** takes the service's own sites off the allowed sites. The same page says that apps showing pages with Android's WebView do not follow the browser's lists.
+- **How Chrome matches a blocked site** ([URL blocklist filter format](https://support.google.com/chrome/a/answer/9942583)): an entry that is only a host covers its subdomains too, and a dot in front turns that off. The most specific entry decides, and between a blocked and an allowed one that are equally specific, the allowed one wins. So **Block a service** takes the service's own sites off the allowed sites. The same page says that apps showing pages with Android's WebView do not follow the browser's lists; they do follow one of their own (item 49).
 - **Package names,** each found on the Play Store that day: `com.twitter.android` (X), `xyz.blueskyweb.app` (Bluesky), `com.reddit.frontpage` (Reddit), `com.tumblr` (Tumblr) and `jp.pxv.android` (Pixiv).
 
 ### 41. Two app icons to choose from (tested 2026-12-25)
@@ -565,6 +565,24 @@ Not checked: a real fingerprint sensor or face unlock, and other makers' dialogs
 - **It reads at most 1500 entries** of `URLBlocklist` (`kMaxUrlFiltersPerPolicy`, 1000 until December 2024) and ignores the rest. A config's list may hold 1000, so QuitLock puts its own first.
 - An entry with a path (`yandex.kz/search`) covers every page whose path starts that way, on subdomains too. Seen in WebView 133 on emulators with API 29 and 36.
 - **A policy overrules an extension.** `chrome.proxy` settings that an extension makes give way to `ProxyMode` ([Chrome's documentation](https://developer.chrome.com/docs/extensions/reference/api/types)). That fits what the owner saw in Vivaldi, where Proton VPN and Tor extensions did not connect on an armed phone (reported 2026-12-31), though why they failed was not looked into.
+
+### 49. Blocked sites in pages an app shows (read and tested 2026-12-31)
+
+Android's WebView has two Chromium policies for lists of sites, which it reads from the managed configuration of **the app that shows the page**: `com.android.browser:URLBlocklist` and `com.android.browser:URLAllowlist` (Chromium source, `android_webview/`, `AwPolicyProvider`; the policy's definition says `webview_android:86-`). Google's [help page](https://support.google.com/chrome/a/answer/9942583) says that apps with a WebView do not follow blocked sites, so it was tried, with a small app and a device owner on AOSP emulators:
+
+| WebView | Android | Result |
+|---|---|---|
+| 133 | 16 (API 36) | A blocked host, its subdomain and a blocked path fail with `ERR_BLOCKED_BY_ADMINISTRATOR`. Other pages do not |
+| 133, installed by hand | 10 (API 29) | The same |
+| 74, the image's own | 10 (API 29) | Nothing is blocked: it is from before the policy |
+
+- **A change reaches a running app** a moment later, without a restart. The page being opened at that instant may still load.
+- **An app can read its own managed configuration** (`RestrictionsManager.getApplicationRestrictions`), these lists included. So QuitLock gives apps nothing that says something about the user.
+- **Uninstalling the app does not remove the setting,** on Android 10 and 16: it is still there when the app is installed again.
+- **It is quick:** for 58 apps on Android 16, setting 100 entries took 32 ms and reading them back 14 ms; for 46 apps on Android 10, 103 ms and 57 ms.
+- `AppPagesTest` checks the page itself on every run of the device tests with a recent enough WebView: Android 16 and 17, not the Android 10 image.
+
+Not checked: a phone maker's build, and whether any app behaves differently because it has a managed configuration at all ([Manual checks](manual-checks.md#ways-round-that-any-app-could-have)).
 
 ## Other findings
 

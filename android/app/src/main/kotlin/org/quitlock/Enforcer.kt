@@ -43,9 +43,10 @@ class Enforcer(context: Context, private val adbManaged: Boolean? = null, browse
     val store = StateStore(appContext)
     private val log = Events.get(appContext)
 
-    /** The filter itself ([PrivateDns]) and the browsers' managed configuration ([BrowserPolicy]). */
+    /** The filter itself, the browsers' managed configuration, and the sites blocked in pages other apps show. */
     private val privateDns = PrivateDns(appContext, dpm, admin)
     private val browserPolicy = BrowserPolicy(dpm, admin, store) { config }
+    private val appPages = AppPagePolicy(appContext, dpm, admin, store) { config }
 
     /** App rules (docs/src/design/enforcement.md, "App rules"), applied while armed. */
     val apps = AppGuard(appContext, browsersSuspended) { config }
@@ -147,6 +148,7 @@ class Enforcer(context: Context, private val adbManaged: Boolean? = null, browse
         try {
             applyRestrictions()
             browserPolicy.apply()
+            appPages.apply()
             // Everything installed now is accepted; only the blocklist applies to it.
             apps.takeBaseline()
             apps.enforce()
@@ -195,7 +197,7 @@ class Enforcer(context: Context, private val adbManaged: Boolean? = null, browse
         val dnsWasInPlace = dnsInPlace()
         val dns = dnsWasInPlace || privateDns.apply(config.dnsHost, uncheckedFallback = true) == Result.Ok
         browserPolicy.apply()
-        val appProblems = apps.enforce()
+        val appProblems = appPages.apply() + apps.enforce()
         val browsers = browserPolicy.inPlace()
         trace.info(
             "config change applied", "dns_host" to config.dnsHost, "dns_was_in_place" to dnsWasInPlace, "dns_ok" to dns,
@@ -403,6 +405,7 @@ class Enforcer(context: Context, private val adbManaged: Boolean? = null, browse
 
         // New apps are judged here too, so this covers installs the app was not running for.
         step("apps") { problems += apps.enforce() }
+        step("pages in apps") { problems += appPages.apply() }
 
         step("the proxy") {
             // A global proxy would route browsing around the DNS filter.
@@ -626,6 +629,7 @@ class Enforcer(context: Context, private val adbManaged: Boolean? = null, browse
         for (name in Browsers.configured.sorted()) {
             step("browser $name") { browserPolicy.clear(name) }
         }
+        step("pages in apps") { appPages.clearAll() }
         // Private DNS is the one step that may not take (unaffiliated users
         // block both ways of setting it). It must not hold the removal up:
         // once its lock below is cleared, the user can change it in Settings.

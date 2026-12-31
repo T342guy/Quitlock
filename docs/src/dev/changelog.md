@@ -5,6 +5,10 @@ description: "What each milestone of QuitLock added, newest first, with links to
 
 QuitLock was built in milestones. Each entry says what it added; the reasons for choices along the way are in [Decisions](decisions.md), and what is still unchecked in [Open items](open-items.md). The full record is in the git history.
 
+## 49. Opera is a candidate (2026-12-31)
+
+- **Opera, Opera Beta and Opera GX are candidates** instead of unsupported, so a dev build lets them run for testing ([Browsers](../guide/browsers.md#at-a-glance), [Decisions](decisions.md#opera-is-a-candidate-2026-12-31), issue #47). A release still suspends them.
+
 ## 48. Search engines and copies of pages are blocked (2026-12-31)
 
 - **Search engines that cannot be held to SafeSearch are blocked** in Chrome and Vivaldi while SafeSearch is on, Brave Search, Yahoo, Ecosia and Startpage among them ([Sites QuitLock blocks](../guide/browsers.md#sites-quitlock-blocks), [Decisions](decisions.md#sites-quitlock-blocks-2026-12-31), issue #46). Google, Bing, DuckDuckGo and Yandex's main sites stay open. **If your browser searches with one that is blocked, choose another in its settings.**

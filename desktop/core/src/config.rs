@@ -536,8 +536,8 @@ impl Config {
              blocklist = {blocklist}\n\
              # Apps with a VPN are suspended unless listed here, whatever the install policy.\n\
              allowlist = {allowlist}\n\
-             # Other browsers that may be used. Unsupported ones (Samsung Internet, Firefox, Opera)\n\
-             # ignore the [chrome] settings below; see the Browsers page of the guide.\n\
+             # Other browsers that may be used. Unsupported ones (Samsung Internet, Firefox) ignore the\n\
+             # [chrome] settings below; see the Browsers page of the guide.\n\
              browser_allowlist = {browsers}\n\n\
              [chrome]\n\
              # Also blocks the search engines that nothing holds to SafeSearch.\n\

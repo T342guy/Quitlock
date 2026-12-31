@@ -312,14 +312,16 @@ class AppRulesTest {
 
     @Test
     fun candidateBrowsersAreManagedOnlyWhenTrusted() {
-        val brave = "com.brave.browser"
         val browser = play.copy(browser = true)
-        assertEquals(Reason.BROWSER, AppRules.reason(brave, browser, config(), self, Browsers.managed(trustCandidates = false)))
-        assertNull(AppRules.reason(brave, browser, config(), self, Browsers.managed(trustCandidates = true)))
+        for (candidate in listOf("com.brave.browser", "com.opera.browser", "com.opera.browser.beta", "com.opera.gx")) {
+            // A release build suspends it until a phone test has passed.
+            assertEquals(Reason.BROWSER, AppRules.reason(candidate, browser, config(), self, Browsers.managed(trustCandidates = false)), candidate)
+            assertNull(AppRules.reason(candidate, browser, config(), self, Browsers.managed(trustCandidates = true)), candidate)
+        }
         // Unsupported browsers are never managed, whatever the build.
         assertEquals(
             Reason.BROWSER,
-            AppRules.reason("com.opera.gx", browser, config(), self, Browsers.managed(trustCandidates = true)),
+            AppRules.reason("org.mozilla.firefox", browser, config(), self, Browsers.managed(trustCandidates = true)),
         )
     }
 

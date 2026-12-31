@@ -35,12 +35,12 @@ An app that shows web pages and gives no sign of it cannot be told from any othe
 | Brave (and Beta, Nightly) | <span class="ql-tag todo">Candidate</span> | Refuses blocked sites; its other settings are still to be tried |
 | Microsoft Edge (and Beta, Dev, Canary) | <span class="ql-tag todo">Candidate</span> | Its built-in VPN is still to be checked |
 | Vivaldi Snapshot | <span class="ql-tag todo">Candidate</span> | Same code as Vivaldi, ahead of it |
+| Opera (and Beta), Opera GX | <span class="ql-tag todo">Candidate</span> | Whether it obeys the settings, and whether its free VPN still connects, are to be checked |
 | Samsung Internet | <span class="ql-tag no">Unsupported</span> | Its policies exist only on Windows |
 | Firefox (all channels), Focus, Klar | <span class="ql-tag no">Unsupported</span> | No managed configuration on Android |
 | Tor Browser (and Alpha) | <span class="ql-tag no">Unsupported</span> | All traffic goes through Tor, around the DNS filter |
 | OrNET | <span class="ql-tag no">Unsupported</span> | Its traffic goes through Tor or its own servers, around the DNS filter |
 | Proxy Browser, Dark Web Browser: Secure, Dark Web, Dark Web Private, VPN + TOR Browser, Torry, Wnion Browser, Darkweb for TOR Onion Browser, Shadow Browser, Tor Private Web Browser, Staro | <span class="ql-tag no">Unsupported</span> | Their Play Store pages say they use Tor or a proxy of their own, around the DNS filter |
-| Opera (and Beta), Opera GX | <span class="ql-tag no">Unsupported</span> | Its free "VPN" is a proxy that goes around the DNS filter |
 | Opera Mini | <span class="ql-tag no">Unsupported</span> | No managed configuration |
 | DuckDuckGo | <span class="ql-tag no">Unsupported</span> | No managed configuration |
 
@@ -51,18 +51,19 @@ What a phone test found for each browser setting. "Untested" means no test yet.
 | Browser | Site lists | Incognito off | SafeSearch | Adult-site filter | Secure DNS off | Own VPN or proxy |
 |---|---|---|---|---|---|---|
 | Chrome | yes | untested | untested | yes | untested | none |
-| Vivaldi | yes | yes | yes | untested | yes | none on Android |
+| Vivaldi | yes | yes | yes | untested | yes | Proton VPN and Tor extensions, which did not connect |
 | Chrome Beta, Dev, Canary | untested | untested | untested | untested | untested | none |
 | Brave | yes | untested | untested | untested | untested | Brave VPN, blocked by the VPN lock |
 | Edge | untested | untested | untested | untested | untested | untested |
 | Vivaldi Snapshot | untested | untested | untested | untested | untested | untested |
+| Opera, Opera GX | untested | untested | untested | untested | untested | Free VPN, untested |
 
-Unsupported browsers get none of the browser settings: only the DNS filter applies to them, and not even that to Tor Browser, OrNET and the other browsers with Tor or a proxy, Opera and Opera GX, which have their own way around it. Opera Mini's is untested; the others have none built in.
+Unsupported browsers get none of the browser settings: only the DNS filter applies to them, and not even that to Tor Browser, OrNET and the other browsers with Tor or a proxy, which have their own way around it. Opera Mini's is untested; the others have none built in.
 
 ### Notes
 
 - **Chrome:** `chrome://policy` shows QuitLock's settings, and blocked sites are refused (S20 FE, 2026-12-05). Its adult-site filter (`chrome.safe_sites`) refuses adult sites the DNS filter misses (S20 FE, 2026-12-14), but not every one: an AI chat site the DNS filter missed opened with this filter on too (2026-12-25). The other settings are still to be checked item by item ([manual checks](../dev/manual-checks.md)).
-- **Vivaldi:** tested on the S20 FE (2026-12-05): `vivaldi://policy` shows every setting, and each is honoured. Its Proton VPN is desktop-only and an extension (a proxy inside the browser); if it comes to Android, Vivaldi must be checked again.
+- **Vivaldi:** tested on the S20 FE (2026-12-05): `vivaldi://policy` shows every setting, and each is honoured. It runs extensions on Android since version 8.2 (September 2026), VPN and Tor ones among them. The project owner tried Proton VPN and some Tor extensions on an armed phone, and none connected (reported 2026-12-31). Such an extension works by setting a proxy for the browser, and QuitLock's setting for a direct connection overrules that.
 - **Brave:** blocked sites are refused (S20 FE, 2026-12-05). Android Brave has no `brave://policy` page, so each setting has to be checked by trying it. Brave VPN is an Android VPN, which the VPN lock blocks.
 - **Edge:** Microsoft documents `URLBlocklist` and `DnsOverHttpsMode` for Android. Still to check: whether its built-in VPN (Secure Network) exists on Android, and whether it can be turned off.
 - **Samsung Internet:** tested on a Galaxy S20 FE: blocked sites load.
@@ -70,7 +71,7 @@ Unsupported browsers get none of the browser settings: only the DNS filter appli
 - **Tor Browser:** found by its name and by its Custom Tabs, since it does not offer to open links. On the S20 FE it was left running until it was found by name.
 - **OrNET** ("Dark Web Browser : OrNET" on the Play Store, not from the Tor Project): found by its name too, from version 1.0.0-rc5 on. It has not been tried on a phone with QuitLock yet. On an older version, add `com.ornet.torbrowser` to **Blocked apps**: that applies at once.
 - **Other browsers with Tor or a proxy:** eleven more from the Play Store are found by their names, from version 1.0.0-rc5 on. Only their store pages were read; none was tried. Most should be found by what they contain too, and so should new ones like them, but [tell us](app-lists.md#tell-us-about-an-app) about one that runs.
-- **Opera and Opera GX:** the free "VPN" is a proxy inside the browser, so neither the VPN lock nor the DNS filter applies to it.
+- **Opera and Opera GX:** unsupported until 2026-12-31, for their free VPN alone, and candidates since, so that they can be tested. [Opera says](https://help.opera.com/en/android/vpn/) that this VPN is a proxy inside the browser, which carries its DNS too. So Android's VPN lock does not reach it, and what was seen in Vivaldi does not show that it is stopped here. Opera documents no managed settings for Android either. If it ignores them, or its VPN connects on an armed phone, it goes back to unsupported. VPN Pro, which Opera sells, covers the whole phone, so it is an Android VPN, which the lock stops.
 
 ### Package names
 
@@ -108,15 +109,18 @@ For `browser_allowlist`, and for checking a phone with adb.
 
 **Second test** (same phone, 2026-12-05): Vivaldi honours every setting, and is now supported. Brave refuses blocked sites but has no policy page to show the rest. Chrome shows its settings on `chrome://policy` and refuses blocked sites.
 
+**Vivaldi's extensions** (owner, reported 2026-12-31): with Proton VPN and some Tor extensions installed in Vivaldi on an armed phone, none could connect ([issue #47](https://github.com/T342guy/Quitlock/issues/47)).
+
 The table is kept in the code too: `android/core/src/main/kotlin/org/quitlock/core/Browsers.kt` for the phone, and `desktop/core/src/browsers.rs` for the warnings on the computer. `scripts/check-invariants.sh` checks that the two match.
 
 ## VPNs and proxies
 
-Browsers get around the DNS filter in three ways. Android stops only the first:
+Browsers can get around the DNS filter in four ways. Android itself stops only the first:
 
 - **A VPN app** (Mozilla VPN, the Opera VPN app, any app using Android's VPN service, or a browser's own such as Brave VPN): stopped. QuitLock locks VPN settings (`DISALLOW_CONFIG_VPN`) and suspends [apps with a VPN](app-lists.md#apps-with-a-vpn). A supported browser with a VPN of its own runs, and the lock keeps that VPN off.
 - **The browser's own secure DNS** (DNS over HTTPS): turned off by the `DnsOverHttpsMode` setting, but only in a browser that reads it. Firefox does not, which is one reason it is unsupported.
-- **A proxy or VPN built into the browser** (Opera's and Opera GX's free VPN, Tor): Android cannot see it, so no Android setting stops it. Such a browser can be supported only if a managed setting turns the feature off.
+- **A proxy or VPN built into the browser** (Opera's free VPN, Tor): Android cannot see it, so the VPN lock does not stop it. Such a browser can be supported only if a managed setting turns the feature off.
+- **An extension that sets a proxy,** in a browser that runs extensions on Android, such as Vivaldi: `ProxyMode` set to `direct` overrules it, in a browser that reads that setting.
 
 ## Sites QuitLock blocks
 
@@ -171,5 +175,5 @@ On a spare phone, with a dev build armed (so candidates are allowed; tester mode
    - **SafeSearch:** a Google search shows SafeSearch locked on.
    - **Adult-site filter:** with `chrome.safe_sites` on, a few adult sites that the DNS filter misses are refused.
    - **Secure DNS off:** the browser's secure DNS setting is greyed out or off.
-   - **Own VPN or proxy:** look through its settings and menus for a VPN, proxy or Tor mode. If there is one, check whether it can be switched on.
+   - **Own VPN or proxy:** look through its settings and menus for a VPN, proxy or Tor mode. If there is one, check whether it can be switched on, and with it on, whether an adult site or a blocked site opens. If the browser runs extensions, try one with a VPN too.
 4. Record the results in the tables above. If every column passes and the browser has no VPN or proxy left on, change it to `VERIFIED` in both `Browsers.kt` and `browsers.rs`.

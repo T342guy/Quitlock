@@ -32,7 +32,6 @@ object Browsers {
     data class Browser(val pkg: String, val name: String, val support: Support, val why: String? = null)
 
     private const val NO_POLICY = "ignores Android managed settings, so site lists, SafeSearch and incognito settings do not apply"
-    private const val PROXY = "has a built-in VPN (a proxy inside the browser) that no Android setting can turn off"
     private const val TOR = "sends all traffic through Tor, around the DNS filter"
     private const val TOR_OR_OWN = "sends traffic through Tor or servers of its own, around the DNS filter"
     private const val SAYS_TOR = "says it sends traffic through Tor or a proxy of its own, around the DNS filter"
@@ -51,6 +50,13 @@ object Browsers {
         Browser("com.brave.browser_nightly", "Brave Nightly", Support.CANDIDATE),
         Browser("com.vivaldi.browser", "Vivaldi", Support.VERIFIED),
         Browser("com.vivaldi.browser.snapshot", "Vivaldi Snapshot", Support.CANDIDATE),
+        // Opera says its free VPN is a proxy inside the browser, which the lock
+        // on VPNs does not reach, and documents no managed settings. A phone
+        // test has to show that it obeys them and that its VPN stays off
+        // before it can be verified (issue #47, docs/src/guide/browsers.md).
+        Browser("com.opera.browser", "Opera", Support.CANDIDATE),
+        Browser("com.opera.browser.beta", "Opera Beta", Support.CANDIDATE),
+        Browser("com.opera.gx", "Opera GX", Support.CANDIDATE),
         Browser("com.sec.android.app.sbrowser", "Samsung Internet", Support.UNSUPPORTED, NO_POLICY),
         Browser("com.sec.android.app.sbrowser.beta", "Samsung Internet Beta", Support.UNSUPPORTED, NO_POLICY),
         Browser("org.mozilla.firefox", "Firefox", Support.UNSUPPORTED, NO_POLICY),
@@ -76,9 +82,6 @@ object Browsers {
         Browser("dev.montzr.shadowbrowser", "Shadow Browser", Support.UNSUPPORTED, SAYS_TOR),
         Browser("tor.private.web.browser.app", "Tor Private Web Browser", Support.UNSUPPORTED, SAYS_TOR),
         Browser("com.staroweb.app", "Staro", Support.UNSUPPORTED, SAYS_TOR),
-        Browser("com.opera.browser", "Opera", Support.UNSUPPORTED, PROXY),
-        Browser("com.opera.browser.beta", "Opera Beta", Support.UNSUPPORTED, PROXY),
-        Browser("com.opera.gx", "Opera GX", Support.UNSUPPORTED, PROXY),
         Browser("com.opera.mini.native", "Opera Mini", Support.UNSUPPORTED, NO_POLICY),
         Browser("com.duckduckgo.mobile.android", "DuckDuckGo", Support.UNSUPPORTED, NO_POLICY),
     )

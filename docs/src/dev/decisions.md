@@ -66,6 +66,14 @@ The owner found adult content on Brave Search and other search engines with ever
 - **`url_allowlist` overrides an entry,** as `allowlist` does for [the standard blocklist](#the-standard-blocklist-2026-12-20), and for the same reasons.
 - **Each entry is approved by the owner,** and was checked against both default filters on the day it was added ([Platform facts](platform-facts.md), item 48).
 
+## Opera is a candidate (2026-12-31)
+
+Settled by the owner ([issue #47](https://github.com/T342guy/Quitlock/issues/47)): a browser is not unsupported for a built-in VPN alone, since VPN extensions in Vivaldi could not connect on an armed phone. Opera, Opera Beta and Opera GX were the only ones listed for that reason, and are candidates now.
+
+- **It changes nothing in a release build,** which suspends candidates until a phone test has passed. A dev build lets them run, so they can be tested.
+- **They may still fail that test.** Opera's free VPN is a proxy inside the browser and not an extension, and Opera documents no managed settings ([Browsers](../guide/browsers.md#notes)).
+- **Browsers with Tor stay unsupported,** as do those that ignore managed settings: a VPN is not the reason they are.
+
 ## Settings in three tabs (2026-12-26)
 
 Owner decision: Settings had become one long page with too much to read, and a feature such as approving with a fingerprint was hard to find in it. It has three tabs: **App**, **Protection** and **Extras**. The main screen stays as it is.

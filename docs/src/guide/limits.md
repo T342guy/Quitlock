@@ -16,7 +16,7 @@ Each limit, in plain words:
 - **An app with its own secure DNS, or with a whole other system inside,** such as a Linux desktop, can reach what the DNS filter blocks. QuitLock suspends the ones it knows by name ([the standard blocklist](app-lists.md#the-standard-blocklist)) and does not recognise others.
 - **Apps already installed when you arm** are left alone unless you block them (**Blocked apps** in Settings), with three exceptions: unsupported browsers, even one that came with the phone ([Browsers](browsers.md)), apps with a VPN, and the apps on QuitLock's own blocklist ([Apps QuitLock allows and blocks](app-lists.md)).
 - **A VPN app that came with the phone** is not suspended. On Android 12 and later it cannot connect; on Android 10 and 11 one you approved before arming still can.
-- **An unsupported browser you allow** (under **Allowed browsers** in Settings) is filtered by DNS only, and not at all if it has its own VPN or proxy, such as Opera's.
+- **An unsupported browser you allow** (under **Allowed browsers** in Settings) is filtered by DNS only, and not at all if it has its own VPN or proxy, such as one with Tor.
 - **An app installed while QuitLock's process is not running** may run for up to about 15 minutes before it is suspended.
 - **QuitLock's list of search engines, web proxies and web archives is not complete.** It names the well-known ones ([Sites QuitLock blocks](browsers.md#sites-quitlock-blocks)). Small, new and private ones still open, and some search engines are programs that anyone can run on a server of their own.
 - **Domain lists apply only inside supported browsers** ([Browsers](browsers.md)), and an allowlist entry cannot unblock a domain the DNS provider blocks.

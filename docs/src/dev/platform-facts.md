@@ -61,7 +61,7 @@ Source: the policy definitions in the Chromium repository (`components/policy/re
 
 The app passes these to `setApplicationRestrictions` for `com.android.chrome`, and since issue #15 for every verified and candidate browser in [Browsers](../guide/browsers.md), as an int, a boolean, a string and two string arrays, which are among the value types that method documents. Checked by test: the stored restrictions read back with these keys and values (`PolicyTest`). **Not checked: that Chrome, or any other browser, obeys them.** The AOSP emulator images have no Chrome; this is on the manual checklist, and the results go in the [Browsers](../guide/browsers.md) table. Setting restrictions for a package that is not installed works (`PolicyTest.everyConfiguredBrowserGetsThePolicyInstalledOrNot`). Not checked: that a browser installed later reads them on first launch.
 
-Other browsers (2026-12-05, from vendor documentation, not tested): Microsoft documents these policies for Edge on Android, and Brave says it supports Chromium's policies. Mozilla offers no managed configuration in Firefox for Android. Samsung documents its browser policies for Windows only. Opera documents none, and its free VPN is a proxy inside the browser.
+Other browsers (2026-12-05, from vendor documentation, not tested): Microsoft documents these policies for Edge on Android, and Brave says it supports Chromium's policies. Mozilla offers no managed configuration in Firefox for Android. Samsung documents its browser policies for Windows only. Opera documents none, and its free VPN is a proxy inside the browser, which by its own help page carries page loads, WebRTC and DNS ([Opera](https://help.opera.com/en/android/vpn/), read again 2026-12-31).
 
 ### 3. Learning about new installs (checked 2026-11-15)
 
@@ -564,7 +564,7 @@ Not checked: a real fingerprint sensor or face unlock, and other makers' dialogs
 
 - **It reads at most 1500 entries** of `URLBlocklist` (`kMaxUrlFiltersPerPolicy`, 1000 until December 2024) and ignores the rest. A config's list may hold 1000, so QuitLock puts its own first.
 - An entry with a path (`yandex.kz/search`) covers every page whose path starts that way, on subdomains too. Seen in WebView 133 on emulators with API 29 and 36.
-- **A policy overrules an extension.** `chrome.proxy` settings that an extension makes give way to `ProxyMode` ([Chrome's documentation](https://developer.chrome.com/docs/extensions/reference/api/types)).
+- **A policy overrules an extension.** `chrome.proxy` settings that an extension makes give way to `ProxyMode` ([Chrome's documentation](https://developer.chrome.com/docs/extensions/reference/api/types)). That fits what the owner saw in Vivaldi, where Proton VPN and Tor extensions did not connect on an armed phone (reported 2026-12-31), though why they failed was not looked into.
 
 ## Other findings
 

@@ -26,8 +26,6 @@ pub struct Browser {
 }
 
 const NO_POLICY: &str = "ignores Android managed settings, so site lists, SafeSearch and incognito settings do not apply";
-const PROXY: &str =
-    "has a built-in VPN (a proxy inside the browser) that no Android setting can turn off";
 const TOR: &str = "sends all traffic through Tor, around the DNS filter";
 const TOR_OR_OWN: &str = "sends traffic through Tor or servers of its own, around the DNS filter";
 const SAYS_TOR: &str =
@@ -85,6 +83,11 @@ pub const KNOWN: &[Browser] = &[
         "Vivaldi Snapshot",
         Support::Candidate,
     ),
+    // Its free VPN is a proxy inside the browser; why it is a candidate
+    // all the same is in Browsers.kt.
+    b("com.opera.browser", "Opera", Support::Candidate),
+    b("com.opera.browser.beta", "Opera Beta", Support::Candidate),
+    b("com.opera.gx", "Opera GX", Support::Candidate),
     unsupported(
         "com.sec.android.app.sbrowser",
         "Samsung Internet",
@@ -128,9 +131,6 @@ pub const KNOWN: &[Browser] = &[
         SAYS_TOR,
     ),
     unsupported("com.staroweb.app", "Staro", SAYS_TOR),
-    unsupported("com.opera.browser", "Opera", PROXY),
-    unsupported("com.opera.browser.beta", "Opera Beta", PROXY),
-    unsupported("com.opera.gx", "Opera GX", PROXY),
     unsupported("com.opera.mini.native", "Opera Mini", NO_POLICY),
     unsupported("com.duckduckgo.mobile.android", "DuckDuckGo", NO_POLICY),
 ];
@@ -162,7 +162,8 @@ pub fn allowlist_warnings<'a>(allowlist: impl IntoIterator<Item = &'a String>) -
             Support::Candidate => warnings.push(format!(
                 "browser_allowlist names {} ({package}), which is given QuitLock's browser settings \
                  but is not yet tested with them. Until it is, check that blocked sites stay \
-                 blocked there.",
+                 blocked there, also with any VPN of its own turned on: one built into the browser \
+                 goes around the DNS filter.",
                 browser.name
             )),
         }
@@ -197,10 +198,13 @@ mod tests {
             "com.sec.android.app.sbrowser".to_string(),
             "com.android.chrome".to_string(),
             "com.example.unknown".to_string(),
+            "com.opera.gx".to_string(),
         ];
         let warnings = allowlist_warnings(&list);
-        assert_eq!(warnings.len(), 2);
+        assert_eq!(warnings.len(), 3);
         assert!(warnings[0].contains("Samsung Internet"));
         assert!(warnings[1].contains("already manages"));
+        // A candidate: its own VPN may go around the filter.
+        assert!(warnings[2].contains("Opera GX") && warnings[2].contains("VPN of its own"));
     }
 }

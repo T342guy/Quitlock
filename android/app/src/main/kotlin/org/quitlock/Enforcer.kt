@@ -45,7 +45,7 @@ class Enforcer(context: Context, private val adbManaged: Boolean? = null, browse
 
     /** The filter itself ([PrivateDns]) and the browsers' managed configuration ([BrowserPolicy]). */
     private val privateDns = PrivateDns(appContext, dpm, admin)
-    private val browserPolicy = BrowserPolicy(dpm, admin) { config }
+    private val browserPolicy = BrowserPolicy(dpm, admin, store) { config }
 
     /** App rules (docs/src/design/enforcement.md, "App rules"), applied while armed. */
     val apps = AppGuard(appContext, browsersSuspended) { config }
@@ -397,10 +397,7 @@ class Enforcer(context: Context, private val adbManaged: Boolean? = null, browse
         }
 
         step("browsers") {
-            if (!browserPolicy.inPlace()) {
-                browserPolicy.apply()
-                repaired("A browser's configuration had changed", browserPolicy.inPlace())
-            }
+            browserPolicy.repair()?.let { repaired("A browser's configuration had changed", it) }
             if (browserRequired && !managedBrowserInstalled) problems += "No supported browser is installed"
         }
 

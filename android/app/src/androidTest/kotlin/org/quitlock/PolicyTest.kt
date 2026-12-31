@@ -164,6 +164,26 @@ class PolicyTest {
         assertEquals("off", chrome.getString("DnsOverHttpsMode"))
     }
 
+    /** A new version may set up the browsers differently. Nobody changed anything, so the history does not say so. */
+    @Test
+    fun browsersSetUpByAnOlderVersionAreBroughtUpToDateQuietly() {
+        assertEquals(Enforcer.Result.Ok, Device.arm(enforcer))
+        fun olderList() = Device.dpm.setApplicationRestrictions(Device.admin, Enforcer.CHROME, Bundle(chrome).apply {
+            putStringArray("URLBlocklist", emptyArray())
+        })
+        Device.holdingPolicy {
+            olderList()
+            // As after an update from 1.0.0-rc6, which did not keep it.
+            enforcer.store.browsersSetBy = null
+            assertEquals(emptyList<String>(), enforcer.selfCheck())
+            assertEquals(searchAndCopies, blockedSites)
+            // The same change under the version that set them up is one to report.
+            olderList()
+            assertEquals(1, enforcer.selfCheck().size)
+        }
+        assertEquals(searchAndCopies, blockedSites)
+    }
+
     @Test
     fun selfCheckClearsAGlobalProxy() {
         assertEquals(Enforcer.Result.Ok, Device.arm(enforcer))

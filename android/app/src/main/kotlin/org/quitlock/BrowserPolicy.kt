@@ -19,6 +19,7 @@ private val trace = logger("Enforcer.Browsers")
 internal class BrowserPolicy(
     private val dpm: DevicePolicyManager,
     private val admin: ComponentName,
+    private val store: StateStore,
     private val config: () -> Config,
 ) {
     /**
@@ -56,6 +57,7 @@ internal class BrowserPolicy(
     fun apply() {
         val policy = policy()
         for (name in Browsers.configured.sorted()) dpm.setApplicationRestrictions(admin, name, policy)
+        store.browsersSetBy = VERSION
         // The policy's names only: the lists are the user's.
         trace.debug("configuration applied", "browsers" to Browsers.configured.size, "policies" to policy.keySet().sorted())
     }
@@ -73,6 +75,27 @@ internal class BrowserPolicy(
         }
     }
 
+    /**
+     * Apply the configuration again if it is not in place. Returns whether
+     * that worked, or null when there is nothing to report: it was in place,
+     * or this version of QuitLock asks more of the browsers than the one
+     * that set them up, which nobody changed.
+     */
+    fun repair(): Boolean? {
+        val updated = store.browsersSetBy != VERSION
+        store.browsersSetBy = VERSION
+        if (inPlace()) return null
+        apply()
+        val ok = inPlace()
+        if (!updated || !ok) return ok
+        trace.info("the browsers have this version's configuration now")
+        return null
+    }
+
     /** Remove QuitLock's configuration from the browser [name], at teardown. */
     fun clear(name: String) = dpm.setApplicationRestrictions(admin, name, Bundle.EMPTY)
+
+    private companion object {
+        const val VERSION = BuildConfig.VERSION_CODE.toLong()
+    }
 }

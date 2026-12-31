@@ -61,6 +61,13 @@ class StateStore(context: Context) : EnrolmentStore, PendingStore {
             prefs.edit().apply { if (value == null) remove(KEY_REMOVED_DNS) else putString(KEY_REMOVED_DNS, value) }.commit()
         }
 
+    /** The version code of the QuitLock that last configured the browsers ([BrowserPolicy.repair]), or null before that was kept. */
+    var browsersSetBy: Long?
+        get() = prefs.getLong(KEY_BROWSERS_SET_BY, 0).takeIf { it != 0L }
+        set(value) {
+            if (value != browsersSetBy) prefs.edit().putLong(KEY_BROWSERS_SET_BY, value ?: 0).commit()
+        }
+
     /** What the last background upkeep could not do, or null. Shown on the status screen. */
     var upkeepError: String?
         get() = prefs.getString(KEY_UPKEEP_ERROR, null)
@@ -304,6 +311,7 @@ class StateStore(context: Context) : EnrolmentStore, PendingStore {
         const val KEY_UPKEEP_ERROR = "upkeep_error"
         const val KEY_REMOVED = "removed"
         const val KEY_REMOVED_DNS = "removed_dns_host"
+        const val KEY_BROWSERS_SET_BY = "browsers_set_by"
         const val KEY_UPDATE_ERROR = "last_update_error"
         const val KEY_UPDATE_SESSION = "update_session"
         const val KEY_VERSION = "last_version_code"
